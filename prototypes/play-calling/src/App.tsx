@@ -447,15 +447,27 @@ export function App() {
           onGuide={() => setModal({ kind: 'guide' })}
         />
       )}
-      {screen === 'roster' && <RosterScreen state={setup} onChange={setSetup} onBack={() => setScreen('intro')} onNext={() => setScreen('encounter')} />}
-      {screen === 'encounter' && (
-        <EncounterScreen state={setup} difficulty={difficulty} onChange={setSetup} onBack={() => setScreen('roster')} onNext={() => setScreen('assign')} />
+      {screen === 'roster' && (
+        <RosterScreen state={setup} onChange={setSetup} onGo={setScreen} onBack={() => setScreen('intro')} onNext={() => setScreen('encounter')} />
       )}
-      {screen === 'assign' && <AssignScreen state={setup} onChange={setSetup} onBack={() => setScreen('encounter')} onNext={() => setScreen('games')} />}
+      {screen === 'encounter' && (
+        <EncounterScreen
+          state={setup}
+          difficulty={difficulty}
+          onChange={setSetup}
+          onGo={setScreen}
+          onBack={() => setScreen('roster')}
+          onNext={() => setScreen('assign')}
+        />
+      )}
+      {screen === 'assign' && (
+        <AssignScreen state={setup} onChange={setSetup} onGo={setScreen} onBack={() => setScreen('encounter')} onNext={() => setScreen('games')} />
+      )}
       {screen === 'games' && (
         <GamesScreen
           state={setup}
           onChange={setSetup}
+          onGo={setScreen}
           onBack={() => setScreen('assign')}
           onNext={() => {
             setWeek(buildWeek(seasonData(), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
@@ -796,7 +808,7 @@ function Intro(props: {
   return (
     <div className="wrap">
       <div className="hero-title">
-        <span className="eyebrow">NBA Fantasy RPG · Prototype</span>
+        <span className="eyebrow">NBA Fantasy RPG</span>
         <h1>
           Play <span>Calling</span>
         </h1>

@@ -2027,23 +2027,45 @@ th {
 .setupsteps {
   display: flex;
   gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: -12px -16px 0;
+  padding: 8px 16px 0;
+  background: var(--bg);
 }
-.setupsteps span {
+.setupsteps button {
   flex: 1;
+  min-width: 0;
+  min-height: 36px;
   text-align: center;
-  font-size: 0.7rem;
+  font: inherit;
+  font-size: 0.66rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 4px 0;
+  background: none;
+  border: none;
   border-bottom: 3px solid var(--line);
   color: var(--muted);
+  cursor: pointer;
 }
-.setupsteps span.done {
+.setupsteps button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.setupsteps button.done {
   border-color: var(--party);
   color: var(--party);
 }
-.setupsteps span.on {
+.setupsteps button.done:hover {
+  background: var(--party-soft);
+}
+.setupsteps button.on {
   border-color: var(--ball);
   color: var(--ink);
 }
@@ -2223,4 +2245,130 @@ input.input {
   border-top: 1px dashed color-mix(in srgb, var(--horde) 40%, transparent);
   padding-top: 5px;
   color: var(--horde);
+}
+
+/* Setup: disclosure, quick-start draft, signing mode, compact game cards */
+details.more summary {
+  cursor: pointer;
+  color: var(--ball);
+  font-weight: 700;
+  font-size: 0.85rem;
+  list-style: none;
+}
+details.more summary::-webkit-details-marker {
+  display: none;
+}
+details.more summary::after {
+  content: ' ▾';
+}
+details.more[open] summary::after {
+  content: ' ▴';
+}
+details.more[open] summary {
+  margin-bottom: 6px;
+}
+.draftgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.draftpick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.draftpick:hover {
+  border-color: var(--ball);
+}
+.rosterslot.picking {
+  background: var(--ball-soft);
+  box-shadow: inset 3px 0 0 var(--ball);
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+.slotwho {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  min-width: 0;
+  min-height: 40px;
+  cursor: pointer;
+}
+.findbtn {
+  text-align: left;
+  border-style: dashed;
+  color: var(--muted);
+  min-height: 40px;
+}
+.pickingbar {
+  position: sticky;
+  top: 44px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: -4px -4px 0;
+  border: 1.5px solid var(--ball);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.togglechip {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.togglechip[aria-pressed='true'] {
+  border-color: var(--ball);
+  background: var(--ball-soft);
+  color: var(--ball);
+}
+.signbtn {
+  min-height: 38px;
+  white-space: nowrap;
+}
+.pickmark {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.gamecard.on .pickmark {
+  background: var(--ball);
+  border-color: var(--ball);
+  color: #fff;
+}
+.setupstatus .linkish {
+  font-size: inherit;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

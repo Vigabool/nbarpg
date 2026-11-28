@@ -36,6 +36,12 @@ Getting the game ready for outside testers, in this order.
 
 ## Setup screens on phones
 
+**The game (Nov 29):** the same changes are now in the game's setup screens (`prototypes/play-calling/src/setup/Setup.tsx`), in its own style: sticky, tappable step strip; class-first signing with auto-draft up front; Heroes skipped when every hero plays; Smart picks applied on arrival at Pick games, with compact cards, a Box scores toggle and a horde line in the footer; shorter encounter cards with Foes and rules, and one "Coming later" line for unplayable encounters. The section below was the legacy app's version.
+
+**Open decisions for the user:** switch the friends' link (`pages.yml`) to build the game instead of the legacy app; add the game's type-check to CI.
+
+### Legacy app
+
 **Done ✅:** a sticky step strip and one footer layout for all four setup screens; class-first signing with auto-draft up front on Roster; Smart pick applied on arrival at Games, with compact game cards and a live horde line; Heroes skipped before the first battle when every hero plays; shorter Encounter cards (design doc: Setup screens).
 
 **Still to do (from the same review):**

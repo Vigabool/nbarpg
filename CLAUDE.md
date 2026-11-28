@@ -1,16 +1,32 @@
 # Working on NBA Fantasy RPG
 
-- **Checks before committing:** `npx tsc -b`, `npx vitest run`, `npm run format:check`, and `npm run check:golden` (battle results must not change unless the change is meant to; re-record with `-- --update` only then).
-- **Artifact:** after each change, `npm run build:artifact` and republish `dist-artifact/page.html` (with `assets/app.js`, `assets/index.css`, `data/seasons.json` and every season it lists, e.g. `data/2025-26.json`).
-- **Docs:** keep `docs/design-doc.md` and `docs/backlog.md` current.
-- **UI changes: check the teaching material too.** How to play and the Guide show the game, so a UI change can make them wrong:
-  - **Sample turn** (`src/ui/SampleTurn.tsx`) draws with the real battle components (`EnemyCard`, `GoblinStack`, `HeroRow`), so it follows battle-screen changes automatically. Still read its step text (`src/ui/sampleTurnScript.ts`) against what the board now shows, and screenshot the steps.
-  - **Coach tips** (`src/ui/coachTips.ts`) point at `data-coach="…"` elements; `tests/coachTargets.test.ts` fails if one disappears. Check that tip wording still matches the UI, and that each tip's `sheet` setting (action sheet closed or open) still shows what the tip points at.
-  - **Basics cards, Glossary and setup banners** describe the UI in words: update them when a control, icon or flow they mention changes.
-- **New content starts at the top.** `App` scrolls the page to the top whenever the screen (phase) or week changes. Inside a pop-up, when a tab, class or enemy picker swaps the content, use `useScrollToTop(key)` from `src/ui/scroll.ts` on the modal body. Exception: a picker in the middle of a page (the Progression tab's class picker) keeps its place.
-- **Effects:** write `useEffect(() => { … })` with braces. The artifact frame's `window.scrollTo` returns a value, and an expression-bodied effect hands it to React as a cleanup, which crashed the game. `tests/effects.test.ts` guards this.
-- **Branches and deploys:** work on `possession-prototype`, and keep `main` in step with it (`git push origin possession-prototype:main`): GitHub runs the Monday **Refresh season data** schedule from `main`, and that job commits new games to `possession-prototype` (pull before you push). The test artifact is https://claude.ai/artifact/2C61RY3DSCSKkhJZ4JKLoN (republish to that URL, don't make a new one). Friends play at https://vigabool.github.io/nbarpg/, which `.github/workflows/pages.yml` deploys on every push to `playtest`; push there (`git push origin HEAD:playtest`) only when the user says to ship to friends. CI (`.github/workflows/ci.yml`) runs on every push. The session container can't reach github.io, so check a deploy with `gh run list --branch playtest`, and have the user check the title screen's build label.
-- **Saves:** a change to the shape of `SaveGame` bumps `SAVE_VERSION` in `src/app/saves.ts` and adds a migration to `MIGRATIONS`, with a test, so friends' runs keep loading.
-- **Balance:** tune with the simulators (`npm run data:simulate`, `npm run data:season`, `npm run data:lair-combo`) before and after, and report the numbers. Difficulty multipliers live in `src/rules/difficulty.json`. New encounters follow `docs/adding-an-encounter.md`.
+## The game is the play-calling version
+
+**The game lives in `prototypes/play-calling/`.** It started as a prototype and is now the primary version: battles are basketball games (a scoreboard, possessions, a playbook of set plays). The folder keeps its old name so links and scripts don't break, but "the game" means this app, and new features, UI and setup-flow work go here.
+
+- **Start with `docs/play-calling-handoff.md`** (links, how the user works, the tuning method, open decisions). The design history is `docs/concept-play-calling.md`. Keep the handoff file current as the work changes.
+- **The game's artifact** is https://claude.ai/artifact/MMemEKiBujoQHu4G9GaSbF. After each change, run `node prototypes/play-calling/build.mjs` and republish `prototypes/play-calling/dist/page.html` to that URL. Never make a new one. Another thread may be tuning the game at the same time: `git pull --rebase` right before you build, so you never publish over a newer build.
+- **Setup screens** (Roster, Encounter, Heroes, Games) are in `prototypes/play-calling/src/setup/Setup.tsx`; the rest of the game is in `prototypes/play-calling/src/` (`App.tsx`, `engine.ts`, `content.ts`).
+- **Checks before committing a change to the game:** `npx tsc -p prototypes/play-calling/tsconfig.json`, `npm run format:check`, and the full checks below if you touched shared code. CI doesn't type-check the game's folder yet.
+- **Teaching material:** the title screen, the Guide and the term pop-ups (`terms.tsx`, `<Rich>`) describe the game in words. Update them when a control, rule or flow they mention changes.
+- **Balance** uses the game's own simulators and targets (the handoff's "Tuning method"), not the legacy ones below.
+
+## The legacy app (`src/ui/`, frozen)
+
+The original turn-based app (`src/App.tsx`, `src/ui/`, battles in `src/engine/combat.ts`) is the **legacy app**. Don't build features or UI there unless the user asks for it by name. Its test artifact is https://claude.ai/artifact/2C61RY3DSCSKkhJZ4JKLoN (rebuild with `npm run build:artifact` only after a change to the legacy app).
+
+**Shared code still feeds the game:** `src/rules/`, `src/data/`, `src/engine/` (ratings, horde, encounters, week) and `src/app/autoDraft.ts`. A change there must keep both apps building, and the legacy checks still apply:
+
+- **Checks:** `npx tsc -b`, `npx vitest run`, `npm run format:check`, and `npm run check:golden` (battle results must not change unless the change is meant to; re-record with `-- --update` only then).
+- **Saves (legacy):** a change to the shape of `SaveGame` bumps `SAVE_VERSION` in `src/app/saves.ts` and adds a migration to `MIGRATIONS`, with a test.
+- **Balance (legacy):** `npm run data:simulate`, `npm run data:season`, `npm run data:lair-combo`; difficulty multipliers in `src/rules/difficulty.json`; new encounters follow `docs/adding-an-encounter.md`.
+- **Legacy teaching material:** the Sample turn (`src/ui/SampleTurn.tsx`, `src/ui/sampleTurnScript.ts`), coach tips (`src/ui/coachTips.ts`, guarded by `tests/coachTargets.test.ts`), Basics cards, Glossary and setup banners.
+- **Docs:** `docs/design-doc.md` describes the legacy app; `docs/backlog.md` holds both.
+
+## Everywhere
+
+- **Effects:** write `useEffect(() => { … })` with braces. The artifact frame's `window.scrollTo` returns a value, and an expression-bodied effect hands it to React as a cleanup, which crashed the game. `tests/effects.test.ts` guards this in the legacy app.
+- **New content starts at the top:** when the screen changes, scroll to the top; inside a pop-up, scroll its body to the top when a tab or picker swaps the content (`useScrollToTop` in `src/ui/scroll.ts` for the legacy app).
+- **Branches and deploys:** work on `possession-prototype`, and keep `main` in step with it (`git push origin possession-prototype:main`): GitHub runs the Monday **Refresh season data** schedule from `main`, and that job commits new games to `possession-prototype` (pull before you push). CI (`.github/workflows/ci.yml`) runs on every push.
+- **Friends' link:** https://vigabool.github.io/nbarpg/ is deployed by `.github/workflows/pages.yml` on every push to `playtest`. **It still builds the legacy app**, not the game; switching it is an open decision for the user. Push to `playtest` (`git push origin HEAD:playtest`) only when the user says to ship to friends. The session container can't reach github.io, so check a deploy with `gh run list --branch playtest`, and have the user check the title screen's build label.
 - **Browser checks:** Playwright needs `chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })` here; check UI changes on a phone-sized viewport (390×844).
-- **Play-calling prototype** (`prototypes/play-calling/`): start with `docs/play-calling-handoff.md` (links, how the user works, the tuning method, open decisions); the design history is `docs/concept-play-calling.md`. Keep the handoff file current as the work changes.

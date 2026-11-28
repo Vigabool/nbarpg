@@ -1,9 +1,8 @@
 /**
- * The setup flow from the main game, rebuilt for the play-calling prototype: Build your roster,
- * Choose your encounter, Assign your heroes, Pick games. The rules come from the main game
- * (salaries, season tiers, auto-draft, suggested assignments, game picks, the horde each game
- * brings); what each choice means is shown in play-calling terms (game tier, touches, defense,
- * the Champions and goblins the horde gets).
+ * The game's setup flow: Build your roster, Choose your encounter, Assign your heroes, Pick games.
+ * The rules come from the shared code in src/ (salaries, season tiers, auto-draft, the horde each
+ * game brings); what each choice means is shown in play-calling terms (game tier, touches,
+ * defense, the Champions and goblins the horde gets).
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import seasonRaw from '../../../../public/data/2025-26.json?raw';
@@ -82,31 +81,85 @@ function Footer(props: { back?: { label: string; onClick: () => void }; status: 
   );
 }
 
-function Steps(props: { step: SetupStep }) {
-  const steps: [SetupStep, string][] = [
-    ['roster', 'Roster'],
-    ['encounter', 'Encounter'],
-    ['assign', 'Heroes'],
-    ['games', 'Games'],
-  ];
-  const at = steps.findIndex(([s]) => s === props.step);
+const STEPS: [SetupStep, string][] = [
+  ['roster', 'Roster'],
+  ['encounter', 'Encounter'],
+  ['assign', 'Heroes'],
+  ['games', 'Games'],
+];
+
+/** Where the player is in setup. Sticks to the top; done steps can be tapped to go back. */
+function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
+  const at = STEPS.findIndex(([s]) => s === props.step);
   return (
-    <div className="setupsteps" aria-label={`Step ${at + 1} of 4`}>
-      {steps.map(([s, label], i) => (
-        <span key={s} className={i === at ? 'on' : i < at ? 'done' : ''}>
+    <nav className="setupsteps" aria-label={`Step ${at + 1} of 4`}>
+      {STEPS.map(([s, label], i) => (
+        <button
+          key={s}
+          className={i === at ? 'on' : i < at ? 'done' : ''}
+          disabled={i >= at}
+          aria-current={i === at ? 'step' : undefined}
+          title={i < at ? `Back to ${label}` : undefined}
+          onClick={() => props.onGo(s)}
+        >
           {i < at ? '✓ ' : ''}
           {label}
-        </span>
+        </button>
       ))}
-    </div>
+    </nav>
   );
+}
+
+/** Every hero has a player, and every one of them plays this week: the Heroes screen has nothing to add. */
+export function skipsAssign(state: SetupState): boolean {
+  const full = seasonData();
+  const week = full.weeks.find((w) => w.index === state.weekIndex);
+  if (!week) return false;
+  return SETUP_CLASSES.every((c) => {
+    const id = state.slots[c];
+    return id !== undefined && playerGamesInWeek(full, week, id).length > 0;
+  });
+}
+
+/** Fills in a Smart pick for every hero who plays but has no game picked, so Pick games opens ready. Picks already made stay. */
+export function withSmartPicks(state: SetupState): SetupState {
+  const full = seasonData();
+  const week = full.weeks.find((w) => w.index === state.weekIndex);
+  if (!week) return state;
+  const missing = SETUP_CLASSES.filter((c) => {
+    const id = state.slots[c];
+    if (id === undefined) return false;
+    const games = playerGamesInWeek(full, week, id);
+    return games.length > 0 && !games.includes(state.gamePicks[c] ?? '');
+  });
+  if (!missing.length) return state;
+  const smart = smartPicks(full, state.weekIndex, state.slots, PICK_WEIGHTS, state.encounter);
+  const gamePicks = { ...state.gamePicks };
+  for (const c of missing) if (smart[c]) gamePicks[c] = smart[c];
+  return { ...state, gamePicks };
 }
 
 // ---------- Build your roster ----------
 
-type Sort = 'salary' | 'salary-asc' | 'name' | HeroClass;
+type Sort = 'salary' | 'salary-asc' | 'name';
+/** What the list is signing for: a hero slot, a reserve, or nothing (browsing). */
+type Target = HeroClass | 'reserve';
+const SHORT_TIER: Record<string, string> = { cold: 'Cold', average: 'Avg', good: 'Good', great: 'Great', elite: 'Elite' };
 
-export function RosterScreen(props: { state: SetupState; onChange: (s: SetupState) => void; onNext: () => void; onBack: () => void }) {
+/** The next empty spot: the first empty hero slot, then reserves. */
+function nextTarget(slots: SetupState['slots'], reserves: number[]): Target | null {
+  const c = SETUP_CLASSES.find((k) => slots[k] === undefined);
+  if (c) return c;
+  return reserves.length < RESERVES ? 'reserve' : null;
+}
+
+export function RosterScreen(props: {
+  state: SetupState;
+  onChange: (s: SetupState) => void;
+  onNext: () => void;
+  onBack: () => void;
+  onGo: (s: SetupStep) => void;
+}) {
   const { state } = props;
   const full = seasonData();
   const data = formView(full, state.weekIndex);
@@ -114,7 +167,11 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
   const [query, setQuery] = useState('');
   const [team, setTeam] = useState('');
   const [sort, setSort] = useState<Sort>('salary');
-  const [onlyFits, setOnlyFits] = useState(false);
+  const [filters, setFilters] = useState(false);
+  const [picking, setPicking] = useState<Target | null>(null);
+  const [goodOnly, setGoodOnly] = useState(true);
+  const [fitsCap, setFitsCap] = useState(true);
+  const [signed, setSigned] = useState<string | null>(null);
   const [shown, setShown] = useState(40);
   const [draftMenu, setDraftMenu] = useState(false);
   const players = useMemo(
@@ -124,54 +181,93 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
   const byId = useMemo(() => new Map(players.map((x) => [x.p.id, x])), [players]);
   const teams = useMemo(() => [...new Set(players.map((x) => x.p.team))].sort((a, b) => teamName(a).localeCompare(teamName(b))), [players]);
   const ros = roster(state);
-  const cost = ros.reduce((s, id) => s + (byId.get(id)?.salary.salary ?? (data.players[id] ? computeSalary(data.players[id].avg).salary : 0)), 0);
-  const isClass = (s: Sort): s is HeroClass => (SETUP_CLASSES as string[]).includes(s);
+  const salaryOf = (id: number | undefined) =>
+    id === undefined ? 0 : (byId.get(id)?.salary.salary ?? (data.players[id] ? computeSalary(data.players[id].avg).salary : 0));
+  const cost = ros.reduce((s, id) => s + salaryOf(id), 0);
+  const pickClass = picking && picking !== 'reserve' ? picking : undefined;
+  // Room for the next signing. Replacing a hero frees their salary only when reserves are full (otherwise they move there).
+  const room = CAP - cost + (pickClass && state.slots[pickClass] !== undefined && state.reserves.length >= RESERVES ? salaryOf(state.slots[pickClass]) : 0);
   const q = query.trim().toLowerCase();
-  const list = players
+  const matches = players
     .filter((x) => !ros.includes(x.p.id))
     .filter((x) => !team || x.p.team === team)
     .filter((x) => !q || x.p.name.toLowerCase().includes(q) || teamName(x.p.team).toLowerCase().includes(q) || x.p.team.toLowerCase() === q)
-    .filter((x) => !onlyFits || !isClass(sort) || tierIndex(x.salary.classTiers[sort]) >= tierIndex('good'))
+    .filter((x) => !goodOnly || !pickClass || tierIndex(x.salary.classTiers[pickClass]) >= tierIndex('good'));
+  const list = matches
+    .filter((x) => !fitsCap || x.salary.salary <= room)
     .sort((a, b) => {
+      if (pickClass) return tierIndex(b.salary.classTiers[pickClass]) - tierIndex(a.salary.classTiers[pickClass]) || a.salary.salary - b.salary.salary;
+      if (picking === 'reserve' || sort === 'salary-asc') return a.salary.salary - b.salary.salary || a.p.name.localeCompare(b.p.name);
       if (sort === 'name') return a.p.name.localeCompare(b.p.name);
-      if (sort === 'salary') return b.salary.salary - a.salary.salary || a.p.name.localeCompare(b.p.name);
-      if (sort === 'salary-asc') return a.salary.salary - b.salary.salary || a.p.name.localeCompare(b.p.name);
-      return tierIndex(b.salary.classTiers[sort]) - tierIndex(a.salary.classTiers[sort]) || a.salary.salary - b.salary.salary;
+      return b.salary.salary - a.salary.salary || a.p.name.localeCompare(b.p.name);
     });
+  const hiddenByCap = matches.length - list.length;
 
-  const set = (patch: Partial<SetupState>) => props.onChange({ ...state, ...patch, gamePicks: {} });
+  const scrollToList = (smooth = true) => document.getElementById('player-list')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  /** Saves a roster change; while signing slot by slot, moves on to the next empty spot. */
+  const commit = (slots: SetupState['slots'], reserves: number[]) => {
+    props.onChange({ ...state, slots, reserves, gamePicks: {} });
+    if (!picking) return;
+    const next = nextTarget(slots, reserves);
+    setPicking(next);
+    setShown(40);
+    if (next) scrollToList(false);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const toSlot = (c: HeroClass, id: number) => {
+    setSigned(`${data.players[id]?.name} signed as ${CLASS_INFO[c as Cls].name}`);
     const displaced = state.slots[c];
     const reserves = state.reserves.filter((r) => r !== id);
     if (displaced !== undefined && reserves.length < RESERVES) reserves.push(displaced);
     const slots = Object.fromEntries(Object.entries(state.slots).filter(([, v]) => v !== id));
-    set({ slots: { ...slots, [c]: id }, reserves });
+    commit({ ...slots, [c]: id }, reserves);
   };
-  const toReserves = (id: number) => state.reserves.length < RESERVES && set({ reserves: [...state.reserves, id] });
+  const toReserves = (id: number) => {
+    if (state.reserves.length >= RESERVES) return;
+    setSigned(`${data.players[id]?.name} signed as a reserve`);
+    commit(state.slots, [...state.reserves, id]);
+  };
   const remove = (id: number) =>
-    set({ slots: Object.fromEntries(Object.entries(state.slots).filter(([, v]) => v !== id)), reserves: state.reserves.filter((r) => r !== id) });
-  const findFor = (c: HeroClass) => {
-    setSort(c);
-    setOnlyFits(true);
+    props.onChange({
+      ...state,
+      slots: Object.fromEntries(Object.entries(state.slots).filter(([, v]) => v !== id)),
+      reserves: state.reserves.filter((r) => r !== id),
+      gamePicks: {},
+    });
+  const startPicking = (t: Target) => {
+    setPicking(t);
+    setGoodOnly(true);
+    setSigned(null);
     setShown(40);
-    document.getElementById('player-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToList();
+  };
+  const draft = (mode: (typeof DRAFT_MODES)[number]['id']) => {
+    setDraftMenu(false);
+    setPicking(null);
+    const d = autoDraft(data, week, mode, undefined, undefined, CAP);
+    if (d) props.onChange({ ...state, slots: d.slots, reserves: d.reserves, gamePicks: {} });
   };
 
-  const problems: string[] = [];
   const empty = SETUP_CLASSES.filter((c) => state.slots[c] === undefined);
-  if (empty.length) problems.push(`Need a ${empty.map((c) => CLASS_INFO[c as Cls].name).join(', ')}`);
-  if (state.reserves.length < RESERVES) problems.push(`${RESERVES - state.reserves.length} reserve${RESERVES - state.reserves.length > 1 ? 's' : ''} to go`);
-  if (cost > CAP) problems.push(`${cost - CAP} gold over the cap`);
+  const overCap = cost > CAP;
+  const ready = empty.length === 0 && state.reserves.length >= RESERVES && !overCap;
+  const status = overCap
+    ? `${cost - CAP} gold over the cap`
+    : ready
+      ? `✓ Roster set · ${CAP - cost} gold left`
+      : `Heroes ${SETUP_CLASSES.length - empty.length}/${SETUP_CLASSES.length} · Reserves ${state.reserves.length}/${RESERVES} · ${CAP - cost} gold left`;
 
   const who = (id: number, c?: HeroClass) => {
     const x = byId.get(id);
     const p = data.players[id];
     return (
       <span className="stack" style={{ gap: 2, minWidth: 0 }}>
-        <strong className="ellip">{p?.name ?? id}</strong>
-        <span className="row small muted" style={{ gap: 6 }}>
+        <span className="row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
+          <strong className="ellip">{p?.name ?? id}</strong>
+          {c && p && <TierChip t={seasonTier(c, p.avg)} />}
+        </span>
+        <span className="small muted">
           {p?.team} · {x?.salary.salary ?? '?'} gold · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'}
-          {c && <TierChip t={seasonTier(c, p.avg)} />}
         </span>
       </span>
     );
@@ -179,39 +275,40 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
 
   return (
     <div className="wrap setup">
-      <Steps step="roster" />
+      <Steps step="roster" onGo={props.onGo} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Build your roster</h1>
-        <div className="draftwrap">
-          <button className="btn small" aria-expanded={draftMenu} onClick={() => setDraftMenu((v) => !v)}>
-            Auto-draft ▾
-          </button>
-          {draftMenu && (
-            <div className="draftmenu" role="menu">
-              {DRAFT_MODES.map((m) => (
-                <button
-                  key={m.id}
-                  role="menuitem"
-                  onClick={() => {
-                    setDraftMenu(false);
-                    const d = autoDraft(data, week, m.id, undefined, undefined, CAP);
-                    if (d) set({ slots: d.slots, reserves: d.reserves });
-                  }}
-                >
-                  <strong>
-                    {m.icon} {m.label}
-                  </strong>
-                  <span className="small muted">{m.blurb}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {ros.length > 0 && (
+          <div className="draftwrap">
+            <button className="btn small" aria-expanded={draftMenu} onClick={() => setDraftMenu((v) => !v)}>
+              Auto-draft ▾
+            </button>
+            {draftMenu && (
+              <div className="draftmenu" role="menu">
+                {DRAFT_MODES.map((m) => (
+                  <button key={m.id} role="menuitem" onClick={() => draft(m.id)}>
+                    <strong>
+                      {m.icon} {m.label}
+                    </strong>
+                    <span className="small muted">{m.blurb}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <p className="small muted">
-        Sign one player for each hero and {RESERVES} reserves under the {CAP}-gold cap. A player’s game this week sets their hero’s tier, touches and defense,
-        and brings the player they faced into the horde.
+        Sign one player for each hero and {RESERVES} reserves under the {CAP}-gold cap.
       </p>
+      <details className="more">
+        <summary>How signing works</summary>
+        <p className="small muted">
+          Every player has a season tier in each hero class. Tap <strong>Find</strong> on a hero to see the best fits first, then <strong>Sign</strong>. A
+          player’s game this week sets their hero’s tier, touches and defense, and brings the player they faced into the horde. Reserves cover a hero whose
+          player has no game.
+        </p>
+      </details>
       <label className="row small">
         <span className="eyebrow">Week</span>
         <select
@@ -229,34 +326,58 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
             ))}
         </select>
       </label>
+
+      {ros.length === 0 && (
+        <div className="panel">
+          <h3>Quick start: auto-draft</h3>
+          <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill under the cap. You can swap anyone afterwards.</span>
+          <div className="draftgrid">
+            {DRAFT_MODES.map((m) => (
+              <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
+                <strong>
+                  {m.icon} {m.label}
+                </strong>
+                <span className="small muted">{m.blurb}</span>
+              </button>
+            ))}
+          </div>
+          <span className="small muted">
+            Or build it yourself: tap <strong>Find</strong> on a hero below.
+          </span>
+        </div>
+      )}
+
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="eyebrow">Salary cap</span>
-          <span className={`small num ${cost > CAP ? 'err' : ''}`}>
+          <span className={`small num ${overCap ? 'err' : ''}`}>
             {cost} / {CAP} gold
           </span>
         </div>
         <span className="capbar" aria-hidden="true">
-          <i className={cost > CAP ? 'over' : ''} style={{ width: `${Math.min(100, (cost / CAP) * 100)}%` }} />
+          <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / CAP) * 100)}%` }} />
         </span>
         <span className="eyebrow">Heroes</span>
         {SETUP_CLASSES.map((c) => {
           const id = state.slots[c];
+          const info = CLASS_INFO[c as Cls];
           return (
-            <div key={c} className="rosterslot">
+            <div key={c} className={`rosterslot ${picking === c ? 'picking' : ''}`}>
               <span className="rclass">
-                {CLASS_INFO[c as Cls].icon} {CLASS_INFO[c as Cls].name}
+                {info.icon} {info.name}
               </span>
               {id !== undefined ? (
                 <>
-                  {who(id, c)}
+                  <button className="slotwho" onClick={() => startPicking(c)} aria-label={`Replace ${data.players[id]?.name} as ${info.name}`}>
+                    {who(id, c)}
+                  </button>
                   <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
                     ✕
                   </button>
                 </>
               ) : (
-                <button className="btn small" style={{ gridColumn: 'span 2' }} onClick={() => findFor(c)}>
-                  Find a {CLASS_INFO[c as Cls].name}
+                <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking(c)}>
+                  Find a {info.name} →
                 </button>
               )}
             </div>
@@ -273,45 +394,81 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
               </button>
             </div>
           ) : (
-            <div key={`empty-${i}`} className="rosterslot">
+            <div key={`empty-${i}`} className={`rosterslot ${picking === 'reserve' && i === state.reserves.length ? 'picking' : ''}`}>
               <span className="rclass">Reserve</span>
-              <span className="small muted" style={{ gridColumn: 'span 2' }}>
-                Empty: add any player with + Reserve
-              </span>
+              {i === state.reserves.length ? (
+                <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking('reserve')}>
+                  Find a reserve →
+                </button>
+              ) : (
+                <span className="small muted" style={{ gridColumn: 'span 2' }}>
+                  Empty
+                </span>
+              )}
             </div>
           ),
         )}
       </div>
 
       <div className="panel" id="player-list">
-        <span className="eyebrow">Players</span>
-        <input className="input" placeholder="Search players or teams" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" />
-        <div className="row">
-          <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
-            <option value="salary">Salary: high to low</option>
-            <option value="salary-asc">Salary: low to high</option>
-            <option value="name">Name</option>
-            {SETUP_CLASSES.map((c) => (
-              <option key={c} value={c}>
-                Best {CLASS_INFO[c as Cls].name}
-              </option>
-            ))}
-          </select>
-          <select className="input" value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Team">
-            <option value="">All teams</option>
-            {teams.map((t) => (
-              <option key={t} value={t}>
-                {teamName(t)}
-              </option>
-            ))}
-          </select>
-          {isClass(sort) && (
-            <label className="row small">
-              <input type="checkbox" checked={onlyFits} onChange={(e) => setOnlyFits(e.target.checked)} /> Good or better only
-            </label>
+        {picking ? (
+          <div className="pickingbar">
+            <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+              {signed && <span className="small ok">✓ {signed}</span>}
+              <span className="small">
+                <strong>Signing: {pickClass ? `${CLASS_INFO[pickClass as Cls].icon} ${CLASS_INFO[pickClass as Cls].name}` : 'a reserve'}</strong>
+                <span className="muted">
+                  {pickClass
+                    ? state.slots[pickClass] !== undefined
+                      ? ` · replaces ${data.players[state.slots[pickClass]!]?.name}`
+                      : ' · best fits first'
+                    : ' · cheapest first'}
+                </span>
+              </span>
+            </span>
+            <button className="btn quiet small" onClick={() => setPicking(null)}>
+              Done
+            </button>
+          </div>
+        ) : (
+          <span className="eyebrow">Players</span>
+        )}
+        <div className="row" style={{ flexWrap: 'nowrap' }}>
+          <input className="input" placeholder="Search players or teams" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" />
+          <button className="btn small" style={{ whiteSpace: 'nowrap' }} aria-expanded={filters} onClick={() => setFilters((v) => !v)}>
+            Filters{team || (!picking && sort !== 'salary') ? ' •' : ''} ▾
+          </button>
+        </div>
+        {filters && (
+          <div className="row">
+            {!picking && (
+              <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+                <option value="salary">Salary: high to low</option>
+                <option value="salary-asc">Salary: low to high</option>
+                <option value="name">Name</option>
+              </select>
+            )}
+            <select className="input" value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Team">
+              <option value="">All teams</option>
+              {teams.map((t) => (
+                <option key={t} value={t}>
+                  {teamName(t)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="row" style={{ gap: 6 }}>
+          <button className="togglechip" aria-pressed={fitsCap} onClick={() => setFitsCap((v) => !v)}>
+            {fitsCap ? '✓ ' : ''}Fits my cap ({Math.max(0, room)} gold)
+          </button>
+          {pickClass && (
+            <button className="togglechip" aria-pressed={goodOnly} onClick={() => setGoodOnly((v) => !v)}>
+              {goodOnly ? '✓ ' : ''}Good or better
+            </button>
           )}
         </div>
-        <p className="small muted">Tap a hero chip to put the player on that hero. Chips show their season tier in each class.</p>
+        {!picking && <p className="small muted">Tap a hero chip to put the player on that hero. Chips show their season tier in each class.</p>}
         {list.slice(0, shown).map(({ p, salary, games }) => (
           <div key={p.id} className="playerrow">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
@@ -321,22 +478,43 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
                   {p.team} · {salary.salary} gold · {games} game{games === 1 ? '' : 's'} this week
                 </span>
               </span>
-              <button className="btn small" disabled={state.reserves.length >= RESERVES} onClick={() => toReserves(p.id)}>
-                + Reserve
-              </button>
-            </div>
-            <div className="classchips">
-              {SETUP_CLASSES.map((c) => (
-                <button
-                  key={c}
-                  className={`classchip ${salary.classTiers[c]}`}
-                  onClick={() => toSlot(c, p.id)}
-                  aria-label={`Make ${p.name} the ${CLASS_INFO[c as Cls].name} (${tierLabel(salary.classTiers[c])})`}
-                >
-                  {CLASS_INFO[c as Cls].icon} {tierLabel(salary.classTiers[c])}
+              {!picking && (
+                <button className="btn small" disabled={state.reserves.length >= RESERVES} onClick={() => toReserves(p.id)}>
+                  + Reserve
                 </button>
-              ))}
+              )}
             </div>
+            {picking ? (
+              <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                {pickClass ? (
+                  <TierChip t={salary.classTiers[pickClass]} prefix={CLASS_INFO[pickClass as Cls].icon} />
+                ) : (
+                  <span className="row small muted" style={{ gap: 4 }}>
+                    Best fit
+                    {(() => {
+                      const best = [...SETUP_CLASSES].sort((a, b) => tierIndex(salary.classTiers[b]) - tierIndex(salary.classTiers[a]))[0];
+                      return <TierChip t={salary.classTiers[best]} prefix={CLASS_INFO[best as Cls].icon} />;
+                    })()}
+                  </span>
+                )}
+                <button className="btn primary small signbtn" onClick={() => (pickClass ? toSlot(pickClass, p.id) : toReserves(p.id))}>
+                  {pickClass ? (state.slots[pickClass] !== undefined ? 'Swap in' : `Sign as ${CLASS_INFO[pickClass as Cls].name}`) : 'Sign as reserve'}
+                </button>
+              </div>
+            ) : (
+              <div className="classchips">
+                {SETUP_CLASSES.map((c) => (
+                  <button
+                    key={c}
+                    className={`classchip ${salary.classTiers[c]}`}
+                    onClick={() => toSlot(c, p.id)}
+                    aria-label={`Make ${p.name} the ${CLASS_INFO[c as Cls].name} (${tierLabel(salary.classTiers[c])})`}
+                  >
+                    {CLASS_INFO[c as Cls].icon} {SHORT_TIER[salary.classTiers[c]]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
         {list.length > shown && (
@@ -344,12 +522,17 @@ export function RosterScreen(props: { state: SetupState; onChange: (s: SetupStat
             Show more ({list.length - shown} left)
           </button>
         )}
-        {list.length === 0 && <p className="small muted">No players match.</p>}
+        {list.length === 0 && (
+          <p className="small muted">
+            No players match.
+            {hiddenByCap > 0 && ` ${hiddenByCap} more cost over your ${Math.max(0, room)} gold of room: turn off Fits my cap to see them.`}
+          </p>
+        )}
       </div>
       <Footer
         back={{ label: 'Title', onClick: props.onBack }}
-        status={problems.length ? problems.join(' · ') : `Roster set: ${cost} of ${CAP} gold`}
-        next={{ label: 'Encounter', onClick: props.onNext, disabled: problems.length > 0 }}
+        status={<span className={overCap ? 'err' : ready ? 'ok' : undefined}>{status}</span>}
+        next={{ label: 'Encounter', onClick: props.onNext, disabled: !ready }}
       />
     </div>
   );
@@ -367,80 +550,90 @@ export function EncounterScreen(props: {
   onChange: (s: SetupState) => void;
   onNext: () => void;
   onBack: () => void;
+  onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
+  const skip = skipsAssign(state);
+  const later = encounterIds().filter((id) => !PLAYABLE.includes(id));
   return (
     <div className="wrap setup">
-      <Steps step="encounter" />
+      <Steps step="encounter" onGo={props.onGo} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Choose your encounter</h1>
         <span className="tier">{props.difficulty === 'hard' ? 'Hard' : 'Normal'}</span>
       </div>
-      <p className="small muted">
-        Where the party plays this week. Your players’ opponents shape the horde: their box scores decide how strong each Champion is and how big the horde is.
-      </p>
-      {encounterIds().map((id) => {
-        const enc = encounterOf(id);
-        const playable = PLAYABLE.includes(id);
-        const e = id as Encounter;
-        const chosen = state.encounter === id;
-        return (
-          <button
-            key={id}
-            className={`panel enccard ${chosen ? 'on' : ''}`}
-            disabled={!playable}
-            aria-pressed={chosen}
-            onClick={() => props.onChange({ ...state, encounter: id })}
-          >
-            <span className="row" style={{ justifyContent: 'space-between' }}>
-              <h3>{enc.name}</h3>
-              {chosen ? <span className="chip ball">Chosen</span> : !playable ? <span className="chip">Not in this test yet</span> : null}
-            </span>
-            <span className="small muted">{enc.tagline}</span>
-            {playable ? (
-              <>
+      <p className="small muted">Where the party plays this week. Your players’ opponents decide how strong each Champion is and how big the horde is.</p>
+      {encounterIds()
+        .filter((id) => PLAYABLE.includes(id))
+        .map((id) => {
+          const enc = encounterOf(id);
+          const e = id as Encounter;
+          const chosen = state.encounter === id;
+          const crypt = e === 'crypt';
+          return (
+            <div
+              key={id}
+              role="radio"
+              tabIndex={0}
+              aria-checked={chosen}
+              className={`panel enccard ${chosen ? 'on' : ''}`}
+              onClick={() => props.onChange({ ...state, encounter: id })}
+              onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), props.onChange({ ...state, encounter: id }))}
+            >
+              <span className="row" style={{ justifyContent: 'space-between' }}>
+                <h3>{enc.name}</h3>
+                {chosen && <span className="chip ball">Chosen</span>}
+              </span>
+              <span className="small muted">{enc.tagline}</span>
+              {crypt ? (
                 <span className="small">
-                  {HORDE_FOES.map((k) => (
-                    <span key={k} className="foe">
-                      {enemyInfo(k, e).icon} {enemyInfo(k, e).name.replace('Goblin ', '')}
-                    </span>
-                  ))}
+                  Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
+                  phylactery
                 </span>
-                {e === 'crypt' ? (
-                  <>
-                    <span className="small">
-                      Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and
-                      a phylactery
-                    </span>
-                    <span className="small muted">
+              ) : (
+                <span className="small">
+                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the ram, the gate and a loot wagon
+                </span>
+              )}
+              <details className="more" onClick={(ev) => ev.stopPropagation()}>
+                <summary>Foes and rules</summary>
+                <div className="stack" style={{ gap: 6 }}>
+                  <span className="small">
+                    {HORDE_FOES.map((k) => (
+                      <span key={k} className="foe">
+                        {enemyInfo(k, e).icon} {enemyInfo(k, e).name.replace('Goblin ', '')}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="small muted">
+                    {crypt ? (
                       <Rich>
                         His ritual scores every turn until halftime, and his skeletons ward him. Break the ward and take him down to stop it, or face the Lich
                         after halftime. Weapon kills leave bone piles that rise again; fire or a Blessed finisher (the Cleric’s Guiding Light passed to it)
                         destroys the dead for good.
                       </Rich>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="small">
-                      Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the ram, the gate and a loot wagon
-                    </span>
-                    <span className="small muted">
+                    ) : (
                       <Rich>Four quarters, twelve possessions. The Shaman casts the Barrier or Calls the Pack; the Ogre Taunts; the Chieftain Blocks.</Rich>
-                    </span>
-                  </>
-                )}
-              </>
-            ) : (
-              <span className="small muted">Plays in the main game. The play-calling version comes later.</span>
-            )}
-          </button>
-        );
-      })}
+                    )}
+                  </span>
+                </div>
+              </details>
+            </div>
+          );
+        })}
+      {later.length > 0 && <p className="small muted">Coming later: {later.map((id) => encounterOf(id).name).join(', ')}.</p>}
       <Footer
         back={{ label: 'Roster', onClick: props.onBack }}
-        status={encounterOf(state.encounter).name}
-        next={{ label: 'Assign heroes', onClick: props.onNext, disabled: !PLAYABLE.includes(state.encounter) }}
+        status={`${encounterOf(state.encounter).name}${skip ? ' · heroes set from your roster ✓' : ''}`}
+        next={{
+          label: skip ? 'Pick games' : 'Heroes',
+          disabled: !PLAYABLE.includes(state.encounter),
+          onClick: () => {
+            if (!skip) return props.onNext();
+            props.onChange(withSmartPicks(state));
+            props.onGo('games');
+          },
+        }}
       />
     </div>
   );
@@ -448,7 +641,13 @@ export function EncounterScreen(props: {
 
 // ---------- Assign your heroes ----------
 
-export function AssignScreen(props: { state: SetupState; onChange: (s: SetupState) => void; onNext: () => void; onBack: () => void }) {
+export function AssignScreen(props: {
+  state: SetupState;
+  onChange: (s: SetupState) => void;
+  onNext: () => void;
+  onBack: () => void;
+  onGo: (s: SetupStep) => void;
+}) {
   const { state } = props;
   const full = seasonData();
   const data = formView(full, state.weekIndex);
@@ -488,7 +687,7 @@ export function AssignScreen(props: { state: SetupState; onChange: (s: SetupStat
 
   return (
     <div className="wrap setup">
-      <Steps step="assign" />
+      <Steps step="assign" onGo={props.onGo} />
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Assign your heroes</h1>
         <button className="btn small" onClick={suggest}>
@@ -559,7 +758,14 @@ export function AssignScreen(props: { state: SetupState; onChange: (s: SetupStat
       <Footer
         back={{ label: 'Encounter', onClick: props.onBack }}
         status={complete ? `${playing} of 5 heroes play this week` : 'Assign all five heroes'}
-        next={{ label: 'Pick games', onClick: props.onNext, disabled: !complete || playing === 0 }}
+        next={{
+          label: 'Pick games',
+          disabled: !complete || playing === 0,
+          onClick: () => {
+            props.onChange(withSmartPicks(state));
+            props.onNext();
+          },
+        }}
       />
     </div>
   );
@@ -567,7 +773,13 @@ export function AssignScreen(props: { state: SetupState; onChange: (s: SetupStat
 
 // ---------- Pick games ----------
 
-export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState) => void; onNext: () => void; onBack: () => void }) {
+export function GamesScreen(props: {
+  state: SetupState;
+  onChange: (s: SetupState) => void;
+  onNext: () => void;
+  onBack: () => void;
+  onGo: (s: SetupStep) => void;
+}) {
   const { state } = props;
   const full = seasonData();
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
@@ -576,6 +788,11 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
   const playing = heroes.filter((c) => gamesOf(c).length > 0);
   const allPicked = playing.every((c) => state.gamePicks[c]);
   const pick = (c: HeroClass, gid: string) => props.onChange({ ...state, gamePicks: { ...state.gamePicks, [c]: gid } });
+  const [open, setOpen] = useState<Partial<Record<HeroClass, boolean>>>({});
+  const smartKey = `${state.weekIndex}|${state.encounter}|${JSON.stringify(state.slots)}`;
+  // smartKey covers what Smart pick reads (the week, encounter and heroes).
+  const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, PICK_WEIGHTS, state.encounter), [smartKey, full]);
+  const isSmart = playing.length > 0 && playing.every((c) => state.gamePicks[c] === smart[c]);
   // The Champion a single game brings: its opponent, mirrored into the horde.
   const mirror = useMemo(() => {
     const cache = new Map<string, ReturnType<typeof buildHorde>['champions'][number] | undefined>();
@@ -602,21 +819,26 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
 
   return (
     <div className="wrap setup">
-      <Steps step="games" />
+      <Steps step="games" onGo={props.onGo} />
       <h1>Pick games</h1>
       <p className="small muted">
-        Each hero plays from one game this week: it sets their tier, <Rich>touches</Rich> and defense, and a double-double or triple-double unlocks a special.
-        Every game also sends the player they faced into the horde as a Champion, and the opponent’s points become {crypt ? 'skeletons' : 'goblins'}.
+        Each game sets a hero’s tier, <Rich>touches</Rich> and defense, and sends the player they faced into the horde.
       </p>
+      <details className="more">
+        <summary>How games work</summary>
+        <p className="small muted">
+          A double-double or triple-double unlocks a special. Every game also sends the player they faced into the horde as a Champion, and the opponent’s
+          points become {crypt ? 'skeletons' : 'goblins'}.
+        </p>
+      </details>
       <div className="row">
         <button
           className="btn small"
-          onClick={() =>
-            props.onChange({ ...state, gamePicks: { ...state.gamePicks, ...smartPicks(full, state.weekIndex, state.slots, PICK_WEIGHTS, state.encounter) } })
-          }
+          disabled={isSmart}
+          onClick={() => props.onChange({ ...state, gamePicks: { ...state.gamePicks, ...smart } })}
           title="Weighs each game's tier, touches, defense and special against the Champions, boss and goblins the games bring together"
         >
-          🧠 Smart pick
+          🧠 Smart pick all
         </button>
         <button
           className="btn small quiet"
@@ -625,17 +847,30 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
           Most touches for each
         </button>
       </div>
+      {isSmart && <p className="small muted">🧠 Smart pick chose a game for each hero. Tap another game to change it.</p>}
       {heroes.map((c) => {
         const pid = state.slots[c]!;
         const info = CLASS_INFO[c as Cls];
         const gids = gamesOf(c);
         return (
           <section key={c} className="panel">
-            <span className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>
-                {info.icon} {info.name}
-              </strong>
-              <span className="small muted">{full.players[pid]?.name}</span>
+            <span className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+              <span className="ellip">
+                <strong>
+                  {info.icon} {info.name}
+                </strong>{' '}
+                <span className="small muted">· {full.players[pid]?.name}</span>
+              </span>
+              {gids.length > 0 && (
+                <button
+                  className="btn quiet small"
+                  style={{ whiteSpace: 'nowrap' }}
+                  aria-expanded={!!open[c]}
+                  onClick={() => setOpen({ ...open, [c]: !open[c] })}
+                >
+                  {open[c] ? 'Less ▴' : 'Box scores ▾'}
+                </button>
+              )}
             </span>
             {gids.length === 0 && <span className="small err">No game this week: the {info.name} sits out the whole game.</span>}
             {gids.map((gid) => {
@@ -646,13 +881,18 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
               const selected = state.gamePicks[c] === gid;
               return (
                 <button key={gid} className={`gamecard ${selected ? 'on' : ''}`} aria-pressed={selected} onClick={() => pick(c, gid)}>
-                  <span className="row" style={{ justifyContent: 'space-between' }}>
-                    <strong className="small">
-                      {shortDate(h.date)} · {h.home ? 'vs' : '@'} {h.opp}
-                    </strong>
+                  <span className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                    <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                      <span className="pickmark" aria-hidden="true">
+                        {selected ? '✓' : ''}
+                      </span>
+                      <strong className="small">
+                        {shortDate(h.date)} · {h.home ? 'vs' : '@'} {h.opp}
+                      </strong>
+                    </span>
                     <TierChip t={h.tier} />
                   </span>
-                  <span className="small muted num">{statText(playerLine(full, gid, pid)!)}</span>
+                  {open[c] && <span className="small muted num">{statText(playerLine(full, gid, pid)!)}</span>}
                   <span className="row" style={{ gap: 6 }}>
                     <span className="chip">🏀 {h.touches} touches</span>
                     <TierChip t={h.defTier} prefix="Defense" />
@@ -664,9 +904,16 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
                   </span>
                   {m && kind && (
                     <span className="small brings">
-                      Brings {enemyInfo(kind, enc).icon} <strong>{enemyInfo(kind, enc).name.replace('Goblin ', '')}</strong> (
-                      {full.players[m.source!.playerId]?.name}) · {tierLabel(m.tier ?? 'average')} · {m.hp} HP · {t.team} scored {t.pts}:{' '}
-                      {minion(t.pts, t.goblins)} {crypt ? 'skeletons' : 'goblins'}
+                      Brings {enemyInfo(kind, enc).icon} <strong>{enemyInfo(kind, enc).name.replace('Goblin ', '')}</strong> · {tierLabel(m.tier ?? 'average')}{' '}
+                      · {m.hp} HP · {minion(t.pts, t.goblins)} {crypt ? 'skeletons' : 'goblins'}
+                      {open[c] && (
+                        <>
+                          <br />
+                          <span className="muted">
+                            {full.players[m.source!.playerId]?.name} · {t.team} scored {t.pts}
+                          </span>
+                        </>
+                      )}
                     </span>
                   )}
                 </button>
@@ -676,7 +923,7 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
         );
       })}
       {horde && (
-        <section className="panel">
+        <section className="panel" id="horde-summary" style={{ scrollMarginTop: 48 }}>
           <span className="eyebrow">The horde these games bring</span>
           <span className="row small">
             {[...horde.champions, horde.warlord].map((m) => {
@@ -708,9 +955,14 @@ export function GamesScreen(props: { state: SetupState; onChange: (s: SetupState
       <Footer
         back={{ label: 'Heroes', onClick: props.onBack }}
         status={
-          allPicked
-            ? `${picks.length} heroes ready${heroes.length > playing.length ? `, ${heroes.length - playing.length} sitting out` : ''}`
-            : 'Pick a game for each hero'
+          allPicked && horde ? (
+            <button className="linkish" onClick={() => document.getElementById('horde-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              {picks.length} ready{heroes.length > playing.length ? ` (${heroes.length - playing.length} out)` : ''} · Horde: {horde.champions.length} Champions
+              + boss · {goblins} {crypt ? 'skeletons' : 'goblins'}
+            </button>
+          ) : (
+            'Pick a game for each hero'
+          )
         }
         next={{ label: 'Game plan', onClick: props.onNext, disabled: !allPicked || picks.length === 0 }}
       />

@@ -1,6 +1,6 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the play-calling prototype (`prototypes/play-calling/`). The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 28, 2026.
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 29, 2026.
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -8,10 +8,11 @@ For a new thread picking up the play-calling prototype (`prototypes/play-calling
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Prototype (the playable page) | https://claude.ai/artifact/MMemEKiBujoQHu4G9GaSbF | Republish to this URL after every change: `node prototypes/play-calling/build.mjs`, then publish `prototypes/play-calling/dist/page.html`. Never make a new artifact. |
+| The game (the playable page) | https://claude.ai/artifact/MMemEKiBujoQHu4G9GaSbF | Republish to this URL after every change: `node prototypes/play-calling/build.mjs`, then publish `prototypes/play-calling/dist/page.html`. Never make a new artifact. |
 | Strategy tracker | https://claude.ai/artifact/Edp1qkTxp68y8mNRUidMYH | A Data (dashboard) artifact. See "Updating the tracker" below. |
 | Powers List | https://claude.ai/artifact/PKpiBcAw2HuMB9Q29HdAWr | A Claude Docs doc (project id `PKpiBcAw2HuMB9Q29HdAWr`, body node `3ac78ecb-926e`). Every move, effect, defense, special and the Crypt's rules. The user asked for direct edits, not suggestions. Keep it in step when moves or rules change. |
-| Main game's test artifact | https://claude.ai/artifact/2C61RY3DSCSKkhJZ4JKLoN | Main game only (see `CLAUDE.md`); the prototype doesn't touch it. |
+| Legacy app's test artifact | https://claude.ai/artifact/2C61RY3DSCSKkhJZ4JKLoN | The frozen turn-based app in `src/ui/` (see `CLAUDE.md`); the game doesn't touch it. |
+| Setup screens | `prototypes/play-calling/src/setup/Setup.tsx` | Roster, Encounter, Heroes, Games. A sticky step strip (done steps tappable); Find on a hero signs best fits one slot after another; auto-draft up front on an empty roster; Heroes is skipped when every hero plays; Pick games opens with Smart picks applied (`withSmartPicks`). |
 | Branches | `possession-prototype`, mirrored to `main` | Commit, `git pull --rebase origin possession-prototype`, push, then `git push origin possession-prototype:main`. Never push `playtest` unless told. |
 
 Commits end with the session trailer the harness gives (Co-Authored-By, Claude-Session). No model names in commits.
