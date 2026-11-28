@@ -74,7 +74,7 @@ The roster stays fixed for a chapter of the season. Between chapters the user ca
 - **Ten-day contracts:** for heroes whose player has no game, or is a weak fill-in that week.
   - **What it is:** sign any eligible free agent who has a game this week, for this week only. It uses no cap space and no roster move.
   - **Fee:** half their salary (at least 3 gold), so an Elite costs about 20–25 gold and a Good player about 9.
-  - **Limits:** up to 2 a week, signed from Assign heroes, either from a hero card or by browsing free agents. Releasing a contract before the battle refunds the fee. Contracts end when the week does.
+  - **Limits:** up to 2 a week, signed from the Heroes screen, either from a hero card or by browsing free agents. Releasing a contract before the battle refunds the fee. Contracts end when the week does.
 - **Raise the cap:** +5 cap for 5 gold, permanent. Auto-draft drafts to the raised cap. The cap only matters when signing, so this pays off in the roster moves between chapters: a second star, or a versatile reserve who covers several heroes.
 
 **Balance (season simulator, encounter-aware smart pick):**
@@ -534,7 +534,7 @@ All values live in `src/rules/progression.json`. Purchases are permanent (no res
 
 ### Smart pick (game selection)
 
-The pick-games screen offers **🧠 Smart pick** next to "Most energy for each". It scores a whole lineup in starting-energy points: each hero's energy, +8 for a double-double (Signature) or +16 for a triple-double (Legendary), minus the horde those games build: 3 per tier of each mirrored Champion, 5 per tier of the boss, 6 per trait, plus 4 per Fumble handed to the party. It starts from the most-energy picks and improves one hero at a time, rebuilding the real horde each time so the boss and mirror rules are respected. Weights live in `src/app/smartPick.ts`.
+The Games screen opens with **🧠 Smart pick** already applied to every hero without a game, and offers **🧠 Smart pick all** next to "Most energy for each". It scores a whole lineup in starting-energy points: each hero's energy, +8 for a double-double (Signature) or +16 for a triple-double (Legendary), minus the horde those games build: 3 per tier of each mirrored Champion, 5 per tier of the boss, 6 per trait, plus 4 per Fumble handed to the party. It starts from the most-energy picks and improves one hero at a time, rebuilding the real horde each time so the boss and mirror rules are respected. Weights live in `src/app/smartPick.ts`.
 
 **Encounter-aware.** `npm run data:fit-picks` plays 3,000 random-lineup battles per encounter and fits a logistic regression of win/loss on each class's energy, unlocks, each Champion role's tier, the boss tier, traits and Fumbles, then converts the coefficients into energy points (`src/rules/pickWeights.json`). Smart pick uses the fitted per-class energy values in full and blends the danger and bonus weights half-way toward the defaults (the fit's random lineups overstate threats). What it learned, roughly: Wizard and Ranger energy are worth 1.2–2× a Warrior's or Rogue's for the bot everywhere, and the Cleric's matters most in the Lair and the Hall; the Ogre-type Brute and the Hunter-type Sniper are the Champions to avoid in every encounter, the Crypt adds the Necromancer and the Wraith, and the boss's tier is worth the most of all. These reflect the bot's play style as much as the encounters, so refit after big rules changes.
 
@@ -554,6 +554,16 @@ The season runs in chapters of 4 weeks (roster moves happen between chapters). E
 - **Ending the round or undoing** also leaves no hero selected.
 - **↶ Undo** is a labelled button next to End round. It's highlighted when there's something to undo.
 
+## Setup screens (phone-first)
+
+The week's setup runs **Roster → Encounter → Heroes → Games → battle** and is laid out for a 390-pixel phone first.
+- **Step strip:** a sticky row under the top bar shows the four steps, with the current one lit and done ones ticked. Tapping a done step goes back to it (the roster only before the first battle; after that it shows 🔒 until the chapter's roster moves). There are no back buttons in the footers.
+- **One footer:** every setup screen ends with a one-line status and a full-width button named after the next step ("Next: Encounter →" … "To battle ⚔️"). On Games, a line above it sums up the live horde (waves, HP, boss) and scrolls to the breakdown when tapped.
+- **Roster, class first:** with an empty roster a **Quick start: auto-draft** card offers the four draft styles up front. The hero and reserve slots are compact one-line rows. **Find** on a slot opens the list in signing mode: sorted by that class's fit (Good or better), each row shows the class tier, gear and one **Sign** button, and after a signing the list moves on to the next empty slot, then reserves. Tapping a filled slot signs a replacement. While browsing, tapping a player opens a sheet with their fit in every class. **Fits my cap** (on by default) hides players you can't afford; team and sort sit behind **Filters**.
+- **Encounter cards** show name, tagline, difficulty, record and boss; foes and twist rules (with their descriptions, readable on a phone) sit behind **Foes and rules**, with Meet the enemies.
+- **Heroes is skipped before the first battle** when the roster screen has put a player on every hero and all of them play this week (`skipsHeroes` in `src/app/setupFlow.ts`). It shows otherwise, and every week after the first, since it holds the Armory. The ten-day contracts card shrinks to one line unless a hero sits out.
+- **Games opens ready:** arriving there fills in a 🧠 Smart pick for any hero without a game (`withSmartPicks`), so the player can go straight to battle. Game cards are compact (date, opponent, energy, tier, the Champion it brings); **Box scores** on each hero shows the full lines, energy modifiers and trait text.
+
 ## Onboarding
 
 **Show, don't tell.** New players learn in two places, kept apart:
@@ -565,7 +575,7 @@ The season runs in chapters of 4 weeks (roster moves happen between chapters). E
 - **The screen matches the tip.** While a tip is up, the game waits (taps don't reach it). Each tip says whether it needs the action sheet closed (the horde, party and ☠ tips, so nothing covers them) or open (the actions tip, on a ready hero), and the battle screen arranges itself.
 - **One at a time:** after a tip is dismissed, the next waits until the player does something. Only the opening sequence chains: horde → party → actions → pick a target. A tip left over from an earlier battle never opens a later one: once the opening sequence is done, each battle's first tip also waits for the player to act.
 - **When a tip shows:** each appears once, the first time its moment comes (`src/ui/coachTips.ts`). The opening sequence: the horde → the party → one attack plus utilities → picking a target. Then, one per player action, in priority order: a falling hero (☠), End round, the battle log (once the horde has acted), a special a round away (⏳), Fumbles (💫), traits, the next wave. In a typical first battle all of them appear within the first few actions. The result screen gets one tip on PP and gold.
-- **Setup screens** (encounter, assign heroes, pick games) each show a one-line banner the first time. In week 1, Goblin Horde is marked "Recommended first".
+- **Setup screens** (encounter, heroes, games) each show a one-line banner the first time. In week 1, Goblin Horde is marked "Recommended first".
 - **Memory:** seen tips are stored per browser, not per save (`src/app/coach.ts`), so a new run doesn't repeat them.
 - **Turning it back on:** the pick-games screen has a **🎓 Walkthrough tips in battle** checkbox (ticked while tips remain; ticking restarts them from the first). How to play → Basics also has **Replay the walkthrough**. Tips wait while any pop-up is open, so they never cover How to play or the Guide.
 

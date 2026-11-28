@@ -6,6 +6,8 @@ import type { TutorialTopic } from './Tutorial';
 import { weekLabel } from './common';
 import { DifficultyChip } from './DifficultyPicker';
 import { SetupBanner } from './SetupBanner';
+import { SetupFooter } from './SetupSteps';
+import { afterEncounter, skipsHeroes } from '../app/setupFlow';
 
 const CHALLENGE = ['', 'Gentler', 'Standard', 'Tough'];
 
@@ -31,6 +33,7 @@ export function ChooseEncounter({
   onHelp: (topic: TutorialTopic) => void;
 }) {
   const chosen = game.encounter ?? rules.encounters.default;
+  const skip = skipsHeroes(game, data);
   const record = (id: string) => {
     const fought = game.history.filter((h) => (h.encounter ?? rules.encounters.default) === id);
     const won = fought.filter((h) => h.outcome === 'won').length;
@@ -44,14 +47,15 @@ export function ChooseEncounter({
           <h1>Choose your encounter</h1>
           <DifficultyChip difficulty={game.difficulty} />
         </div>
-        <p className="muted small">
-          Where does the party go in {weekLabel(data, game.weekIndex)}? Each encounter re-skins the horde with its own boss and rules. Your players' opponents
-          still shape it: their box scores decide how strong each foe is.
+        <p className="muted small" style={{ margin: 0 }}>
+          Where does the party fight in {weekLabel(data, game.weekIndex)}? Each encounter has its own boss, foes and rules; your players' opponents decide how
+          strong they are.
         </p>
       </div>
 
       <SetupBanner id="banner-encounter">
-        <strong>Each week starts here.</strong> Pick where the party fights. The dots show how hard an encounter plays, and Meet the enemies previews its horde.
+        <strong>Each week starts here.</strong> Pick where the party fights. The dots show how hard an encounter plays; open Foes and rules to preview its
+        horde.
       </SetupBanner>
 
       <div className="grid" role="radiogroup" aria-label="Encounter">
@@ -97,51 +101,39 @@ export function ChooseEncounter({
                   {enc.bossSleeps && ' · 💤 asleep from round 1'}
                 </span>
               )}
-              <span className="small" aria-label="Foes">
-                {foes.map((k) => (
-                  <span key={k} title={monsterName(k, id)} style={{ marginRight: 8, whiteSpace: 'nowrap', display: 'inline-block' }}>
-                    {monsterIcon(k, id)} {monsterName(k, id)}
+              <details className="intro-more" onClick={(e) => e.stopPropagation()}>
+                <summary>Foes and rules ▾</summary>
+                <div className="stack" style={{ gap: 6 }}>
+                  <span className="small" aria-label="Foes">
+                    {foes.map((k) => (
+                      <span key={k} style={{ marginRight: 8, whiteSpace: 'nowrap', display: 'inline-block' }}>
+                        {monsterIcon(k, id)} {monsterName(k, id)}
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
-              {enc.twists.length > 0 && (
-                <div className="row tiny" style={{ gap: 6 }}>
                   {enc.twists.map((t) => {
                     const info = twistInfo(t);
                     return (
-                      <span key={t} className="chip" title={info.description}>
-                        {info.name}
+                      <span key={t} className="small">
+                        <strong>{info.name}:</strong> <span className="muted">{info.description}</span>
                       </span>
                     );
                   })}
+                  <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => onHelp({ tab: 'enemies', encounter: id })}>
+                    Meet the enemies
+                  </button>
                 </div>
-              )}
-              <button
-                className="btn ghost small"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onHelp({ tab: 'enemies', encounter: id });
-                }}
-              >
-                Meet the enemies
-              </button>
+              </details>
             </div>
           );
         })}
       </div>
 
-      <div className="sticky-bottom">
-        <div className="spread">
-          <button className="btn ghost small" onClick={() => onChange({ ...game, phase: 'roster' })} disabled={game.history.length > 0}>
-            ← Roster
-          </button>
-          <span className="small muted">{encounterOf(chosen).name}</span>
-          <button className="btn primary" onClick={() => onChange({ ...game, encounter: chosen, phase: 'assign' })}>
-            Assign heroes →
-          </button>
-        </div>
-      </div>
+      <SetupFooter status={`${encounterOf(chosen).name}${skip ? ' · heroes set from your roster ✓' : ''}`}>
+        <button className="btn primary" onClick={() => onChange(afterEncounter({ ...game, encounter: chosen }, data))}>
+          {skip ? 'Next: Games →' : 'Next: Heroes →'}
+        </button>
+      </SetupFooter>
     </div>
   );
 }

@@ -1869,3 +1869,286 @@ textarea.input.mono {
 .undo-btn:disabled {
   opacity: 0.45;
 }
+
+/* ---------- Setup steps and footer ---------- */
+.setup-steps {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  margin: -6px -16px 12px;
+  padding: 6px 12px;
+  padding-top: max(6px, env(safe-area-inset-top));
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.setup-steps ol {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 560px;
+  display: flex;
+  gap: 4px;
+}
+.setup-steps li {
+  flex: 1;
+  min-width: 0;
+}
+.setup-step {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.72rem;
+  color: var(--faint);
+  cursor: pointer;
+}
+.setup-step:disabled {
+  cursor: default;
+}
+.setup-step .dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.setup-step.done {
+  color: var(--muted);
+}
+.setup-step.done .dot {
+  border-color: var(--good);
+  color: var(--good);
+}
+.setup-step.done:not(:disabled):hover {
+  background: var(--bg-2);
+}
+.setup-step.current {
+  color: var(--gold-2);
+  font-weight: 650;
+}
+.setup-step.current .dot {
+  border-color: var(--gold);
+  background: rgb(232 182 76 / 0.18);
+}
+@media (min-width: 720px) {
+  .setup-steps {
+    margin: -12px -24px 16px;
+  }
+}
+.setup-footer .btn.primary {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.setup-status {
+  text-align: center;
+}
+.setup-footer-space {
+  height: 40px;
+}
+.intro-more summary {
+  cursor: pointer;
+  color: var(--gold-2);
+  font-size: 0.82rem;
+  list-style: none;
+}
+.intro-more summary::-webkit-details-marker {
+  display: none;
+}
+.intro-more[open] summary {
+  margin-bottom: 4px;
+}
+
+/* ---------- Roster: compact slots, class-first signing ---------- */
+.slot-list {
+  display: flex;
+  flex-direction: column;
+}
+.slot-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.slot-row:first-child {
+  border-top: 0;
+}
+.slot-row.picking {
+  background: rgb(232 182 76 / 0.1);
+  box-shadow: inset 3px 0 0 var(--gold);
+  margin: 0 -12px;
+  padding: 4px 12px;
+}
+.slot-label {
+  font-weight: 650;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.slot-who {
+  min-width: 0;
+}
+.slot-who .slot-name {
+  display: block;
+}
+.slot-find {
+  justify-content: flex-start;
+  color: var(--muted);
+  border-style: dashed;
+  width: 100%;
+  text-align: left;
+}
+.draft-choice {
+  display: grid;
+  gap: 8px;
+}
+.draft-choice .draft-mode {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 48px;
+}
+.draft-choice .draft-mode:hover {
+  border-color: var(--gold);
+}
+.picking-bar {
+  position: sticky;
+  top: 62px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+.player-row.tappable {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+.player-row.tappable:hover {
+  border-color: var(--faint);
+}
+.player-row .sign-btn {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheet-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  min-height: 52px;
+}
+.filter-chip[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold-2);
+  background: rgb(232 182 76 / 0.12);
+}
+
+/* ---------- Games: compact cards and live horde line ---------- */
+.game-option .pick-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+.game-option.selected .pick-mark {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #24190a;
+}
+.horde-line {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.8rem;
+  min-height: 34px;
+  padding: 4px 10px;
+}
+.slot-who.plain {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.slot-who:not(.plain) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.good {
+  color: var(--good);
+}
+@media (max-width: 480px) {
+  .draft-choice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.nowrap-ellipsis {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.slot-name-line .slot-name {
+  min-width: 0;
+}
+.slot-name-line .chip {
+  flex-shrink: 0;
+}
+.horde-chip {
+  white-space: normal;
+  border-radius: 10px;
+}

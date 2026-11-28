@@ -10,6 +10,7 @@ import { TitleScreen } from './ui/TitleScreen';
 import { Tutorial, tutorialSeen, type TutorialTopic } from './ui/Tutorial';
 import { RosterBuilder } from './ui/RosterBuilder';
 import { AssignHeroes } from './ui/AssignHeroes';
+import { SetupSteps } from './ui/SetupSteps';
 import { SelectGames } from './ui/SelectGames';
 import { BattleScreen } from './ui/BattleScreen';
 import { ResultScreen } from './ui/ResultScreen';
@@ -118,6 +119,7 @@ export default function App() {
           Synthetic test data: these players and games are not real. Run the fetch script to load the real season.
         </p>
       )}
+      {active && <SetupSteps game={active} onChange={update} />}
       {!active ? (
         <TitleScreen
           key={data.season}

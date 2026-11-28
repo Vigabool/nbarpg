@@ -691,7 +691,7 @@ function ProgressionTab() {
         </p>
         <Feature
           title="📝 Ten-day contracts"
-          text={`When a player has no game this week, rent a free agent who does, for this week only: ${Math.round(g.tenDay.feeFraction * 100)}% of their salary (at least ${g.tenDay.minFee} gold), with no cap space or roster move. Up to ${g.tenDay.perWeek} a week, from the Assign heroes screen; release one before the battle for a refund.`}
+          text={`When a player has no game this week, rent a free agent who does, for this week only: ${Math.round(g.tenDay.feeFraction * 100)}% of their salary (at least ${g.tenDay.minFee} gold), with no cap space or roster move. Up to ${g.tenDay.perWeek} a week, from the Heroes screen; release one before the battle for a refund.`}
         />
         <Feature
           title="📈 Raise the cap"
@@ -719,15 +719,15 @@ function BasicsTab() {
     [
       '🏀 Build a roster',
       <>
-        Sign {s.rosterSize} NBA players under the {money(s.cap)} cap: one for each of your five heroes, plus three reserves. Better players cost more, and so do
-        players who fit several classes.
+        Sign {s.rosterSize} NBA players under the {money(s.cap)} cap: one for each of your five heroes, plus three reserves. Tap Find on a hero for its best
+        fits, or auto-draft. Better players cost more, and so do players who fit several classes.
       </>,
     ],
     [
       '📅 Set up each week',
       <>
-        Choose an encounter, put a player on each hero, and pick one of that player's real games this week. The box score sets the hero's starting{' '}
-        <em>energy</em>, which pays for abilities. Each class draws energy from different stats.
+        Choose an encounter, check the player on each hero, and pick one of that player's real games this week (🧠 Smart pick fills them in; tap to change). The
+        box score sets the hero's starting <em>energy</em>, which pays for abilities. Each class draws energy from different stats.
       </>,
     ],
     [

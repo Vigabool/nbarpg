@@ -10,6 +10,8 @@ import { ClassName, TierChip, gamesCount } from './common';
 import { isTenDay, releaseTenDay, weekRoster } from '../app/gold';
 import { TenDayPicker } from './TenDay';
 import { SetupBanner } from './SetupBanner';
+import { SetupFooter } from './SetupSteps';
+import { toGames } from '../app/setupFlow';
 
 export function AssignHeroes({ data, game, onChange }: { data: SeasonData; game: SaveGame; onChange: (g: SaveGame) => void }) {
   const [armory, setArmory] = useState<HeroClass | null>(null);
@@ -34,6 +36,7 @@ export function AssignHeroes({ data, game, onChange }: { data: SeasonData; game:
 
   const suggest = () => onChange({ ...game, assignments: autoAssign(game, data), gamePicks: {} });
 
+  const sitsOut = CLASSES.some((c) => game.assignments[c] !== undefined && games(game.assignments[c]!) === 0);
   const complete = CLASSES.every((c) => game.assignments[c] !== undefined);
   const playing = CLASSES.filter((c) => game.assignments[c] !== undefined && games(game.assignments[c]!) > 0).length;
 
@@ -110,37 +113,46 @@ export function AssignHeroes({ data, game, onChange }: { data: SeasonData; game:
         })}
       </div>
 
-      <div className="card flat stack">
-        <div className="spread">
-          <h3>Ten-day contracts</h3>
-          <span className="small muted">💰 {game.gold} gold</span>
-        </div>
-        <p className="muted small">
-          Rent a free agent with a game this week, for this week only: {Math.round(rules.salary.gold.tenDay.feeFraction * 100)}% of their salary in gold, no cap
-          space or roster move. Up to {rules.salary.gold.tenDay.perWeek} a week; release before the battle for a refund.
-        </p>
-        {game.tenDay.length > 0 && (
-          <div className="row">
-            {game.tenDay.map((t) => (
-              <span key={t.playerId} className="chip">
-                📝 {data.players[t.playerId].name} · {t.fee} gold{' '}
-                <button
-                  className="btn ghost small icon-btn"
-                  onClick={() => onChange(releaseTenDay(game, t.playerId))}
-                  aria-label={`Release ${data.players[t.playerId].name}`}
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
+      {sitsOut || game.tenDay.length > 0 ? (
+        <div className="card flat stack">
+          <div className="spread">
+            <h3>Ten-day contracts</h3>
+            <span className="small muted">💰 {game.gold} gold</span>
           </div>
-        )}
-        <div>
-          <button className="btn small" onClick={() => setTenDay({})}>
+          <p className="muted small">
+            Rent a free agent with a game this week, for this week only: {Math.round(rules.salary.gold.tenDay.feeFraction * 100)}% of their salary in gold, no
+            cap space or roster move. Up to {rules.salary.gold.tenDay.perWeek} a week; release before the battle for a refund.
+          </p>
+          {game.tenDay.length > 0 && (
+            <div className="row">
+              {game.tenDay.map((t) => (
+                <span key={t.playerId} className="chip">
+                  📝 {data.players[t.playerId].name} · {t.fee} gold{' '}
+                  <button
+                    className="btn ghost small icon-btn"
+                    onClick={() => onChange(releaseTenDay(game, t.playerId))}
+                    aria-label={`Release ${data.players[t.playerId].name}`}
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div>
+            <button className="btn small" onClick={() => setTenDay({})}>
+              Browse free agents
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="spread small">
+          <span className="muted">📝 Ten-day contracts rent a free agent for this week only (💰 {game.gold} gold).</span>
+          <button className="btn ghost small" onClick={() => setTenDay({})}>
             Browse free agents
           </button>
         </div>
-      </div>
+      )}
 
       <div className="card flat stack">
         <h3>Reserves</h3>
@@ -157,17 +169,11 @@ export function AssignHeroes({ data, game, onChange }: { data: SeasonData; game:
         )}
       </div>
 
-      <div className="sticky-bottom">
-        <div className="spread">
-          <button className="btn ghost small" onClick={() => onChange({ ...game, phase: 'encounter' })}>
-            ← Encounter
-          </button>
-          <span className="small muted">{complete ? `${playing} of 5 heroes play this week` : 'Assign all five heroes'}</span>
-          <button className="btn primary" disabled={!complete || playing === 0} onClick={() => onChange({ ...game, phase: 'select' })}>
-            Pick games →
-          </button>
-        </div>
-      </div>
+      <SetupFooter status={complete ? `${playing} of 5 heroes play this week` : 'Put a player on all five heroes'}>
+        <button className="btn primary" disabled={!complete || playing === 0} onClick={() => onChange(toGames(game, data))}>
+          Next: Games →
+        </button>
+      </SetupFooter>
       {tenDay && <TenDayPicker data={data} game={game} heroClass={tenDay.heroClass} onChange={onChange} onClose={() => setTenDay(null)} />}
       {armory && <Armory game={game} onChange={onChange} initial={armory} onClose={() => setArmory(null)} />}
     </div>
