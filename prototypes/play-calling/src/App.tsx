@@ -1983,7 +1983,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   let callRow: CallRow | null = null;
   if (g.call) {
     const actors = new Set(g.call.actors.filter((a): a is string => !!a));
-    const ls = take((x) => !!x.actor && actors.has(x.actor) && !/calls the pack|absorbs a skeleton/.test(x.t));
+    const ls = take((x) => !!x.actor && actors.has(x.actor) && !/calls the pack|absorbs a skeleton|Death Bolt|· Wail|can’t reach the heroes/.test(x.t));
     const stop = horde?.stop ?? 0;
     const who = horde?.defenders ?? [];
     callRow = {
@@ -1994,7 +1994,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       detail: [
         ...(horde
           ? ls.length
-            ? ls.map((x) => `If it lands: ${x.t}`)
+            ? ls.map((x) => (x.pts ? `If it lands: ${x.t}` : `Setup: ${x.t}`))
             : ['Its players are out of the play: nothing happens.']
           : [`${g.call.name}: ${g.call.text}.`]),
         ...(horde
@@ -2010,7 +2010,10 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       ],
     };
   }
-  rows.push(...(pound || !callRow ? [ramRow, ...(callRow ? [callRow] : [])] : [callRow, ramRow]));
+  // The Crypt's Ritual row goes once the ritual is over (unless Sanctuary has something to say about it).
+  const ritualDone = crypt && g.ritual.phase !== 'ritual' && !ramLines.length;
+  const objective = ritualDone ? [] : [ramRow];
+  rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
 
   // The Shaman's cast and the Chieftain's call.
   const shaman = onField(g).find((e) => e.barrier);
@@ -2082,13 +2085,24 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         'Consecrate a grave with holy damage (a finisher Guiding Light passed to, or a Cleric hit) to close it for good: +3.',
       ],
     });
+  const hallowed = take((x) => /can’t reach the heroes/.test(x.t));
+  if (hallowed.length)
+    rows.push({
+      key: 'hallowed',
+      label: `${name(hallowed[0].actor)} → blocked`,
+      value: '+0',
+      detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
+    });
   const bolt = take((x) => /Death Bolt/.test(x.t));
   if (bolt.length)
     rows.push({
       key: 'bolt',
       label: `${name(bolt[0].actor)} → Death Bolt`,
       value: val(bolt),
-      detail: [...bolt.map((x) => x.t), 'Death Bolt ignores Armor and hits the lowest-HP hero (1.25× the Lich’s hit), every turn.'],
+      detail: [
+        ...bolt.map((x) => x.t),
+        'Every enemy turn, on top of the horde’s called play: 1.25× the Lich’s hit on the lowest-HP hero, ignoring Armor. Your defense can’t stop it; Sanctuary blocks it.',
+      ],
     });
   const wail = take((x) => /· Wail/.test(x.t));
   if (wail.length)

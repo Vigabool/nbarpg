@@ -1702,8 +1702,18 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
     g.chieftainTurns += 1;
     if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, 2, frames, chief);
   }
+  // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
+  const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';
+  const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
+  if (hallowed && unholy)
+    frames.push({
+      game: clone(g),
+      text: `Sanctuary holds: the ${unholy.kind === 'lich' ? 'Lich’s Death Bolt' : 'Wraith’s Wail'} can’t reach the heroes this turn.`,
+      side: 'party',
+      actor: unholy.id,
+    });
   // The Lich: Death Bolt every enemy turn: 1.5× to the lowest-HP hero, ignoring Armor.
-  const lich = onField(g).find((e) => e.kind === 'lich');
+  const lich = hallowed ? undefined : onField(g).find((e) => e.kind === 'lich');
   if (lich) {
     const target = activeHeroes(g)
       .filter((x) => !x.untargetable)
@@ -1712,7 +1722,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       hordeHit(g, lich, target.cls, Math.round(lich.damage * (g.tuning.boltMult - 1)), defense, off, frames, 'Death Bolt', { ignoreArmor: true });
   }
   // The Wraith: a Wail every enemy turn, part of its hit (wailMult) on the lowest-HP hero, ignoring Armor (a lesser Death Bolt).
-  const wraith = onField(g).find((e) => e.kind === 'wraith');
+  const wraith = hallowed ? undefined : onField(g).find((e) => e.kind === 'wraith');
   if (wraith && !wraith.disabled) {
     const target = activeHeroes(g)
       .filter((x) => !x.untargetable)
@@ -1721,8 +1731,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   }
   // The Crypt's Shambling Mass absorbs a standing skeleton (unless Disabled): its hit grows, and the guard thins.
   massTurn(g, frames);
-  // Sanctuary freezes the horde's objective: no ram, no pillage, no Ritual.
-  if (g.sanctuary > 0)
+  // Sanctuary freezes the horde's objective: no ram, no pillage, no Ritual (in the Crypt after the ritual, see above).
+  if (g.sanctuary > 0 && !(g.encounter === 'crypt' && g.ritual.phase !== 'ritual'))
     frames.push({
       game: clone(g),
       text: `Sanctuary holds: ${g.encounter === 'crypt' ? 'the Ritual is' : g.gate.breached ? 'the pillage is' : 'the ram is'} frozen this turn.`,
@@ -1730,7 +1740,9 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       target: 'gate',
     });
   // The Crypt's ritual: a steady score while the Necromancer works it, and the open graves raise skeletons.
-  else if (g.encounter === 'crypt') ritualTurn(g, off, defense, frames);
+  else if (g.encounter === 'crypt') {
+    if (g.sanctuary <= 0) ritualTurn(g, off, defense, frames);
+  }
   // The ram.
   else if (!g.gate.breached) {
     const p = pushing(g);

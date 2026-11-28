@@ -209,7 +209,8 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'sanctuary',
     action: '8 damage; for this and the next enemy turn the horde’s objective is frozen and every hero has Armor +3',
-    cryptAction: '8 holy damage (×1.5 against the dead); for this and the next enemy turn the Ritual is frozen and every hero has Armor +3',
+    cryptAction:
+      '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail',
     note: 'Two possessions to go all in on offense: put your defenders in the play.',
   }),
   M({
