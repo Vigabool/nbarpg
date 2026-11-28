@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { SeasonData } from '../data/types';
 import { bestGames } from '../app/autoAssign';
 import { smartGames } from '../app/smartPick';
@@ -10,6 +10,7 @@ import { CLASSES, rules, type HeroClass } from '../rules';
 import { encounterOf, monsterIcon, monsterName } from '../engine/encounter';
 import { DifficultyChip } from './DifficultyPicker';
 import { SetupBanner } from './SetupBanner';
+import { SetupFooter } from './SetupSteps';
 import { setWalkthrough, walkthroughOn } from '../app/coach';
 import { BATTLE_TIPS, RESULT_TIPS } from './coachTips';
 
@@ -23,6 +24,8 @@ function mirrorFor(c: HeroClass, playerId: number, gameId: string, data: SeasonD
 
 export function SelectGames({ data, game, onChange }: { data: SeasonData; game: SaveGame; onChange: (g: SaveGame) => void }) {
   const [walkthrough, setWalkthroughState] = useState(() => walkthroughOn(TIP_IDS));
+  const [open, setOpen] = useState<Partial<Record<HeroClass, boolean>>>({});
+  const hordeRef = useRef<HTMLElement>(null);
   const week = currentWeek(game, data)!;
   const heroes = CLASSES.filter((c) => game.assignments[c] !== undefined);
   const picks = readyPicks(game, data);
@@ -33,54 +36,89 @@ export function SelectGames({ data, game, onChange }: { data: SeasonData; game: 
     : null;
   const enc = encounterOf(game.encounter);
   const allPicked = playing.every((c) => game.gamePicks[c]);
+  const smartKey = `${game.weekIndex}|${game.encounter}|${JSON.stringify(game.assignments)}`;
+  // smartKey covers what Smart pick reads (the week, encounter and heroes).
+  const smart = useMemo(() => smartGames(game, data), [smartKey, data]);
+  const isSmart = playing.length > 0 && playing.every((c) => game.gamePicks[c] === smart[c]);
 
   const pick = (c: HeroClass, gameId: string) => onChange({ ...game, gamePicks: { ...game.gamePicks, [c]: gameId } });
   const pickBest = () => onChange({ ...game, gamePicks: { ...game.gamePicks, ...bestGames(game, data) } });
 
+  const boss = horde?.waves.flat().find((m) => m.isWarlord);
+  const hordeHp = horde ? horde.waves.flat().reduce((s, m) => s + m.hp, 0) : 0;
+
   return (
     <div className="stack">
-      <div className="spread">
-        <div className="stack" style={{ gap: 4 }}>
-          <h1>Choose this week's games</h1>
-          <p className="muted small">
-            Each hero's starting energy comes from one game this week. Every game also sends that night's opposing player into the horde as a mirrored Champion;
-            a big night gives it a trait (✋ Swat for 4+ blocks, 📣 Floor General for 10+ assists…). The best opposing line by anyone else becomes the boss.
-            Sloppy opponents help: every {rules.horde.turnoversPerFumble} turnovers give you a 💫 Fumble to cancel that Champion's action in battle.
+      <div className="stack" style={{ gap: 4 }}>
+        <h1>Choose this week's games</h1>
+        <p className="muted small" style={{ margin: 0 }}>
+          Each game sets a hero's starting energy, and sends the player they faced into the horde, as strong as that player's night.
+        </p>
+        <details className="intro-more">
+          <summary>How games work ▾</summary>
+          <p className="muted small" style={{ margin: 0 }}>
+            Every game sends that night's opposing player into the horde as a mirrored Champion; a big night gives it a trait (✋ Swat for 4+ blocks, 📣 Floor
+            General for 10+ assists…). The best opposing line by anyone else becomes the boss. Sloppy opponents help: every {rules.horde.turnoversPerFumble}{' '}
+            turnovers give you a 💫 Fumble to cancel that Champion's action in battle.
           </p>
-        </div>
-        <div className="stack" style={{ gap: 6, alignItems: 'flex-end' }}>
-          <button
-            className="btn small"
-            onClick={() => onChange({ ...game, gamePicks: { ...game.gamePicks, ...smartGames(game, data) } })}
-            title="Weighs energy, double-doubles and triple-doubles against the Champions, traits, Fumbles and boss each game brings, tuned to this week's encounter"
-          >
-            🧠 Smart pick
-          </button>
-          <button className="btn ghost small" onClick={pickBest}>
-            Most energy for each
-          </button>
-        </div>
+        </details>
       </div>
 
+      <div className="row" style={{ gap: 6 }}>
+        <button
+          className="btn small"
+          onClick={() => onChange({ ...game, gamePicks: { ...game.gamePicks, ...smart } })}
+          disabled={isSmart}
+          title="Weighs energy, double-doubles and triple-doubles against the Champions, traits, Fumbles and boss each game brings, tuned to this week's encounter"
+        >
+          🧠 Smart pick all
+        </button>
+        <button className="btn ghost small" onClick={pickBest}>
+          Most energy for each
+        </button>
+      </div>
+      {isSmart && (
+        <p className="small muted" style={{ margin: 0 }}>
+          🧠 Smart pick chose a game for each hero. Tap another game to change it.
+        </p>
+      )}
+
       <SetupBanner id="banner-games">
-        <strong>Each game cuts both ways.</strong> It sets your hero's starting energy, and it brings the player they faced into the horde, as strong as that
-        player's night. Not sure? Try 🧠 Smart pick.
+        <strong>Each game cuts both ways.</strong> It sets your hero's starting energy, and it brings the player they faced into the horde. A ✓ marks each
+        hero's pick.
       </SetupBanner>
+
+      <label className="row small muted walkthrough-toggle">
+        <input
+          type="checkbox"
+          checked={walkthrough}
+          onChange={(e) => {
+            setWalkthrough(e.target.checked, TIP_IDS);
+            setWalkthroughState(e.target.checked);
+          }}
+        />
+        🎓 Walkthrough tips in battle
+      </label>
 
       {heroes.map((c) => {
         const pid = game.assignments[c]!;
         const player = data.players[pid];
         const games = playerGamesInWeek(data, week, pid);
+        const details = !!open[c];
         return (
-          <section key={c} className="card stack">
-            <div className="spread">
-              <h2>
+          <section key={c} className="card stack" style={{ gap: 8 }}>
+            <div className="spread" style={{ flexWrap: 'nowrap' }}>
+              <h2 style={{ minWidth: 0 }}>
                 <ClassName c={c} /> <span className="muted small">· {player.name}</span>
               </h2>
-              <span className="tiny muted">{rules.classes[c].ratingLabel}</span>
+              {games.length > 0 && (
+                <button className="btn ghost small" style={{ flexShrink: 0 }} aria-expanded={details} onClick={() => setOpen({ ...open, [c]: !details })}>
+                  {details ? 'Less ▴' : 'Box scores ▾'}
+                </button>
+              )}
             </div>
             {games.length === 0 && <p className="warn small">No games this week. This hero sits out the battle.</p>}
-            <div className="grid">
+            <div className="grid" style={{ gap: 6 }}>
               {games.map((gid) => {
                 const g = data.games[gid];
                 const line = playerLine(data, gid, pid)!;
@@ -92,41 +130,55 @@ export function SelectGames({ data, game, onChange }: { data: SeasonData; game: 
                   <button
                     key={gid}
                     className={`card flat selectable game-option stack${selected ? ' selected' : ''}`}
-                    style={{ gap: 6 }}
+                    style={{ gap: 4, padding: '8px 10px' }}
+                    aria-pressed={selected}
                     onClick={() => pick(c, gid)}
                   >
-                    <div className="spread small">
-                      <strong>
-                        {formatDate(g.date)} · {g.home === line.team ? 'vs' : '@'} {opp}
-                      </strong>
-                      <span className="num" style={{ fontWeight: 700, color: 'var(--info)' }}>
+                    <div className="spread small" style={{ flexWrap: 'nowrap' }}>
+                      <span className="row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
+                        <span className="pick-mark" aria-hidden>
+                          {selected ? '✓' : ''}
+                        </span>
+                        <strong>
+                          {formatDate(g.date)} · {g.home === line.team ? 'vs' : '@'} {opp}
+                        </strong>
+                      </span>
+                      <span className="num" style={{ fontWeight: 700, color: 'var(--info)', whiteSpace: 'nowrap' }}>
                         {pool.pool} energy
                       </span>
                     </div>
-                    <div className="tiny muted num">{statLine(line)}</div>
-                    <div className="row">
+                    {details && <div className="tiny muted num">{statLine(line)}</div>}
+                    <div className="row" style={{ gap: 4 }}>
                       <TierChip tier={pool.tier} />
                       {pool.tripleDouble ? (
                         <span className="chip status-taunt">Triple-double: Legendary</span>
                       ) : pool.doubleDouble ? (
                         <span className="chip status-taunt">Double-double: Signature</span>
                       ) : null}
-                      {pool.modifiers
-                        .filter((m) => !/double/i.test(m.label))
-                        .map((m) => (
-                          <span key={m.label} className={`chip ${m.amount < 0 ? 'warn' : 'status-good'}`}>
-                            {m.label} {m.amount > 0 ? '+' : ''}
-                            {m.amount}
-                          </span>
-                        ))}
+                      {details &&
+                        pool.modifiers
+                          .filter((m) => !/double/i.test(m.label))
+                          .map((m) => (
+                            <span key={m.label} className={`chip ${m.amount < 0 ? 'warn' : 'status-good'}`}>
+                              {m.label} {m.amount > 0 ? '+' : ''}
+                              {m.amount}
+                            </span>
+                          ))}
                     </div>
                     {mirror && (
                       <div className="mirror tiny">
-                        Brings {monsterIcon(mirror.kind, game.encounter)} <strong>{mirror.name}</strong> · {statLine(mirror.source!.line)}
-                        <br />
-                        <TierChip tier={mirror.tier!} /> {mirror.hp} HP · {mirror.damage} dmg
-                        <FumbleNote m={mirror} />
-                        <TraitNote m={mirror} />
+                        Brings {monsterIcon(mirror.kind, game.encounter)} <strong>{mirror.name}</strong> <TierChip tier={mirror.tier!} /> {mirror.hp} HP ·{' '}
+                        {mirror.damage} dmg
+                        {!details && mirror.fumbles > 0 && ` · 💫 ${mirror.fumbles}`}
+                        {!details && (mirror.traits ?? []).map((id) => ` · ${rules.traits[id].icon} ${rules.traits[id].name}`).join('')}
+                        {details && (
+                          <>
+                            <br />
+                            <span className="muted">{statLine(mirror.source!.line)}</span>
+                            <FumbleNote m={mirror} />
+                            <TraitNote m={mirror} />
+                          </>
+                        )}
                       </div>
                     )}
                   </button>
@@ -138,12 +190,12 @@ export function SelectGames({ data, game, onChange }: { data: SeasonData; game: 
       })}
 
       {horde && (
-        <section className="card stack">
+        <section className="card stack" ref={hordeRef} style={{ scrollMarginTop: 64 }}>
           <div className="stack" style={{ gap: 2 }}>
             <div className="spread">
-              <span className="section-label">This week's encounter</span>
+              <span className="section-label">This week's horde</span>
               <button className="btn ghost small" onClick={() => onChange({ ...game, phase: 'encounter' })}>
-                Change
+                Change encounter
               </button>
             </div>
             <div className="row" style={{ gap: 8 }}>
@@ -173,7 +225,7 @@ export function SelectGames({ data, game, onChange }: { data: SeasonData; game: 
                     </span>
                   )}
                   {named.map((m) => (
-                    <span key={m.id} className={`chip ${m.isWarlord ? 'warn' : ''}`}>
+                    <span key={m.id} className={`chip horde-chip ${m.isWarlord ? 'warn' : ''}`}>
                       {monsterIcon(m.kind, game.encounter)} {m.name} · {m.hp} HP · {m.damage} dmg{m.isWarlord ? ' ×2 actions' : ''}
                       {m.sleeps ? ' · 💤 asleep until the final wave' : ''}
                       {m.fumbles > 0 ? ` · 💫${m.fumbles}` : ''}
@@ -187,28 +239,23 @@ export function SelectGames({ data, game, onChange }: { data: SeasonData; game: 
         </section>
       )}
 
-      <div className="sticky-bottom">
-        <label className="row small muted walkthrough-toggle">
-          <input
-            type="checkbox"
-            checked={walkthrough}
-            onChange={(e) => {
-              setWalkthrough(e.target.checked, TIP_IDS);
-              setWalkthroughState(e.target.checked);
-            }}
-          />
-          🎓 Walkthrough tips in battle
-        </label>
-        <div className="spread">
-          <button className="btn ghost small" onClick={() => onChange({ ...game, phase: 'assign' })}>
-            ← Heroes
-          </button>
-          <span className="small muted">{allPicked ? `${picks.length} heroes ready` : 'Pick a game for each hero'}</span>
-          <button className="btn primary" disabled={!allPicked || picks.length === 0} onClick={() => onChange(startBattle(game, data))}>
-            To battle ⚔️
-          </button>
-        </div>
-      </div>
+      <SetupFooter
+        status={allPicked ? `${picks.length} heroes ready${isSmart ? ' · 🧠 Smart picks' : ''}` : 'Pick a game for each hero'}
+        extra={
+          horde && (
+            <button className="btn ghost horde-line" onClick={() => hordeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <span className="nowrap-ellipsis">
+                👁 Horde: {horde.waves.length} waves · {hordeHp} HP
+                {boss ? ` · Boss ${monsterIcon(boss.kind, game.encounter)} ${monsterName(boss.kind, game.encounter)}` : ''}
+              </span>
+            </button>
+          )
+        }
+      >
+        <button className="btn primary" disabled={!allPicked || picks.length === 0} onClick={() => onChange(startBattle(game, data))}>
+          To battle ⚔️
+        </button>
+      </SetupFooter>
     </div>
   );
 }

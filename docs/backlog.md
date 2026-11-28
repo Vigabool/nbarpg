@@ -34,6 +34,16 @@ Getting the game ready for outside testers, in this order.
 6. **Landing-damage warning and feat tags ✅ Done** (items 4 and 6 below).
 7. **A full chapter on a phone:** play the exact build you'll share before sending it.
 
+## Setup screens on phones
+
+**Done ✅:** a sticky step strip and one footer layout for all four setup screens; class-first signing with auto-draft up front on Roster; Smart pick applied on arrival at Games, with compact game cards and a live horde line; Heroes skipped before the first battle when every hero plays; shorter Encounter cards (design doc: Setup screens).
+
+**Still to do (from the same review):**
+- Top bar: keep How to play, move Guide, Save file and Quit into a `⋯` menu, so it takes one row.
+- Heroes: replace the native player dropdowns with a sheet listing rostered players with tier chip, games this week and "now Ranger".
+- Tap-to-explain for the remaining hover-only `title` hints (over-cap salary, energy formulas).
+- Roster: collapse the slot rows to a one-line summary once the roster is full, if friends find the page long.
+
 ## Live season (2026–27)
 
 **Why.** Live results powering battles is the most compelling way to play, so the current season becomes the default mode. Today the app loads one finished season and rates players on whole-season averages, which look ahead in a replay and are empty early in a live season. Design: the design doc's Live season section.
