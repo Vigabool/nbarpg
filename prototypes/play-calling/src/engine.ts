@@ -115,7 +115,7 @@ export const DEFAULT_TUNING: Tuning = {
   lichHp: 3,
   boltMult: 1.25,
   hardClock: 1,
-  phylacteryHp: 40,
+  phylacteryHp: 30,
   phylacteryPoints: 4,
   wailMult: 0.75,
   wraithReform: 1,

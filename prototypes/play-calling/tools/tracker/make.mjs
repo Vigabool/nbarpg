@@ -137,8 +137,8 @@ const meta = [
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
   [
-    'Phylactery 40 and a 4th grave (Nov 28)',
-    'Three playtests broke the phylactery with a Smite split plus a fast-break Crit split (12 + 18 = 30) and cleared the board by P9. Now 40 HP and four graves: with a Grave Cleaner book, the Lich rises in half of Hard games (was 3%). Fire Volume, with no holy damage, falls to +5.3 / −8.2.',
+    'A 4th grave (Nov 28)',
+    'Three playtests broke the phylactery with a Smite split plus a fast-break Crit split (12 + 18 = 30) and cleared the board by P9. Four graves now start open; the phylactery went to 40 HP for one playtest and is back at 30 to try four graves alone. Fire Volume, with no holy damage, falls to +5.3 / −8.2.',
     'Fire Volume',
     'Testing',
   ],

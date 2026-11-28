@@ -138,7 +138,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 12;
+const TUNING_VERSION = 13;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -313,6 +313,12 @@ export function App() {
   const defense: Defense = useMemo(() => autoDefense(game, inPlay), [game, inPlay]);
   /** Play the built steps on a copy of the game (no frames) to project the shot. */
   const sim = useMemo(() => simulateBuild(game, slots, defense), [game, slots, defense]);
+  // Who the horde's called play would actually hit if this play runs (a Taunt can pull it onto the Warrior).
+  const aim = useMemo(() => {
+    const actors = new Set((game.call?.actors ?? []).filter((a): a is string => !!a));
+    const hit = heroHit((sim.horde?.lines ?? []).filter((x) => !!x.actor && actors.has(x.actor) && !/Death Bolt|· Wail/.test(x.t)));
+    return hit ? (hit.toLowerCase() as Cls) : undefined;
+  }, [game, sim]);
   const aimMove = aimSlot !== null && slots[aimSlot] ? MOVE[slots[aimSlot]!.move] : null;
   // The finisher can pick several targets unless the Barrier will still be up when it fires.
   const barrierOnFinisher = (ss: (BuildStep | null)[]) =>
@@ -511,6 +517,7 @@ export function App() {
                 inPlay={replay ? new Set() : inPlay}
                 defense={replay ? null : defense}
                 frame={curFrame}
+                aim={replay ? undefined : aim}
                 onTap={(cls) => setModal({ kind: 'hero', cls })}
               />
             )}
@@ -1890,7 +1897,16 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
 };
 
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
-function CallChain(props: { game: Game }) {
+/** The hero a projected horde line hits ("… to the Warrior", or a Quick dodge), so rows follow Taunts and new lowest-HP heroes. */
+function heroHit(lines: HordeLine[]): string | undefined {
+  for (const x of [...lines].reverse()) {
+    const m = /(?:to|on) the (Warrior|Cleric|Rogue|Wizard|Ranger)\b|the (Warrior|Cleric|Rogue|Wizard|Ranger) is Quick/.exec(x.t);
+    if (m) return m[1] ?? m[2];
+  }
+  return undefined;
+}
+
+function CallChain(props: { game: Game; target?: string }) {
   const g = props.game;
   const call = g.call;
   const play = call && hordePlays(g.encounter).find((x) => x.id === call.playId);
@@ -1913,7 +1929,8 @@ function CallChain(props: { game: Game }) {
       {last && (
         <span className="cattack">
           {name(last.id)}
-          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span> {call.target ? CLASS_INFO[call.target].name : 'a hero'}
+          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span>{' '}
+          {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
         </span>
       )}
     </span>
@@ -1988,7 +2005,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     const who = horde?.defenders ?? [];
     callRow = {
       key: 'call',
-      label: <CallChain game={g} />,
+      label: <CallChain game={g} target={heroHit(ls)} />,
       value: val(ls),
       badge: horde && stop > 0 ? `${Math.round(stop * 100)}% stop` : undefined,
       detail: [
@@ -2097,7 +2114,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   if (bolt.length)
     rows.push({
       key: 'bolt',
-      label: `${name(bolt[0].actor)} → Death Bolt`,
+      label: `${name(bolt[0].actor)} → Death Bolt${heroHit(bolt) ? ` ⚔ ${heroHit(bolt)}` : ''}`,
       value: val(bolt),
       detail: [
         ...bolt.map((x) => x.t),
@@ -2108,7 +2125,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   if (wail.length)
     rows.push({
       key: 'wail',
-      label: `${name(wail[0].actor)} → Wail`,
+      label: `${name(wail[0].actor)} → Wail${heroHit(wail) ? ` ⚔ ${heroHit(wail)}` : ''}`,
       value: val(wail),
       detail: [...wail.map((x) => x.t), 'The Wraith Wails every turn: its hit on the lowest-HP hero, ignoring Armor. Break the phylactery so it stays down.'],
     });
@@ -2486,7 +2503,7 @@ function HeroVitals(props: { hero: Hero; touchesLabel?: string }) {
   );
 }
 
-function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null; frame: Frame | null; onTap: (c: Cls) => void }) {
+function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null; frame: Frame | null; aim?: Cls; onTap: (c: Cls) => void }) {
   const g = props.game;
   const d = props.defense;
   const off = d ? new Set(defenders(g, props.inPlay)) : new Set<Cls>();
@@ -2501,7 +2518,7 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
         const h = g.heroes[c];
         const benched = h.benched > 0 || h.hp <= 0;
         const acting = props.frame?.actor === c;
-        const targeted = props.frame?.target === c || (!props.frame && g.call?.target === c);
+        const targeted = props.frame?.target === c || (!props.frame && (props.aim ?? g.call?.target) === c);
         const r = role(c);
         return (
           <button
