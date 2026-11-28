@@ -139,6 +139,8 @@ interface Saved {
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
 const TUNING_VERSION = 11;
+/** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
+const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved;
@@ -234,7 +236,7 @@ export function App() {
     return a.length === 4 ? a : DEFAULT_PLAYBOOK;
   });
   const playbook = useMemo(() => active.map((id) => library.find((p) => p.id === id)!).filter(Boolean), [active, library]);
-  const [game, setGame] = useState<Game>(() => newGame(tuning, difficulty));
+  const [game, setGame] = useState<Game>(() => newGame(tuning, difficulty, freshSalt()));
   const [history, setHistory] = useState<Game[]>([]);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [beat, setBeat] = useState(0);
@@ -293,7 +295,7 @@ export function App() {
   }
 
   function startGame() {
-    const g = newGame(tuning, difficulty);
+    const g = newGame(tuning, difficulty, freshSalt());
     setGame(g);
     setHistory([]);
     setLog([]);
@@ -687,7 +689,7 @@ export function App() {
           onApplyTuning={(t) => {
             setTuning(t);
             setModal(null);
-            const g = newGame(t, difficulty);
+            const g = newGame(t, difficulty, freshSalt());
             setGame(g);
             setHistory([]);
             setLog([]);
@@ -2953,7 +2955,7 @@ function logText(g: Game, log: string[], secs: number[], final: boolean): string
   const avg = secs.length ? secs.reduce((s, x) => s + x, 0) / secs.length : 0;
   const enc = g.encounter === 'crypt' ? 'the Crypt' : 'Goblin Horde';
   return [
-    `Play Calling prototype · ${enc} · ${g.difficulty} · ${final ? 'final' : `after ${g.possession} of 12`} ${g.score.party}–${g.score.horde}`,
+    `Play Calling prototype · ${enc} · ${g.difficulty} · ${final ? (g.mercy ? `final (mercy rule after ${g.possession} of 12)` : 'final') : `after ${g.possession} of 12`} ${g.score.party}–${g.score.horde}`,
     `Average seconds per possession: ${avg.toFixed(1)}`,
     ...log,
   ].join('\n');
@@ -2991,7 +2993,7 @@ function Final(props: { game: Game; log: string[]; secs: number[]; names: Record
   const text = logText(g, props.log, props.secs, true);
   return (
     <div className="wrap">
-      <span className="eyebrow">Final</span>
+      <span className="eyebrow">{g.mercy ? `Final · mercy rule after ${g.possession} of 12` : 'Final'}</span>
       <div className="final-score">
         {g.score.party}–{g.score.horde}
       </div>
@@ -3004,6 +3006,7 @@ function Final(props: { game: Game; log: string[]; secs: number[]; names: Record
               ? 'The dead take the city.'
               : 'The goblins take the city.'}
       </h2>
+      {g.mercy && <p>You cleared the board: the horde had no one left and no one coming, so the game ended early.</p>}
       <p className="muted">
         Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold ? `${g.gold} gold from the loot wagon.` : ''}
       </p>

@@ -294,6 +294,8 @@ export interface Game {
   sanctuary: number;
   /** A stop last enemy turn: the next finisher gets Crit (Sure too if it already has Crit). */
   fastBreak?: boolean;
+  /** The game ended early under the mercy rule: the heroes cleared the board. */
+  mercy?: boolean;
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
 }
@@ -344,7 +346,11 @@ export const opponentsFg = () => {
   return t.reduce((s, x) => s + x.fgPct, 0) / t.length;
 };
 
-export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal'): Game {
+/**
+ * A new game. `salt` makes this game's defense rolls its own (the app picks one at tip-off); the game keeps its seed,
+ * so a timeout replays the same roll. The simulator leaves it out, so its numbers stay comparable run to run.
+ */
+export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
   const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : 'goblin-horde';
   const crypt = enc === 'crypt';
@@ -486,7 +492,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     barrierUp: false,
     encounter: enc,
     ritual: { phase: 'ritual', scored: 0 },
-    seed: (week.week.index * 7919 + (crypt ? 104729 : 0) + (difficulty === 'hard' ? 31 : 0)) >>> 0,
+    seed: ((week.week.index * 7919 + (crypt ? 104729 : 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0,
     sanctuary: 0,
   };
   arrive(g);
@@ -1895,16 +1901,45 @@ function endPossession(g: Game, frames: Frame[]) {
       if (h.benched === 0) h.hp = Math.ceil(h.maxHp / 2);
     }
   }
-  if (g.possession === 6) g.phase = 'halftime';
-  else if (g.possession >= 12) g.phase = 'final';
+  let mercy = false;
+  if (g.possession >= 12) g.phase = 'final';
+  else if (boardClear(g)) {
+    // The mercy rule: the heroes cleared the board and nothing more is coming, so the game ends here.
+    g.phase = 'final';
+    g.mercy = true;
+    mercy = true;
+  } else if (g.possession === 6) g.phase = 'halftime';
   else {
     arrive(g);
     g.call = chooseCall(g);
   }
   frames.push({
     game: clone(g),
-    text: g.phase === 'halftime' ? 'Halftime.' : g.phase === 'final' ? 'Final buzzer.' : `Possession ${g.possession + 1}.`,
+    text: mercy
+      ? 'The board is clear: the horde has no one left and no one coming. Mercy rule: final.'
+      : g.phase === 'halftime'
+        ? 'Halftime.'
+        : g.phase === 'final'
+          ? 'Final buzzer.'
+          : `Possession ${g.possession + 1}.`,
     side: 'info',
+  });
+}
+
+/** The objects on the field (graves, the phylactery, the loot wagon): not enemies for the mercy rule. */
+const isObject = (e: Enemy) => e.kind === 'grave' || e.kind === 'phylactery' || e.kind === 'wagon';
+/**
+ * The mercy rule's test: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
+ * re-form) and no bone pile waiting to rise. The Lich only comes from a standing Necromancer, so it doesn't count.
+ */
+export function boardClear(g: Game): boolean {
+  return !g.enemies.some((e) => {
+    if (isObject(e)) return false;
+    if (e.arrived && e.pile) return true; // a bone pile rises next possession
+    if (e.returnAt !== undefined) return true; // a Wraith due to rise or re-form (it's at 0 HP while it waits)
+    if (e.hp <= 0) return false;
+    if (e.arrived) return true;
+    return e.kind !== 'wraith' && e.quarter <= 4; // a later wave (the Lich comes only from a standing Necromancer)
   });
 }
 

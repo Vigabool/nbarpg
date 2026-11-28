@@ -109,6 +109,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Skeletons after halftime** do nothing once the ritual ends except feed a surviving Shambling Mass; they may feel like clutter. One idea: they ward the phylactery.
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
+- **The mercy rule** ends the game when the board is clear (no enemy standing or due: `boardClear` in the engine). The user may turn it into a second-half floor later. The bots rarely trigger it (1 game in 32 in the Crypt); a human full clear does.
+- **Phylactery HP** (30): two playtests broke it with one Smite split (12) plus a fast-break Crit split (18). The user likes Grave Cleaner (their own Spacing → Smite) and would rather raise the HP than nerf the play. 40 makes the sample week's Cleric need 4 plain hits or 3 with a Crit, and costs Face the Lich about 2 points on Normal; 45 costs it 6.
 - **Possession time** in playtests is 70–105 seconds on average against a goal of about 20 (backlog item 7).
 - **The bots ignore the horde's turn** except through the stop-chance term in `project()` (engine). Their play choice doesn't foresee the horde's hits.
 
@@ -125,7 +127,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 ## Gotchas
 
 - **Edits:** Prettier reflows long lines, so scripted find/replace edits must match the formatted text. Read the lines first.
-- **The roll:** the seed comes from the week index, encounter and difficulty. Only `finishLive(l, defense, { preview: true })` and `runPossession(..., { preview: true })` skip it. The builder's horde preview must pass `preview: true`, or it would reveal the roll.
+- **The roll:** the seed comes from the week index, encounter and difficulty, XORed with a per-game salt the app picks at tip-off (`newGame(tuning, difficulty, salt)`), so each game rolls its own dice and a timeout replays the same roll. The simulators pass no salt, so their numbers stay comparable run to run. Before Nov 28 every Hard sample-week game rolled the same dice (low on P2–P5), which made two playtests look lucky. Only `finishLive(l, defense, { preview: true })` and `runPossession(..., { preview: true })` skip it. The builder's horde preview must pass `preview: true`, or it would reveal the roll.
 - **Browser checks** (Playwright, `executablePath: '/opt/pw-browsers/chromium'`, 390×844):
   - The Plan screen's objectives sit under its **Horde** tab.
   - A finisher with Split asks for extra targets and needs **Done**.
