@@ -115,7 +115,7 @@ export const DEFAULT_TUNING: Tuning = {
   lichHp: 3,
   boltMult: 1.25,
   hardClock: 1,
-  phylacteryHp: 30,
+  phylacteryHp: 40,
   phylacteryPoints: 4,
   wailMult: 0.75,
   wraithReform: 1,
@@ -124,7 +124,7 @@ export const DEFAULT_TUNING: Tuning = {
   vigor: 1,
   massStart: 0.5,
   massGrowth: 4,
-  graves: 3,
+  graves: 4,
 };
 export type Difficulty = 'normal' | 'hard';
 

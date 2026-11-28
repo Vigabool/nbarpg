@@ -49,9 +49,9 @@ const plans = [
     'crypt',
     'cr-stop',
     'Stop the Ritual',
-    'Twin Smite closes the graves and Kick Out burns the guard down while the Shambling Mass eats it; with fewer than 3 skeletons standing, Critical Taunt takes the Necromancer before halftime. Breaks the ritual in about half of games. The Crypt’s suggested playbook.',
+    'Twin Smite closes the graves and Kick Out burns the guard down while the Shambling Mass eats it; with fewer than 3 skeletons standing, Critical Taunt takes the Necromancer before halftime. Breaks the ritual in about a fifth of games since the 4th grave. The Crypt’s suggested playbook.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
-    'Works',
+    'Thin on Hard',
   ],
   [
     'crypt',
@@ -65,9 +65,9 @@ const plans = [
     'crypt',
     'cr-fire',
     'Fire Volume',
-    'No holy damage: Fireball and Flurry burn the guard while the Shambling Mass eats it. The graves stay open. Viable since the Mass arrived (was −2.7 / −21.4).',
+    'No holy damage: Fireball and Flurry burn the guard while the Shambling Mass eats it. The graves stay open, and with a 4th grave they outpace it (was +13.7 / −1.4 with three).',
     'critical-taunt,kick-out,shut-it-down,spread-the-floor',
-    'Thin on Hard',
+    'Not working',
   ],
   [
     'crypt',
@@ -136,6 +136,12 @@ const meta = [
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'Phylactery 40 and a 4th grave (Nov 28)',
+    'Three playtests broke the phylactery with a Smite split plus a fast-break Crit split (12 + 18 = 30) and cleared the board by P9. Now 40 HP and four graves: with a Grave Cleaner book, the Lich rises in half of Hard games (was 3%). Fire Volume, with no holy damage, falls to +5.3 / −8.2.',
+    'Fire Volume',
+    'Testing',
+  ],
   [
     'The Shambling Mass and the Death Knight (Nov 28)',
     'From a playtest where every hit on the Wizard was a one-shot and the second half was the Lich alone. The Mass absorbs a skeleton each turn (hit +4, one guard fewer); the Death Knight arrives at halftime, halved while the phylactery stands. Horde hits ×0.75 in both encounters: a landed hit takes a hero down 24–40% of the time, was 39–57%.',

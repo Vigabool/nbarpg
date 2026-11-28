@@ -409,7 +409,8 @@ export function EncounterScreen(props: {
                 {e === 'crypt' ? (
                   <>
                     <span className="small">
-                      Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, three open graves and a phylactery
+                      Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and
+                      a phylactery
                     </span>
                     <span className="small muted">
                       <Rich>

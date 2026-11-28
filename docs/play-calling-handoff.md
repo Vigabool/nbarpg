@@ -73,7 +73,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and it was 9 after the last update
+   - pin every write with `if_version`: each store write bumps it, and it was 10 after the last update
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -89,12 +89,12 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 
 **The Crypt** is the Necromancer's transformation:
 - **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
-- **The ward:** he can't be hit while 3 or more skeletons stand. The open graves raise one each a turn.
+- **The ward:** he can't be hit while 3 or more skeletons stand. Four graves (`graves`) start open and each raises one a turn.
 - **The Shambling Mass** (the rebounder's role, there from the start) absorbs a standing skeleton every enemy turn: its hit starts at half (`massStart`) and grows by 4 (`massGrowth`), and the guard thins. Disabled, it doesn't feed. It's the user's design: a scoring threat that escalates into a takedown threat, and a way into the Necromancer. It replaced the Bone Knight, whose skeleton toss copied the Ogre; the Crypt has no Toss play now.
 - **An early takedown** breaks the ritual and leaves a Wraith that Wails every turn (¾ of its hit) and re-forms the next possession, worth nothing, while the phylactery stands.
 - **Otherwise** he becomes the Lich at halftime.
 - **The Death Knight** (the second scorer's role, replacing the Skeletal Archer) arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. It was a free takedown until it was bound to the phylactery.
-- **The phylactery** halves the damage the Lich and the Death Knight take, and keeps the Wraith returning. Holy damage only.
+- **The phylactery** (40 HP, holy damage only) halves the damage the Lich and the Death Knight take, and keeps the Wraith returning.
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
@@ -110,7 +110,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
 - **The mercy rule** ends the game when the board is clear (no enemy standing or due: `boardClear` in the engine). The user may turn it into a second-half floor later. The bots rarely trigger it (1 game in 32 in the Crypt); a human full clear does.
-- **Phylactery HP** (30): two playtests broke it with one Smite split (12) plus a fast-break Crit split (18). The user likes Grave Cleaner (their own Spacing → Smite) and would rather raise the HP than nerf the play. 40 makes the sample week's Cleric need 4 plain hits or 3 with a Crit, and costs Face the Lich about 2 points on Normal; 45 costs it 6.
+- **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave: it can't close graves. The user had liked that fire became viable; decide whether it needs a way past the graves.
+- **Your-book check:** a Grave Cleaner book (Critical Taunt, Kick Out, Spacing → Smite, Shut It Down) is a useful reference for how the user plays the Crypt; with 40 HP and four graves the Lich rises in half of its Hard games (was 3%).
 - **Possession time** in playtests is 70–105 seconds on average against a goal of about 20 (backlog item 7).
 - **The bots ignore the horde's turn** except through the stop-chance term in `project()` (engine). Their play choice doesn't foresee the horde's hits.
 

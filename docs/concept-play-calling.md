@@ -812,3 +812,16 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     | 30 (now) | 3 / 2 | 3 / 2 | +12.6 / +6.4 · +15.6 / −1.5 · +13.7 / −1.4 |
     | 40 | 4 / 3 | 3 / 3 | +11.9 / +5.7 · +13.5 / −2.1 · +13.7 / −1.4 |
     | 45 | 4 / 4 | 4 / 3 | +11.9 / +5.1 · +9.3 / −5.2 · +13.7 / −1.4 |
+- **Phylactery 40 and a 4th grave (Nov 28).** A third playtest (63–36, mercy rule after 9) had average defense (2 stops where 2.0 were expected) but broke the phylactery with the same Smite split plus Crit split (12 + 18 = 30), took the Necromancer at P6 with no Wraith, and left the horde no one to run a play from P5 on. The phylactery now has 40 HP and four graves start open (`graves`, a new tuning setting). `TUNING_VERSION` 12.
+  - **Results** (smart bot, 32 built rosters, Normal / Hard; expert bot in brackets):
+
+    | Plan | Before | After | Hard games: Lich / Wraith |
+    | --- | --- | --- | --- |
+    | Stop the Ritual (suggested) | +12.6 / +6.4 | +11.6 / +3.8 (+12.6 / +3.0) | 78% / 22% (was 38% / 63%) |
+    | Face the Lich | +15.6 / −1.5 | +13.5 / −2.0 (+11.0 / −4.2) | 100% Lich |
+    | Fire Volume (no holy) | +13.7 / −1.4 | +5.3 / −8.2 (+2.5 / −12.6) | 100% Lich |
+    | A Grave Cleaner book (Critical Taunt, Kick Out, Spacing → Smite, Shut It Down) | +13.6 / +8.7 | +15.6 / +2.0 | 50% / 50% (was 3% / 97%) |
+
+  - Fewer starting skeletons alongside the 4th grave was measured and rejected: it undid most of the grave's effect (the Grave Cleaner book back to +8.9 on Hard, the Wraith in 84%).
+  - **Fire Volume** can't close graves, so the 4th grave hits it hardest. Open: whether fire should get a way past the graves.
+  - **Sample week** (smart bot): Stop the Ritual 62–60 and 69–61; Face the Lich 50–42 and 51–59.
