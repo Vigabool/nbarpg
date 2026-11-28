@@ -1209,6 +1209,7 @@ function BuilderSheet(props: {
                 ) : (
                   <span className="slotempty">+ {i === 3 ? 'Finisher' : 'Add'}</span>
                 )}
+                {i === 3 && g.fastBreak && <span className="slotbuff fastbreak">+Crit · fast break</span>}
               </button>
             );
           })}
@@ -1873,6 +1874,8 @@ interface CallRow {
   value?: string;
   /** A tag beside the value: the chance your defense stops this. */
   badge?: string;
+  /** An action that doesn't score (a buff, a summon): shown in the effect color, not the horde's points color. */
+  effect?: boolean;
   detail: string[];
 }
 
@@ -2018,6 +2021,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         key: 'shaman',
         label: `${name(shaman.id)} →`,
         value: cast === 'barrier' ? 'BARRIER' : 'PACK',
+        effect: true,
         detail: [
           cast === 'barrier'
             ? 'The Barrier stands in front of the horde for your next possession: the first damaging move breaks it. If your play leaves fewer than 4 goblins on the ram, the Shaman Calls the Pack instead.'
@@ -2028,7 +2032,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     else if (shaman.disabled) rows.push({ key: 'shaman', label: `${name(shaman.id)} is Disabled`, value: '—', detail: ['No cast and no War Drum this turn.'] });
   }
   const chief = take((x) => /calls the pack/.test(x.t));
-  if (chief.length) rows.push({ key: 'chief', label: `${name(chief[0].actor)} →`, value: 'PACK', detail: chief.map((x) => x.t) });
+  if (chief.length) rows.push({ key: 'chief', label: `${name(chief[0].actor)} →`, value: 'PACK', effect: true, detail: chief.map((x) => x.t) });
 
   // The Crypt: the Wight's cast and the Lich's Death Bolt.
   const w = onField(g).find((e) => e.wight);
@@ -2041,6 +2045,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         key: 'wight',
         label: `${w.name} →`,
         value: 'RAISE DEAD',
+        effect: true,
         detail: [
           'Raise Dead: every bone pile rises now, at the HP it had before it crumbled.',
           'Disable the Wight or take it down to stop it; it also adds 1 to the ritual each turn.',
@@ -2054,7 +2059,8 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     rows.push({
       key: 'mass',
       label: `${mass.name} → absorbs`,
-      value: horde ? `hit → ${mass.damage + g.tuning.massGrowth}` : '−1 💀',
+      value: `+${g.tuning.massGrowth} damage`,
+      effect: true,
       detail: [
         ...(horde ? meal.map((x) => x.t) : []),
         `Every enemy turn it absorbs a standing skeleton: its hit grows by ${g.tuning.massGrowth}, and the Necromancer has one guard fewer.`,
@@ -2069,6 +2075,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       key: 'graves',
       label: '🪦 Graves',
       value: `+${gf.graves} 💀`,
+      effect: true,
       detail: [
         `Each open grave raises a skeleton every enemy turn while the ritual lasts: ${gf.graves} more guarding the Necromancer this turn.`,
         'Consecrate a grave with holy damage (a finisher Guiding Light passed to, or a Cleric hit) to close it for good: +3.',
@@ -2142,7 +2149,7 @@ function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; 
                 <span className="cl">{r.label}</span>
                 <span className="cvwrap">
                   {r.badge && <span className="cbadge">{r.badge}</span>}
-                  {r.value && <span className={`cv num ${/^\+0$/.test(r.value) ? 'zero' : ''}`}>{r.value}</span>}
+                  {r.value && <span className={`cv num ${r.effect ? 'effect' : /^\+0$/.test(r.value) ? 'zero' : ''}`}>{r.value}</span>}
                 </span>
                 <span className="chev" aria-hidden="true">
                   {open === r.key ? '▾' : '▸'}

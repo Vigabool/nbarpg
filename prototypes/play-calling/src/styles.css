@@ -13,6 +13,8 @@
   --ball: #d9581a;
   --ball-soft: #fbe3d6;
   --gold: #8f6a00;
+  /* Horde actions that don't score (a buff, a summon): set apart from --horde's points. */
+  --effect: #6e5200;
   --board: #13202d;
   --board-ink: #f3f6f9;
   --shadow: 0 1px 2px rgb(19 32 45 / 0.08), 0 4px 14px rgb(19 32 45 / 0.06);
@@ -35,6 +37,7 @@
     --ball: #ff8b45;
     --ball-soft: #3a2316;
     --gold: #e0b43c;
+    --effect: #e8c25a;
     --board: #05090d;
     --board-ink: #f3f6f9;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -55,6 +58,7 @@
   --ball: #ff8b45;
   --ball-soft: #3a2316;
   --gold: #e0b43c;
+  --effect: #e8c25a;
   --board: #05090d;
   --board-ink: #f3f6f9;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -1925,6 +1929,9 @@ th {
 }
 .callrow .cv.zero {
   color: var(--muted);
+}
+.callrow .cv.effect {
+  color: var(--effect);
 }
 .callrow .cvwrap {
   display: inline-flex;

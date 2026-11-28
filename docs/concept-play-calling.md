@@ -802,3 +802,4 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     Close games run 30–41% in the Crypt.
   - **Sample week:** Goblin Horde smart 59–45 and 61–47; Crypt smart 70–44 and 67–55. With a cold Wizard: Goblin Horde 54–50 and 52–51; the Crypt's suggested book never uses the Wizard on the sample week, so the off night doesn't change it.
   - **Also tried:** a full-strength Wail, a faster Wraith alone, and a ward of 2 skeletons. None closed the Hard gap for Stop the Ritual, which came from the first half (breaking the ritual cuts its clock short); Hard's extra ritual point did.
+- **Horde calls tell scoring from effects (Nov 28).** Rows that don't score (the Shambling Mass's "+4 damage", the graves' "+3 💀", Barrier, Pack, Raise Dead) are in gold (`--effect`), apart from the horde's points in pink; both clear 5.6:1 contrast on the panel in light and dark. The builder's FINISH slot says "+Crit · fast break" when a stop has set one up.
