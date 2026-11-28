@@ -138,7 +138,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 10;
+const TUNING_VERSION = 11;
 function load(): Saved {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved;
@@ -724,7 +724,7 @@ export function App() {
                 ...((game.encounter === 'crypt'
                   ? [
                       [
-                        `+${tuning.ritualClock} a turn from the ritual, until halftime`,
+                        `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
                         `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
                       ],
                       [
@@ -810,8 +810,8 @@ function Intro(props: {
           ))}
         </div>
         <span className="small muted">
-          On Hard, a Champion’s hit on a hero scores 3 instead of 2, and the horde’s halftime adjustment lasts the whole second half (on Normal, only the third
-          quarter).
+          On Hard, a Champion’s hit on a hero scores 3 instead of 2, the Crypt’s ritual scores 1 more a turn, and the horde’s halftime adjustment lasts the
+          whole second half (on Normal, only the third quarter).
         </span>
       </div>
       <button className="btn primary big" onClick={props.onBuild}>
@@ -1366,7 +1366,7 @@ function PlanScreen(props: {
                     </span>
                     <strong>{e.name.replace('Goblin ', '')}</strong>
                     <span className="small muted">
-                      {lastName(e.player ?? '')} · Q{e.quarter}
+                      {lastName(e.player ?? '')} · {e.quarter > 4 ? 'Halftime' : `Q${e.quarter}`}
                     </span>
                   </button>
                 ))}
@@ -1472,7 +1472,7 @@ function PlanScreen(props: {
                 {open === 'phylactery' && (
                   <div className="panel detail small">
                     <Rich>
-                      {`It holds the Necromancer’s soul. Only holy damage touches it (${g.tuning.phylacteryHp} HP, +${g.tuning.phylacteryPoints} when it breaks). While it stands the Lich takes half damage, and the Wraith re-forms ${g.tuning.wraithReform} possessions after each takedown.`}
+                      {`It holds the Necromancer’s soul. Only holy damage touches it (${g.tuning.phylacteryHp} HP, +${g.tuning.phylacteryPoints} when it breaks). While it stands the Lich and the Death Knight take half damage, and the Wraith re-forms ${g.tuning.wraithReform === 1 ? 'the possession' : `${g.tuning.wraithReform} possessions`} after each takedown, worth nothing.`}
                     </Rich>
                   </div>
                 )}
@@ -1909,8 +1909,7 @@ function CallChain(props: { game: Game }) {
       {last && (
         <span className="cattack">
           {name(last.id)}
-          {last.st.kind === 'toss' ? (g.encounter === 'crypt' ? ' tosses a skeleton' : ' tosses a goblin') : ''} <span aria-label="attacks">⚔</span>{' '}
-          {call.target ? CLASS_INFO[call.target].name : 'a hero'}
+          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span> {call.target ? CLASS_INFO[call.target].name : 'a hero'}
         </span>
       )}
     </span>
@@ -1948,11 +1947,11 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     else {
       const scored = pts(ramLines.filter((x) => /The ritual/.test(x.t)));
       ramRow.detail.push(
-        `The ritual scores ${horde ? scored : ritualPoints(g)} this turn (${g.tuning.ritualClock}${wight(g) ? `, and ${g.tuning.vigor} more for the Wight's Unholy Vigor` : ''}), every turn until halftime.`,
+        `The ritual scores ${horde ? scored : ritualPoints(g)} this turn (${g.tuning.ritualClock}${g.difficulty === 'hard' && g.tuning.hardClock ? `, ${g.tuning.hardClock} more on Hard` : ''}${wight(g) ? `, and ${g.tuning.vigor} more for the Wight's Unholy Vigor` : ''}), every turn until halftime.`,
       );
       ramRow.detail.push(
         warded(g)
-          ? `The Necromancer is warded: ${wardCount(g)} skeletons stand (he opens below ${g.tuning.wardMin}). Fire and holy kills stay down; bone piles don't guard.`
+          ? `The Necromancer is warded: ${wardCount(g)} skeletons stand (he opens below ${g.tuning.wardMin}). Fire and holy kills stay down; bone piles don't guard; the Shambling Mass eats one a turn.`
           : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him. Take him down to break the ritual (+${g.tuning.necroBounty}).`,
       );
       ramRow.detail.push(
@@ -1980,7 +1979,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   let callRow: CallRow | null = null;
   if (g.call) {
     const actors = new Set(g.call.actors.filter((a): a is string => !!a));
-    const ls = take((x) => !!x.actor && actors.has(x.actor) && !/calls the pack/.test(x.t));
+    const ls = take((x) => !!x.actor && actors.has(x.actor) && !/calls the pack|absorbs a skeleton/.test(x.t));
     const stop = horde?.stop ?? 0;
     const who = horde?.defenders ?? [];
     callRow = {
@@ -2048,6 +2047,21 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         ],
       });
   }
+  // The Shambling Mass absorbs a skeleton: its hit grows and the Necromancer's guard thins.
+  const meal = take((x) => /absorbs a skeleton/.test(x.t));
+  const mass = onField(g).find((e) => e.absorbed !== undefined);
+  if (mass && (meal.length || !horde))
+    rows.push({
+      key: 'mass',
+      label: `${mass.name} → absorbs`,
+      value: horde ? `hit → ${mass.damage + g.tuning.massGrowth}` : '−1 💀',
+      detail: [
+        ...(horde ? meal.map((x) => x.t) : []),
+        `Every enemy turn it absorbs a standing skeleton: its hit grows by ${g.tuning.massGrowth}, and the Necromancer has one guard fewer.`,
+        'Disable it and it doesn’t feed that turn. Left alone, it grows into the hit that takes heroes down.',
+      ],
+    });
+  else if (mass?.disabled) rows.push({ key: 'mass', label: `${mass.name} is Disabled`, value: '—', detail: ['It doesn’t absorb a skeleton this turn.'] });
   // The open graves' next skeletons.
   const gf = graveForecast(g);
   if (gf && gf.graves > 0)
@@ -2163,9 +2177,10 @@ function statusChips(g: Game, e: Enemy) {
   if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
   if (e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
   if (e.wight && !e.disabled) out.push({ t: '🧟 Unholy Vigor', c: 'cont' });
+  if (e.absorbed !== undefined) out.push({ t: `🦴 ${e.absorbed} absorbed · hits ${e.damage}`, c: 'cont' });
   if (e.kind === 'grave' || e.kind === 'phylactery') out.push({ t: 'Holy only', c: 'cont' });
   if (e.necro && g.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
-  if (e.kind === 'lich' && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
+  if ((e.kind === 'lich' || (g.encounter === 'crypt' && e.kind === 'sharpshooter')) && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
   if (e.kind === 'wraith' && phylactery(g)) out.push({ t: '⚱️ Re-forms', c: 'cont' });
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
   if (e.disabled) out.push({ t: 'Disabled', c: 'ball' });
@@ -2196,7 +2211,9 @@ function WaveBanner({ wave, crypt, onClose }: { wave: Wave; crypt?: boolean; onC
   return (
     <div className="wavebanner" role="status">
       <div>
-        <strong>👺 Q{wave.quarter} wave: the horde reinforces</strong>
+        <strong>
+          {crypt ? '💀' : '👺'} Q{wave.quarter} wave: the horde reinforces
+        </strong>
         <span className="small">{parts.join(', ')} just took the floor.</span>
       </div>
       <button className="x" onClick={onClose} aria-label="Close the wave banner">

@@ -49,25 +49,25 @@ const plans = [
     'crypt',
     'cr-stop',
     'Stop the Ritual',
-    'Twin Smite closes the graves and Kick Out burns the guard down; with fewer than 3 skeletons standing, Critical Taunt takes the Necromancer before halftime. Breaks the ritual in about a third of games. The Crypt’s suggested playbook.',
+    'Twin Smite closes the graves and Kick Out burns the guard down while the Shambling Mass eats it; with fewer than 3 skeletons standing, Critical Taunt takes the Necromancer before halftime. Breaks the ritual in about half of games. The Crypt’s suggested playbook.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
-    'Thin on Hard',
+    'Works',
   ],
   [
     'crypt',
     'cr-lich',
     'Face the Lich',
-    'Leave the ritual running: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and the phylactery, then Critical Taunt brings down the Lich.',
+    'Leave the ritual running: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and the phylactery, then Critical Taunt brings down the Lich and its Death Knight.',
     'critical-taunt,shut-it-down,pick-and-pop,light-the-way',
-    'Works',
+    'Thin on Hard',
   ],
   [
     'crypt',
     'cr-fire',
     'Fire Volume',
-    'No holy damage: Fireball and Flurry burn the guard, but the graves stay open and the Necromancer stays warded.',
+    'No holy damage: Fireball and Flurry burn the guard while the Shambling Mass eats it. The graves stay open. Viable since the Mass arrived (was −2.7 / −21.4).',
     'critical-taunt,kick-out,shut-it-down,spread-the-floor',
-    'Not working',
+    'Thin on Hard',
   ],
   [
     'crypt',
@@ -137,8 +137,14 @@ const meta = [
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
   [
+    'The Shambling Mass and the Death Knight (Nov 28)',
+    'From a playtest where every hit on the Wizard was a one-shot and the second half was the Lich alone. The Mass absorbs a skeleton each turn (hit +4, one guard fewer); the Death Knight arrives at halftime, halved while the phylactery stands. Horde hits ×0.75 in both encounters: a landed hit takes a hero down 24–40% of the time, was 39–57%.',
+    'Stop the Ritual',
+    'Testing',
+  ],
+  [
     'The Crypt reworked (Nov 28)',
-    'The Necromancer’s transformation ritual: a flat clock (2 a turn to halftime), skeletons ward him while 3 or more stand, graves raise one a turn, an early takedown breaks the ritual and leaves a Wraith, otherwise the Lich rises at halftime; the phylactery halves the Lich and keeps the Wraith re-forming.',
+    'The Necromancer’s transformation ritual: a flat clock to halftime (now 4 a turn, 5 on Hard), skeletons ward him while 3 or more stand, graves raise one a turn, an early takedown breaks the ritual and leaves a Wraith, otherwise the Lich rises at halftime; the phylactery halves the Lich and keeps the Wraith re-forming.',
     'Stop the Ritual',
     'Testing',
   ],
@@ -186,7 +192,12 @@ const ideas = [
     '',
     'Open',
   ],
-  ['A Lich that matters', 'It falls to one Fireball without firing: more HP, or an earlier rise.', 'Fire Volume', 'Open'],
+  [
+    'A Lich that matters',
+    'Done in the Crypt rework: 3× the boss’s HP, a Death Bolt every turn, the phylactery’s shield, and now the Death Knight beside it.',
+    'Face the Lich',
+    'Answered',
+  ],
   [
     'A cold shooter in the Crypt',
     'Sample week with a cold Wizard, smart bot: the default book loses 52–76 (Normal) and 50–86 (Hard); Holy Chain wins 56–28 and 56–46. Holy Chain is the answer when the shooter is cold.',
@@ -201,12 +212,7 @@ const ideas = [
     'Clear the Ram',
     'New',
   ],
-  [
-    'The Ritual runs away when untended',
-    'Fixed, then replaced: the reworked ritual scores a flat 2 a turn until halftime, whatever the crowd.',
-    '',
-    'Answered',
-  ],
+  ['The Ritual runs away when untended', 'Fixed, then replaced: the reworked ritual scores a flat clock until halftime, whatever the crowd.', '', 'Answered'],
 ].map(([idea, detail, plan, status]) => ({ idea, detail, plan, status }));
 fs.writeFileSync(
   `${dir}/tracker/ideas.json`,

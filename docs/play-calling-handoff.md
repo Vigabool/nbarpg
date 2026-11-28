@@ -61,7 +61,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
 - Goblin Horde: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp`.
-- Crypt: `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`.
+- Crypt: `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
 ## Updating the tracker
 
@@ -73,7 +73,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and it was 8 after the last update
+   - pin every write with `if_version`: each store write bumps it, and it was 9 after the last update
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -85,13 +85,16 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - A stop gives the next finisher Crit (the fast break).
 - The objective, the Death Bolt and the Wail can't be stopped.
 - Protect, Ward, Close Out, the Steal, Strip the Ball, Triage and Manual defense are gone.
+- **Hits are sized to score, not to kill:** horde damage is ×0.75 (`hordeDamage`), so a landed hit takes a hero down about 25–40% of the time instead of 40–57%. The user wants takedowns to be a threat, not an every-turn event: the tension is the score.
 
 **The Crypt** is the Necromancer's transformation:
-- **The ritual** is a flat clock: 3 a turn, 4 on Hard, +1 while the Wight stands, until halftime.
+- **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
 - **The ward:** he can't be hit while 3 or more skeletons stand. The open graves raise one each a turn.
-- **An early takedown** breaks the ritual and leaves a Wraith that Wails every turn and re-forms while the phylactery stands.
+- **The Shambling Mass** (the rebounder's role, there from the start) absorbs a standing skeleton every enemy turn: its hit starts at half (`massStart`) and grows by 4 (`massGrowth`), and the guard thins. Disabled, it doesn't feed. It's the user's design: a scoring threat that escalates into a takedown threat, and a way into the Necromancer. It replaced the Bone Knight, whose skeleton toss copied the Ogre; the Crypt has no Toss play now.
+- **An early takedown** breaks the ritual and leaves a Wraith that Wails every turn (¾ of its hit) and re-forms the next possession, worth nothing, while the phylactery stands.
 - **Otherwise** he becomes the Lich at halftime.
-- **The phylactery** halves the Lich's damage taken and keeps the Wraith returning. Holy damage only.
+- **The Death Knight** (the second scorer's role, replacing the Skeletal Archer) arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. It was a free takedown until it was bound to the phylactery.
+- **The phylactery** halves the damage the Lich and the Death Knight take, and keeps the Wraith returning. Holy damage only.
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
@@ -101,10 +104,11 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 ## Unresolved, and decisions still to make
 
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
-- **Fire Volume in the Crypt** (no holy damage) is now −2.7 / −21.4. Decide whether skipping holy damage should be that costly, or whether fire gets a way past the graves.
-- **Lockdown** improved to +1.3 / −13.0 with defense by count. It's still not viable; the user is fine with situational defense over a pure defense plan.
+- **Lockdown** is −2.0 / −18.5 (Nov 28, after hits went to ×0.75). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
-- **Skeletons after halftime** do nothing once the ritual ends; they may feel like clutter. One idea: they ward the phylactery.
+- **Skeletons after halftime** do nothing once the ritual ends except feed a surviving Shambling Mass; they may feel like clutter. One idea: they ward the phylactery.
+- **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
+- **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
 - **Possession time** in playtests is 70–105 seconds on average against a goal of about 20 (backlog item 7).
 - **The bots ignore the horde's turn** except through the stop-chance term in `project()` (engine). Their play choice doesn't foresee the horde's hits.
 
@@ -115,6 +119,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Ward as Blink** (Quick on an ally): one defender guarantees a stop.
 - **The Ritual fed by every skeleton:** it ran away. Replaced by the flat clock.
 - **The halftime double-team:** too obscure.
+- **A re-forming Wraith that scores each time:** a points farm. Re-forms are worth nothing.
 - **Difficulty through Champion HP alone:** squeezes out every plan without Critical Taunt.
 
 ## Gotchas

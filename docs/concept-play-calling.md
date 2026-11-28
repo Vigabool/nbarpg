@@ -781,3 +781,24 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
 
     Close games run 16–45%.
   - **Sample week:** Goblin Horde smart 57–49 and 66–49; Crypt smart 64–50 and 69–56.
+- **The Shambling Mass, the Death Knight, and hits that score rather than kill (Nov 28).** A Hard playtest (60–44) found every hit aimed at the Wizard was a one-shot, so protecting him crowded out the ritual, and the second half was the Lich alone once the first-half Champions were down. The Bone Knight's skeleton toss also copied the Ogre's goblin toss.
+  - **The Shambling Mass** replaces the Bone Knight (the rebounder's role: it gathers the loose bones). It's there from the start with half its Champion's hit (`massStart` 0.5), and every enemy turn it absorbs a standing skeleton: its hit grows by 4 (`massGrowth`) and the Necromancer loses a guard. Disabled, it doesn't feed. It starts as a scoring threat, becomes a takedown threat after about four turns, and can open the Necromancer. The Crypt's Bone Toss play is gone. The Horde calls panel shows its next meal ("hit → 12") and its card shows what it has absorbed.
+  - **The Death Knight** replaces the Skeletal Archer (the second scorer's role: the Lich's No. 2). It arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. On first try the bots took it down on its first possession in 21 of 32 games, before it ever struck (0.2 strikes a game), so it's bound to the phylactery like the Lich: half damage while it stands. Now it lives about 4 possessions, with 1.4 strikes and 1.6 stopped plays a game.
+  - **Horde damage ×0.75** (`hordeDamage`), in both encounters. A landed called hit took a hero down 39–41% of the time in the Crypt and 56–57% in the Goblin Horde; now 24–27% and 37–40%. The Death Bolt and the Wail still take a hero down about 35% of the time (they aim at the lowest-HP hero every turn).
+  - **The Wraith:** a re-formed Wraith is worth nothing (each re-form had been a cheap repeat takedown), it re-forms the next possession (`wraithReform` 1), and the Wail is ¾ of its hit (`wailMult`). Before this, the second half after a break went 25–14 to the party.
+  - **Re-tune:** the ritual scores 4 a turn (5 on Hard); the Goblin Horde's ram scores 1 per 2 gate damage (was 3). `TUNING_VERSION` 11. With the Mass, breaking the ritual got much easier (Stop the Ritual +20.4 / +15.3 before the re-tune, breaking it in 55% of games), and Fire Volume became viable, because the Mass eats the guard that fire couldn't reach.
+  - **Results** (smart bot on 32 built rosters, Normal / Hard; expert bot in brackets):
+
+    | Encounter | Plan | Before | After |
+    | --- | --- | --- | --- |
+    | Goblin Horde | Default book | +14.3 / +3.5 | +14.8 / −0.1 (+32.7 / +24.0) |
+    | Goblin Horde | Clear the Ram | +13.3 / +0.8 | +10.3 / +1.4 (+13.0 / +2.7) |
+    | Goblin Horde | Hunt Champions | +22.8 / +13.7 | +27.8 / +14.8 (+27.3 / +17.2) |
+    | Goblin Horde | Lockdown | +1.3 / −13.0 | −2.0 / −18.5 (+2.0 / −9.6) |
+    | Crypt | Stop the Ritual (suggested) | +11.8 / +3.0 | +12.6 / +6.4 (+13.6 / +9.9), breaks the ritual in 55% |
+    | Crypt | Face the Lich | +14.6 / +6.8 | +15.6 / −1.5 (+13.3 / −2.8) |
+    | Crypt | Fire Volume (no holy) | −2.7 / −21.4 | +13.7 / −1.4 (+9.1 / −4.4) |
+
+    Close games run 30–41% in the Crypt.
+  - **Sample week:** Goblin Horde smart 59–45 and 61–47; Crypt smart 70–44 and 67–55. With a cold Wizard: Goblin Horde 54–50 and 52–51; the Crypt's suggested book never uses the Wizard on the sample week, so the off night doesn't change it.
+  - **Also tried:** a full-strength Wail, a faster Wraith alone, and a ward of 2 skeletons. None closed the Hard gap for Stop the Ritual, which came from the first half (breaking the ritual cuts its clock short); Hard's extra ritual point did.

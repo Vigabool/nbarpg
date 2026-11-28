@@ -80,6 +80,10 @@ export interface Tuning {
   ramCap: number;
   /** The Wight's Unholy Vigor: the ritual scores this much more each turn while it stands. */
   vigor: number;
+  /** The Crypt's Shambling Mass starts at this share of its Champion's hit. */
+  massStart: number;
+  /** Its hit grows this much for each skeleton it absorbs (one each enemy turn). */
+  massGrowth: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -90,19 +94,19 @@ export const DEFAULT_TUNING: Tuning = {
   bountyPoints: 6,
   // A drafted lineup's picked games total about 136 true usage (median over weeks 1–20 and all four draft modes), so 3.8 gives about 36 touches.
   usagePerTouch: 3.8,
-  hordeDamage: 1,
+  hordeDamage: 0.75,
   championHp: 1,
   hardMult: 1,
   hordeHitPoints: 2,
   hardHitPoints: 3,
-  ramPer: 3,
+  ramPer: 2,
   pushPoints: 0,
   champReturn: 0,
   stopBase: 0.12,
   stopCap: 0.6,
   hexClearsQuick: true,
   turnoverPoints: 2,
-  ritualClock: 3,
+  ritualClock: 4,
   wardMin: 3,
   necroBounty: 3,
   lichPoints: 8,
@@ -111,11 +115,13 @@ export const DEFAULT_TUNING: Tuning = {
   hardClock: 1,
   phylacteryHp: 30,
   phylacteryPoints: 4,
-  wailMult: 0.5,
-  wraithReform: 2,
+  wailMult: 0.75,
+  wraithReform: 1,
   skeletonPer: 60,
   ramCap: 6,
   vigor: 1,
+  massStart: 0.5,
+  massGrowth: 4,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -197,6 +203,8 @@ export interface Enemy {
   solid?: boolean;
   /** The Necromancer: works the ritual, warded while skeletons stand. */
   necro?: boolean;
+  /** The Shambling Mass: how many skeletons it has absorbed (each one grows its hit). */
+  absorbed?: number;
   /** The Wight: Unholy Vigor feeds the ritual; it casts Raise Dead. */
   wight?: boolean;
   /** The Lich after the Ritual raised it: Death Bolt every enemy turn. */
@@ -384,7 +392,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       tier: c.tier as Tier,
       maxHp: Math.round(c.hp * mult * tuning.championHp),
       hp: Math.round(c.hp * mult * tuning.championHp),
-      damage: Math.round(c.damage * mult * tuning.hordeDamage),
+      // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
+      damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
       armor: kind === 'ogre' && !crypt ? 3 : kind === 'chieftain' ? 2 : 0,
       points: c.boss ? tuning.bossPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
@@ -398,7 +407,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       stripped: false,
       slowed: false,
       taunts: kind === 'ogre' && !crypt,
-      quick: (kind === 'cutthroat' && !crypt) || kind === 'sharpshooter',
+      quick: (kind === 'cutthroat' || kind === 'sharpshooter') && !crypt,
       quickUsed: false,
       barrier: kind === 'shaman' && !crypt,
       block: kind === 'chieftain',
@@ -406,16 +415,16 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       down: false,
       ...(crypt && kind === 'shaman' ? { wight: true } : {}),
       ...(crypt && kind === 'hexer' ? { necro: true } : {}),
-      // The Bone Knight (the rebounder's role in the Crypt) is a big skeleton: Restless, rising once.
-      ...(crypt && kind === 'ogre' ? { undead: 1 } : {}),
+      ...(crypt && kind === 'ogre' ? { absorbed: 0 } : {}),
     } as Enemy;
   });
   // Quarter script: Shaman and Hexer open; the two weaker of the rest arrive in Q2; the strongest and the Chieftain in Q3.
   const tierStrength = (e: Enemy) => tierIndex(e.tier ?? 'cold') * 1000 + e.maxHp;
   for (const e of champs) if (e.kind === 'shaman' || e.kind === 'hexer') e.quarter = 1;
   const rest = champs.filter((e) => !e.quarter && !e.boss).sort((a, b) => tierStrength(a) - tierStrength(b));
-  // The Crypt: the weakest of the Necromancer's creations is there from the start (he never attacks), the rest in Q2.
-  if (crypt) rest.forEach((e, i) => (e.quarter = i < 1 ? 1 : 2));
+  // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
+  // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
+  if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
   else rest.forEach((e, i) => (e.quarter = i < 2 ? 2 : 3));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
   for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 3;
@@ -569,7 +578,7 @@ export const phylactery = (g: Game) => onField(g).find((e) => e.kind === 'phylac
 export const wightCast = (g: Game): 'raise' | null => (wight(g) && piles(g).length ? 'raise' : null);
 /**
  * The Crypt's dead, for holy damage (×1.5) and Smite's arcs: skeletons and every undead Champion (the Wight,
- * Ghoul, Skeletal Archer, Bone Knight, Lich and Wraith). The Necromancer is alive; graves and the phylactery are objects.
+ * Ghoul, Shambling Mass, Death Knight, Lich and Wraith). The Necromancer is alive; graves and the phylactery are objects.
  */
 export const isDead = (g: Game, e: Enemy) =>
   g.encounter === 'crypt' && (e.undead !== undefined || ['shaman', 'cutthroat', 'sharpshooter', 'ogre', 'lich', 'wraith'].includes(e.kind));
@@ -1076,9 +1085,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (m.doubleVsShaken && (e.taunted || e.disabled)) d *= 2.5;
       if (buff.crit) d *= 1.5;
       if (!pierce) d -= armorOf(g, e);
-      if (crypt && e.kind === 'lich' && phylactery(g)) {
+      // The phylactery shields the Lich and its Death Knight: half damage while it stands.
+      if (crypt && (e.kind === 'lich' || e.kind === 'sharpshooter') && phylactery(g)) {
         d = d / 2;
-        note('the phylactery shields the Lich: half damage');
+        note(`the phylactery shields the ${e.name}: half damage`);
       }
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
@@ -1618,7 +1628,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the Ritual' : 'Command: the ram'} and the next hit +3.`,
+            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
           });
@@ -1656,7 +1666,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         }
         case 'hit':
         case 'toss': {
-          let label = s.kind === 'toss' ? (g.encounter === 'crypt' ? 'Bone Toss' : 'Goblin Toss') : 'strike';
+          let label = s.kind === 'toss' ? 'Goblin Toss' : 'strike';
           let extra = 0;
           if (s.kind === 'toss') {
             const thrown = freeGoblins(g)[0] ?? crew(g)[0];
@@ -1700,6 +1710,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       .sort((a, b) => a.hp - b.hp)[0];
     if (target) hordeHit(g, wraith, target.cls, Math.round(wraith.damage * (g.tuning.wailMult - 1)), defense, off, frames, 'Wail', { ignoreArmor: true });
   }
+  // The Crypt's Shambling Mass absorbs a standing skeleton (unless Disabled): its hit grows, and the guard thins.
+  massTurn(g, frames);
   // Sanctuary freezes the horde's objective: no ram, no pillage, no Ritual.
   if (g.sanctuary > 0)
     frames.push({
@@ -1751,6 +1763,34 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       side: 'party',
     });
   }
+}
+
+/** The Shambling Mass: the skeleton it will absorb this enemy turn, if any. */
+export function massMeal(g: Game): { mass: Enemy; skeleton: Enemy } | null {
+  if (g.encounter !== 'crypt') return null;
+  const mass = onField(g).find((e) => e.absorbed !== undefined);
+  if (!mass || mass.disabled) return null;
+  const skeleton = onField(g)
+    .filter((e) => e.kind === 'goblin')
+    .sort((a, b) => a.hp - b.hp)[0];
+  return skeleton ? { mass, skeleton } : null;
+}
+
+function massTurn(g: Game, frames: Frame[]) {
+  const meal = massMeal(g);
+  if (!meal) return;
+  const { mass, skeleton } = meal;
+  skeleton.hp = 0;
+  skeleton.down = true;
+  skeleton.onRam = false;
+  mass.absorbed = (mass.absorbed ?? 0) + 1;
+  mass.damage += g.tuning.massGrowth;
+  frames.push({
+    game: clone(g),
+    text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
+    side: 'horde',
+    actor: mass.id,
+  });
 }
 
 function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
@@ -1815,7 +1855,8 @@ function endPossession(g: Game, frames: Frame[]) {
         e.arrived = true;
         if (!first) {
           e.maxHp = Math.max(4, Math.ceil(e.maxHp / 2));
-          e.points = Math.max(2, Math.floor(e.points / 2));
+          // A re-formed Wraith scores nothing: knocking it down buys time; breaking the phylactery ends it.
+          e.points = 0;
         }
         e.hp = e.maxHp;
         frames.push({

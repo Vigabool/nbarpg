@@ -706,10 +706,10 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'Works the ritual and never attacks. Warded while 3 or more skeletons stand. Take him down before halftime and the ritual breaks (a bounty); his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich.',
   },
   sharpshooter: {
-    name: 'Skeletal Archer',
-    icon: '🏹',
+    name: 'Death Knight',
+    icon: '⚔️',
     mirrors: 'second scorer',
-    job: 'Ranged finisher. Quick: the first hit on it each possession misses.',
+    job: 'The Lich’s lieutenant. Arrives at halftime, on either path, and leads the horde’s plays; while the Lich stands, it passes the Death Knight Dark Command (+3). Bound to the phylactery: half damage while it stands.',
   },
   cutthroat: {
     name: 'Ghoul',
@@ -718,10 +718,10 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'Setup: Paralyzing Claws take a touch from a hero (and its Quick) and add 2 to the next hit.',
   },
   ogre: {
-    name: 'Bone Knight',
-    icon: '⚔️',
+    name: 'Shambling Mass',
+    icon: '🫀',
     mirrors: 'leading rebounder',
-    job: 'A big skeleton. Restless: a weapon kill leaves it a bone pile that rises once, at half HP; fire or a Blessed finisher ends it. Bone Toss: throws a skeleton at a wounded hero.',
+    job: 'Gathers the loose bones. It starts with a small hit, and every enemy turn it absorbs a standing skeleton: its hit grows by 4, and the Necromancer loses a guard. Disable it and it doesn’t feed that turn. Left alone, it becomes the hit that takes heroes down.',
   },
   lich: {
     name: 'Lich',
@@ -732,12 +732,12 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   wraith: {
     name: 'Wraith',
     icon: '👻',
-    job: 'What’s left of the Necromancer after an early takedown. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible: only Wizard spells and holy hits touch it, and the first one makes it solid for the possession. Destroyed, it re-forms 2 possessions later at half HP while the phylactery stands.',
+    job: 'What’s left of the Necromancer after an early takedown. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible: only Wizard spells and holy hits touch it, and the first one makes it solid for the possession. Destroyed, it re-forms the next possession at half HP while the phylactery stands, and a re-formed Wraith is worth nothing: only breaking the phylactery ends it.',
   },
   phylactery: {
     name: 'Phylactery',
     icon: '⚱️',
-    job: 'Holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich takes half damage and the Wraith keeps re-forming. Breaking it scores.',
+    job: 'Holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich and the Death Knight take half damage and the Wraith keeps re-forming. Breaking it scores.',
   },
   grave: {
     name: 'Open grave',
@@ -843,17 +843,6 @@ export const CRYPT_PLAYS: HordePlay[] = [
     ],
   },
   {
-    id: 'toss',
-    short: 'a hero under ⅓ HP',
-    name: 'Bone Toss',
-    when: 'a hero is below a third of their HP',
-    target: 'wounded',
-    steps: [
-      { actors: ['lich'], kind: 'command', optional: true },
-      { actors: ['ogre'], kind: 'toss' },
-    ],
-  },
-  {
     id: 'pound',
     short: 'default',
     name: 'Grave Assault',
@@ -861,7 +850,7 @@ export const CRYPT_PLAYS: HordePlay[] = [
     target: 'lowest',
     steps: [
       { actors: ['lich'], kind: 'command', optional: true },
-      { actors: ['ogre', 'sharpshooter', 'cutthroat'], kind: 'hit' },
+      { actors: ['sharpshooter', 'ogre', 'cutthroat'], kind: 'hit' },
     ],
   },
 ];

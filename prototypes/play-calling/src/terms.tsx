@@ -45,7 +45,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   ritual: {
     name: 'The ritual',
-    def: 'The Crypt’s objective. The Necromancer is turning himself into a Lich: until halftime the ritual scores 3 each enemy turn (4 on Hard) (1 more while the Wight stands). Take him down before halftime to break it (+6). Still standing at halftime, he becomes the Lich.',
+    def: 'The Crypt’s objective. The Necromancer is turning himself into a Lich: until halftime the ritual scores 4 each enemy turn (5 on Hard; 1 more while the Wight stands). Take him down before halftime to break it (+3). Still standing at halftime, he becomes the Lich.',
   },
   warded: {
     name: 'Warded',
@@ -53,7 +53,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   phylactery: {
     name: 'Phylactery',
-    def: 'The jar that holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich takes half damage, and the Wraith keeps re-forming. Breaking it scores 4.',
+    def: 'The jar that holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich and the Death Knight take half damage, and the Wraith keeps re-forming. Breaking it scores 4.',
   },
   lich: {
     name: 'Lich',
@@ -61,11 +61,11 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   wraith: {
     name: 'Wraith',
-    def: 'The Necromancer after an early takedown: his soul fled into the phylactery. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible. Destroyed, it re-forms 2 possessions later at half HP while the phylactery stands.',
+    def: 'The Necromancer after an early takedown: his soul fled into the phylactery. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible. Destroyed, it re-forms the next possession at half HP, worth nothing, while the phylactery stands.',
   },
   restless: {
     name: 'Restless Dead',
-    def: 'In the Crypt, a skeleton killed by a weapon hit crumbles into a bone pile and rises next possession with half its HP. Fire or a Blessed finisher destroys it for good, and only then does it score. The Bone Knight rises once.',
+    def: 'In the Crypt, a skeleton killed by a weapon hit crumbles into a bone pile and rises next possession with half its HP. Fire or a Blessed finisher destroys it for good, and only then does it score.',
   },
   pile: {
     name: 'Bone pile',
@@ -77,7 +77,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   holy: {
     name: 'Holy damage',
-    def: 'A Cleric hit, or a Blessed finisher. It deals ×1.5 to the dead (skeletons and every undead Champion: the Wight, Wraith, Skeletal Archer, Bone Knight and Lich; not the living Necromancer), destroys them for good, touches the Wraith, and is the only thing that consecrates a grave. A Smite that kills one of the dead arcs to the next skeleton, up to 3 kills.',
+    def: 'A Cleric hit, or a Blessed finisher. It deals ×1.5 to the dead (skeletons and every undead Champion: the Wight, Ghoul, Shambling Mass, Death Knight, Wraith and Lich; not the living Necromancer), destroys them for good, touches the Wraith, and is the only thing that consecrates a grave. A Smite that kills one of the dead arcs to the next skeleton, up to 3 kills.',
   },
   fire: { name: 'Fire', def: 'Fireball and Meteor. In the Crypt, fire destroys the dead for good.' },
   intangible: {
