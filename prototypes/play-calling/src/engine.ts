@@ -84,6 +84,8 @@ export interface Tuning {
   massStart: number;
   /** Its hit grows this much for each skeleton it absorbs (one each enemy turn). */
   massGrowth: number;
+  /** The Crypt's open graves at the start (each raises a skeleton every enemy turn while the ritual lasts). */
+  graves: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -122,6 +124,7 @@ export const DEFAULT_TUNING: Tuning = {
   vigor: 1,
   massStart: 0.5,
   massGrowth: 4,
+  graves: 3,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -454,8 +457,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     undead: undefined,
   });
   if (crypt) {
-    // Three open graves raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
-    for (let i = 0; i < 3; i++) enemies.push(object('grave', 1, 6, 0, 3));
+    // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
+    for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
     enemies.push(object('phylactery', 1, tuning.phylacteryHp, 0, tuning.phylacteryPoints));
   } else enemies.push(object('wagon', 2, 15, 2, 3));
 

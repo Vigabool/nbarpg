@@ -1443,7 +1443,7 @@ function PlanScreen(props: {
                   <button className={`mini ${open === 'graves' ? 'on' : ''}`} aria-expanded={open === 'graves'} onClick={() => toggle('graves')}>
                     <span>🪦</span>
                     <strong>Consecrate the graves</strong>
-                    <span className="small muted">3 graves · +3 each</span>
+                    <span className="small muted">{g.tuning.graves} graves · +3 each</span>
                   </button>
                   <button className={`mini ${open === 'phylactery' ? 'on' : ''}`} aria-expanded={open === 'phylactery'} onClick={() => toggle('phylactery')}>
                     <span>⚱️</span>
@@ -1467,8 +1467,7 @@ function PlanScreen(props: {
                 {open === 'graves' && (
                   <div className="panel detail small">
                     <Rich>
-                      Three open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher)
-                      consecrates one, closing it for good: +3 each. Hitting one without holy damage is a turnover.
+                      {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each. Hitting one without holy damage is a turnover.`}
                     </Rich>
                   </div>
                 )}
