@@ -73,7 +73,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and it was 10 after the last update
+   - pin every write with `if_version`: each store write bumps it, and it was 11 after the last update (ideas only; plans is at 10)
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -110,6 +110,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
 - **The mercy rule** ends the game when the board is clear (no enemy standing or due: `boardClear` in the engine). The user may turn it into a second-half floor later. The bots rarely trigger it (1 game in 32 in the Crypt); a human full clear does.
+- **A hardening phylactery** (backlog item 12): starts around 25 HP, +3 at each enemy turn to 40 at halftime. The user wants another playtest of the 40-HP phylactery and four graves first.
 - **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave: it can't close graves. The user had liked that fire became viable; decide whether it needs a way past the graves.
 - **Your-book check:** a Grave Cleaner book (Critical Taunt, Kick Out, Spacing → Smite, Shut It Down) is a useful reference for how the user plays the Crypt; with 40 HP and four graves the Lich rises in half of its Hard games (was 3%).
 - **Possession time** in playtests is 70–105 seconds on average against a goal of about 20 (backlog item 7).

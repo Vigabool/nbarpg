@@ -191,6 +191,12 @@ const ideas = [
     '',
     'Answered',
   ],
+  [
+    'A phylactery that hardens before halftime',
+    'Starts around 25 HP and gains 3 at each enemy turn up to 40 at halftime (damage stays): cheap to focus early at the cost of other threats, out of easy Smite range later. Variant: starts at 40 and heals 3–4 a turn until halftime. Waiting on a playtest of the 40-HP phylactery first.',
+    'Stop the Ritual',
+    'Open',
+  ],
   ['Full-court press', 'Run one possession with all five heroes and no defenders: big offense, an unopposed horde turn.', '', 'Open'],
   [
     'Specials as plans',
