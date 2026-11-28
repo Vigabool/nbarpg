@@ -1656,7 +1656,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         }
         case 'hit':
         case 'toss': {
-          let label = s.kind === 'toss' ? 'Goblin Toss' : 'strike';
+          let label = s.kind === 'toss' ? (g.encounter === 'crypt' ? 'Bone Toss' : 'Goblin Toss') : 'strike';
           let extra = 0;
           if (s.kind === 'toss') {
             const thrown = freeGoblins(g)[0] ?? crew(g)[0];

@@ -1909,7 +1909,8 @@ function CallChain(props: { game: Game }) {
       {last && (
         <span className="cattack">
           {name(last.id)}
-          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span> {call.target ? CLASS_INFO[call.target].name : 'a hero'}
+          {last.st.kind === 'toss' ? (g.encounter === 'crypt' ? ' tosses a skeleton' : ' tosses a goblin') : ''} <span aria-label="attacks">⚔</span>{' '}
+          {call.target ? CLASS_INFO[call.target].name : 'a hero'}
         </span>
       )}
     </span>
