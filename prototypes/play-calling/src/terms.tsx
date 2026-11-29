@@ -53,7 +53,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   deadLoose: {
     name: 'The dead are loose',
-    def: 'Once the ritual is over (at halftime, or when the Necromancer falls before it), the skeletons still standing attack every enemy turn: each one beyond the first 3 scores 1, up to 4 a turn. Sanctuary holds them back.',
+    def: 'Once the ritual is over (at halftime, or when the Necromancer falls before it), the skeletons still standing attack every enemy turn: each one beyond the first 3 scores 1, up to 8 a turn. Sanctuary holds them back.',
   },
   warded: {
     name: 'Warded',

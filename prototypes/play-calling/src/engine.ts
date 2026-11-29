@@ -105,8 +105,6 @@ export interface Tuning {
   clearBonus: number;
   /** The Crypt's dead: 1 = a weapon kill leaves a bone pile that rises again; 0 = any kill sticks; 2 = only fire and holy damage touch skeletons. */
   restless: number;
-  /** The Crypt: at most this many points a possession from skeletons (−1 = each scores 1; 0 = they score nothing). */
-  skeletonCap: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -149,12 +147,11 @@ export const DEFAULT_TUNING: Tuning = {
   graves: 4,
   graveRitual: 0,
   phylWard: 0,
-  deadLoose: 4,
+  deadLoose: 8,
   deadLooseFree: 3,
   graveSink: 1,
   clearBonus: 2,
   restless: 0,
-  skeletonCap: -1,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -286,8 +283,6 @@ export interface Wave {
 }
 
 export interface Game {
-  /** Skeleton points scored this possession (for the skeleton cap). */
-  skelScored?: number;
   /** Arrivals that just landed this possession (Q2 and Q3 waves). */
   wave?: Wave | null;
   tuning: Tuning;
@@ -825,11 +820,6 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   const wasCrew = e.kind === 'goblin' && e.onRam;
   e.onRam = false;
   let pts = e.points;
-  // The Crypt's skeletons can be capped: at most `skeletonCap` points a possession from them (0 = none; −1 = no cap).
-  if (g.encounter === 'crypt' && e.kind === 'goblin' && g.tuning.skeletonCap >= 0) {
-    pts = Math.max(0, Math.min(pts, g.tuning.skeletonCap - (g.skelScored ?? 0)));
-    g.skelScored = (g.skelScored ?? 0) + pts;
-  }
   let text = `${e.name} goes down: +${pts}`;
   if (e.kind === 'wagon') {
     g.gold += 5;
@@ -1929,7 +1919,6 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
 }
 
 function endPossession(g: Game, frames: Frame[]) {
-  g.skelScored = 0;
   for (const e of g.enemies) {
     e.taunted = false;
     e.disabled = false;

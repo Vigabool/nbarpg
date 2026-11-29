@@ -938,4 +938,5 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   | Takedown race | +12.6 / +0.2 | +13.3 / −0.4 | +4.9 / −10.3 | −3.0 / −18.0 | −13.7 / −26.2 |
 
   (The cap-3 and cap-2 columns ran with a loose-dead cap of 8, which doesn't move these bots.) Replaying the playtests by hand: at most 3 a possession, 68–50 → 66–50 and 85–48 → 73–48; at most 1, 59–50 and 64–48; none, 55–50 and 57–48. The loose-dead cap (4, 6, 8, none) barely moves the bots, which clear skeletons as they go (≤ 3.5 loose-dead points a game); it only bites a player who leaves them standing.
+  - **Decided:** no skeleton cap (hard to explain, and scoring more than 3 skeletons in a possession already takes tactical play; the setting was removed). The loose dead go up to 8 a turn (`deadLoose` 8, `TUNING_VERSION` 18). Smart bot, Normal / Hard: Face the Lich +16.7 / +8.1, Face a Wraith +13.3 / +10.7, Stop the Ritual +16.5 / +8.2, Takedown race +12.9 / +1.1, all within a point of the cap at 4.
 

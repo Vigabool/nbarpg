@@ -147,7 +147,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 17;
+const TUNING_VERSION = 18;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -2229,7 +2229,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       value: '+0',
       detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
     });
-  // The loose dead: once the ritual is over, each skeleton beyond the first 3 scores 1 a turn, up to 4.
+  // The loose dead: once the ritual is over, each skeleton beyond the first 3 scores 1 a turn, up to 8.
   const dead = take((x) => /The dead are loose|loose dead are held back/.test(x.t));
   if (dead.length || (!horde && deadPoints(g) > 0))
     rows.push({

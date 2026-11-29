@@ -165,7 +165,7 @@ fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, nul
 const ideas = [
   [
     'The loose dead up to 4, and the graves sink at halftime (Nov 29)',
-    'From playtests where ignoring the skeletons cost only 12 points (24 standing, capped at 2 a turn) and the open graves paid +6 to +9 late. Now each skeleton beyond the first 3 scores 1 a turn, up to 4, and the open graves sink at halftime, so closing them only scores in the first half. Replaying two of those games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so their plans barely move, except the Takedown race (−4.3 / −16.2).',
+    'From playtests where ignoring the skeletons cost only 12 points (24 standing, capped at 2 a turn) and the open graves paid +6 to +9 late. Now each skeleton beyond the first 3 scores 1 a turn, up to 4 (raised to 8 later on Nov 29, after two blowouts ignoring the skeletons: 68–50 and 85–48), and the open graves sink at halftime, so closing them only scores in the first half. Replaying two of those games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so their plans barely move, except the Takedown race (−4.3 / −16.2).',
     'Takedown race',
     'Testing',
   ],
