@@ -49,7 +49,7 @@ const plans = [
     'crypt',
     'cr-lich',
     'Face the Lich',
-    'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. The Crypt’s suggested playbook.',
+    'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves before halftime (they sink then) so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. The Crypt’s suggested playbook. The user wins it by 17–18 on Hard.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
     'Thin on Hard',
     'lich',
@@ -58,7 +58,7 @@ const plans = [
     'crypt',
     'cr-wraith',
     'Face a Wraith',
-    'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich. The bots break the ritual in 83% of games.',
+    'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich. The bots break the ritual in 92% of games; the user won two Hard games by 14 and 26.',
     'critical-taunt,kick-out,frost-bolt,twin-smite',
     'Thin on Hard',
     'break',
@@ -76,9 +76,9 @@ const plans = [
     'crypt',
     'cr-takedown',
     'Takedown race',
-    'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich.',
+    'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich. It leaves the skeletons standing, so the loose dead at up to 4 a turn sink it (was +10.8 / −3.3).',
     'critical-taunt,shut-it-down,regroup,twin-smite',
-    'Thin on Hard',
+    'Not working',
     'takedown',
   ],
   [
@@ -164,8 +164,26 @@ const meta = [
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
   [
+    'The loose dead up to 4, and the graves sink at halftime (Nov 29)',
+    'From playtests where ignoring the skeletons cost only 12 points (24 standing, capped at 2 a turn) and the open graves paid +6 to +9 late. Now each skeleton beyond the first 3 scores 1 a turn, up to 4, and the open graves sink at halftime, so closing them only scores in the first half. Replaying two of those games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so their plans barely move, except the Takedown race (−4.3 / −16.2).',
+    'Takedown race',
+    'Testing',
+  ],
+  [
+    'A timeout shows you the stop roll',
+    'A timeout replays the same roll, so retaking a possession tells you whether the first roll was low (a stop at 34% then again at 18%). Kept: timeouts are for undoing a bad decision, and a fresh roll would let you fish for stops instead.',
+    '',
+    'Answered',
+  ],
+  [
+    'A second-half floor instead of the mercy rule',
+    'The mercy rule ended 4 of the user’s 6 Hard Crypt games on Nov 29 (the bots: 1 in 32). Clearing the board early may need to keep the game going rather than end it.',
+    '',
+    'Open',
+  ],
+  [
     'The dead are loose, and four Crypt strategies (Nov 29)',
-    'Once the ritual ends, 4 standing skeletons score 1 a turn and 5 or more score 2, so ignoring them costs points. The Crypt’s plans are now Face the Lich, Face a Wraith, Stop the Ritual (shoot the moon) and a Takedown race, each with its own bot path. Fire Volume is no longer a listed plan.',
+    'Once the ritual ends, 4 standing skeletons scored 1 a turn and 5 or more 2 (raised to up to 4 the same day), so ignoring them costs points. The Crypt’s plans are now Face the Lich, Face a Wraith, Stop the Ritual (shoot the moon) and a Takedown race, each with its own bot path. Fire Volume is no longer a listed plan.',
     'Face the Lich',
     'Testing',
   ],
@@ -250,7 +268,7 @@ const ideas = [
     'Answered',
   ],
   ['Hoard and Hearth objectives', 'The Dragon’s Lair’s Hoard (push your luck) and the Giant’s Hall’s Hearth (a tug-of-war scored each quarter).', '', 'Open'],
-  ['Possession time', 'Playtests run 80–120 seconds a possession against a target of about 20.', '', 'Open'],
+  ['Possession time', 'Playtests ran 80–120 seconds a possession, and 42–76 in the Nov 29 Crypt games, against a target of about 20 (which may itself change).', '', 'Open'],
   [
     'Critical Taunt is in five of six plans',
     'With Backstab ×2.5 against a Taunt, the Rogue scores 22–29 a game in every book that has it. Without it the best Goblin Horde book is +13 on Normal and +1 on Hard.',

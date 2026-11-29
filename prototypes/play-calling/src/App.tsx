@@ -26,6 +26,7 @@ import {
 } from './content';
 import {
   DEFAULT_TUNING,
+  deadLooseRule,
   deadPoints,
   activeHeroes,
   autoDefense,
@@ -78,6 +79,7 @@ import {
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
+import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
 import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, emptySetup, seasonData, type SetupState } from './setup/Setup';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
@@ -139,7 +141,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 14;
+const TUNING_VERSION = 15;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -250,8 +252,7 @@ export function App() {
   const [modal, setModal] = useState<Modal | null>(null);
   const [adjustment, setAdjustment] = useState<Adjustment | null>(null);
   const [changesLeft, setChangesLeft] = useState(2);
-  const [log, setLog] = useState<string[]>([]);
-  const [secs, setSecs] = useState<number[]>([]);
+  const [log, setLog] = useState<LogEntry[]>([]);
   const startedAt = useRef<number>(0);
 
   useEffect(() => {
@@ -300,7 +301,6 @@ export function App() {
     setGame(g);
     setHistory([]);
     setLog([]);
-    setSecs([]);
     clearBuild();
     setPlanOpen(false);
     setAdjustment(null);
@@ -395,22 +395,21 @@ export function App() {
     const res = finishLive(l, defense);
     const play: Play = { id: 'built', name: presetName ?? 'Your play', steps: filled.map(({ s: st }) => ({ cls: st.cls, move: st.move })), tags: [] };
     const tname = game.enemies.find((e) => e.id === primaryId)?.name ?? '';
-    begin(res.game, res.frames, play, `P${game.possession + 1} · ${play.steps.map((x) => MOVE[x.move].name).join(' → ')} on ${tname} (${s.toFixed(1)} s)`, s);
+    begin(res.game, res.frames, play, `${play.steps.map((x) => MOVE[x.move].name).join(' → ')} on ${tname}`, s);
   }
   function hold() {
     const s = (performance.now() - startedAt.current) / 1000;
     const res = holdPossession(game, autoDefense(game, new Set()));
-    begin(res.game, res.frames, null, `P${game.possession + 1} · held the ball (${s.toFixed(1)} s)`, s);
+    begin(res.game, res.frames, null, 'held the ball', s);
   }
 
-  function begin(g: Game, fr: Frame[], play: Play | null, head: string, s: number) {
+  function begin(g: Game, fr: Frame[], play: Play | null, call: string, s: number) {
     setHistory((h) => [...h, game]);
     setReplay({ frames: fr, play, before: game, after: g, possession: game.possession });
     setBeat(speed === 'step' ? 1 : 0);
     clearBuild();
     setPlanOpen(false);
-    setSecs((x) => [...x, s]);
-    setLog((l) => [...l, head, ...fr.map((f) => `   ${f.text}`), `   Score ${g.score.party}–${g.score.horde}`]);
+    setLog((l) => [...l, logEntry(game.possession + 1, call, s, fr, g)]);
   }
   function timeout() {
     if (!history.length || game.timeouts <= 0 || frames) return;
@@ -420,7 +419,7 @@ export function App() {
     setGame(prev);
     clearBuild();
     setPlanOpen(false);
-    setLog((l) => [...l, `Timeout: possession ${prev.possession + 1} taken back.`]);
+    setLog((l) => takeBack(l));
   }
 
   function setSlot(slot: number, id: string) {
@@ -664,7 +663,7 @@ export function App() {
         <Final
           game={game}
           log={log}
-          secs={secs}
+          playbook={playbook.map((p) => p.name)}
           names={{ ...Object.fromEntries(library.map((p) => [p.id, p.name])), built: 'Built plays' }}
           onAgain={startGame}
           onTitle={() => setScreen('intro')}
@@ -713,7 +712,6 @@ export function App() {
             setGame(g);
             setHistory([]);
             setLog([]);
-            setSecs([]);
             setScreen('plan');
           }}
           onRestart={() => {
@@ -750,8 +748,8 @@ export function App() {
                         `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
                       ],
                       [
-                        `+1 or +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
-                        `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${tuning.deadLooseFree + 1} score 1 a turn, ${tuning.deadLooseFree + 2} or more score ${tuning.deadLoose}.`,
+                        `+1 to +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
+                        `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${deadLooseRule(tuning)}.`,
                       ],
                       [
                         'The Lich after halftime',
@@ -785,7 +783,7 @@ export function App() {
       )}
       {modal?.kind === 'log' && (
         <ModalShell title={`Play log · ${game.score.party}–${game.score.horde}`} onClose={() => setModal(null)}>
-          <LogView text={logText(game, log, secs, game.phase === 'final')} empty={!log.length} />
+          <LogView log={log} meta={{ game, final: game.phase === 'final', playbook: playbook.map((p) => p.name) }} />
         </ModalShell>
       )}
       {modal?.kind === 'recap' && lastReplay && (
@@ -1467,7 +1465,9 @@ function PlanScreen(props: {
                   <button className={`mini ${open === 'graves' ? 'on' : ''}`} aria-expanded={open === 'graves'} onClick={() => toggle('graves')}>
                     <span>🪦</span>
                     <strong>Consecrate the graves</strong>
-                    <span className="small muted">{g.tuning.graves} graves · +3 each</span>
+                    <span className="small muted">
+                      {g.tuning.graves} graves · +3 each{g.tuning.graveSink ? ' before halftime' : ''}
+                    </span>
                   </button>
                   <button className={`mini ${open === 'phylactery' ? 'on' : ''}`} aria-expanded={open === 'phylactery'} onClick={() => toggle('phylactery')}>
                     <span>⚱️</span>
@@ -1491,7 +1491,7 @@ function PlanScreen(props: {
                 {open === 'graves' && (
                   <div className="panel detail small">
                     <Rich>
-                      {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each. Hitting one without holy damage is a turnover.`}
+                      {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each.${g.tuning.graveSink ? ' At halftime the open graves sink, and closing them scores nothing after that.' : ''} Hitting one without holy damage is a turnover.`}
                     </Rich>
                   </div>
                 )}
@@ -2116,7 +2116,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       effect: true,
       detail: [
         `Each open grave raises a skeleton every enemy turn while the ritual lasts: ${gf.graves} more guarding the Necromancer this turn.`,
-        'Consecrate a grave with holy damage (a finisher Guiding Light passed to, or a Cleric hit) to close it for good: +3.',
+        'Consecrate a grave with holy damage (a finisher Guiding Light passed to, or a Cleric hit) to close it for good: +3. The open graves sink at halftime.',
       ],
     });
   const hallowed = take((x) => /can’t reach the heroes/.test(x.t));
@@ -2127,7 +2127,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       value: '+0',
       detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
     });
-  // The loose dead: once the ritual is over, 4 standing skeletons score 1 a turn, 5 or more score 2.
+  // The loose dead: once the ritual is over, each skeleton beyond the first 3 scores 1 a turn, up to 4.
   const dead = take((x) => /The dead are loose|loose dead are held back/.test(x.t));
   if (dead.length || (!horde && deadPoints(g) > 0))
     rows.push({
@@ -2136,7 +2136,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       value: horde ? val(dead) : `+${deadPoints(g)}`,
       detail: [
         ...dead.map((x) => x.t),
-        `Once the ritual is over, the skeletons still standing attack: with ${g.tuning.deadLooseFree + 1} standing they score 1 a turn, with ${g.tuning.deadLooseFree + 2} or more they score ${g.tuning.deadLoose}. ${wardCount(g)} stand now. Fire and holy kills thin them out.`,
+        `Once the ritual is over, the skeletons still standing attack: ${deadLooseRule(g.tuning)}. ${wardCount(g)} stand now. Fire and holy kills thin them out.`,
       ],
     });
   const bolt = take((x) => /Death Bolt/.test(x.t));
@@ -2428,7 +2428,7 @@ function Board(props: {
           </div>
           {g.encounter === 'crypt' && g.ritual.phase !== 'ritual' && g.tuning.deadLoose > 0 && (
             <span className="small muted">
-              {`💀 The dead are loose: ${wardCount(g)} standing. ${g.tuning.deadLooseFree + 1} score 1 a turn, ${g.tuning.deadLooseFree + 2} or more score ${g.tuning.deadLoose}${deadPoints(g) ? ` (now +${deadPoints(g)})` : ''}.`}
+              {`💀 The dead are loose: ${wardCount(g)} standing. Each beyond the first ${g.tuning.deadLooseFree} scores 1 a turn, up to ${g.tuning.deadLoose}${deadPoints(g) ? ` (now +${deadPoints(g)})` : ''}.`}
             </span>
           )}
           {g.ritual.phase === 'ritual' && (
@@ -2895,6 +2895,9 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
   );
 }
 
+/** The Crypt's graves still open. */
+const openGraveCount = (g: Game) => g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
+
 function Halftime(props: {
   game: Game;
   live: boolean;
@@ -3005,6 +3008,10 @@ function Halftime(props: {
             : g.gate.breached
               ? ' The gate is down.'
               : ` The gate is at ${g.gate.hp}/${g.gate.max}.`}
+          {g.encounter === 'crypt' && g.tuning.graveSink > 0 && openGraveCount(g) > 0
+            ? ` The ${openGraveCount(g) === 1 ? 'open grave sinks' : `${openGraveCount(g)} open graves sink`}: closing them scores nothing now.`
+            : ''}
+          {g.encounter === 'crypt' && g.tuning.deadLoose > 0 ? ` The dead are loose: ${deadLooseRule(g.tuning)} (${wardCount(g)} stand now).` : ''}
         </p>
       </div>
       <button className="btn primary big" onClick={props.onStart}>
@@ -3015,19 +3022,11 @@ function Halftime(props: {
 }
 
 /** The game's log as text: a header (encounter, difficulty, score, seconds per possession) and every possession so far. */
-function logText(g: Game, log: string[], secs: number[], final: boolean): string {
-  const avg = secs.length ? secs.reduce((s, x) => s + x, 0) / secs.length : 0;
-  const enc = g.encounter === 'crypt' ? 'the Crypt' : 'Goblin Horde';
-  return [
-    `Play Calling prototype · ${enc} · ${g.difficulty} · ${final ? (g.mercy ? `final (mercy rule after ${g.possession} of 12)` : 'final') : `after ${g.possession} of 12`} ${g.score.party}–${g.score.horde}`,
-    `Average seconds per possession: ${avg.toFixed(1)}`,
-    ...log,
-  ].join('\n');
-}
-
-/** The log so far, with a copy button. */
-function LogView(props: { text: string; empty?: boolean }) {
+/** The log so far: the recap for people, or every beat for tuning, with a copy button. */
+function LogView(props: { log: LogEntry[]; meta: LogMeta }) {
   const [copied, setCopied] = useState('');
+  const [view, setView] = useState<'recap' | 'detail'>('recap');
+  const text = view === 'recap' ? recapText(props.log, props.meta) : detailText(props.log, props.meta);
   return (
     <div className="panel">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -3036,25 +3035,42 @@ function LogView(props: { text: string; empty?: boolean }) {
           className="btn"
           onClick={() => {
             navigator.clipboard
-              ?.writeText(props.text)
-              .then(() => setCopied('Copied'))
+              ?.writeText(text)
+              .then(() => setCopied(view === 'recap' ? 'Recap copied' : 'Detail copied'))
               .catch(() => setCopied('Copy failed: select the text below'));
           }}
         >
-          Copy log
+          Copy {view === 'recap' ? 'recap' : 'detail'}
         </button>
       </div>
+      <div className="tabs" role="tablist">
+        {(['recap', 'detail'] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={view === t}
+            onClick={() => {
+              setView(t);
+              setCopied('');
+            }}
+          >
+            {t === 'recap' ? 'Recap' : 'Every beat'}
+          </button>
+        ))}
+      </div>
+      <span className="small muted">
+        {view === 'recap' ? '▶ your play · ◀ the horde’s turn. Share this one.' : 'Every beat of every possession: paste this one when you report a playtest.'}
+      </span>
       {copied && <span className="small">{copied}</span>}
-      <pre className="logbox">{props.empty ? 'No possessions yet.' : props.text}</pre>
+      <pre className="logbox">{props.log.length ? text : 'No possessions yet.'}</pre>
     </div>
   );
 }
 
-function Final(props: { game: Game; log: string[]; secs: number[]; names: Record<string, string>; onAgain: () => void; onTitle: () => void }) {
+function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: Record<string, string>; onAgain: () => void; onTitle: () => void }) {
   const g = props.game;
   const won = g.score.party > g.score.horde;
-  const avg = props.secs.length ? props.secs.reduce((s, x) => s + x, 0) / props.secs.length : 0;
-  const text = logText(g, props.log, props.secs, true);
+  const avg = props.log.length ? props.log.reduce((s, x) => s + x.secs, 0) / props.log.length : 0;
   return (
     <div className="wrap">
       <span className="eyebrow">{g.mercy ? `Final · mercy rule after ${g.possession} of 12` : 'Final'}</span>
@@ -3062,12 +3078,14 @@ function Final(props: { game: Game; log: string[]; secs: number[]; names: Record
         {g.score.party}–{g.score.horde}
       </div>
       <h2>
-        {won
-          ? 'The heroes hold the city.'
-          : g.score.party === g.score.horde
-            ? 'A tie at the buzzer.'
-            : g.encounter === 'crypt'
-              ? 'The dead take the city.'
+        {g.score.party === g.score.horde
+          ? 'A tie at the buzzer.'
+          : g.encounter === 'crypt'
+            ? won
+              ? 'The crypt is sealed.'
+              : 'The dead walk free.'
+            : won
+              ? 'The heroes hold the city.'
               : 'The goblins take the city.'}
       </h2>
       {g.mercy && <p>You cleared the board: the horde had no one left and no one coming, so the game ended early.</p>}
@@ -3075,7 +3093,7 @@ function Final(props: { game: Game; log: string[]; secs: number[]; names: Record
         Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold ? `${g.gold} gold from the loot wagon.` : ''}
       </p>
       <BoxScore game={g} names={props.names} />
-      <LogView text={text} />
+      <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook }} />
       <button className="btn primary big" onClick={props.onAgain}>
         Play again
       </button>

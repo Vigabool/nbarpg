@@ -49,7 +49,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   deadLoose: {
     name: 'The dead are loose',
-    def: 'Once the ritual is over (at halftime, or when the Necromancer falls before it), the skeletons still standing attack every enemy turn: 4 standing score 1, 5 or more score 2. Sanctuary holds them back.',
+    def: 'Once the ritual is over (at halftime, or when the Necromancer falls before it), the skeletons still standing attack every enemy turn: each one beyond the first 3 scores 1, up to 4 a turn. Sanctuary holds them back.',
   },
   warded: {
     name: 'Warded',
@@ -97,7 +97,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   deathBolt: { name: 'Death Bolt', def: 'The Lich, every enemy turn: 1.25× its damage to the lowest-HP hero, ignoring Armor.' },
   consecrate: {
     name: 'Consecrate',
-    def: 'Close an open grave for good with holy damage (+3). An open grave raises a skeleton every enemy turn while the ritual lasts.',
+    def: 'Close an open grave for good with holy damage (+3). An open grave raises a skeleton every enemy turn while the ritual lasts. At halftime the open graves sink, and closing them scores nothing after that.',
   },
   turnover: {
     name: 'Turnover',

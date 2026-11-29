@@ -860,3 +860,21 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
 
   - The search's first moon pick (with Light the Way) never opened the guard; books with Twin Smite reach the moon, the user's book only 6% of the time. Lich-path bots still take the Necromancer when the guard opens (38%), since he is worth 9 points.
   - **Sample week, Hard (smart bot):** Face the Lich 68–70, Face a Wraith 66–59, Stop the Ritual 60–85 (a failed moon is costly), Takedown race 72–74.
+- **Six Hard playtests, the loose dead up to 4, the graves sink, and a recap log (Nov 29).** The user won six Hard Crypt games on the sample week: Face the Lich 64–60 (graves first), 73–56 and 70–52 (ignoring the skeletons); a Wraith plan that became the moon 63–36 (6 stops where 3.5 were expected, about a 7% chance); Face a Wraith 67–53 and 68–42. Across the six, 13 stops against 12.5 expected. The ritual made 30–36 of the horde's first half in every game. Ignoring the skeletons left 22–24 standing but cost only 12 a game (the cap of 2), and the open graves paid +6 to +9 when closed late.
+  - **Changes:** each skeleton beyond the first 3 scores 1 a turn, up to 4 (`deadLoose` 4), and the open graves sink at halftime, so closing them only scores in the first half (`graveSink`). `TUNING_VERSION` 15. The halftime screen, the scoring explainer, the Ritual panel, Horde calls and the terms say so. Replayed by hand, the two ignore-the-skeletons games become 64–68 and 64–64.
+  - **Results** (smart bot, 32 built rosters, Normal / Hard; each step alone, then both):
+
+    | Plan | Before | Cap 4 | Graves sink | Both |
+    | --- | --- | --- | --- | --- |
+    | Face the Lich | +12.9 / +4.2 | +15.5 / +3.4 | +12.1 / +3.8 | +14.8 / +3.2 |
+    | Face a Wraith | +6.8 / +0.8 | +5.6 / +1.2 | +7.3 / +0.8 | +6.1 / +0.7 |
+    | Stop the Ritual | +10.5 / +3.9 | +8.9 / +3.8 | +9.7 / +3.7 | +8.2 / +3.9 |
+    | Takedown race | +10.8 / −3.3 | −5.6 / −16.7 | +12.0 / −2.6 | −4.3 / −16.2 |
+    | The user's book, Lich path | +6.5 / −2.6 | +3.6 / −11.4 | +6.4 / −2.6 | +3.3 / −11.6 |
+    | The user's book, Wraith path | +8.1 / −3.8 | +6.3 / −5.0 | +7.6 / −3.2 | +5.3 / −5.6 |
+
+    The bots clear skeletons, so most plans barely move; the Takedown race, which leaves them standing, collapses (24 loose-dead points a game on the sample week, Hard: 62–91).
+  - **The play log** has two views: a **Recap** for people (▶ your play and ◀ the horde's turn on one line each, the score by quarter, scoring by source at halftime and the final, stops against expected, timeouts as one line) and **Every beat** (the old log, plus the playbook). Copy copies the view you're on. The log is now kept as data (`src/log.ts`).
+  - **The Crypt's final** reads "The crypt is sealed." or "The dead walk free." instead of the Goblin Horde's city lines.
+  - **Timeouts** replay the same stop roll, so a retake shows whether the roll was low. Kept: the user uses timeouts to undo a bad decision.
+

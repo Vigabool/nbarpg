@@ -1,6 +1,6 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 29, 2026.
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 29, 2026 (evening).
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -20,7 +20,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 ## How the user works
 
 - **Asks for recommendations before builds.** "Brainstorm", "what do you think", "review and recommend" means analysis and a recommendation, not code. "Build it", "go ahead" or "let's try it" means build. Lay out options with numbers, and say which you'd pick and why.
-- **Playtests and pastes game logs** (from the Log button: `Play Calling prototype · <encounter> · <difficulty> · final A–B`). Analyze them by possession. Say where the horde's points came from (hits, takedowns, objective), what made it easy or hard, and back it with simulator numbers.
+- **Playtests and pastes game logs** (from the Log button's **Every beat** tab: `Play Calling prototype · <encounter> · <difficulty> · final A–B`, then a Playbook line; the Recap tab starts `The Crypt · Hard · Heroes A, Horde B`). Analyze them by possession. Say where the horde's points came from (hits, takedowns, objective), what made it easy or hard, and back it with simulator numbers.
 - **"Don't change any code" means exactly that.** They want to finish a game first: answer, and hold the fix.
 - **Wants numbers.** Every balance change gets before/after margins from the simulator (see "Tuning method"), plus the sample week and usually the cold-Wizard off night.
 - **Keep the tracker and the Powers List current** after rule or plan changes, and mention them in the reply.
@@ -85,8 +85,8 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 13 and `ideas` at 13
-5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 14 and `ideas` at 14
+5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
 
@@ -106,7 +106,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **An early takedown** breaks the ritual and leaves a Wraith that Wails every turn (¾ of its hit) and re-forms the next possession, worth nothing, while the phylactery stands.
 - **Otherwise** he becomes the Lich at halftime.
 - **The Death Knight** (the second scorer's role, replacing the Skeletal Archer) arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. It was a free takedown until it was bound to the phylactery.
-- **The dead are loose:** once the ritual is over, standing skeletons score: 4 score 1 a turn, 5 or more score 2 (`deadLoose` 2, `deadLooseFree` 3). It stops a Lich-path player from ignoring skeletons and farming them late. Sanctuary holds them back.
+- **The dead are loose:** once the ritual is over, each skeleton standing beyond the first 3 scores 1 a turn, up to 4 (`deadLoose` 4, `deadLooseFree` 3; it was up to 2 until the user's Nov 29 playtests showed 24 standing skeletons costing only 12 a game). Sanctuary holds them back.
+- **The graves sink at halftime** (`graveSink` 1): the open graves leave the board, so closing them only scores in the first half. Before this, the user ignored them early and closed them late for +6 to +9.
 - **The phylactery** (30 HP, holy damage only) halves the damage the Lich and the Death Knight take, and keeps the Wraith returning.
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
@@ -119,7 +120,9 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −2.0 / −18.5 (Nov 28, after hits went to ×0.75). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
-- **The loose dead** (on since Nov 29) answer skeletons doing nothing after halftime and the late Fireball farm. Watch in playtests whether 1–2 a turn is felt, and whether the Takedown race (−3.3 on Hard) needs help.
+- **The loose dead** (on since Nov 29, up to 4 a turn since the same evening, with the graves sinking at halftime). Replaying the user's two ignore-the-skeletons games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so most plans barely moved, but the **Takedown race** collapsed (+10.8 / −3.3 → −4.3 / −16.2): its bot path doesn't value graves. Either teach that path to close graves, or accept it as the line the loose dead punish.
+- **The mercy rule** ended 4 of the user's 6 Hard Crypt games on Nov 29. A second-half floor is up for discussion.
+- **Timeouts reveal the stop roll** (a retake replays it). The user is fine with it: timeouts are for undoing a bad decision. Recorded in the tracker.
 - **Stop the Ritual is a gamble:** the bots pull off the moon in 25% of Hard games, and a failed one is costly on the sample week (60–85).
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
@@ -145,6 +148,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Skeletons worth no points:** the user doesn't want minions that do and don't score shown differently.
 
 ## Gotchas
+
+- **The play log** (`src/log.ts`) keeps one entry per possession (its frames, score and stats) and writes it two ways: the **Recap** (▶ your play, ◀ the horde's turn, score by quarter, scoring by source at halftime and the final, stops against expected) and **Every beat** (the old format plus a Playbook line). The user pastes Every beat for playtests. The recap reads the frames' text with regexes, so if you reword a frame (a strike, the ritual, a stop, a takedown), check the recap still labels it.
 
 - **Edits:** Prettier reflows long lines, so scripted find/replace edits must match the formatted text. Read the lines first.
 - **The roll:** the seed comes from the week index, encounter and difficulty, XORed with a per-game salt the app picks at tip-off (`newGame(tuning, difficulty, salt)`), so each game rolls its own dice and a timeout replays the same roll. The simulators pass no salt, so their numbers stay comparable run to run. Before Nov 28 every Hard sample-week game rolled the same dice (low on P2–P5), which made two playtests look lucky. Only `finishLive(l, defense, { preview: true })` and `runPossession(..., { preview: true })` skip it. The builder's horde preview must pass `preview: true`, or it would reveal the roll.

@@ -97,6 +97,8 @@ export interface Tuning {
   deadLoose: number;
   /** …not counting this many skeletons. */
   deadLooseFree: number;
+  /** At halftime the open graves sink: no more points for closing them (1 = on, 0 = off). */
+  graveSink: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -138,8 +140,9 @@ export const DEFAULT_TUNING: Tuning = {
   graves: 4,
   graveRitual: 0,
   phylWard: 0,
-  deadLoose: 2,
+  deadLoose: 4,
   deadLooseFree: 3,
+  graveSink: 1,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -1843,6 +1846,9 @@ function massTurn(g: Game, frames: Frame[]) {
 }
 
 /** What the loose dead score this enemy turn: once the ritual is over, each standing skeleton (beyond the free ones), capped. */
+/** The loose dead's rule in words, for the explainers. */
+export const deadLooseRule = (t: Tuning) => `each skeleton standing beyond the first ${t.deadLooseFree} scores 1 a turn, up to ${t.deadLoose}`;
+
 export const deadPoints = (g: Game) =>
   g.encounter === 'crypt' && g.tuning.deadLoose > 0 && g.ritual.phase !== 'ritual'
     ? Math.min(g.tuning.deadLoose, Math.max(0, wardCount(g) - g.tuning.deadLooseFree))
@@ -2042,6 +2048,13 @@ export function startSecondHalf(g0: Game, adjustment: Adjustment): Game {
       g.ritual.phase = 'lich';
       g.log.push({ t: 'The ritual completes: the Necromancer rises as the Lich.', side: 'horde' });
     }
+  }
+  // The Crypt: the open graves sink at halftime, so closing them only scores in the first half.
+  if (g.encounter === 'crypt' && g.tuning.graveSink) {
+    const open = g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
+    if (open)
+      g.log.push({ t: `The ${open === 1 ? 'open grave sinks' : `${open} open graves sink`} into the earth: no more points for closing them.`, side: 'info' });
+    g.enemies = g.enemies.filter((e) => e.kind !== 'grave');
   }
   if (adjustment.id === 'allHands') g.ramBonus = g.difficulty === 'normal' ? 1 : 2;
   g.lastPlayId = adjustment.id === 'scout' ? (adjustment.playId ?? null) : null;
