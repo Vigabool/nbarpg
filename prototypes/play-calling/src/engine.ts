@@ -87,6 +87,12 @@ export interface Tuning {
   massGrowth: number;
   /** The Crypt's open graves at the start (each raises a skeleton every enemy turn while the ritual lasts). */
   graves: number;
+  /** Each open grave adds this much to the ritual every enemy turn (0 = off). */
+  graveRitual: number;
+  /** After the ritual, the phylactery can't be hit while this many skeletons stand (0 = off). */
+  phylWard: number;
+  /** The skeletons guard the phylactery from the start, not only after the ritual. */
+  phylWardAlways?: boolean;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -126,6 +132,8 @@ export const DEFAULT_TUNING: Tuning = {
   massStart: 0.5,
   massGrowth: 4,
   graves: 4,
+  graveRitual: 0,
+  phylWard: 0,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -581,8 +589,14 @@ export const warded = (g: Game) => g.encounter === 'crypt' && g.ritual.phase ===
 /** What the ritual scores this enemy turn. */
 export const ritualPoints = (g: Game) =>
   g.encounter === 'crypt' && g.ritual.phase === 'ritual'
-    ? g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0) + (wight(g) ? g.tuning.vigor : 0)
+    ? g.tuning.ritualClock +
+      (g.difficulty === 'hard' ? g.tuning.hardClock : 0) +
+      (wight(g) ? g.tuning.vigor : 0) +
+      Math.floor(g.tuning.graveRitual * onField(g).filter((e) => e.kind === 'grave').length)
     : 0;
+/** After the ritual, the skeletons guard the phylactery (tuning.phylWard; 0 = off). */
+export const phylWarded = (g: Game) =>
+  g.encounter === 'crypt' && g.tuning.phylWard > 0 && (g.ritual.phase !== 'ritual' || !!g.tuning.phylWardAlways) && wardCount(g) >= g.tuning.phylWard;
 export const phylactery = (g: Game) => onField(g).find((e) => e.kind === 'phylactery');
 /** Whether the Wight will cast Raise Dead (it needs bone piles on the floor). */
 export const wightCast = (g: Game): 'raise' | null => (wight(g) && piles(g).length ? 'raise' : null);
@@ -1058,6 +1072,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         }
         if (e.kind === 'phylactery' && !holy) {
           note('only holy damage touches the phylactery');
+          return -1;
+        }
+        if (e.kind === 'phylactery' && phylWarded(g)) {
+          note(`the phylactery is guarded by ${wardCount(g)} skeletons`);
           return -1;
         }
         if (e.necro && warded(g)) {
@@ -2071,11 +2089,15 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
       if (ph) {
         const after = game.enemies.find((e) => e.id === ph.id)?.hp ?? 0;
         objective += (ph.hp - Math.max(0, after)) * (6 / ph.maxHp);
+        // When skeletons guard the phylactery after the ritual, every skeleton destroyed opens the way to it.
+        if (g.tuning.phylWard > 0) objective += (standing(g) - standing(game)) * 0.6;
       }
+      // When open graves feed the ritual, closing one saves its points for the rest of the first half.
+      if (g.ritual.phase === 'ritual') objective += (openGraves(g) - openGraves(game)) * left * g.tuning.graveRitual;
     } else {
       if (g.ritual.phase === 'ritual') {
         const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
-        objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * 0.6;
+        objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * (0.6 + g.tuning.graveRitual);
         if (game.ritual.phase === 'broken') objective += clock * left;
       }
       if (phylactery(g) && !phylactery(game)) objective += g.ritual.phase === 'ritual' ? 2 : 6;

@@ -831,3 +831,16 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   - **Smart bot, 32 built rosters, Normal / Hard:** Face the Lich +15.7 / −1.3 → **+20.8 / +10.3**. The user's book (Critical Taunt, Kick Out, Twin Smite, Double Trouble: Spacing → Empower → Aimed Shot) facing the Lich +20.7 / +5.6, breaking the ritual +10.8 / −0.5. Stop the Ritual unchanged (+11.7 / +4.0). Fire Volume stays on the break scoring: it can't touch the phylactery, and the Lich path made it worse (+2.7 / −12.6).
   - **On the sample week (Hard)** the smart bot with the user's book now gets 69–51 facing the Lich (the user: +24, +38) and 68–62 breaking it (the user: +20, +23). A per-HP phylactery value on the break path didn't teach the bots the user's line (the phylactery first, then the Necromancer): at 10 points they stopped breaking the ritual (2% of games) and drifted onto the Lich path. That line needs planning across possessions.
   - **What it means:** the Lich path is the strongest Crypt plan, as the user found, and bot margins understate a skilled player by 10–30 points on Hard.
+- **Two ideas measured against the Lich-path bots (Nov 29), both off by default:** open graves feed the ritual (`graveRitual`: points per open grave each turn, rounded down) and skeletons guard the phylactery (`phylWard`: it can't be hit while that many stand; `phylWardAlways` from the start, otherwise only after the ritual). Smart bot, 32 built rosters, Normal / Hard; each plan on its own bot path:
+
+  | Option | Face the Lich | Your book, Lich | Stop the Ritual | Your book, break | Fire Volume |
+  | --- | --- | --- | --- | --- | --- |
+  | Neither (now) | +20.8 / +10.3 | +20.7 / +5.6 | +11.7 / +4.0 | +10.8 / −0.5 | +5.3 / −8.2 |
+  | Graves feed the ritual, +1 each | −1.5 / −13.0 | −6.2 / −18.1 | +1.6 / −9.0 (breaks 92%) | +3.3 / −7.5 | −18.7 / −32.2 |
+  | Graves feed the ritual, +1 per 2 | +9.6 / −0.8 | +5.4 / −6.0 | +6.6 / −4.1 (breaks 89%) | +4.4 / −3.6 | −6.7 / −20.2 |
+  | Skeletons guard the phylactery after the ritual (3+) | +20.8 / +10.3 | +15.0 / +0.2 | unchanged | unchanged | unchanged |
+  | **Skeletons guard the phylactery all game (3+)** | **+9.3 / −5.2** | **+12.4 / −1.4** | unchanged | unchanged | unchanged |
+  | Both (+1 per 2, all-game guard) | +0.9 / −13.8 | +3.8 / −7.7 | +6.6 / −4.1 | +4.4 / −3.6 | −6.7 / −20.2 |
+
+  - The guard after the ritual misses: the Lich-path bots break the phylactery before halftime, as the user did. The all-game guard hits only the Lich path, bringing it level with the break path. A guard of 5 measured the same as 3.
+  - Graves feeding the ritual push every plan down and the bots onto the break path, and sink Fire Volume (no holy damage to close graves).
