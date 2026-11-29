@@ -85,12 +85,12 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 12 and `ideas` at 12
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 13 and `ideas` at 13
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
 
-## State of play (Nov 28)
+## State of play (Nov 29)
 
 **Both encounters** use defense by count:
 - Each hero off the ball adds 12% × defensive tier to the chance of stopping the horde's called play, capped at 60%, in one seeded roll per possession. Previews show the play "if it lands".
@@ -119,14 +119,15 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −2.0 / −18.5 (Nov 28, after hits went to ×0.75). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
-- **Skeletons after halftime** do nothing once the ritual ends except feed a surviving Shambling Mass; they may feel like clutter. One idea: they ward the phylactery.
+- **The loose dead** (on since Nov 29) answer skeletons doing nothing after halftime and the late Fireball farm. Watch in playtests whether 1–2 a turn is felt, and whether the Takedown race (−3.3 on Hard) needs help.
+- **Stop the Ritual is a gamble:** the bots pull off the moon in 25% of Hard games, and a failed one is costly on the sample week (60–85).
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
 - **The mercy rule** ends the game when the board is clear (no enemy standing or due: `boardClear` in the engine). The user may turn it into a second-half floor later. The bots rarely trigger it (1 game in 32 in the Crypt); a human full clear does.
 - **A hardening phylactery** (backlog item 12): starts around 25 HP, +3 at each enemy turn to 40 at halftime. The 40-HP phylactery had one playtest; the user then set it back to 30 to try four graves alone.
-- **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave: it can't close graves. The user had liked that fire became viable; decide whether it needs a way past the graves.
-- **Your-book check:** a Grave Cleaner book (Critical Taunt, Kick Out, Spacing → Smite, Shut It Down) is a useful reference for how the user plays the Crypt; with 40 HP and four graves the Lich rises in half of its Hard games (was 3%).
-- **Possession time** in playtests is 70–105 seconds on average against a goal of about 20 (backlog item 7).
+- **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave and lower with the loose dead (it can't close graves), and was dropped from the Crypt's plans on Nov 29. Bring it back only with a way past the graves.
+- **The user's book** (Critical Taunt, Kick Out, Twin Smite, Double Trouble) is in the simulator as `cr-user-break` and `cr-user-lich`. The user beats the bots by 10–30 points on Hard; read bot margins as a floor.
+- **Possession time:** recent Crypt playtests ran 27–48 seconds on average (one game was 108), against a goal of about 20 (backlog item 7).
 - **The bots ignore the horde's turn** except through the stop-chance term in `project()` (engine). Their play choice doesn't foresee the horde's hits.
 
 ## Rejected options (don't re-propose without new evidence)
@@ -138,6 +139,10 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The halftime double-team:** too obscure.
 - **A re-forming Wraith that scores each time:** a points farm. Re-forms are worth nothing.
 - **Difficulty through Champion HP alone:** squeezes out every plan without Critical Taunt.
+- **Open graves feeding the ritual:** too blunt; every plan dropped and Fire Volume collapsed (Nov 29).
+- **Skeletons guarding the phylactery:** the same skeletons guarding two things confused the user, and it removed the early-phylactery tension they like (Nov 29).
+- **The Lich absorbing skeletons:** repeats the Shambling Mass's rule and only works on the Lich path.
+- **Skeletons worth no points:** the user doesn't want minions that do and don't score shown differently.
 
 ## Gotchas
 
