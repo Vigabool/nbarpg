@@ -105,6 +105,8 @@ export interface Tuning {
   clearBonus: number;
   /** The Crypt's dead: 1 = a weapon kill leaves a bone pile that rises again; 0 = any kill sticks; 2 = only fire and holy damage touch skeletons. */
   restless: number;
+  /** The Crypt: wounded skeletons heal to full at the end of every possession (1 = on). */
+  reknit: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -152,6 +154,7 @@ export const DEFAULT_TUNING: Tuning = {
   graveSink: 1,
   clearBonus: 2,
   restless: 0,
+  reknit: 1,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -1919,6 +1922,17 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
 }
 
 function endPossession(g: Game, frames: Frame[]) {
+  // The Crypt: wounded skeletons reknit to full at the end of every possession, so a skeleton has to fall in one.
+  if (g.encounter === 'crypt' && g.tuning.reknit) {
+    const hurt = g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp);
+    for (const e of hurt) e.hp = e.maxHp;
+    if (hurt.length)
+      frames.push({
+        game: clone(g),
+        text: `The skeletons reknit: ${hurt.length} wounded ${hurt.length === 1 ? 'one is' : 'are'} back to full.`,
+        side: 'horde',
+      });
+  }
   for (const e of g.enemies) {
     e.taunted = false;
     e.disabled = false;

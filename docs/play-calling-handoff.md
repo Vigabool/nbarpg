@@ -72,7 +72,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
 - Goblin Horde: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp` (each minion type has its own HP: the user asked for that).
-- Crypt: `skeletonHp` (7), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
+- Crypt: `skeletonHp` (7), `reknit` (1: wounded skeletons heal to full at the end of every possession), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
 ## Updating the tracker
 
@@ -85,7 +85,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 19
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 20
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -108,6 +108,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The Death Knight** (the second scorer's role, replacing the Skeletal Archer) arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. It was a free takedown until it was bound to the phylactery.
 - **The dead are loose:** once the ritual is over, each skeleton standing beyond the first 3 scores 1 a turn, up to 8 (`deadLoose` 8, `deadLooseFree` 3). It was 2, then 4, then 8 on Nov 29 as playtests ignoring the skeletons kept winning big. The bots clear skeletons as they go, so the cap barely moves them; it only bites a player who leaves them standing. A per-possession cap on skeleton points was measured and dropped (hard to explain, and scoring more than 3 at once already takes tactical play). Sanctuary holds them back.
 - **No bone piles, 7-HP skeletons** (Nov 29): every kill sticks, so the Wight's Raise Dead never casts (it keeps Unholy Vigor and its bounty), and Spacing → Flurry (Spread the Floor) clears about four skeletons, as many as a Fireball. Skeletons have their own HP (`skeletonHp` 7; goblins stay at 9: at 8 one Fireball clears the ram crew). The Takedown race's book swapped Regroup for Spread the Floor.
+- **Skeletons reknit** (Nov 29): a wounded skeleton heals to full at the end of every possession, so it has to fall in one. It stops Spacing's chip damage stacking over several turns into a board wipe (a playtest took 15 skeletons in one possession for +15 after three earlier Spacings). The bots kill skeletons in one possession anyway, so their plans don't move. The board, the builder's notes, a term and the log say so.
+- **Open idea: a Q4 hitter** for the free possessions once the Lich and the Death Knight are down (user's idea; try after reknit has been played).
 - **The graves sink at halftime** (`graveSink` 1): the open graves leave the board, so closing them only scores in the first half. Before this, the user ignored them early and closed them late for +6 to +9.
 - **The phylactery** (30 HP, holy damage only) halves the damage the Lich and the Death Knight take, and keeps the Wraith returning.
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.

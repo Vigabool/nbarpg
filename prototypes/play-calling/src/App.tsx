@@ -147,7 +147,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 18;
+const TUNING_VERSION = 19;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -1049,6 +1049,12 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     const crumbled = piles(l.ctx.g).length - piles(g).length;
     const destroyed = l.ctx.g.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
     if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
+    const wounded = l.ctx.g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
+    if (g.tuning.reknit && wounded > 0)
+      notes.push({
+        t: `${wounded} skeleton${wounded > 1 ? 's' : ''} wounded but standing: ${wounded > 1 ? 'they reknit' : 'it reknits'} to full at the end of the turn.`,
+        ok: false,
+      });
     if (crumbled > 0)
       notes.push({
         t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guiding Light passed to it) ends them.`,
@@ -2599,6 +2605,11 @@ function Board(props: {
                   ? `🛡 ${wardCount(g)} skeletons ward the Necromancer (ward drops under ${g.tuning.wardMin})`
                   : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him.`}
               </Rich>
+            </span>
+          )}
+          {g.tuning.reknit > 0 && (
+            <span className="small muted">
+              <Rich>🦴 Wounded skeletons reknit at the end of each turn: take them down in one possession.</Rich>
             </span>
           )}
           <div className="gob-row">

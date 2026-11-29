@@ -134,9 +134,10 @@ function hordeNotes(beats: LogBeat[]): string[] {
     else if (/rises as a Wraith/.test(b.text)) out.push('the Necromancer rises as a Wraith');
     else if (/^The Wraith re-forms/.test(b.text)) out.push('the Wraith re-forms');
     else if (/^Sanctuary holds/.test(b.text)) out.push('Sanctuary holds');
+    else if ((m = b.text.match(/^The skeletons reknit: (\d+)/))) out.push(`${m[1]} skeleton${m[1] === '1' ? '' : 's'} reknit`);
     else if ((m = b.text.match(/^(.+?) · Paralyzing Claws: the (\w+) loses a touch/))) out.push(`${m[1]} takes a touch from the ${m[2]}`);
   }
-  return out;
+  return [...new Set(out)];
 }
 
 /** The horde's called play this turn: stopped, or landed against what chance. */

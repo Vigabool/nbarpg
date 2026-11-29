@@ -47,6 +47,10 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'The ritual',
     def: 'The Crypt’s objective. The Necromancer is turning himself into a Lich: until halftime the ritual scores 4 each enemy turn (5 on Hard; 1 more while the Wight stands). Take him down before halftime to break it (+3). Still standing at halftime, he becomes the Lich.',
   },
+  reknit: {
+    name: 'Reknit',
+    def: 'In the Crypt, a wounded skeleton heals to full at the end of every turn: it has to fall in one possession. Fireball, or Spacing → Flurry, takes several at once.',
+  },
   destroyHorde: {
     name: 'Destroy the horde',
     def: 'Take down every enemy, with none left to arrive, re-form or rise, and the game ends there: +2 for each possession left (at least +2). Graves, the phylactery and the loot wagon don’t count.',
@@ -168,6 +172,8 @@ const FORMS: [string, string][] = [
   ['Paralyzing Claws', 'enervate'],
   ['Enervate', 'enervate'],
   ['Death Bolt', 'deathBolt'],
+  ['reknit', 'reknit'],
+  ['reknits', 'reknit'],
   ['Destroy the horde', 'destroyHorde'],
   ['Destroys the horde', 'destroyHorde'],
   ['horde is destroyed', 'destroyHorde'],
