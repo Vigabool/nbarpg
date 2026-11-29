@@ -1109,6 +1109,8 @@ function BuilderSheet(props: {
   const { slots, sim } = props;
   /** The builder's two steps: tap enablers to add or remove them, then pick the finisher. */
   const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
+  /** Saved plays and Suggest sit behind a Plays button, closed by default. */
+  const [playsOpen, setPlaysOpen] = useState(false);
   const fin = slots[3];
   const primary = fin?.picks?.[0] ?? fin?.target;
   const name = (id?: string) => (id ? (g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '') : '');
@@ -1151,8 +1153,17 @@ function BuilderSheet(props: {
     <div className="sheet builder">
       <div className="sheet-inner">
         <div className="row buildbar" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-          <span className="eyebrow">Possession builder</span>
+          <span className="eyebrow">
+            Possession
+            <br />
+            builder
+          </span>
           <span className="row buildbtns">
+            {props.anyTouches && (
+              <button className={`btn small ${playsOpen ? 'on' : 'quiet'}`} aria-expanded={playsOpen} onClick={() => setPlaysOpen((o) => !o)}>
+                Plays {playsOpen ? '▴' : '▾'}
+              </button>
+            )}
             {props.anyTouches ? (
               <button className="btn primary small" disabled={!sim.ready} onClick={props.onRun}>
                 Run ▸
@@ -1172,14 +1183,16 @@ function BuilderSheet(props: {
             </button>
           </span>
         </div>
-        <div className="presetrow" aria-label="Saved plays">
-          <button className="chipbtn suggest" onClick={props.onSuggest}>
-            ✨ Suggest
-          </button>
-          {props.playbook.map((p) => (
-            <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
-          ))}
-        </div>
+        {playsOpen && (
+          <div className="presetrow" aria-label="Saved plays">
+            <button className="chipbtn suggest" onClick={props.onSuggest}>
+              ✨ Suggest
+            </button>
+            {props.playbook.map((p) => (
+              <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
+            ))}
+          </div>
+        )}
         <PlayStrip game={g} slots={slots} targetText={targetText} onRemove={props.onRemove} onAim={props.onAim} onFinisher={() => setStage('finisher')} />
         <div className="tabs qtabs" role="tablist">
           <button role="tab" aria-selected={stage === 'enablers'} onClick={() => setStage('enablers')}>
@@ -3533,7 +3546,7 @@ function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
     [
       'A possession',
-      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. Saved plays and Suggest fill it in for you.',
+      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. Saved plays and Suggest (under Plays, at the top) fill it in for you.',
     ],
     [
       'Buffs',

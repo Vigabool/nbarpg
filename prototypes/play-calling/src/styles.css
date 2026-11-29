@@ -2981,6 +2981,20 @@ details.more[open] summary {
   min-width: 0;
 }
 .buildbtns .btn.primary {
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-left: 13px;
+  padding-right: 13px;
+}
+.buildbtns .btn.on {
+  border-color: var(--ball);
+  background: var(--ball-soft);
+  color: var(--ball);
+}
+.buildbar .eyebrow {
+  line-height: 1.25;
+  flex-shrink: 0;
+  letter-spacing: 0.04em;
+}
+.buildbtns .btn {
+  padding-left: 9px;
+  padding-right: 9px;
 }
