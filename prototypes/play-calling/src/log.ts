@@ -104,6 +104,7 @@ function hordeLabel(b: LogBeat): string {
   }
   if (/^The ritual/.test(t)) return 'ritual';
   if (/^The ram hits/.test(t)) return 'ram';
+  if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;
   if (/^The dead are loose/.test(t)) return 'loose dead';
   if (/pillage/i.test(t)) return 'pillage';
   if (/^Turnover/.test(t)) return 'turnover fast break';

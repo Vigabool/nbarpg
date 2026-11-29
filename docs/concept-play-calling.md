@@ -928,4 +928,14 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   - **Sample week, smart bot, Normal / Hard:** Goblin Horde default 63–41 and 66–44; Face the Lich 66–46 and 66–70; Face a Wraith 66–44 and 66–59. **Cold Wizard:** Goblin Horde 52–49 and 57–35; Face the Lich 66–46 and 66–70.
   - The game is unchanged; the reference bot is stronger. The +12 / +2 targets need re-anchoring before any difficulty re-tune.
   - **New targets:** the user kept the game and moved the smart bot's targets to about +16 on Normal and +6 on Hard, to be revisited once different players play the full game with real weeks.
+- **Skeleton scoring and the loose-dead cap, measured (Nov 29, nothing changed).** Two Hard playtests of Face the Lich while ignoring the skeletons won 68–50 and 85–48: weapon kills on 7-HP skeletons let Spacing soften the whole board, and a late Spacing → Flurry took 13 skeletons in one possession (+13). New setting `skeletonCap` (−1 = each skeleton scores 1, today; 0 = none; N = at most N a possession). Smart bot, 32 built rosters, Normal / Hard (loose-dead cap 4):
+
+  | Plan | Each scores 1 (now) | At most 3 a possession | At most 2 | At most 1 | None |
+  | --- | --- | --- | --- | --- | --- |
+  | Face the Lich | +16.2 / +8.3 | +16.7 / +8.1 | +14.3 / +4.6 | +11.6 / +0.9 | +6.4 / −6.4 |
+  | Face a Wraith | +13.3 / +10.7 | +13.3 / +10.7 | +12.7 / +5.5 | +8.9 / +2.3 | +3.6 / −6.2 |
+  | Stop the Ritual | +16.5 / +8.2 | +16.5 / +8.2 | +11.1 / +3.9 | +4.7 / −0.1 | +0.0 / −5.6 |
+  | Takedown race | +12.6 / +0.2 | +13.3 / −0.4 | +4.9 / −10.3 | −3.0 / −18.0 | −13.7 / −26.2 |
+
+  (The cap-3 and cap-2 columns ran with a loose-dead cap of 8, which doesn't move these bots.) Replaying the playtests by hand: at most 3 a possession, 68–50 → 66–50 and 85–48 → 73–48; at most 1, 59–50 and 64–48; none, 55–50 and 57–48. The loose-dead cap (4, 6, 8, none) barely moves the bots, which clear skeletons as they go (≤ 3.5 loose-dead points a game); it only bites a player who leaves them standing.
 

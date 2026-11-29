@@ -2433,3 +2433,49 @@ details.more[open] summary {
   font-size: 0.85rem;
   font-weight: 700;
 }
+
+/* The plan bar tucks into a PLAN button in the bottom-right corner. */
+.planbar .sheet-inner {
+  position: relative;
+}
+.planbar-tuck {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 999px;
+  width: 32px;
+  height: 28px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.planbar .planline {
+  padding-right: 40px;
+}
+.planfab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  border: none;
+  background: var(--ball);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 1rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+}
+.planfab-pts {
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}

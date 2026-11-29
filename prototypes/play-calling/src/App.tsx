@@ -136,6 +136,8 @@ interface Saved {
   pace?: 'step' | 'auto' | 'fast';
   /** The Horde calls panel is collapsed to its total. */
   callsClosed?: boolean;
+  /** The plan bar is tucked into a PLAN button in the corner. */
+  planTucked?: boolean;
   /** Which defaults the saved tuning was made with; older tuning is dropped so new defaults apply. */
   tuningVersion?: number;
   /** The setup flow's choices: roster, encounter, heroes and games. */
@@ -250,6 +252,7 @@ export function App() {
   const [lastReplay, setLastReplay] = useState<Replay | null>(null);
   const [speed, setSpeed] = useState<Speed>(saved.pace ?? 'step');
   const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
+  const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
   const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? 'goblin-horde');
   const [setup, setSetup] = useState<SetupState>(saved.setup ?? emptySetup(FIXED_WEEK.week.index));
   const frames = replay?.frames ?? null;
@@ -260,8 +263,8 @@ export function App() {
   const startedAt = useRef<number>(0);
 
   useEffect(() => {
-    store({ custom, active, difficulty, tuning, tuningVersion: TUNING_VERSION, pace: speed, callsClosed, setup, sampleEncounter });
-  }, [custom, active, difficulty, tuning, speed, callsClosed, setup, sampleEncounter]);
+    store({ custom, active, difficulty, tuning, tuningVersion: TUNING_VERSION, pace: speed, callsClosed, planTucked, setup, sampleEncounter });
+  }, [custom, active, difficulty, tuning, speed, callsClosed, planTucked, setup, sampleEncounter]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -566,7 +569,7 @@ export function App() {
                 onTap={(cls) => setModal({ kind: 'hero', cls })}
               />
             )}
-            <div className="spacer" style={{ height: replay || planOpen ? '62vh' : '120px' }} />
+            <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '230px' }} />
           </div>
           {replay ? (
             <ReplaySheet
@@ -579,9 +582,17 @@ export function App() {
               onSpeed={() => setSpeed((x) => (x === 'step' ? 'auto' : x === 'auto' ? 'fast' : 'step'))}
               onDone={finishPlayback}
             />
+          ) : game.phase === 'party' && !planOpen && planTucked ? (
+            <button className="planfab" onClick={() => setPlanTucked(false)} aria-label="Show the plan bar">
+              PLAN
+              {sim.ready && <span className="planfab-pts num">+{sim.shot.points}</span>}
+            </button>
           ) : game.phase === 'party' && !planOpen ? (
             <div className="sheet planbar">
               <div className="sheet-inner">
+                <button className="planbar-tuck" onClick={() => setPlanTucked(true)} aria-label="Tuck the plan bar into a corner button">
+                  ▾
+                </button>
                 <span className="small planline">
                   {finisher
                     ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : ''}${sim.ready ? ` · +${sim.shot.points}` : ''}`
@@ -2423,7 +2434,7 @@ function Board(props: {
       aria-label={`${e.name}, ${e.hp} HP${e.onRam && g.encounter !== 'crypt' ? ', on the ram' : ''}`}
     >
       {pickNo(e.id) > 0 && <span className="pickno">{pickNo(e.id)}</span>}
-      {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp}</span>
+      {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp} HP</span>
       {e.stripped && <span className="chip ball">Stripped</span>}
       {e.exposed > 0 && <span className="chip ball">Exp</span>}
       {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
@@ -2461,7 +2472,7 @@ function Board(props: {
         aria-label={`${members.length} ${noun}, ${e.hp} HP each${picked.length ? `, ${picked.length} picked` : ''}`}
       >
         {picked.length > 0 && <span className="pickno">{props.picks ? picked.length : '✓'}</span>}
-        {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp}</span>
+        {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp} HP</span>
         <span className="num stackn">×{members.length}</span>
         {e.stripped && <span className="chip ball">Stripped</span>}
         {e.exposed > 0 && <span className="chip ball">Exp</span>}

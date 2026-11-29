@@ -72,7 +72,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
 - Goblin Horde: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp` (each minion type has its own HP: the user asked for that).
-- Crypt: `skeletonHp` (7), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
+- Crypt: `skeletonHp` (7), `skeletonCap` (−1: each skeleton scores 1; N = at most N a possession; measured Nov 29, see the design history), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
 ## Updating the tracker
 
