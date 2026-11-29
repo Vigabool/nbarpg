@@ -351,6 +351,8 @@ export interface Frame {
   result?: string;
   /** The defense's roll against the horde's called play (for the possession summary). */
   stop?: { stopped: boolean; chance: number; onDefense: number; call: string };
+  /** How the step's extra targets were reached: the Split pass's +1 target, or Smite arcing to the next skeleton. */
+  roles?: Record<string, 'split' | 'arc'>;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -1084,6 +1086,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       targets = pickTargets(g, chosen, n);
       if (t && !targets.some((x) => x.id === t.id)) targets = [t, ...targets].slice(0, n);
     } else if (m.targets === 'primary') targets = extra && !m.hits ? pickTargets(g, primary, 2) : [primary];
+    const roles: Record<string, 'split' | 'arc'> = {};
+    if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
 
     let champDamaged = false;
     const notes: string[] = [];
@@ -1201,6 +1205,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
           if (!next) break;
           const d = hit(next, m.damage!);
           res.push({ x: next, d });
+          roles[next.id] = 'arc';
           arcs += 1;
           if (next.hp > 0) break;
           kills += 1;
@@ -1275,6 +1280,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       pts: g.score.party - scoreBefore || undefined,
       kind: 'step',
       result: parts.join(', '),
+      roles: Object.keys(roles).length ? roles : undefined,
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
     sweep(g, h.cls, frames, rec, ctx.playId);

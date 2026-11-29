@@ -13,9 +13,11 @@ export interface SummaryReplay {
   possession: number;
 }
 
-type Box = { t: string; c: 'dmg' | 'fx' | 'pts' | 'pass' | 'hit' | 'stop' | 'note'; n?: number };
+/** One box: a big value over a caption ("18" / "34/56 HP"), or a caption alone ("Slowed"). */
+type Box = { v?: string; cap: string; c: 'dmg' | 'ko' | 'heal' | 'fx' | 'pts' | 'pass' | 'hit' | 'stop' | 'note'; n?: number; wide?: boolean };
 interface Row {
   name: string;
+  tag?: 'split' | 'arc';
   boxes: Box[];
 }
 interface StepSum {
@@ -36,13 +38,13 @@ function snapBefore(r: SummaryReplay, k: number): Game {
   return k > 0 ? r.frames[k - 1].game : r.before;
 }
 
-/** Points labels for an enemy that went down: its takedown value, then any bonus on top. */
+/** Points for an enemy that went down: its takedown value, then any bonus on top. */
 function koBoxes(e: Enemy, pts: number): Box[] {
   const base = Math.min(pts, e.points);
   const extra = pts - base;
   const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : e.kind === 'wagon' ? 'Wagon' : 'Takedown';
-  const out: Box[] = [{ t: `${label} +${base}`, c: 'pts', n: base }];
-  if (extra > 0) out.push({ t: `${e.necro ? 'Ritual broken' : 'Bounty'} +${extra}`, c: 'pts', n: extra });
+  const out: Box[] = [{ v: `+${base}`, cap: label, c: 'pts', n: base }];
+  if (extra > 0) out.push({ v: `+${extra}`, cap: e.necro ? 'Ritual broken' : 'Bounty', c: 'pts', n: extra });
   return out;
 }
 
@@ -59,9 +61,11 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   const tags: string[] = [];
   const fb = /fast break: (\w+)/.exec(res);
   if (fb) tags.push(`${fb[1]} · fast break`);
+  const roles = main?.roles ?? {};
 
-  // Enemies: damage, statuses, points.
-  const order = [...post.enemies].sort((a, b) => Number(b.id === main?.target) - Number(a.id === main?.target));
+  // Enemies: damage, statuses, points. The main target first, then split and arc targets, then the rest.
+  const rank = (e: Enemy) => (e.id === main?.target ? 0 : roles[e.id] === 'split' ? 1 : roles[e.id] === 'arc' ? 2 : 3);
+  const order = [...post.enemies].sort((a, b) => rank(a) - rank(b));
   const rows: Row[] = [];
   const keyed: { key: string; row: Row; count: number; pts: Box[] }[] = [];
   for (const e of order) {
@@ -69,28 +73,29 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     if (!b || !b.arrived || (b.down && !b.pile)) continue;
     const dealt = Math.max(0, b.hp - Math.max(0, e.hp));
     const boxes: Box[] = [];
-    if (dealt > 0) boxes.push({ t: e.down || e.pile ? `${dealt}|down` : `${dealt}|${e.hp}/${e.maxHp}`, c: 'dmg' });
-    if (e.slowed && !b.slowed) boxes.push({ t: 'Slowed', c: 'fx' });
-    if (e.exposed > b.exposed) boxes.push({ t: e.exposed > 1 ? 'Marked' : 'Exposed', c: 'fx' });
-    if (e.disabled && !b.disabled) boxes.push({ t: 'Disabled', c: 'fx' });
-    if (e.taunted && !b.taunted) boxes.push({ t: 'Taunted', c: 'fx' });
-    if (e.stripped && !b.stripped) boxes.push({ t: 'Off the ram', c: 'fx' });
-    if (e.pile && !b.pile) boxes.push({ t: 'Bone pile', c: 'fx' });
+    if (dealt > 0) boxes.push(e.down || e.pile ? { v: `${dealt}`, cap: 'Down', c: 'ko' } : { v: `${dealt}`, cap: `${e.hp}/${e.maxHp} HP`, c: 'dmg' });
+    if (e.slowed && !b.slowed) boxes.push({ cap: 'Slowed', c: 'fx' });
+    if (e.exposed > b.exposed) boxes.push({ cap: e.exposed > 1 ? 'Marked' : 'Exposed', c: 'fx' });
+    if (e.disabled && !b.disabled) boxes.push({ cap: 'Disabled', c: 'fx' });
+    if (e.taunted && !b.taunted) boxes.push({ cap: 'Taunted', c: 'fx' });
+    if (e.stripped && !b.stripped) boxes.push({ cap: 'Off the ram', c: 'fx' });
+    if (e.pile && !b.pile) boxes.push({ cap: 'Bone pile', c: 'fx' });
     const pts: Box[] = [];
     for (const k of idx) {
       const f = r.frames[k];
       if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(e, f.pts));
     }
-    if (main?.target === e.id && main.pts) pts.unshift({ t: /bucket: \+/.test(res) ? `Bucket +${main.pts}` : `+${main.pts}`, c: 'pts', n: main.pts });
+    if (main?.target === e.id && main.pts) pts.unshift({ v: `+${main.pts}`, cap: /bucket: \+/.test(res) ? 'Bucket' : 'Points', c: 'pts', n: main.pts });
     if (!boxes.length && !pts.length) continue;
+    const tag = roles[e.id];
     // Identical minions share one row ("Skeleton ×3").
-    const key = `${e.name}|${boxes.map((x) => x.t).join(',')}|${pts.map((x) => x.t).join(',')}`;
+    const key = `${e.name}|${tag ?? ''}|${boxes.map((x) => `${x.v}${x.cap}`).join(',')}|${pts.map((x) => `${x.v}${x.cap}`).join(',')}`;
     const same = !e.champ && main?.target !== e.id ? keyed.find((x) => x.key === key) : undefined;
     if (same) {
       same.count++;
       continue;
     }
-    const row = { name: short(e.name), boxes };
+    const row: Row = { name: short(e.name), tag, boxes };
     keyed.push({ key, row, count: 1, pts });
     rows.push(row);
   }
@@ -98,15 +103,15 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     if (k.count > 1) k.row.name += ` ×${k.count}`;
     for (const p of k.pts) {
       const total = (p.n ?? 0) * k.count;
-      k.row.boxes.push({ ...p, t: p.t.replace(/\+\d+$/, `+${total}`), n: total });
+      k.row.boxes.push({ ...p, v: `+${total}`, n: total });
     }
   }
-  if (pre.barrierUp && !post.barrierUp) rows.unshift({ name: 'Barrier', boxes: [{ t: 'Absorbs it and breaks', c: 'note' }] });
-  else if (main?.target === 'barrier') rows.unshift({ name: 'Barrier', boxes: [{ t: 'Takes it: no effect', c: 'note' }] });
-  if (/no bucket/.test(res) && !rows.some((x) => x.boxes.some((b) => /^Bucket/.test(b.t)))) {
+  if (pre.barrierUp && !post.barrierUp) rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Absorbs it and breaks', c: 'note', wide: true }] });
+  else if (main?.target === 'barrier') rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Takes it: no effect', c: 'note', wide: true }] });
+  if (/no bucket/.test(res) && !rows.some((x) => x.boxes.some((b) => b.cap === 'Bucket'))) {
     const first = rows[0];
-    if (first) first.boxes.push({ t: 'No bucket', c: 'note' });
-    else rows.push({ name: '', boxes: [{ t: 'No bucket', c: 'note' }] });
+    if (first) first.boxes.push({ cap: 'No bucket', c: 'note' });
+    else rows.push({ name: '', boxes: [{ cap: 'No bucket', c: 'note' }] });
   }
 
   // Heroes: heals, Armor, Quick, returns.
@@ -114,17 +119,17 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     const b = pre.heroes[c];
     const h = post.heroes[c];
     const boxes: Box[] = [];
-    if (b.benched > 0 && h.benched === 0 && !h.out) boxes.push({ t: `Returns · ${h.hp}/${h.maxHp}`, c: 'fx' });
-    else if (h.hp > b.hp) boxes.push({ t: `${h.hp - b.hp}|${h.hp}/${h.maxHp}`, c: 'fx' });
-    if (h.armor > b.armor) boxes.push({ t: `Armor +${h.armor - b.armor}`, c: 'fx' });
-    if (h.quick && !b.quick) boxes.push({ t: 'Quick', c: 'fx' });
-    if (boxes.length) rows.push({ name: CLASS_INFO[c].name, boxes: boxes.map((x) => (x.t.includes('|') ? { ...x, c: 'fx', t: `Heal ${x.t}` } : x)) });
+    if (b.benched > 0 && h.benched === 0 && !h.out) boxes.push({ v: `${h.hp}`, cap: 'Returns', c: 'heal' });
+    else if (h.hp > b.hp) boxes.push({ v: `+${h.hp - b.hp}`, cap: `Heal · ${h.hp}/${h.maxHp}`, c: 'heal' });
+    if (h.armor > b.armor) boxes.push({ v: `+${h.armor - b.armor}`, cap: 'Armor', c: 'fx' });
+    if (h.quick && !b.quick) boxes.push({ cap: 'Quick', c: 'fx' });
+    if (boxes.length) rows.push({ name: CLASS_INFO[c].name, boxes });
   }
 
   // The pass to the next hero.
   const next = r.play?.steps[si + 1];
   const en = st && next ? moveEnabler(MOVE[st.move], r.before.encounter) : null;
-  if (en && next) rows.push({ name: `→ ${CLASS_INFO[next.cls].name}`, boxes: [{ t: en, c: 'pass' }] });
+  if (en && next) rows.push({ name: `→ ${CLASS_INFO[next.cls].name}`, boxes: [{ cap: en, c: 'pass', wide: true }] });
 
   const ptsTotal = idx.reduce((s, k) => s + (r.frames[k].side === 'party' ? (r.frames[k].pts ?? 0) : 0), 0);
   return { cls, move, pts: ptsTotal, tags, rows };
@@ -132,19 +137,21 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
 
 function BoxView(props: { b: Box }) {
   const { b } = props;
-  if (b.t.includes('|')) {
-    const [n, rest] = b.t.replace(/^Heal /, '').split('|');
-    const heal = b.t.startsWith('Heal ');
-    return (
-      <span className={`bx n ${heal ? 'heal' : rest === 'down' ? 'dmg ko' : 'dmg'}`}>
-        <b className="num">{heal ? `+${n}` : n}</b>
-        <span className="bx-sub num">{heal ? `heal · ${rest} HP` : rest === 'down' ? 'dmg · down' : `dmg · ${rest} HP`}</span>
-      </span>
-    );
-  }
   return (
-    <span className={`bx ${b.c}`}>
-      <Rich>{b.t}</Rich>
+    <span className={`bx ${b.c} ${b.wide ? 'wide' : ''} ${b.v ? 'val' : ''}`}>
+      {b.v && <b className="num">{b.v}</b>}
+      <span className="bx-cap">
+        <Rich>{b.cap}</Rich>
+      </span>
+    </span>
+  );
+}
+
+function RowName(props: { row: Row }) {
+  return (
+    <span className="sum-name">
+      {props.row.name}
+      {props.row.tag && <span className={`sum-tag ${props.row.tag}`}>{props.row.tag}</span>}
     </span>
   );
 }
@@ -154,7 +161,7 @@ function Rows(props: { rows: Row[] }) {
     <div className="sum-rows">
       {props.rows.map((row, i) => (
         <div key={i} className="sum-row">
-          <span className="sum-name">{row.name}</span>
+          <RowName row={row} />
           <span className="sum-boxes">
             {row.boxes.map((b, j) => (
               <BoxView key={j} b={b} />
@@ -189,7 +196,7 @@ function Offense(props: { r: SummaryReplay }) {
               {CLASS_INFO[s.cls].icon} {CLASS_INFO[s.cls].name}: <strong>{s.move}</strong>
             </span>
             {s.tags.map((t) => (
-              <span key={t} className="bx pass">
+              <span key={t} className="sum-chip">
                 <Rich>{t}</Rich>
               </span>
             ))}
@@ -268,16 +275,16 @@ function Defense(props: { r: SummaryReplay }) {
     const src = short(f.text.split(':')[0].replace(/ · strike$/, ''));
     const list = byHero.get(f.target) ?? [];
     const lost = Math.max(0, pre.hp - post.hp);
-    if (f.side === 'party') list.push({ t: `Dodged · ${src}`, c: 'stop' });
+    if (f.side === 'party') list.push({ v: 'Dodged', cap: src, c: 'stop' });
     else if (lost > 0 || /\bto the\b/.test(f.text)) {
-      list.push({ t: `${lost}|${src}`, c: 'hit' });
+      list.push({ v: `${lost}`, cap: src, c: 'hit' });
       const ko = post.benched > 0 && pre.benched === 0;
       const hitPts = (f.pts ?? 0) - (ko ? 4 : 0);
-      if (hitPts > 0) list.push({ t: `Hit +${hitPts}`, c: 'pts' });
-      if (ko) list.push({ t: 'Takedown +4', c: 'pts' });
+      if (hitPts > 0) list.push({ v: `+${hitPts}`, cap: 'Hit', c: 'pts' });
+      if (ko) list.push({ v: '+4', cap: 'Takedown', c: 'pts' });
     } else {
-      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'loses Quick' : '';
-      list.push({ t: what ? `${what} · ${src}` : src, c: 'fx' });
+      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'Loses Quick' : '';
+      list.push(what ? { v: what, cap: src, c: 'fx' } : { cap: src, c: 'fx' });
     }
     byHero.set(f.target, list);
   }
@@ -327,22 +334,7 @@ function Defense(props: { r: SummaryReplay }) {
             <span className="sum-name">
               {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
             </span>
-            <span className="sum-boxes">
-              {boxes.length ? (
-                boxes.map((b, j) =>
-                  b.t.includes('|') ? (
-                    <span key={j} className="bx n hit">
-                      <b className="num">{b.t.split('|')[0]}</b>
-                      <span className="bx-sub">{b.t.split('|')[1]}</span>
-                    </span>
-                  ) : (
-                    <BoxView key={j} b={b} />
-                  ),
-                )
-              ) : (
-                <span className="small muted">—</span>
-              )}
-            </span>
+            <span className="sum-boxes">{boxes.length ? boxes.map((b, j) => <BoxView key={j} b={b} />) : <span className="sum-none">—</span>}</span>
             <span className={`sum-hp num ${h.benched > 0 ? 'down' : h.hp <= h.maxHp * 0.35 ? 'low' : ''}`}>
               {h.benched > 0 ? `Out ${h.benched}` : `${h.hp}/${h.maxHp}`}
             </span>

@@ -1232,7 +1232,7 @@ th {
 
 /* Replay: the play's steps fill in, then the horde's turn */
 .sheet.replay {
-  max-height: 64vh;
+  max-height: calc(100dvh - 16px);
   overflow-y: auto;
   border-top-color: var(--ink);
 }
@@ -1395,95 +1395,159 @@ th {
 .sum-rows {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .sum-row {
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 84px 1fr;
   gap: 8px;
-  align-items: center;
+  align-items: start;
 }
 .sum-row.hero {
-  grid-template-columns: 104px 1fr auto;
+  grid-template-columns: 84px 1fr 48px;
+  align-items: center;
 }
 .sum-name {
   font-size: 0.85rem;
   font-weight: 700;
+  line-height: 1.15;
   text-align: right;
   overflow-wrap: anywhere;
-}
-.sum-boxes {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 48px;
+}
+.sum-tag {
+  margin-top: 2px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--party-soft);
+  color: var(--party);
+}
+.sum-tag.arc {
+  background: var(--ball-soft);
+  color: var(--ball);
+}
+/* Every box is one cell of the same grid, so boxes line up down the page. */
+.sum-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   min-width: 0;
 }
-.bx {
-  display: inline-block;
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
-  padding: 2px 7px;
-  font-size: 0.8rem;
-  line-height: 1.3;
-  background: var(--surface);
+.sum-none {
+  color: var(--muted);
+  align-self: center;
 }
-.bx.n {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+.bx {
+  min-height: 48px;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+  padding: 3px 4px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+  min-width: 0;
+}
+.bx.wide {
+  grid-column: 1 / -1;
 }
 .bx b {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 1.55rem;
+  line-height: 1;
 }
-.bx-sub {
+.bx-cap {
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.bx.val .bx-cap {
+  font-size: 0.68rem;
+  font-weight: 600;
   color: var(--muted);
-  font-size: 0.75rem;
+  margin-top: 2px;
 }
-.bx.dmg.ko {
+.bx:not(.val) .bx-cap {
+  font-size: 0.8rem;
+}
+.bx.ko {
   border-color: var(--party);
 }
-.bx.dmg.ko .bx-sub {
+.bx.ko .bx-cap {
   color: var(--party);
-  font-weight: 700;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 .bx.fx,
-.bx.heal {
+.bx.heal,
+.bx.fx .bx-cap,
+.bx.heal .bx-cap {
   border-color: var(--effect);
-  color: var(--effect);
-}
-.bx.heal .bx-sub {
   color: var(--effect);
 }
 .bx.pts {
   border-color: var(--ball);
   background: var(--ball-soft);
   color: var(--ball);
-  font-weight: 700;
+}
+.bx.pts .bx-cap {
+  color: var(--ball);
 }
 .bx.pass,
 .bx.stop {
   border-color: var(--party);
   background: var(--party-soft);
   color: var(--party);
-  font-weight: 700;
+}
+.bx.stop .bx-cap {
+  color: var(--party);
+}
+.bx.stop b {
+  font-size: 1.05rem;
 }
 .bx.hit {
   border-color: var(--horde);
   color: var(--horde);
 }
-.bx.hit .bx-sub {
+.bx.hit .bx-cap {
   color: var(--horde);
 }
 .bx.note {
   border-style: dashed;
   color: var(--muted);
 }
-.sum-row.hero .bx.pts {
+.sum-row.hero .bx.pts,
+.sum-row.hero .bx.pts .bx-cap {
   border-color: var(--horde);
   background: var(--horde-soft);
   color: var(--horde);
+}
+.sum-row.hero .sum-name {
+  min-height: 30px;
+}
+.sum-row.hero .sum-boxes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sum-chip {
+  border: 1.5px solid var(--party);
+  background: var(--party-soft);
+  color: var(--party);
+  font-weight: 700;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  padding: 2px 7px;
 }
 .sum-hp {
   font-weight: 700;
@@ -1542,14 +1606,6 @@ th {
 }
 .sum-total.horde {
   color: var(--horde);
-}
-@media (max-width: 380px) {
-  .sum-row {
-    grid-template-columns: 78px 1fr;
-  }
-  .sum-row.hero {
-    grid-template-columns: 86px 1fr auto;
-  }
 }
 
 /* Live offense panel */
