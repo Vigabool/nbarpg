@@ -176,10 +176,16 @@ const ideas = [
     'Answered',
   ],
   [
-    'A second-half floor instead of the mercy rule',
-    'The mercy rule ended 4 of the user’s 6 Hard Crypt games on Nov 29 (the bots: 1 in 32). Clearing the board early may need to keep the game going rather than end it.',
+    'Destroy the horde (replaces the mercy rule, Nov 29)',
+    'Clearing the board still ends the game, now with a bonus: +2 for each possession left (at least +2). The objectives panel advertises it once two enemies are left, and the builder says when a play would do it. It ended 4 of the user’s 6 Hard Crypt games (the bots: 1 in 32), so it barely moves bot margins (+0.1 to +1.0). Watch it in week-over-week testing with real rosters.',
     '',
-    'Open',
+    'Testing',
+  ],
+  [
+    'Faster possessions: stacked minions and projected play chips (Nov 29)',
+    'Identical skeletons and goblins share one chip (“💀 9 ×12”), and open graves one card. Each saved play shows its best target, your points and the horde’s turn on its chip, on the plan bar too: tap a chip, then Run. Nov 29 playtests ran 42–76 seconds a possession; measure again.',
+    '',
+    'Testing',
   ],
   [
     'The dead are loose, and four Crypt strategies (Nov 29)',
@@ -268,7 +274,12 @@ const ideas = [
     'Answered',
   ],
   ['Hoard and Hearth objectives', 'The Dragon’s Lair’s Hoard (push your luck) and the Giant’s Hall’s Hearth (a tug-of-war scored each quarter).', '', 'Open'],
-  ['Possession time', 'Playtests ran 80–120 seconds a possession, and 42–76 in the Nov 29 Crypt games, against a target of about 20 (which may itself change).', '', 'Open'],
+  [
+    'Possession time',
+    'Playtests ran 80–120 seconds a possession, and 42–76 in the Nov 29 Crypt games, against a target of about 20 (which may itself change).',
+    '',
+    'Open',
+  ],
   [
     'Critical Taunt is in five of six plans',
     'With Backstab ×2.5 against a Taunt, the Rogue scores 22–29 a game in every book that has it. Without it the best Goblin Horde book is +13 on Normal and +1 on Hard.',

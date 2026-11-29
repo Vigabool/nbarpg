@@ -99,6 +99,10 @@ export interface Tuning {
   deadLooseFree: number;
   /** At halftime the open graves sink: no more points for closing them (1 = on, 0 = off). */
   graveSink: number;
+  /** Destroying the horde (clearing the board) scores this for each possession left, at least once. */
+  clearBonus: number;
+  /** The Crypt's dead: 1 = a weapon kill leaves a bone pile that rises again; 0 = any kill sticks; 2 = only fire and holy damage touch skeletons. */
+  restless: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -143,6 +147,8 @@ export const DEFAULT_TUNING: Tuning = {
   deadLoose: 4,
   deadLooseFree: 3,
   graveSink: 1,
+  clearBonus: 2,
+  restless: 1,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -315,8 +321,10 @@ export interface Game {
   sanctuary: number;
   /** A stop last enemy turn: the next finisher gets Crit (Sure too if it already has Crit). */
   fastBreak?: boolean;
-  /** The game ended early under the mercy rule: the heroes cleared the board. */
+  /** The horde was destroyed: the heroes cleared the board, and the game ended there with a bonus. */
   mercy?: boolean;
+  /** The bonus for destroying the horde. */
+  clearBonus?: number;
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
 }
@@ -793,7 +801,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   e.hp = 0;
   e.down = true;
   // Restless Dead: a weapon kill leaves a bone pile that rises next possession with half the HP. No points.
-  if (e.undead && !e.pureHit && e.maxHp > 2) {
+  if (g.tuning.restless === 1 && e.undead && !e.pureHit && e.maxHp > 2) {
     e.pile = true;
     e.undead -= 1;
     e.prevMax = e.maxHp;
@@ -1081,6 +1089,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         }
         if (e.kind === 'phylactery' && !holy) {
           note('only holy damage touches the phylactery');
+          return -1;
+        }
+        if (g.tuning.restless === 2 && e.kind === 'goblin' && !fire && !holy) {
+          note('only fire or holy damage touches skeletons');
           return -1;
         }
         if (e.kind === 'phylactery' && phylWarded(g)) {
@@ -1970,13 +1982,17 @@ function endPossession(g: Game, frames: Frame[]) {
     }
   }
   let mercy = false;
-  if (g.possession >= 12) g.phase = 'final';
-  else if (boardClear(g)) {
-    // The mercy rule: the heroes cleared the board and nothing more is coming, so the game ends here.
+  if (boardClear(g)) {
+    // The horde is destroyed: the heroes cleared the board and nothing more is coming. The game ends here, with a bonus.
+    const bonus = destroyBonus(g);
     g.phase = 'final';
     g.mercy = true;
+    g.clearBonus = bonus;
+    g.score.party += bonus;
+    g.stats.party.objectives += bonus;
     mercy = true;
-  } else if (g.possession === 6) g.phase = 'halftime';
+  } else if (g.possession >= 12) g.phase = 'final';
+  else if (g.possession === 6) g.phase = 'halftime';
   else {
     arrive(g);
     g.call = chooseCall(g);
@@ -1984,31 +2000,45 @@ function endPossession(g: Game, frames: Frame[]) {
   frames.push({
     game: clone(g),
     text: mercy
-      ? 'The board is clear: the horde has no one left and no one coming. Mercy rule: final.'
+      ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
       : g.phase === 'halftime'
         ? 'Halftime.'
         : g.phase === 'final'
           ? 'Final buzzer.'
           : `Possession ${g.possession + 1}.`,
-    side: 'info',
+    side: mercy ? 'party' : 'info',
+    pts: mercy ? g.clearBonus : undefined,
   });
 }
 
-/** The objects on the field (graves, the phylactery, the loot wagon): not enemies for the mercy rule. */
+/**
+ * Destroying the horde scores `clearBonus` for each possession left (at least one), given after possession `g.possession`
+ * (already counted). It's worth more the earlier it comes.
+ */
+export const destroyBonus = (g: Game, after = g.possession) => g.tuning.clearBonus * Math.max(1, 12 - after);
+
+/** How many enemies stand between the heroes and destroying the horde (standing, or still to come). */
+export function enemiesLeft(g: Game): number {
+  return g.enemies.filter((e) => {
+    if (isObject(e)) return false;
+    if (e.arrived && e.pile) return true;
+    if (e.returnAt !== undefined) return true;
+    if (e.hp <= 0) return false;
+    if (e.arrived) return true;
+    return e.kind !== 'wraith' && e.quarter <= 4;
+  }).length;
+}
+
+/** The objects on the field (graves, the phylactery, the loot wagon): not enemies when destroying the horde. */
 const isObject = (e: Enemy) => e.kind === 'grave' || e.kind === 'phylactery' || e.kind === 'wagon';
 /**
- * The mercy rule's test: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
+ * Destroying the horde: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
  * re-form) and no bone pile waiting to rise. The Lich only comes from a standing Necromancer, so it doesn't count.
  */
 export function boardClear(g: Game): boolean {
-  return !g.enemies.some((e) => {
-    if (isObject(e)) return false;
-    if (e.arrived && e.pile) return true; // a bone pile rises next possession
-    if (e.returnAt !== undefined) return true; // a Wraith due to rise or re-form (it's at 0 HP while it waits)
-    if (e.hp <= 0) return false;
-    if (e.arrived) return true;
-    return e.kind !== 'wraith' && e.quarter <= 4; // a later wave (the Lich comes only from a standing Necromancer)
-  });
+  // A bone pile rises next possession; a Wraith due to rise or re-form is at 0 HP while it waits; a later wave
+  // still counts (the Lich comes only from a standing Necromancer).
+  return enemiesLeft(g) === 0;
 }
 
 // ---------- Halftime ----------
@@ -2079,6 +2109,8 @@ export interface Projection {
   playId: string;
   targetId: string;
   points: number;
+  /** What the horde's turn that follows would score, if its play lands. */
+  horde: number;
   damage: number;
   kills: number;
   open: boolean;
@@ -2166,7 +2198,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   const swings = callPlay ? callPlay.steps.filter((s, i) => (s.kind === 'hit' || s.kind === 'toss') && g.call!.actors[i]).length : 0;
   const defenseValue = stopChance(g, new Set(play.steps.map((s) => s.cls))) * (swings * (hitPts + 1) + 1.5);
   const value = points - given + damage * 0.12 + objective + broke * (path === 'takedown' ? 5 : 3) + defenseValue;
-  return { playId: play.id, targetId, points, damage, kills, open, value };
+  return { playId: play.id, targetId, points, horde: given, damage, kills, open, value };
 }
 
 export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection | null {

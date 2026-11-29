@@ -877,4 +877,19 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   - **The play log** has two views: a **Recap** for people (▶ your play and ◀ the horde's turn on one line each, the score by quarter, scoring by source at halftime and the final, stops against expected, timeouts as one line) and **Every beat** (the old log, plus the playbook). Copy copies the view you're on. The log is now kept as data (`src/log.ts`).
   - **The Crypt's final** reads "The crypt is sealed." or "The dead walk free." instead of the Goblin Horde's city lines.
   - **Timeouts** replay the same stop roll, so a retake shows whether the roll was low. Kept: the user uses timeouts to undo a bad decision.
+- **Destroy the horde, stacked minions, projected play chips (Nov 29).**
+  - **Destroy the horde** replaces the mercy rule (the user chose it over a second-half floor, to watch in week-over-week testing; the sample week's touches and a skilled player make clears common, most players may not see them): clearing the board ends the game with +2 for each possession left, at least +2 (`clearBonus`). The objectives panel advertises it at 2 enemies left, the builder's notes say when a play would do it, and the Guide, a term, the final screen and the log name it. The user's four clears on Nov 29 would have scored +2, +4, +2 and +4. Bot margins move +0.1 to +1.0 (Face the Lich +14.8 / +3.2 → +15.8 / +3.9; Hunt Champions +27.8 / +14.8 → +27.9 / +15.0). `TUNING_VERSION` 16.
+  - **Possession time:** identical skeletons and goblins share one chip ("💀 9 ×7"), and open graves one card. Each saved play's chip, in the builder and on the plan bar, shows its best target, your points and the horde's turn: tap it, then Run. The bots' `project()` stops before the horde's turn, so its horde points were always 0; the chips use the builder's simulation instead.
+  - **Bone piles, measured** (`restless`: 1 = weapon kills leave bone piles, today; 0 = every kill sticks; 2 = only fire and holy touch skeletons). Smart bot, 32 built rosters, Normal / Hard:
+
+    | Plan | Bone piles (now) | No bone piles | Skeletons immune to weapons |
+    | --- | --- | --- | --- |
+    | Face the Lich | +15.8 / +3.9 | +15.8 / +3.9 | +15.7 / +3.8 |
+    | Face a Wraith | +6.2 / +0.9 | +6.2 / +0.9 | +6.2 / +0.9 |
+    | Stop the Ritual | +8.8 / +5.4 | +8.9 / +5.3 | +8.7 / +5.3 |
+    | Takedown race | −4.3 / −16.2 | −4.2 / −16.1 | −4.3 / −16.2 |
+    | The user's book, Lich path | +3.7 / −11.4 | +11.3 / +3.5 | +7.9 / +2.0 |
+    | The user's book, Wraith path | +5.3 / −5.6 | +10.7 / +3.2 | +8.3 / +3.5 |
+
+    Bone piles matter only to a book that kills skeletons with weapons (the user's Double Trouble: Spacing → Empower → Aimed Shot, played by bots). None of the user's six Nov 29 logs left a bone pile.
 

@@ -27,6 +27,8 @@ import {
 import {
   DEFAULT_TUNING,
   deadLooseRule,
+  destroyBonus,
+  enemiesLeft,
   deadPoints,
   activeHeroes,
   autoDefense,
@@ -53,6 +55,7 @@ import {
   passHelps,
   playAvailable,
   project,
+  type Projection,
   pushing,
   ramHit,
   piles,
@@ -141,7 +144,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 15;
+const TUNING_VERSION = 16;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -340,6 +343,39 @@ export function App() {
     );
   }, [aimSlot, finisher, aimMax, game, slots]);
   const anyTouches = activeHeroes(game).some((h) => h.touches > 0);
+  // Each saved play's best target and what it would score, for the play chips. Identical minions are projected once.
+  const chipProj = useMemo(() => {
+    const out = new Map<string, Projection>();
+    if (game.phase !== 'party') return out;
+    const seen = new Set<string>();
+    const targets = onField(game).filter((e) => {
+      if (e.kind !== 'goblin') return true;
+      const k = `${e.hp}|${e.onRam}|${e.stripped}|${e.exposed > 0}|${e.slowed}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    for (const p of playbook) {
+      if (!playAvailable(game, p).ok) continue;
+      let best: Projection | null = null;
+      for (const e of targets) {
+        const pr = project(game, p, e.id);
+        if (!best || pr.value > best.value) best = pr;
+      }
+      if (!best) continue;
+      // What the scoreboard would show for it: your points (with any bonus) and the horde's turn, if its play lands.
+      const ss = presetSlots(p, best.targetId);
+      const inPlay = new Set(ss.filter((x): x is BuildStep => !!x).map((x) => x.cls));
+      const r = simulateBuild(game, ss, autoDefense(game, inPlay));
+      out.set(p.id, { ...best, points: r.shot.points, horde: r.horde?.points ?? 0 });
+    }
+    return out;
+  }, [game, playbook]);
+  /** A play chip: load the play aimed at its best target, ready to Run. */
+  const pickChip = (p: Play) => {
+    const pr = chipProj.get(p.id);
+    loadPreset(p, pr?.targetId);
+  };
 
   function clearBuild() {
     setSlots([null, null, null, null]);
@@ -353,12 +389,7 @@ export function App() {
   }
   /** Fill the slots from a saved play: its last step finishes, the rest start and support. */
   function loadPreset(p: Play, targetId?: string) {
-    const next: (BuildStep | null)[] = [null, null, null, null];
-    const helpers = p.steps.slice(0, -1);
-    helpers.forEach((st, k) => (next[k] = { cls: st.cls, move: st.move }));
-    const last = p.steps[p.steps.length - 1];
-    next[3] = { cls: last.cls, move: last.move, target: targetId };
-    setSlots(next);
+    setSlots(presetSlots(p, targetId));
     setEditSlot(null);
     setAimSlot(targetId ? null : 3);
     setPresetName(p.name);
@@ -518,6 +549,7 @@ export function App() {
               barrierHidden={aimSlot !== null && barrierBrokenBefore(slots, aimSlot)}
               target={aimSlot !== null ? (slots[aimSlot]?.target ?? null) : null}
               picks={aimSlot === 3 && aimMax > 1 ? (finisher?.picks ?? (aimTaunter ? [aimTaunter.id] : [])) : undefined}
+              pickRoom={aimSlot === 3 && aimMax > 1 ? (finisher?.picks?.length ?? (aimTaunter ? 1 : 0)) < aimMax : false}
               frame={curFrame}
               onPick={(id) => (aimSlot !== null && !frames ? aimAt(id) : setModal({ kind: 'enemy', id }))}
               ram={!replay && game.phase === 'party' ? ramProjection(sim.horde) : undefined}
@@ -554,8 +586,15 @@ export function App() {
                     ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : ''}${sim.ready ? ` · +${sim.shot.points}` : ''}`
                     : filled.length
                       ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')} · no finisher yet`
-                      : 'Read the board, then tap PLAN to build your possession.'}
+                      : 'Tap a play, then Run. Or PLAN your own.'}
                 </span>
+                {anyTouches && (
+                  <div className="presetrow" aria-label="Saved plays">
+                    {playbook.map((p) => (
+                      <PlayChip key={p.id} game={game} play={p} proj={chipProj.get(p.id)} on={presetName === p.name} onPick={() => pickChip(p)} />
+                    ))}
+                  </div>
+                )}
                 <div className="row" style={{ flexWrap: 'nowrap' }}>
                   {!anyTouches ? (
                     <button className="btn primary big" onClick={hold}>
@@ -630,7 +669,8 @@ export function App() {
                 setAimSlot(null);
                 setAimPrompt(null);
               }}
-              onPreset={(p) => loadPreset(p)}
+              onPreset={pickChip}
+              chipProj={chipProj}
               onSuggest={suggest}
               onClearAll={clearBuild}
               onRun={runBuild}
@@ -911,6 +951,15 @@ const barrierBrokenBefore = (slots: (BuildStep | null)[], i: number) =>
 const SLOT_ROLE = ['Start', 'Support', 'Support', 'Finish'];
 
 /** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
+/** A saved play laid into the builder's slots: its last step finishes, the rest start and support. */
+function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
+  const next: (BuildStep | null)[] = [null, null, null, null];
+  p.steps.slice(0, -1).forEach((st, k) => (next[k] = { cls: st.cls, move: st.move }));
+  const last = p.steps[p.steps.length - 1];
+  next[3] = { cls: last.cls, move: last.move, target: targetId };
+  return next;
+}
+
 function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense): Sim {
   const fin = slots[3];
   const primary = fin?.picks?.[0] ?? fin?.target;
@@ -998,15 +1047,44 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     notes.push({ t: `Turnover: your finisher is stopped, and the horde scores ${g.tuning.turnoverPoints} on the fast break.`, ok: false });
   // Play out the horde's turn that would follow.
   let horde: Sim['horde'];
+  let bonus = 0;
   if (defense) {
     const res = finishLive(l, defense, { preview: true });
+    if (res.game.mercy && res.game.clearBonus) {
+      bonus = res.game.clearBonus;
+      notes.push({ t: `Destroys the horde: no one left and no one coming, +${bonus}, and the game ends.`, ok: true });
+    }
     const lines = res.frames
       .filter((f) => (f.phase === 'horde' || /^Turnover/.test(f.text)) && !/^Possession|^Halftime|^Final/.test(f.text))
       .map((f) => ({ t: f.text, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));
     const inPlay = new Set(l.steps.map((s2) => s2.cls));
     horde = { points: res.game.score.horde - g.score.horde, lines, stop: stopChance(g, inPlay), defenders: defenders(g, inPlay) };
   }
-  return { buffs, shot: { damage, kills, points }, bucket, notes, ready, hits, barrierBroken, horde };
+  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, barrierBroken, horde };
+}
+
+/** A saved play as a chip: its name, then what it scores on its best target and what the horde's turn would score. */
+function PlayChip(props: { game: Game; play: Play; proj?: Projection; on: boolean; onPick: () => void }) {
+  const { game: g, play: p, proj } = props;
+  const avail = playAvailable(g, p).ok;
+  const target = proj ? g.enemies.find((e) => e.id === proj.targetId) : undefined;
+  return (
+    <button
+      className={`chipbtn playchip ${props.on ? 'on' : ''}`}
+      disabled={!avail}
+      onClick={props.onPick}
+      aria-label={proj ? `${p.name}: +${proj.points} on the ${target?.name ?? 'target'}, horde +${proj.horde}` : p.name}
+    >
+      <span className="pc-name">{p.name}</span>
+      {proj && target ? (
+        <span className="pc-proj num">
+          <b>+{proj.points}</b> {target.name.replace('Goblin ', '')} · <span className="pc-horde">horde +{proj.horde}</span>
+        </span>
+      ) : (
+        !avail && <span className="pc-proj">no touches</span>
+      )}
+    </button>
+  );
 }
 
 function BuilderSheet(props: {
@@ -1029,6 +1107,7 @@ function BuilderSheet(props: {
   onFollow: (i: number) => void;
   onAimDone: () => void;
   onPreset: (p: Play) => void;
+  chipProj: Map<string, Projection>;
   onSuggest: () => void;
   onClearAll: () => void;
   onRun: () => void;
@@ -1206,14 +1285,7 @@ function BuilderSheet(props: {
             ✨ Suggest
           </button>
           {props.playbook.map((p) => (
-            <button
-              key={p.id}
-              className={`chipbtn ${props.presetName === p.name ? 'on' : ''}`}
-              disabled={!playAvailable(g, p).ok}
-              onClick={() => props.onPreset(p)}
-            >
-              {p.name}
-            </button>
+            <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
           ))}
         </div>
         <div className="slotstrip">
@@ -1826,6 +1898,18 @@ function Scoreboard(props: {
   );
 }
 
+/** Advertised once the horde is down to its last couple of enemies: clear them all for the bonus. */
+function DestroyLine(props: { game: Game }) {
+  const g = props.game;
+  const left = enemiesLeft(g);
+  if (g.phase !== 'party' || left < 1 || left > 2) return null;
+  return (
+    <span className="destroy">
+      <Rich>{`💥 Destroy the horde: ${left} ${left === 1 ? 'enemy' : 'enemies'} left, +${destroyBonus(g, g.possession + 1)} this possession`}</Rich>
+    </span>
+  );
+}
+
 function Objectives(props: { game: Game }) {
   const g = props.game;
   const wagon = g.enemies.find((e) => e.kind === 'wagon');
@@ -1858,6 +1942,7 @@ function Objectives(props: { game: Game }) {
           <span>🪦 Graves: {open ? `${open} open` : 'all consecrated ✓'}</span>
           {g.ritual.phase === 'ritual' && <span>🛡 Necromancer {warded(g) ? `warded (${wardCount(g)} skeletons)` : 'open: no ward'}</span>}
           {phylactery(g) ? <span>⚱️ Phylactery {phylactery(g)!.hp} HP</span> : <span>⚱️ Phylactery broken ✓</span>}
+          <DestroyLine game={g} />
         </div>
       </div>
     );
@@ -1878,6 +1963,7 @@ function Objectives(props: { game: Game }) {
         </span>
         <span>📦 Wagon: {!wagon?.arrived ? 'arrives Q2' : wagon.hp > 0 ? `${wagon.hp}/15 HP` : 'broken ✓'}</span>
         {g.gold > 0 && <span>🪙 {g.gold} gold</span>}
+        <DestroyLine game={g} />
       </div>
     </div>
   );
@@ -2310,6 +2396,8 @@ function Board(props: {
   barrierHidden?: boolean;
   /** Targets picked for a multi-target move, in order. */
   picks?: string[];
+  /** A multi-target move can take another target. */
+  pickRoom?: boolean;
   frame: Frame | null;
   onPick: (id: string) => void;
 }) {
@@ -2336,6 +2424,46 @@ function Board(props: {
       {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
     </button>
   );
+  // Identical minions (same HP and status) share one chip: "💀 9 ×12". A tap picks the next one in the stack;
+  // with a multi-target move and no room left, it unpicks the last one picked from it.
+  const stackKey = (e: Enemy) => `${e.hp}|${e.maxHp}|${e.onRam}|${e.stripped}|${e.exposed > 0}|${e.slowed}|${e.disabled}|${e.taunted}`;
+  const stacks = (list: Enemy[]) => {
+    const out: Enemy[][] = [];
+    for (const e of list) {
+      const s0 = out.find((x) => stackKey(x[0]) === stackKey(e));
+      if (s0) s0.push(e);
+      else out.push([e]);
+    }
+    return out;
+  };
+  const stack = (members: Enemy[]) => {
+    if (members.length === 1) return gob(members[0]);
+    const e = members[0];
+    const picked = members.filter((x) => pickNo(x.id) > 0 || props.target === x.id);
+    const tap = () => {
+      if (!props.picks) return props.onPick(e.id);
+      const unpicked = members.filter((x) => pickNo(x.id) === 0);
+      if (props.pickRoom && unpicked.length) return props.onPick(unpicked[0].id);
+      if (picked.length) return props.onPick(picked[picked.length - 1].id);
+      return props.onPick(e.id);
+    };
+    const noun = g.encounter === 'crypt' ? 'skeletons' : 'goblins';
+    return (
+      <button
+        key={e.id}
+        className={`gob gobstack ${shielded ? 'shielded' : ''} ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${picked.length ? 'picked' : ''} ${members.some((x) => hit(x.id)) ? 'hit' : ''}`}
+        onClick={tap}
+        aria-label={`${members.length} ${noun}, ${e.hp} HP each${picked.length ? `, ${picked.length} picked` : ''}`}
+      >
+        {picked.length > 0 && <span className="pickno">{props.picks ? picked.length : '✓'}</span>}
+        {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp}</span>
+        <span className="num stackn">×{members.length}</span>
+        {e.stripped && <span className="chip ball">Stripped</span>}
+        {e.exposed > 0 && <span className="chip ball">Exp</span>}
+        {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
+      </button>
+    );
+  };
   const caster = field.find((e) => e.barrier);
   const blocker = blockUp(g) ? field.find((e) => e.block) : undefined;
   // The Barrier stands in front of the horde: cards stay readable, and any aim at them goes to the Barrier.
@@ -2364,28 +2492,45 @@ function Board(props: {
         </button>
       )}
       <div className="enemies">
-        {big.map((e) => {
+        {(() => {
+          // Open graves are identical: one card with a count. A tap aims at the next one (or unpicks, as with minions).
+          const graves = big.filter((e) => e.kind === 'grave');
+          return big.filter((e) => e.kind !== 'grave' || e === graves[0]);
+        })().map((e) => {
           const ci = callIdx(e.id);
+          const graveSet = e.kind === 'grave' ? big.filter((x) => x.kind === 'grave') : [e];
+          const gPicked = graveSet.filter((x) => isPicked(x.id));
+          const tapCard = () => {
+            if (graveSet.length === 1 || !props.picks) return props.onPick((graveSet.find((x) => !isPicked(x.id)) ?? e).id);
+            const unpicked = graveSet.filter((x) => !isPicked(x.id));
+            if (props.pickRoom && unpicked.length) return props.onPick(unpicked[0].id);
+            if (gPicked.length) return props.onPick(gPicked[gPicked.length - 1].id);
+            return props.onPick(e.id);
+          };
           return (
             <button
               key={e.id}
-              className={`ecard ${shielded ? 'shielded' : ''} ${props.picking ? 'target' : ''} ${isPicked(e.id) ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${hit(e.id) ? 'hit' : ''}`}
-              onClick={() => props.onPick(e.id)}
+              className={`ecard ${shielded ? 'shielded' : ''} ${props.picking ? 'target' : ''} ${gPicked.length ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${graveSet.some((x) => hit(x.id)) ? 'hit' : ''}`}
+              onClick={tapCard}
               disabled={!!props.picking && !!e.necro && warded(g)}
               title={props.picking && e.necro && warded(g) ? `Warded: ${wardCount(g)} skeletons guard him` : undefined}
               aria-pressed={props.picks ? pickNo(e.id) > 0 : undefined}
             >
-              {pickNo(e.id) > 0 && <span className="pickno corner">{pickNo(e.id)}</span>}
+              {graveSet.length > 1
+                ? gPicked.length > 0 && <span className="pickno corner">{props.picks ? gPicked.length : '✓'}</span>
+                : pickNo(e.id) > 0 && <span className="pickno corner">{pickNo(e.id)}</span>}
               {ci >= 0 && <span className="callstep">{ci + 1}</span>}
               <span className="nm">
-                {enemyInfo(e.kind, g.encounter).icon} {e.name.replace('Goblin ', '')}
+                {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 ? `${graveSet.length} open graves` : e.name.replace('Goblin ', '')}
               </span>
               <span className="who">
                 {e.player
                   ? `${e.player} · ${tierLabel(e.tier!)}`
                   : e.kind === 'grave'
                     ? graveForecast(g)
-                      ? 'Raises a skeleton every turn'
+                      ? graveSet.length > 1
+                        ? 'Each raises a skeleton every turn'
+                        : 'Raises a skeleton every turn'
                       : 'Quiet now'
                     : e.kind === 'phylactery'
                       ? 'Holds his soul · holy only'
@@ -2442,7 +2587,7 @@ function Board(props: {
             <span className="small" style={{ minWidth: 70 }}>
               Skeletons
             </span>
-            {ram.length ? ram.map(gob) : <span className="small muted">none</span>}
+            {ram.length ? stacks(ram).map(stack) : <span className="small muted">none</span>}
           </div>
           <div className="gob-row">
             <span className="small" style={{ minWidth: 70 }}>
@@ -2489,14 +2634,14 @@ function Board(props: {
               <span className="small" style={{ minWidth: 70 }}>
                 On the ram
               </span>
-              {ram.length ? ram.map(gob) : <span className="small muted">none</span>}
+              {ram.length ? stacks(ram).map(stack) : <span className="small muted">none</span>}
             </div>
           )}
           <div className="gob-row">
             <span className="small" style={{ minWidth: 70 }}>
               {g.gate.breached ? 'Pillaging' : 'Off the ram'}
             </span>
-            {free.length ? free.map(gob) : <span className="small muted">none</span>}
+            {free.length ? stacks(free).map(stack) : <span className="small muted">none</span>}
           </div>
           {(() => {
             const t = taunter(g);
@@ -3073,7 +3218,7 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
   const avg = props.log.length ? props.log.reduce((s, x) => s + x.secs, 0) / props.log.length : 0;
   return (
     <div className="wrap">
-      <span className="eyebrow">{g.mercy ? `Final · mercy rule after ${g.possession} of 12` : 'Final'}</span>
+      <span className="eyebrow">{g.mercy ? `Final · the horde is destroyed after ${g.possession} of 12` : 'Final'}</span>
       <div className="final-score">
         {g.score.party}–{g.score.horde}
       </div>
@@ -3088,7 +3233,12 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
               ? 'The heroes hold the city.'
               : 'The goblins take the city.'}
       </h2>
-      {g.mercy && <p>You cleared the board: the horde had no one left and no one coming, so the game ended early.</p>}
+      {g.mercy && (
+        <p>
+          The horde is destroyed: no one left and no one coming. +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, at least one), and the
+          game ends there.
+        </p>
+      )}
       <p className="muted">
         Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold ? `${g.gold} gold from the loot wagon.` : ''}
       </p>
@@ -3506,6 +3656,10 @@ function Guide(props: { onClose: () => void }) {
       'Armor (protects the next hero), Sure (can’t be evaded or Blocked), Crit (+50% damage), Pierce (ignores Armor), Split (+1 target; on Smite, a second hero healed too), Guided (the finisher ignores Taunt).',
     ],
     ['Takedowns', 'Each enemy shows its point value (🏀). Taking it down scores it, and stops it scoring.'],
+    [
+      'Destroy the horde',
+      `Take down every enemy, with none left to arrive, and the game ends there: +${DEFAULT_TUNING.clearBonus} for each possession left (at least +${DEFAULT_TUNING.clearBonus}). The objectives panel says when you're down to the last two.`,
+    ],
     ['Touches', 'From each player’s true usage this week (shots, free throws, turnovers and assists). Out of touches, a hero can’t be in a play.'],
     [
       'Defense',

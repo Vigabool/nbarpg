@@ -85,7 +85,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 14 and `ideas` at 14
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 14 and `ideas` at 15
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -121,12 +121,12 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Lockdown** is −2.0 / −18.5 (Nov 28, after hits went to ×0.75). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
 - **The loose dead** (on since Nov 29, up to 4 a turn since the same evening, with the graves sinking at halftime). Replaying the user's two ignore-the-skeletons games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so most plans barely moved, but the **Takedown race** collapsed (+10.8 / −3.3 → −4.3 / −16.2): its bot path doesn't value graves. Either teach that path to close graves, or accept it as the line the loose dead punish.
-- **The mercy rule** ended 4 of the user's 6 Hard Crypt games on Nov 29. A second-half floor is up for discussion.
+- **Destroy the horde** (Nov 29, replaces the mercy rule; the word "mercy" is not used in the game): clearing the board ends the game with +2 for each possession left, at least +2 (`clearBonus`). The objectives panel advertises it at 2 enemies left; the builder's notes say when a play would do it. The user chose this over a second-half floor and wants to watch it in week-over-week testing with real results: the sample week's high touches and the user's skill make clears common (4 of 6 games), but most players may not see the same lines.
 - **Timeouts reveal the stop roll** (a retake replays it). The user is fine with it: timeouts are for undoing a bad decision. Recorded in the tracker.
 - **Stop the Ritual is a gamble:** the bots pull off the moon in 25% of Hard games, and a failed one is costly on the sample week (60–85).
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
-- **The mercy rule** ends the game when the board is clear (no enemy standing or due: `boardClear` in the engine). The user may turn it into a second-half floor later. The bots rarely trigger it (1 game in 32 in the Crypt); a human full clear does.
+- **The bots don't see the horde's turn in `project()`**: `runPossession(..., { preview: true })` returns before the enemy turn, so its `given` (horde points) is always 0 and the "− given" in a play's value does nothing. The play chips get the horde's number from the builder's `simulateBuild` instead.
 - **A hardening phylactery** (backlog item 12): starts around 25 HP, +3 at each enemy turn to 40 at halftime. The 40-HP phylactery had one playtest; the user then set it back to 30 to try four graves alone.
 - **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave and lower with the loose dead (it can't close graves), and was dropped from the Crypt's plans on Nov 29. Bring it back only with a way past the graves.
 - **The user's book** (Critical Taunt, Kick Out, Twin Smite, Double Trouble) is in the simulator as `cr-user-break` and `cr-user-lich`. The user beats the bots by 10–30 points on Hard; read bot margins as a floor.
@@ -149,6 +149,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 
 ## Gotchas
 
+- **Faster possessions (Nov 29):** identical minions share one chip and open graves one card in `Board` (a tap aims at the next one in the stack, or unpicks the last when a multi-target move is full). Each saved play's chip (builder and plan bar) shows its best target (`project()`, minions deduplicated) and what the scoreboard would show for it (`simulateBuild`); tapping loads it aimed, ready to Run.
 - **The play log** (`src/log.ts`) keeps one entry per possession (its frames, score and stats) and writes it two ways: the **Recap** (▶ your play, ◀ the horde's turn, score by quarter, scoring by source at halftime and the final, stops against expected) and **Every beat** (the old format plus a Playbook line). The user pastes Every beat for playtests. The recap reads the frames' text with regexes, so if you reword a frame (a strike, the ritual, a stop, a takedown), check the recap still labels it.
 
 - **Edits:** Prettier reflows long lines, so scripted find/replace edits must match the formatted text. Read the lines first.

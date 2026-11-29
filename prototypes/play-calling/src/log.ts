@@ -57,7 +57,7 @@ const avgSecs = (log: LogEntry[]) => {
   return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0;
 };
 const status = (m: LogMeta) =>
-  m.final ? (m.game.mercy ? `final (mercy rule after ${m.game.possession} of 12)` : 'final') : `after ${m.game.possession} of 12`;
+  m.final ? (m.game.mercy ? `final (the horde is destroyed after ${m.game.possession} of 12)` : 'final') : `after ${m.game.possession} of 12`;
 
 // ---------- Detail (every beat) ----------
 
@@ -212,7 +212,7 @@ export function recapText(log: LogEntry[], m: LogMeta): string {
   const [p, h] = sources({ party: g.stats.party, horde: g.stats.horde }, g);
   out.push(
     '',
-    `${m.final ? 'FINAL' : 'SO FAR'}  Heroes ${g.score.party}, Horde ${g.score.horde}${g.mercy ? ' (mercy rule: the board is clear)' : ''}`,
+    `${m.final ? 'FINAL' : 'SO FAR'}  Heroes ${g.score.party}, Horde ${g.score.horde}${g.mercy ? ` (the horde is destroyed: +${g.clearBonus ?? 0})` : ''}`,
     `  Heroes: ${p}`,
     `  Horde: ${h}`,
     `  Stops: ${calls.filter((c) => c.stopped).length} of ${calls.length} called plays (${calls.reduce((s, c) => s + c.chance, 0).toFixed(1)} expected)`,
