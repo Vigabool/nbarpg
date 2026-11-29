@@ -1306,8 +1306,16 @@ th {
 /* Possession summary: a scoreboard line, then Offense and Defense pages */
 .sum-head {
   display: flex;
-  align-items: baseline;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
+}
+.sheet .sum-head {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  margin-top: -12px;
+  padding: 12px 0 6px;
+  background: var(--surface);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.15rem;
@@ -1326,6 +1334,15 @@ th {
 .sum-score {
   margin-left: auto;
   font-size: 1.5rem;
+  white-space: nowrap;
+}
+.sum-next {
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+  padding: 8px 14px;
+  white-space: nowrap;
 }
 .sum-score small {
   font-size: 0.8rem;

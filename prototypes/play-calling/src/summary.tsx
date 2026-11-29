@@ -216,6 +216,37 @@ function Offense(props: { r: SummaryReplay }) {
   );
 }
 
+/** A horde action as a short label: "Ritual", "Graves raise 4", "Mass absorbs 1 · hit 16". */
+export function hordeLabel(text: string): string {
+  const m = (re: RegExp) => re.exec(text);
+  let x: RegExpExecArray | null;
+  if (/^Turnover/.test(text)) return 'Turnover: fast break';
+  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/))) return x[1] ? `Ritual (Unholy Vigor +${x[1]})` : 'Ritual';
+  if ((x = m(/^The open graves? raises? (\d+)/))) return `Graves raise ${x[1]} skeleton${x[1] === '1' ? '' : 's'}`;
+  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/))) return `${short(x[1])} absorbs a skeleton · hit ${x[2]}`;
+  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
+  if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
+  if (/The gate falls/.test(text)) return 'Ram breaks the gate';
+  if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
+  if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
+  if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
+  if ((x = m(/^(.+?) raises the Barrier/))) return `${short(x[1])}: Barrier up`;
+  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return `${short(x[1])}: Call the Pack (+${x[2]})`;
+  if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
+  if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
+  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;
+  if ((x = m(/^The horde switches to (.+?)\.?$/))) return `New call: ${x[1]}`;
+  if ((x = m(/^(.+?) · War Drum/))) return `${short(x[1])}: War Drum (+2)`;
+  if ((x = m(/^(.+?) · (Dark )?Command/))) return `${short(x[1])}: ${x[2] ?? ''}Command (+3)`;
+  if (/^Sanctuary holds/.test(text))
+    return /Death Bolt|Wail/.test(text) ? 'Sanctuary: blocks the bolt' : /loose dead/.test(text) ? 'Sanctuary: holds the dead' : 'Sanctuary: objective frozen';
+  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return `Wraith rises (${x[1]} HP)`;
+  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return `Wraith re-forms (${x[1]} HP)`;
+  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return `${short(x[1])} returns (${x[2]} HP)`;
+  if ((x = m(/^(\d+) bone piles? reassembles?/))) return `Bone piles rise (${x[1]})`;
+  return text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
+}
+
 function Defense(props: { r: SummaryReplay }) {
   const { r } = props;
   const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde');
@@ -274,7 +305,7 @@ function Defense(props: { r: SummaryReplay }) {
           </span>
           {fastBreak && (
             <span className="small">
-              <Rich>{stop.stopped ? 'Fast break: your next finisher gets Crit.' : fastBreak.f.text}</Rich>
+              <Rich>Fast break: your next finisher gets Crit.</Rich>
             </span>
           )}
         </div>
@@ -284,7 +315,7 @@ function Defense(props: { r: SummaryReplay }) {
           <span className="small">{call && !offBall ? `No one off the ball to contest ${call}.` : 'The horde has no play to run this turn.'}</span>
           {fastBreak && (
             <span className="small">
-              <Rich>{fastBreak.f.text}</Rich>
+              <Rich>Fast break: your next finisher gets Crit.</Rich>
             </span>
           )}
         </div>
@@ -323,9 +354,9 @@ function Defense(props: { r: SummaryReplay }) {
           <span className="eyebrow">The horde</span>
           <div className="hordelist">
             {rest.map(({ f }, i) => (
-              <div key={i} className={`hrow ${f.side}`}>
+              <div key={i} className={`hrow ${f.side}`} title={f.text}>
                 <span>
-                  <Rich>{f.text}</Rich>
+                  <Rich>{hordeLabel(f.text)}</Rich>
                 </span>
                 {f.pts ? <span className="num hpts">+{f.pts}</span> : null}
               </div>
@@ -342,7 +373,8 @@ function Defense(props: { r: SummaryReplay }) {
 }
 
 /** The possession summary: a scoreboard line, then Offense and Defense pages. */
-export function PossessionSummary(props: { replay: SummaryReplay; footer?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode }) {
+/** `action`: the header's button for the page on screen (the sheet's Next), given a way to turn to Defense. */
+export function PossessionSummary(props: { replay: SummaryReplay; action?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode }) {
   const r = props.replay;
   const hasDefense = r.frames.some((f) => f.phase === 'horde') || r.frames.some((f) => isTurnover(f));
   const [page, setPage] = useState<'offense' | 'defense'>('offense');
@@ -364,6 +396,7 @@ export function PossessionSummary(props: { replay: SummaryReplay; footer?: (page
         <span className="sum-score num">
           <small>Score</small> {r.after.score.party}–{r.after.score.horde}
         </span>
+        {props.action?.(hasDefense ? page : 'defense', () => setPage('defense'))}
       </div>
       {hasDefense && (
         <div className="tabs sum-tabs" role="tablist">
@@ -376,7 +409,6 @@ export function PossessionSummary(props: { replay: SummaryReplay; footer?: (page
         </div>
       )}
       {page === 'offense' || !hasDefense ? <Offense r={r} /> : <Defense r={r} />}
-      {props.footer?.(hasDefense ? page : 'defense', () => setPage('defense'))}
     </div>
   );
 }

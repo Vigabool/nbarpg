@@ -2738,24 +2738,18 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
 
 function SummarySheet(props: { replay: Replay; onDone: () => void }) {
   const after = props.replay.after;
-  const doneLabel = after.phase === 'halftime' ? 'To halftime' : after.phase === 'final' ? 'Final score' : 'Next possession';
+  const doneLabel = after.phase === 'halftime' ? 'Halftime ▸' : after.phase === 'final' ? 'Final ▸' : 'Next ▸';
   return (
     <div className="sheet replay">
       <div className="sheet-inner">
         <PossessionSummary
           key={props.replay.possession}
           replay={props.replay}
-          footer={(page, toDefense) =>
-            page === 'offense' ? (
-              <button className="btn primary big" onClick={toDefense}>
-                Their turn ▸
-              </button>
-            ) : (
-              <button className="btn primary big" onClick={props.onDone}>
-                {doneLabel}
-              </button>
-            )
-          }
+          action={(page, toDefense) => (
+            <button className="btn primary sum-next" onClick={page === 'offense' ? toDefense : props.onDone}>
+              {page === 'offense' ? 'Next ▸' : doneLabel}
+            </button>
+          )}
         />
       </div>
     </div>
