@@ -1465,8 +1465,20 @@ th {
 }
 .pickno.corner {
   position: absolute;
-  top: -7px;
-  left: -5px;
+  top: -12px;
+  left: -8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  font-size: 1.05rem;
+  line-height: 28px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+  z-index: 2;
+}
+.gob .pickno {
+  font-size: 0.85rem;
+  padding: 0 7px;
 }
 
 /* Looking at a hero before passing */
