@@ -892,4 +892,19 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     | The user's book, Wraith path | +5.3 / −5.6 | +10.7 / +3.2 | +8.3 / +3.5 |
 
     Bone piles matter only to a book that kills skeletons with weapons (the user's Double Trouble: Spacing → Empower → Aimed Shot, played by bots). None of the user's six Nov 29 logs left a bone pile.
+- **No bone piles, and skeletons at 7 HP (Nov 29).** The user saw no difference between bone piles and skeletons immune to weapons, and none of their games left a pile. Now every kill sticks (`restless` 0), the Wight's Raise Dead never casts, each minion type has its own HP (`skeletonHp` 7 in the Crypt, `goblinHp` stays 9), and the bone-pile text is gone from the board, builder, Guide, terms and setup. `TUNING_VERSION` 17.
+  - **Spacing → Flurry** (Spread the Floor) against fresh skeletons on the sample week: 0 of 7 killed at 9 HP, 4 of 7 at 7 HP (Kick Out's Fireball: 4). Flurry alone kills none (5 a hit, spread); Empower or Guiding Light → Flurry kill 3 at 7 HP.
+  - **Results** (smart bot, 32 built rosters, Normal / Hard; expert bot in brackets on Hard):
+
+    | Plan | Bone piles, 9 HP | No piles, 9 HP | No piles, 7 HP |
+    | --- | --- | --- | --- |
+    | Face the Lich | +15.8 / +3.9 (+8.7) | +15.8 / +3.9 | +14.0 / +3.9 (+10.0) |
+    | Face a Wraith | +6.2 / +0.9 (+4.5) | +6.2 / +0.9 | +9.8 / −1.3 (+3.9) |
+    | Stop the Ritual | +8.8 / +5.4 (+6.3) | +8.9 / +5.3 | +10.3 / +5.2 (+8.1) |
+    | Takedown race (with Regroup) | −4.3 / −16.2 | −4.2 / −16.1 | −3.8 / −14.5 |
+    | Takedown race with Spread the Floor | −6.1 / −19.5 | | **+8.5 / −1.1** (loose dead 20.7 → 1.4 points a game) |
+    | The user's book, Lich path | +3.7 / −11.4 | +11.3 / +3.5 | +8.9 / −3.3 |
+    | The user's book, Wraith path | +5.3 / −5.6 | +10.7 / +3.2 | +11.1 / −3.9 |
+
+    Removing the piles only moves the user's book (weapon kills on skeletons). At 7 HP the bots playing the user's book on the Lich path break the ritual less (41% → 19%) and let more skeletons loose (0.9 → 4.3 points a game): a bot-play effect, not a rule, and the suggested book is unchanged on Hard. The Takedown race now plays Critical Taunt, Spread the Floor, Shut It Down, Twin Smite.
 

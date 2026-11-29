@@ -29,6 +29,7 @@ import {
   deadLooseRule,
   destroyBonus,
   enemiesLeft,
+  minionHp,
   deadPoints,
   activeHeroes,
   autoDefense,
@@ -144,7 +145,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 16;
+const TUNING_VERSION = 17;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -1031,12 +1032,12 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
       ok: false,
     });
   }
-  // The Crypt: which kills stick (fire or Blessed) and which leave bone piles.
+  // The Crypt: Blessed finishers, and (only with the Restless Dead setting on) which kills leave bone piles.
   if (g.encounter === 'crypt') {
     if (fin && buffs.guided) notes.push({ t: 'Blessed (Guiding Light): the finisher’s damage is holy.', ok: true });
     const crumbled = piles(l.ctx.g).length - piles(g).length;
     const destroyed = l.ctx.g.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
-    if (destroyed > 0) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
+    if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
     if (crumbled > 0)
       notes.push({
         t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guiding Light passed to it) ends them.`,
@@ -1506,7 +1507,7 @@ function PlanScreen(props: {
                     ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
-                  <span className="small num">{g.tuning.goblinHp} HP · worth 🏀 1</span>
+                  <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 🏀 1</span>
                   <span className="small">
                     <Rich>{enemyInfo('goblin', g.encounter).job}</Rich>
                   </span>
@@ -1550,14 +1551,13 @@ function PlanScreen(props: {
                 {open === 'ritual' && (
                   <div className="panel detail small">
                     <Rich>
-                      {`The Necromancer is turning himself into a Lich. Until halftime the ritual scores ${g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0)} each enemy turn (${g.tuning.vigor} more while the Wight stands). He never attacks, and he can’t be hit while ${g.tuning.wardMin} or more skeletons stand (bone piles don’t count; fire and holy kills stay down). Take him down before halftime and the ritual breaks: +${g.tuning.necroBounty}, but his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich: a Death Bolt every turn, worth ${g.tuning.lichPoints}.`}
+                      {`The Necromancer is turning himself into a Lich. Until halftime the ritual scores ${g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0)} each enemy turn (${g.tuning.vigor} more while the Wight stands). He never attacks, and he can’t be hit while ${g.tuning.wardMin} or more skeletons stand (fire clears them fastest). Take him down before halftime and the ritual breaks: +${g.tuning.necroBounty}, but his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich: a Death Bolt every turn, worth ${g.tuning.lichPoints}.`}
                     </Rich>
                   </div>
                 )}
                 {open === 'bounty' && (
                   <div className="panel detail small">
-                    Take down the Wight before the end of the first quarter for +{g.tuning.bountyPoints} on top of its takedown. It also stops Raise Dead and
-                    Unholy Vigor.
+                    Take down the Wight before the end of the first quarter for +{g.tuning.bountyPoints} on top of its takedown. It also stops Unholy Vigor.
                   </div>
                 )}
                 {open === 'graves' && (
@@ -2075,7 +2075,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       );
       ramRow.detail.push(
         warded(g)
-          ? `The Necromancer is warded: ${wardCount(g)} skeletons stand (he opens below ${g.tuning.wardMin}). Fire and holy kills stay down; bone piles don't guard; the Shambling Mass eats one a turn.`
+          ? `The Necromancer is warded: ${wardCount(g)} skeletons stand (he opens below ${g.tuning.wardMin}). Fire clears several at once; the Shambling Mass eats one a turn.`
           : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him. Take him down to break the ritual (+${g.tuning.necroBounty}).`,
       );
       ramRow.detail.push(
@@ -2329,7 +2329,7 @@ function statusChips(g: Game, e: Enemy) {
   if (e.barrier && !e.disabled) out.push({ t: '🥁 War Drum', c: 'cont' }, { t: '✨ Barrier or Pack', c: 'cont' });
   if (e.block && blockUp(g)) out.push({ t: '✋ Block', c: 'cont' });
   if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
-  if (e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
+  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
   if (e.wight && !e.disabled) out.push({ t: '🧟 Unholy Vigor', c: 'cont' });
   if (e.absorbed !== undefined) out.push({ t: `🦴 ${e.absorbed} absorbed · hits ${e.damage}`, c: 'cont' });
   if (e.kind === 'grave' || e.kind === 'phylactery') out.push({ t: 'Holy only', c: 'cont' });
@@ -2589,23 +2589,22 @@ function Board(props: {
             </span>
             {ram.length ? stacks(ram).map(stack) : <span className="small muted">none</span>}
           </div>
-          <div className="gob-row">
-            <span className="small" style={{ minWidth: 70 }}>
-              Bone piles
-            </span>
-            {piles(g).length ? (
-              piles(g).map((e) => (
-                <span key={e.id} className="gob pile" title="Rises next possession">
-                  🦴 <span className="num">rises {e.maxHp}</span>
-                </span>
-              ))
-            ) : (
-              <span className="small muted">none</span>
-            )}
-          </div>
-          <span className="small muted">
-            <Rich>Weapon kills leave a bone pile; fire or a Blessed finisher destroys the dead for good.</Rich>
-          </span>
+          {g.tuning.restless === 1 && (
+            <div className="gob-row">
+              <span className="small" style={{ minWidth: 70 }}>
+                Bone piles
+              </span>
+              {piles(g).length ? (
+                piles(g).map((e) => (
+                  <span key={e.id} className="gob pile" title="Rises next possession">
+                    🦴 <span className="num">rises {e.maxHp}</span>
+                  </span>
+                ))
+              ) : (
+                <span className="small muted">none</span>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="panel goblins">
@@ -3571,6 +3570,7 @@ function Menu(props: {
   const fields: { k: keyof Tuning; label: string; step: number }[] = [
     { k: 'gateHp', label: 'Gate HP', step: 5 },
     { k: 'goblinHp', label: 'Goblin HP', step: 1 },
+    { k: 'skeletonHp', label: 'Skeleton HP (Crypt)', step: 1 },
     { k: 'championHp', label: 'Champion HP ×', step: 0.05 },
     { k: 'hordeDamage', label: 'Horde damage ×', step: 0.05 },
     { k: 'shotPoints', label: 'Shot points', step: 1 },
@@ -3675,7 +3675,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Crypt',
-      'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (fire and holy kills stay down; weapon kills leave bone piles that rise again), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
+      'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

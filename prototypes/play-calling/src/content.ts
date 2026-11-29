@@ -179,8 +179,7 @@ export const MOVES: Move[] = [
     targets: 'none',
     enabler: { kind: 'guided' },
     action: 'lights a lane: the finisher it passes to ignores Taunt',
-    cryptAction:
-      'lights a lane: the finisher it passes to ignores Taunt and is Blessed (its hits are holy: ×1.5 against the dead, and the dead it kills stay down)',
+    cryptAction: 'lights a lane: the finisher it passes to ignores Taunt and is Blessed (its hits are holy: ×1.5 against the dead)',
     enablerText: 'Guided (ignores Taunt)',
     cryptEnabler: 'Guided and Blessed (ignores Taunt; its hits are holy)',
     note: 'The answer to a Taunting big: the finisher hits whoever you aim at.',
@@ -196,8 +195,7 @@ export const MOVES: Move[] = [
     effect: 'healAlly',
     amount: 5,
     action: '9 damage that Pierces, and heals the most injured hero 5',
-    cryptAction:
-      '9 holy damage that Pierces (×1.5 against the dead), and heals the most injured hero 5. Each kill arcs to the next skeleton, up to 3 kills, and the dead it kills stay down',
+    cryptAction: '9 holy damage that Pierces (×1.5 against the dead), and heals the most injured hero 5. Each kill arcs to the next skeleton, up to 3 kills',
     note: 'With Split it hits a second enemy and heals a second hero.',
   }),
   M({
@@ -327,7 +325,7 @@ export const MOVES: Move[] = [
     targets: 'multi',
     count: 3,
     action: '8 damage to each of up to three enemies',
-    cryptAction: '8 fire damage to each of up to three enemies: the dead it kills stay down',
+    cryptAction: '8 fire damage to each of up to three enemies',
   }),
   M({
     id: 'lightning',
@@ -358,7 +356,7 @@ export const MOVES: Move[] = [
     targets: 'all',
     sure: true,
     action: '20 damage to every enemy, Sure',
-    cryptAction: '20 fire damage to every enemy, Sure: the dead it kills stay down',
+    cryptAction: '20 fire damage to every enemy, Sure',
   }),
   // Ranger
   M({
@@ -566,7 +564,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'rogue', move: 'flurry' },
     ],
     tags: ['vs the dead', 'vs a swarm'],
-    blurb: 'Guiding Light Blesses the Flurry: in the Crypt every hit is holy, so the skeletons it kills stay down.',
+    blurb: 'Guiding Light Blesses the Flurry: in the Crypt every hit is holy (×1.5 against the dead).',
   },
 ];
 
@@ -647,8 +645,8 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'cr-takedown',
     encounter: 'crypt',
     name: 'Takedown race',
-    idea: 'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich after halftime.',
-    playbook: ['critical-taunt', 'shut-it-down', 'regroup', 'twin-smite'],
+    idea: 'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, Spread the Floor to clear skeletons, then the Death Knight and the Lich after halftime.',
+    playbook: ['critical-taunt', 'spread-the-floor', 'shut-it-down', 'twin-smite'],
     path: 'takedown',
   },
   {
@@ -741,13 +739,13 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   goblin: {
     name: 'Skeleton',
     icon: '💀',
-    job: 'Guards the Necromancer: while 3 or more skeletons stand, he can’t be hit. Restless: a weapon kill leaves a bone pile that rises next possession with half its HP; fire or a Blessed finisher destroys it for good, and only then does it score.',
+    job: 'Guards the Necromancer: while 3 or more skeletons stand, he can’t be hit. Once the ritual is over, the skeletons still standing score (the loose dead).',
   },
   shaman: {
     name: 'Wight',
     icon: '🧟',
     mirrors: 'assists leader',
-    job: 'Unholy Vigor (automatic): the ritual scores 1 more each turn while it stands. On an enemy turn with bone piles on the floor, it casts Raise Dead: every pile rises at once, at the HP it had before it crumbled.',
+    job: 'Unholy Vigor (automatic): the ritual scores 1 more each turn while it stands.',
   },
   hexer: {
     name: 'Necromancer',
@@ -872,9 +870,9 @@ export const HORDE_PLAYS: HordePlay[] = [
 export const CRYPT_PLAYS: HordePlay[] = [
   {
     id: 'hunt',
-    short: 'you destroy 2+ dead',
+    short: 'you take down 2+ dead',
     name: 'Hunt the Light',
-    when: 'a hero destroyed 2 or more of the dead for good last possession',
+    when: 'a hero took down 2 or more of the dead last possession',
     target: 'disruptor',
     steps: [
       { actors: ['cutthroat'], kind: 'enervate', optional: true },

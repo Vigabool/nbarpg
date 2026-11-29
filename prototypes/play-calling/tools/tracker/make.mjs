@@ -76,9 +76,9 @@ const plans = [
     'crypt',
     'cr-takedown',
     'Takedown race',
-    'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich. It leaves the skeletons standing, so the loose dead at up to 4 a turn sink it (was +10.8 / −3.3).',
-    'critical-taunt,shut-it-down,regroup,twin-smite',
-    'Not working',
+    'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, Spread the Floor (Spacing → Flurry) to clear skeletons, then the Death Knight and the Lich. With Regroup instead of Spread the Floor the loose dead sank it (−4.3 / −16.2); with 7-HP skeletons, Spacing → Flurry clears four at a time.',
+    'critical-taunt,spread-the-floor,shut-it-down,twin-smite',
+    'Thin on Hard',
     'takedown',
   ],
   [
@@ -179,6 +179,12 @@ const ideas = [
     'Destroy the horde (replaces the mercy rule, Nov 29)',
     'Clearing the board still ends the game, now with a bonus: +2 for each possession left (at least +2). The objectives panel advertises it once two enemies are left, and the builder says when a play would do it. It ended 4 of the user’s 6 Hard Crypt games (the bots: 1 in 32), so it barely moves bot margins (+0.1 to +1.0). Watch it in week-over-week testing with real rosters.',
     '',
+    'Testing',
+  ],
+  [
+    'No bone piles, and skeletons at 7 HP (Nov 29)',
+    'Every kill sticks (the Wight’s Raise Dead is gone with the piles), and skeletons have their own HP, 7 (goblins stay at 9). Spacing → Flurry now clears about four skeletons, as many as a Fireball, and puts the Takedown race back in play (−19.5 → −1.1 on Hard). Removing the piles only moved books that kill skeletons with weapons.',
+    'Takedown race',
     'Testing',
   ],
   [

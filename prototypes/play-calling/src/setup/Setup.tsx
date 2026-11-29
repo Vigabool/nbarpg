@@ -609,8 +609,7 @@ export function EncounterScreen(props: {
                     {crypt ? (
                       <Rich>
                         His ritual scores every turn until halftime, and his skeletons ward him. Break the ward and take him down to stop it, or face the Lich
-                        after halftime. Weapon kills leave bone piles that rise again; fire or a Blessed finisher (the Cleric’s Guiding Light passed to it)
-                        destroys the dead for good.
+                        after halftime. Fire, holy damage and the Shambling Mass thin the skeletons.
                       </Rich>
                     ) : (
                       <Rich>Four quarters, twelve possessions. The Shaman casts the Barrier or Calls the Pack; the Ogre Taunts; the Chieftain Blocks.</Rich>

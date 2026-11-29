@@ -27,6 +27,8 @@ import { getWeek, type WeekLine } from './week';
 export interface Tuning {
   gateHp: number;
   goblinHp: number;
+  /** The Crypt's skeletons (each minion type has its own HP). */
+  skeletonHp: number;
   shotPoints: number;
   championPoints: number;
   bossPoints: number;
@@ -107,6 +109,7 @@ export interface Tuning {
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
   goblinHp: 9,
+  skeletonHp: 7,
   shotPoints: 2,
   championPoints: 4,
   bossPoints: 8,
@@ -148,7 +151,7 @@ export const DEFAULT_TUNING: Tuning = {
   deadLooseFree: 3,
   graveSink: 1,
   clearBonus: 2,
-  restless: 1,
+  restless: 0,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -529,14 +532,17 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   return g;
 }
 
+/** Each minion type's HP: goblins in the Goblin Horde, skeletons in the Crypt. */
+export const minionHp = (t: Tuning, enc: Encounter) => (enc === 'crypt' ? t.skeletonHp : t.goblinHp);
+
 function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'goblin-horde'): Enemy {
   return {
     id,
     kind: 'goblin',
     name: enemyInfo('goblin', enc).name,
     ...(enc === 'crypt' ? { undead: 99 } : {}),
-    maxHp: tuning.goblinHp,
-    hp: tuning.goblinHp,
+    maxHp: minionHp(tuning, enc),
+    hp: minionHp(tuning, enc),
     damage: 3,
     armor: 0,
     points: 1,
@@ -834,7 +840,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
           : 'His soul has nowhere to flee: if the Necromancer falls now, he stays down'
     }`;
   } else g.stats.party.takedowns += pts;
-  if (e.undead !== undefined && g.encounter === 'crypt') text = `${e.name} is destroyed for good: +${pts}`;
+  if (e.undead !== undefined && g.encounter === 'crypt' && g.tuning.restless === 1) text = `${e.name} is destroyed for good: +${pts}`;
   if (g.encounter === 'crypt') {
     // The Necromancer before halftime: the ritual breaks, and he rises as a Wraith while the phylactery holds his soul.
     if (e.necro && g.ritual.phase === 'ritual') {

@@ -57,7 +57,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   warded: {
     name: 'Warded',
-    def: 'The Necromancer can’t be hit while 3 or more skeletons stand. Bone piles don’t count, so fire and holy kills open the way. The open graves raise more every turn.',
+    def: 'The Necromancer can’t be hit while 3 or more skeletons stand. Fireball clears several at once, and the Shambling Mass eats one a turn. The open graves raise more every turn.',
   },
   phylactery: {
     name: 'Phylactery',
@@ -81,13 +81,13 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   blessed: {
     name: 'Blessed',
-    def: 'In the Crypt, a finisher the Cleric’s Guiding Light passed to deals holy damage (as well as being Guided): it destroys the dead for good, touches the Wraith, and consecrates graves. The Cleric’s own hits are holy too.',
+    def: 'In the Crypt, a finisher the Cleric’s Guiding Light passed to deals holy damage (as well as being Guided): it deals ×1.5 to the dead, touches the Wraith, and consecrates graves. The Cleric’s own hits are holy too.',
   },
   holy: {
     name: 'Holy damage',
-    def: 'A Cleric hit, or a Blessed finisher. It deals ×1.5 to the dead (skeletons and every undead Champion: the Wight, Ghoul, Shambling Mass, Death Knight, Wraith and Lich; not the living Necromancer), destroys them for good, touches the Wraith, and is the only thing that consecrates a grave. A Smite that kills one of the dead arcs to the next skeleton, up to 3 kills.',
+    def: 'A Cleric hit, or a Blessed finisher. It deals ×1.5 to the dead (skeletons and every undead Champion: the Wight, Ghoul, Shambling Mass, Death Knight, Wraith and Lich; not the living Necromancer), touches the Wraith, and is the only thing that consecrates a grave. A Smite that kills one of the dead arcs to the next skeleton, up to 3 kills.',
   },
-  fire: { name: 'Fire', def: 'Fireball and Meteor. In the Crypt, fire destroys the dead for good.' },
+  fire: { name: 'Fire', def: 'Fireball and Meteor. In the Crypt, fire clears several skeletons at once.' },
   intangible: {
     name: 'Intangible',
     def: 'The Necromancer’s Wraith: only Wizard spells and holy (Blessed) hits touch it, and the first one makes it solid for the rest of the possession. Other hits pass through it, and a finisher that only passes through is a turnover.',
@@ -110,7 +110,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   bucket: { name: 'Bucket', def: '2 points for a finisher that damages a Champion or the boss. One per finisher, however many it hits.' },
   takedown: {
     name: 'Takedown',
-    def: 'Each enemy taken down scores its 🏀 value: goblins and skeletons 1 (a skeleton only when destroyed for good), Champions 4 or more, the boss most.',
+    def: 'Each enemy taken down scores its 🏀 value: goblins and skeletons 1, Champions 4 or more, the boss most.',
   },
   finisher: { name: 'Finisher', def: 'The last move of a possession and the only one that scores a bucket. Every helper’s buff goes to it.' },
   stop: {
