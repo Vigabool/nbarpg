@@ -2960,3 +2960,27 @@ details.more[open] summary {
 .qcard:disabled {
   opacity: 0.45;
 }
+
+/* The builder's top bar (Run, Clear, Close) stays in reach while the sheet scrolls. */
+.buildbar {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  margin-top: -12px;
+  padding: 12px 0 6px;
+  background: var(--surface);
+}
+.buildbtns {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.buildbtns .btn {
+  white-space: nowrap;
+}
+.buildbar .eyebrow {
+  min-width: 0;
+}
+.buildbtns .btn.primary {
+  padding-left: 16px;
+  padding-right: 16px;
+}

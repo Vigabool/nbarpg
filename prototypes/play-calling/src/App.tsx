@@ -1150,11 +1150,27 @@ function BuilderSheet(props: {
   return (
     <div className="sheet builder">
       <div className="sheet-inner">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div className="row buildbar" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <span className="eyebrow">Possession builder</span>
-          <button className="btn quiet small" onClick={props.onCollapse} aria-label="Close the possession builder">
-            ✕ Close
-          </button>
+          <span className="row buildbtns">
+            {props.anyTouches ? (
+              <button className="btn primary small" disabled={!sim.ready} onClick={props.onRun}>
+                Run ▸
+              </button>
+            ) : (
+              <button className="btn primary small" onClick={props.onHold}>
+                Hold the ball
+              </button>
+            )}
+            {props.anyTouches && (
+              <button className="btn quiet small" onClick={props.onClearAll}>
+                Clear
+              </button>
+            )}
+            <button className="btn quiet small" onClick={props.onCollapse} aria-label="Close the possession builder">
+              ✕ Close
+            </button>
+          </span>
         </div>
         <div className="presetrow" aria-label="Saved plays">
           <button className="chipbtn suggest" onClick={props.onSuggest}>
@@ -1234,20 +1250,7 @@ function BuilderSheet(props: {
               : 'nobody off the ball'}
           </span>
         </div>
-        {props.anyTouches ? (
-          <div className="row">
-            <button className="btn quiet" onClick={props.onClearAll}>
-              Clear
-            </button>
-            <button className="btn primary big" style={{ flex: 1, width: 'auto' }} disabled={!sim.ready} onClick={props.onRun}>
-              Run the play ▸
-            </button>
-          </div>
-        ) : (
-          <button className="btn primary big" onClick={props.onHold}>
-            Hold the ball (no touches left)
-          </button>
-        )}
+        {!props.anyTouches && <span className="small muted">No touches left: hold the ball.</span>}
       </div>
     </div>
   );
@@ -3530,7 +3533,7 @@ function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
     [
       'A possession',
-      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then Run the play. Saved plays and Suggest fill it in for you.',
+      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. Saved plays and Suggest fill it in for you.',
     ],
     [
       'Buffs',
