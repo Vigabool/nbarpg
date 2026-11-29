@@ -907,4 +907,24 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     | The user's book, Wraith path | +5.3 / −5.6 | +10.7 / +3.2 | +11.1 / −3.9 |
 
     Removing the piles only moves the user's book (weapon kills on skeletons). At 7 HP the bots playing the user's book on the Lich path break the ritual less (41% → 19%) and let more skeletons loose (0.9 → 4.3 points a game): a bot-play effect, not a rule, and the suggested book is unchanged on Hard. The Takedown race now plays Critical Taunt, Spread the Floor, Shut It Down, Twin Smite.
+- **Bots that see the horde's turn (Nov 29).** From the playtests: the bots' play scoring stopped before the horde acted (its points were always 0), valued a skeleton by its HP (so 7-HP skeletons looked like smaller prizes), and didn't know the Shambling Mass eats a skeleton a turn. Now (`BOT` in the engine) `project()` plays out the enemy turn with no stop roll and counts the horde's hits, hero takedowns, Death Bolt and Wail at half weight, plus the destroy-the-horde bonus; minions count by the kill (a flat 1); taking the Mass before halftime costs the skeletons it would eat. The ram, the ritual and the loose dead stay with the multi-turn objective terms.
+  - **Tried and dropped:** counting the ram and ritual in the one-turn preview (Call the Pack refills the ram, so clearing the crew looked worthless: Clear the Ram −14.0 on Hard), and the horde at full weight (the bots spared the Goblin Shaman, whose value is long-term, and the gate fell in 17 of 32 Hard games: Clear the Ram −11.2). Weighting the crew more made it worse. Half weight helped every plan.
+  - **Smart bot, 32 built rosters, Normal / Hard, old → new bots:**
+
+    | Encounter | Plan | Old bots | New bots | Expert (new), Hard |
+    | --- | --- | --- | --- | --- |
+    | Goblin Horde | Default book | +14.8 / −0.1 | +18.1 / +3.4 | +27.6 |
+    | Goblin Horde | Clear the Ram | +10.3 / +1.4 | +12.4 / +3.4 | +7.6 |
+    | Goblin Horde | Hunt Champions | +27.9 / +15.0 | +28.5 / +17.9 | +20.7 |
+    | Goblin Horde | Lockdown | −2.0 / −18.5 | −0.2 / −16.2 | −7.8 |
+    | Crypt | Face the Lich | +14.0 / +3.9 | +16.2 / +8.3 | +17.3 |
+    | Crypt | Face a Wraith | +9.8 / −1.3 | +13.3 / +10.7 | +16.1 |
+    | Crypt | Stop the Ritual | +10.3 / +5.2 | +16.5 / +8.2 | +10.6 |
+    | Crypt | Takedown race | +8.5 / −1.1 | +12.6 / +0.2 | +0.3 |
+    | Crypt | The user's book, Lich path | +8.9 / −3.3 | +13.8 / +5.0 | +8.2 |
+    | Crypt | The user's book, Wraith path | +11.1 / −3.9 | +15.5 / +6.9 | +10.0 |
+
+    Close games fall a little (Goblin Horde default 27% → 19%, Face the Lich 38% → 39%, Face a Wraith 47% → 38%). The 9-HP vs 7-HP gap on the user's book is gone (Lich path +4.6 vs +5.0 on Hard).
+  - **Sample week, smart bot, Normal / Hard:** Goblin Horde default 63–41 and 66–44; Face the Lich 66–46 and 66–70; Face a Wraith 66–44 and 66–59. **Cold Wizard:** Goblin Horde 52–49 and 57–35; Face the Lich 66–46 and 66–70.
+  - The game is unchanged; the reference bot is stronger. The +12 / +2 targets need re-anchoring before any difficulty re-tune.
 

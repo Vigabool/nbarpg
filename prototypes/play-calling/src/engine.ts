@@ -2126,35 +2126,60 @@ export interface Projection {
 /** Project a play on a target without the enemy turn. */
 
 /** How a play scores for the bots (and the game's Suggest). `path` steers the Crypt's objective (see BotPath). */
+/**
+ * How the bots (and Suggest) score a play. `seeHorde`: play out the horde's turn that follows, as if its play lands
+ * (no stop roll), so its hits, hero takedowns, Death Bolt and Wail and the destroy-the-horde bonus count (the ram, the
+ * ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, Call the Pack refills the ram
+ * and clearing its crew looked worthless). The horde's points count at `hordeWeight` (half): a called play is stopped
+ * 30–60% of the time, and at full weight the one-turn view outweighed long-term targets like the Goblin Shaman. `killCount`: minions count by
+ * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
+ * the skeletons it would have eaten. Scripts can turn each off with BOT='{"seeHorde":false}'.
+ */
+export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5 };
+
 export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
-  const { game } = runPossession(g, play, targetId, {}, { preview: true });
+  const { game: partyGame } = runPossession(g, play, targetId, {}, { preview: true });
+  let game = partyGame;
+  if (BOT.seeHorde) {
+    game = clone(partyGame);
+    const inPlay = new Set(play.steps.map((s) => s.cls));
+    enemyTurn(game, inPlay, autoDefense(partyGame, inPlay), [], false);
+    endPossession(game, []);
+  }
   const before = new Map(g.enemies.map((e) => [e.id, e.hp]));
   let damage = 0;
   let kills = 0;
+  let minionKills = 0;
   let crewBroken = 0;
-  for (const e of game.enemies) {
+  for (const e of partyGame.enemies) {
     const b = before.get(e.id) ?? e.hp;
-    if (b > 0) damage += b - e.hp;
+    if (BOT.killCount && e.kind === 'goblin') {
+      if (b > 0 && e.hp <= 0) minionKills += 1;
+    } else if (b > 0) damage += b - e.hp;
     if (b > 0 && e.hp <= 0) kills += 1;
   }
-  const open = game.stats.party.shots > g.stats.party.shots;
+  const open = partyGame.stats.party.shots > g.stats.party.shots;
   if (!g.gate.breached) {
     const pushNow = pushing(g).length;
-    const pushAfter = pushing(game).length;
+    const pushAfter = pushing(partyGame).length;
     crewBroken = (Math.min(pushNow, 4) - Math.min(pushAfter, 4)) / 4;
   }
   const points = game.score.party - g.score.party;
   // Breaking the horde's call counts: its finisher Disabled or down.
   const callFin = g.call?.actors[g.call.actors.length - 1];
-  const fin = callFin ? game.enemies.find((e) => e.id === callFin) : undefined;
+  const fin = callFin ? partyGame.enemies.find((e) => e.id === callFin) : undefined;
   const broke = fin && (fin.hp <= 0 || fin.disabled) ? 1 : 0;
   // Points the horde scores during your possession (off a turnover) count against the play.
-  const given = game.score.horde - g.score.horde;
+  // Seeing the horde's turn counts its hits, hero takedowns, Death Bolt and Wail; the objective (ram, ritual) and the
+  // loose dead or pillage stay with the objective terms below, which look several turns ahead.
+  const given =
+    game.score.horde - g.score.horde - (BOT.seeHorde ? game.stats.horde.gate - g.stats.horde.gate + (game.stats.horde.pillage - g.stats.horde.pillage) : 0);
   // The objective. Goblin Horde: clearing the ram's crew. The Crypt: what the play does to the Ritual,
   // looking a few turns ahead: dead that stay down stop feeding it (a weapon kill only leaves a bone pile that
   // still feeds it and rises again), setbacks now, and closed graves that raise no more skeletons.
   let objective = crewBroken * 4;
   if (g.encounter === 'crypt') {
+    const game = partyGame;
     // The Crypt: the ritual's clock until halftime. Skeletons destroyed for good open the ward on the Necromancer,
     // closed graves stop raising more, and taking him down stops the clock; the phylactery matters after.
     const left = Math.max(0, 6 - g.possession);
@@ -2197,13 +2222,20 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
       const turns = g.ritual.phase === 'ritual' ? 6 * 0.4 : Math.max(1, 12 - g.possession) * 0.8;
       objective += (swarm(g) - swarm(game)) * turns;
     }
+    // The Shambling Mass eats a standing skeleton every enemy turn until halftime: taking it down early gives that up.
+    if (BOT.massCredit && g.ritual.phase === 'ritual') {
+      const mass = g.enemies.find((e) => e.kind === 'ogre' && e.hp > 0 && e.arrived);
+      if (mass && (game.enemies.find((e) => e.id === mass.id)?.hp ?? 0) <= 0) objective -= Math.min(left, standing(game)) * 0.6;
+    }
   }
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;
   const swings = callPlay ? callPlay.steps.filter((s, i) => (s.kind === 'hit' || s.kind === 'toss') && g.call!.actors[i]).length : 0;
   const defenseValue = stopChance(g, new Set(play.steps.map((s) => s.cls))) * (swings * (hitPts + 1) + 1.5);
-  const value = points - given + damage * 0.12 + objective + broke * (path === 'takedown' ? 5 : 3) + defenseValue;
+  // Seeing the horde's turn already counts a broken call (its points go missing), so only the takedown race adds to it.
+  const brokeValue = BOT.seeHorde ? (path === 'takedown' ? 2 : 0) : path === 'takedown' ? 5 : 3;
+  const value = points - given * (BOT.seeHorde ? BOT.hordeWeight : 1) + damage * 0.12 + minionKills * 1 + objective + broke * brokeValue + defenseValue;
   return { playId: play.id, targetId, points, horde: given, damage, kills, open, value };
 }
 

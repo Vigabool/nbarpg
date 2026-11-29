@@ -51,16 +51,16 @@ const plans = [
     'Face the Lich',
     'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves before halftime (they sink then) so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. The Crypt’s suggested playbook. The user wins it by 17–18 on Hard.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
-    'Thin on Hard',
+    'Works',
     'lich',
   ],
   [
     'crypt',
     'cr-wraith',
     'Face a Wraith',
-    'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich. The bots break the ritual in 92% of games; the user won two Hard games by 14 and 26.',
+    'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich. The bots break the ritual in 94% of games; the user won two Hard games by 14 and 26.',
     'critical-taunt,kick-out,frost-bolt,twin-smite',
-    'Thin on Hard',
+    'Works',
     'break',
   ],
   [
@@ -69,7 +69,7 @@ const plans = [
     'Stop the Ritual',
     'Shoot the moon: break the phylactery, then take the Necromancer before halftime, so nothing rises. The bots pull it off in 25% of Hard games and fall back to a Wraith or the Lich otherwise.',
     'critical-taunt,kick-out,frost-bolt,twin-smite',
-    'Thin on Hard',
+    'Works',
     'moon',
   ],
   [
@@ -87,7 +87,7 @@ const plans = [
     'Your book, breaking the ritual',
     'The user’s playbook: Critical Taunt, Kick Out, Twin Smite and their own Double Trouble (Spacing → Empower → Aimed Shot), on the bots’ Face a Wraith path.',
     'critical-taunt,kick-out,twin-smite,double-trouble',
-    'Thin on Hard',
+    'Works',
     'break',
   ],
   [
@@ -158,7 +158,7 @@ const meta = [
   {
     label: 'Bot paths',
     value:
-      'In the Crypt, plans marked for the Lich path are played by bots that value phylactery damage and ignore the guard and graves (BOTPATH=lich); the rest use the break-the-ritual scoring.',
+      'In the Crypt, each plan’s bots follow its path (BOTPATH=lich, break, moon or takedown). Since Nov 29 the bots also see the horde’s turn (BOT in the engine).',
   },
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
@@ -180,6 +180,12 @@ const ideas = [
     'Clearing the board still ends the game, now with a bonus: +2 for each possession left (at least +2). The objectives panel advertises it once two enemies are left, and the builder says when a play would do it. It ended 4 of the user’s 6 Hard Crypt games (the bots: 1 in 32), so it barely moves bot margins (+0.1 to +1.0). Watch it in week-over-week testing with real rosters.',
     '',
     'Testing',
+  ],
+  [
+    'Bots that see the horde’s turn (Nov 29)',
+    'The bots now play out the horde’s turn after each candidate play and count its hits, hero takedowns, Death Bolt and Wail at half weight, minions count by the kill rather than by HP, and taking the Shambling Mass early costs the skeletons it would eat. Every plan gained (Face the Lich +14.0 / +3.9 → +16.2 / +8.3; Clear the Ram +10.3 / +1.4 → +12.4 / +3.4). The game is unchanged: the reference bot is stronger, so the +12 / +2 targets need re-anchoring before any difficulty re-tune.',
+    '',
+    'Open',
   ],
   [
     'No bone piles, and skeletons at 7 HP (Nov 29)',

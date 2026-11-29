@@ -6,6 +6,7 @@
  */
 import { PLANS, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
+  BOT,
   DEFAULT_TUNING,
   activeHeroes,
   autoDefense,
@@ -23,6 +24,8 @@ import {
   type Difficulty,
   type Game,
 } from '../src/engine';
+// BOT='{"seeHorde":false}' turns parts of the bots' play scoring off (see BOT in the engine).
+Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { CLASSES } from '../src/content';
 
 const isoOrHold = { iso: 0, hold: 0 };

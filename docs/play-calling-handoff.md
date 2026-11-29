@@ -38,7 +38,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 ## Tuning method
 
-**Targets:** the smart bot, playing an encounter's suggested playbook on the 32 built rosters, should land near **+12 on Normal and +2 on Hard**. The expert bot should still win most games. Also watch the share of close games (within 8 points; 20–45% is healthy) and whether each plan stays viable.
+**Targets:** the smart bot, playing an encounter's suggested playbook on the 32 built rosters, should land near **+12 on Normal and +2 on Hard**. These were set with the old bots; since the bots got stronger on Nov 29 (they see the horde's turn), the reference books sit at +16 to +18 / +3 to +8, so the targets need re-anchoring before the next difficulty re-tune (the user's call). The expert bot should still win most games. Also watch the share of close games (within 8 points; 20–45% is healthy) and whether each plan stays viable.
 
 **Bots.** The *smart* bot plays a four-play book with automatic defense and an Iso when the book runs dry. The *expert* bot plays every saved play plus Isos. Since defense became a count, the expert's defense search has nothing to choose, and it now scores worse than the smart bot on some plans. **Treat the smart bot as the reference.**
 
@@ -85,7 +85,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 15 and `ideas` at 16
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 17
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
@@ -127,7 +127,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Stop the Ritual is a gamble:** the bots pull off the moon in 25% of Hard games, and a failed one is costly on the sample week (60–85).
 - **The Death Bolt and the Wail** now cause most Crypt takedowns (about 35% of them take a hero down): both aim at the lowest-HP hero every turn. If playtests still feel like "protect the Wizard", aim them elsewhere (the last scorer?).
 - **The Mass's spill** (a weapon kill spills its absorbed skeletons as bone piles, rebuilding the guard) was proposed as a second step and not built.
-- **The bots don't see the horde's turn in `project()`**: `runPossession(..., { preview: true })` returns before the enemy turn, so its `given` (horde points) is always 0 and the "− given" in a play's value does nothing. The play chips get the horde's number from the builder's `simulateBuild` instead.
+- **The bots see the horde's turn (Nov 29, `BOT` in the engine).** `project()` plays out the enemy turn after the party's play (no stop roll) and counts the horde's hits, hero takedowns, Death Bolt and Wail at half weight (`hordeWeight` 0.5), plus the destroy-the-horde bonus. The ram, the ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, Call the Pack refills the ram, so clearing the crew looked worthless and the gate fell. At full weight the one-turn view also outweighed the Goblin Shaman (its value is long-term) and Clear the Ram fell to −11 on Hard. Minions count by the kill (`killCount`, a flat 1, not by HP), and taking the Shambling Mass down before halftime costs the skeletons it would eat (`massCredit`). Scripts can switch any of it off: `BOT='{"seeHorde":false,"killCount":false,"massCredit":false}'` is the old bot.
 - **A hardening phylactery** (backlog item 12): starts around 25 HP, +3 at each enemy turn to 40 at halftime. The 40-HP phylactery had one playtest; the user then set it back to 30 to try four graves alone.
 - **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave and lower with the loose dead (it can't close graves), and was dropped from the Crypt's plans on Nov 29. Bring it back only with a way past the graves.
 - **The user's book** (Critical Taunt, Kick Out, Twin Smite, Double Trouble) is in the simulator as `cr-user-break` and `cr-user-lich`. The user beats the bots by 10–30 points on Hard; read bot margins as a floor.

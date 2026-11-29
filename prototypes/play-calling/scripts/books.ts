@@ -6,6 +6,7 @@
  */
 import { CLASSES, REFERENCE_PLAYS, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
 import {
+  BOT,
   DEFAULT_TUNING,
   activeHeroes,
   autoDefense,
@@ -20,6 +21,8 @@ import {
   type Difficulty,
   type Game,
 } from '../src/engine';
+// BOT='{"seeHorde":false}' turns parts of the bots' play scoring off (see BOT in the engine).
+Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { sampleWeek, buildWeek } from '../src/setup/buildWeek';
 import { setWeek, FIXED_WEEK, type WeekData } from '../src/week';
