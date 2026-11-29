@@ -1,7 +1,7 @@
 // The possession summary: what just happened, on two pages (your offense, then their turn).
 // Everything here is read from the frames' board snapshots, so numbers match the board exactly.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CLASS_INFO, CLASSES, MOVE, moveEnabler, type Cls, type Play } from './content';
+import { CLASS_INFO, CLASSES, MOVE, buffShort, moveEnabler, type Cls, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
 import { Rich } from './terms';
 
@@ -129,7 +129,15 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   // The pass to the next hero.
   const next = r.play?.steps[si + 1];
   const en = st && next ? moveEnabler(MOVE[st.move], r.before.encounter) : null;
-  if (en && next) rows.push({ name: `→ ${CLASS_INFO[next.cls].name}`, boxes: [{ cap: en, c: 'pass', wide: true }] });
+  if (en && next && st) {
+    // One box per keyword ("Armor +3", "Split", "Quick"): each term's pop-up explains it.
+    const armor = /Armor \+\d+/.exec(en)?.[0] ?? 'Armor';
+    const keys = buffShort(MOVE[st.move], r.before.encounter)
+      .split(' + ')
+      .filter(Boolean)
+      .map((k) => (k === 'Armor' ? armor : k));
+    rows.push({ name: `→ ${CLASS_INFO[next.cls].name}`, boxes: keys.map((k) => ({ cap: k, c: 'pass' as const })) });
+  }
 
   const ptsTotal = idx.reduce((s, k) => s + (r.frames[k].side === 'party' ? (r.frames[k].pts ?? 0) : 0), 0);
   return { cls, move, pts: ptsTotal, tags, rows };
