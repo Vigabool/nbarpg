@@ -936,7 +936,6 @@ interface Sim {
 /** Whether a move earlier than slot i breaks the Barrier, so slot i can aim past it. */
 const barrierBrokenBefore = (slots: (BuildStep | null)[], i: number) =>
   slots.slice(0, i).some((st) => st && (MOVE[st.move].damage ?? 0) > 0 && (MOVE[st.move].targets ?? 'none') !== 'none');
-const SLOT_ROLE = ['Start', 'Support', 'Support', 'Finish'];
 
 /** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
 /** A saved play laid into the builder's slots: its last step finishes, the rest start and support. */
@@ -1193,7 +1192,7 @@ function BuilderSheet(props: {
             ))}
           </div>
         )}
-        <PlayStrip game={g} slots={slots} targetText={targetText} onRemove={props.onRemove} onAim={props.onAim} onFinisher={() => setStage('finisher')} />
+        <PlayStrip slots={slots} targetText={targetText} onRemove={props.onRemove} onAim={props.onAim} onFinisher={() => setStage('finisher')} />
         <div className="tabs qtabs" role="tablist">
           <button role="tab" aria-selected={stage === 'enablers'} onClick={() => setStage('enablers')}>
             1 · Enablers
@@ -1202,7 +1201,14 @@ function BuilderSheet(props: {
             2 · Finisher
           </button>
         </div>
-        <MovePicker game={g} slots={slots} stage={stage} onChoose={props.onChoose} onRemove={props.onRemove} onNext={() => setStage('finisher')} />
+        <MovePicker
+          heroes={gameHeroes(g)}
+          slots={slots}
+          stage={stage}
+          onChoose={props.onChoose}
+          onRemove={props.onRemove}
+          onNext={() => setStage('finisher')}
+        />
         <div className="shotpanel">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span>
@@ -1312,11 +1318,11 @@ function heroOut(g: Game, c: Cls): string {
 
 /** The play so far, in run order: tap a move to take it out, 🎯 to aim it somewhere else. */
 function PlayStrip(props: {
-  game: Game;
   slots: (BuildStep | null)[];
-  targetText: (st: BuildStep, i: number) => string;
+  /** In a game: where each move aims, and a 🎯 to re-aim it. The designer has neither. */
+  targetText?: (st: BuildStep, i: number) => string;
   onRemove: (i: number) => void;
-  onAim: (i: number) => void;
+  onAim?: (i: number) => void;
   onFinisher: () => void;
 }) {
   const fin = props.slots[3];
@@ -1328,12 +1334,12 @@ function PlayStrip(props: {
           <span className="qchip-n">{label}</span>
           <span>
             {CLASS_INFO[st.cls].icon} <strong>{m.name}</strong>
-            <span className="qchip-t">{props.targetText(st, i)}</span>
+            {props.targetText && <span className="qchip-t">{props.targetText(st, i)}</span>}
           </span>
           <span className="qchip-x">✕</span>
         </button>
-        {needsTarget(m) && (
-          <button className="qchip-aim" onClick={() => props.onAim(i)} aria-label={`Aim ${m.name}`}>
+        {props.onAim && needsTarget(m) && (
+          <button className="qchip-aim" onClick={() => props.onAim!(i)} aria-label={`Aim ${m.name}`}>
             🎯
           </button>
         )}
@@ -1355,32 +1361,48 @@ function PlayStrip(props: {
 }
 
 /** Every available move as a card, one column per hero: tap to add, tap again to take it out. */
+/** What the picker needs to know about the heroes: in a game, their touches and specials; in the designer, the week's lines. */
+interface PickerHeroes {
+  encounter?: string;
+  /** Why a hero can't play ('' if they can; 'out' = not this week, left unlisted). */
+  out: (c: Cls) => string;
+  /** A special the hero has unlocked this week. */
+  unlocked: (c: Cls, m: Move) => boolean;
+  /** A special already used this game. */
+  spent: (c: Cls, m: Move) => boolean;
+}
+const gameHeroes = (g: Game): PickerHeroes => ({
+  encounter: g.encounter,
+  out: (c) => heroOut(g, c),
+  unlocked: (c, m) => (m.kind !== 'signature' || g.heroes[c].dd) && (m.kind !== 'legendary' || g.heroes[c].td),
+  spent: (c, m) => g.heroes[c].usedSpecial.includes(m.id),
+});
+
 function MovePicker(props: {
-  game: Game;
+  heroes: PickerHeroes;
   slots: (BuildStep | null)[];
   stage: 'enablers' | 'finisher';
   onChoose: (i: number, step: BuildStep) => void;
   onRemove: (i: number) => void;
   onNext: () => void;
 }) {
-  const g = props.game;
+  const hs = props.heroes;
   const fin = props.slots[3];
   const helpers = props.slots.slice(0, 3);
   const usedAt = new Map<Cls, number>();
   helpers.forEach((st, i) => st && usedAt.set(st.cls, i));
   const firstEmpty = helpers.findIndex((x) => !x);
-  const sidelined = CLASSES.filter((c) => heroOut(g, c) && heroOut(g, c) !== 'out');
+  const sidelined = CLASSES.filter((c) => hs.out(c) && hs.out(c) !== 'out');
   const enablers = props.stage === 'enablers';
   // Enablers: no column for the finisher's hero, and a hero already in the play shows only the move they make.
   // Finishers: no column for a hero already passing.
-  const cols = CLASSES.filter((c) => !heroOut(g, c) && (enablers ? c !== fin?.cls : !usedAt.has(c)));
+  const cols = CLASSES.filter((c) => !hs.out(c) && (enablers ? c !== fin?.cls : !usedAt.has(c)));
   const movesOf = (c: Cls): Move[] => {
-    const h = g.heroes[c];
     if (enablers) {
       const at = usedAt.get(c);
       return at !== undefined ? [MOVE[helpers[at]!.move]] : MOVES.filter((m) => m.cls === c && !isFinisher(m));
     }
-    return MOVES.filter((m) => m.cls === c && isFinisher(m) && (m.kind !== 'signature' || h.dd) && (m.kind !== 'legendary' || h.td));
+    return MOVES.filter((m) => m.cls === c && isFinisher(m) && hs.unlocked(c, m));
   };
   const tap = (c: Cls, m: Move) => {
     if (enablers) {
@@ -1406,7 +1428,7 @@ function MovePicker(props: {
               <div className="qcards">
                 {movesOf(c).map((m) => {
                   const on = enablers ? usedAt.has(c) : fin?.cls === c && fin.move === m.id;
-                  const spent = g.heroes[c].usedSpecial.includes(m.id);
+                  const spent = hs.spent(c, m);
                   const blocked = enablers && !on && firstEmpty < 0;
                   return (
                     <button
@@ -1417,9 +1439,9 @@ function MovePicker(props: {
                       onClick={() => tap(c, m)}
                     >
                       <strong className={m.name.split(' ').some((w) => w.length > 9) ? 'long' : ''}>{m.name}</strong>
-                      {enablers && buffShort(m, g.encounter) && (
+                      {enablers && buffShort(m, hs.encounter) && (
                         <span className="qpass">
-                          {buffShort(m, g.encounter)
+                          {buffShort(m, hs.encounter)
                             .split(' + ')
                             .map((k) => (k === 'Armor' && m.enabler?.kind === 'armor' ? `+Armor ${m.enabler.amount}` : `+${k}`))
                             .join(' ')}
@@ -1437,7 +1459,7 @@ function MovePicker(props: {
       ) : (
         <span className="small muted">{enablers ? 'No one else can pass: pick the finisher.' : 'Every hero is passing: take one out to free a finisher.'}</span>
       )}
-      {sidelined.length > 0 && <span className="small muted">Can’t play: {sidelined.map((c) => `${CLASS_INFO[c].name} (${heroOut(g, c)})`).join(', ')}</span>}
+      {sidelined.length > 0 && <span className="small muted">Can’t play: {sidelined.map((c) => `${CLASS_INFO[c].name} (${hs.out(c)})`).join(', ')}</span>}
       {enablers && !fin && (
         <button className="btn small" onClick={props.onNext}>
           Pick the finisher ▸
@@ -3165,7 +3187,7 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
 
 // ---------- Modals ----------
 
-function ModalShell(props: { title: string; onClose: () => void; children: ReactNode }) {
+function ModalShell(props: { title: string; onClose: () => void; children: ReactNode; actions?: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     body.current?.scrollTo(0, 0);
@@ -3175,9 +3197,12 @@ function ModalShell(props: { title: string; onClose: () => void; children: React
       <div className="modal" ref={body} role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>{props.title}</h2>
-          <button className="btn quiet" onClick={props.onClose}>
-            Close
-          </button>
+          <span className="row buildbtns">
+            {props.actions}
+            <button className="btn quiet" onClick={props.onClose}>
+              Close
+            </button>
+          </span>
         </div>
         {props.children}
       </div>
@@ -3238,7 +3263,7 @@ function Library(props: {
 function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Play; onSave: (p: Play) => void; onClose: () => void }) {
   const isCustom = props.initial && !TEMPLATES.some((t) => t.id === props.initial!.id);
   const [name, setName] = useState(props.initial ? (isCustom ? props.initial.name : `${props.initial.name} (mine)`) : 'New play');
-  // The same four slots as the possession builder: Start, Support, Support, Finish, filled in any order.
+  // The same layout as the possession builder: enablers in run order (slots 0–2), then the finisher (slot 3).
   const [slots, setSlots] = useState<(PlayStep | null)[]>(() => {
     const out: (PlayStep | null)[] = [null, null, null, null];
     const st = props.initial?.steps;
@@ -3248,37 +3273,27 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
     }
     return out;
   });
-  const [editSlot, setEditSlot] = useState<number | null>(props.initial ? null : 3);
-  const [pickHero, setPickHero] = useState<Cls | null>(null);
+  const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
   const [vs, setVs] = useState<string>('ogre');
   const steps = slots.filter((x): x is PlayStep => !!x);
   const finisher = slots[3];
   const errors = !finisher ? ['Add a finisher.'] : steps.length < 2 ? ['Add at least one helper before the finisher.'] : validatePlay(steps);
   const heroLines = Object.fromEntries(getWeek().heroes.map((h) => [h.cls, h]));
-  const movesFor = (c: Cls, i: number) =>
-    MOVES.filter(
-      (m) =>
-        m.cls === c &&
-        (i === 3 ? isFinisher(m) : !isFinisher(m)) &&
-        (m.kind !== 'signature' || heroLines[c].doubleDouble || heroLines[c].tripleDouble) &&
-        (m.kind !== 'legendary' || heroLines[c].tripleDouble),
-    );
-  const openSlot = (i: number) => {
-    setEditSlot(editSlot === i ? null : i);
-    setPickHero(slots[i]?.cls ?? null);
+  // Before a game every hero can play; specials follow the week's lines.
+  const designHeroes: PickerHeroes = {
+    encounter: getWeek().encounter,
+    out: () => '',
+    unlocked: (c, m) =>
+      (m.kind !== 'signature' || !!heroLines[c]?.doubleDouble || !!heroLines[c]?.tripleDouble) && (m.kind !== 'legendary' || !!heroLines[c]?.tripleDouble),
+    spent: () => false,
   };
-  const choose = (i: number, st: PlayStep) => {
-    setSlots((x) => x.map((y, j) => (j === i ? st : y)));
-    setEditSlot(null);
-    setPickHero(null);
-  };
-  const clear = (i: number) => {
-    setSlots((x) => x.map((y, j) => (j === i ? null : y)));
-    setPickHero(null);
-  };
-  const inOther = (c: Cls, i: number) => slots.some((x, j) => j !== i && x?.cls === c);
+  const remove = (i: number) =>
+    setSlots((x) => {
+      if (i === 3) return x.map((y, j) => (j === 3 ? null : y));
+      const en = x.slice(0, 3).filter((y, j) => y && j !== i);
+      return [en[0] ?? null, en[1] ?? null, en[2] ?? null, x[3]];
+    });
   const finMove = finisher ? MOVE[finisher.move] : undefined;
-  const buffLabel = (m: Move) => buffShort(m, getWeek().encounter);
 
   // Preview against one enemy, with the whole horde on the floor (so Taunt and Block are up; the Barrier is left down).
   const preview = useMemo(() => {
@@ -3296,7 +3311,32 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
   }, [slots, vs, errors.length, name, props.tuning, props.difficulty]); // eslint-disable-line
 
   return (
-    <ModalShell title="Play designer" onClose={props.onClose}>
+    <ModalShell
+      title="Play designer"
+      onClose={props.onClose}
+      actions={
+        <>
+          <button
+            className="btn primary"
+            disabled={errors.length > 0}
+            onClick={() =>
+              props.onSave({
+                id: isCustom ? props.initial!.id : `mine-${Date.now().toString(36)}`,
+                name: name.trim() || 'My play',
+                steps,
+                tags: ['yours'],
+                blurb: undefined,
+              })
+            }
+          >
+            Save
+          </button>
+          <button className="btn quiet" onClick={() => setSlots([null, null, null, null])}>
+            Clear
+          </button>
+        </>
+      }
+    >
       <label className="stack" htmlFor="play-name">
         <span className="eyebrow">Name</span>
         <input
@@ -3306,90 +3346,23 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
           style={{ padding: 8, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }}
         />
       </label>
-      <div className="slotstrip">
-        {slots.map((st, i) => {
-          const m = st ? MOVE[st.move] : null;
-          return (
-            <button
-              key={i}
-              className={`slot2 ${i === 3 ? 'finish' : ''} ${st ? 'filled' : ''} ${editSlot === i ? 'editing' : ''}`}
-              aria-pressed={editSlot === i}
-              onClick={() => openSlot(i)}
-            >
-              <span className="slotlabel">{SLOT_ROLE[i]}</span>
-              {st && m ? (
-                <>
-                  <span className="slotmove">
-                    {CLASS_INFO[st.cls].icon} {m.name}
-                  </span>
-                  {i < 3 && buffLabel(m) && <span className="slotbuff">+{buffLabel(m)}</span>}
-                </>
-              ) : (
-                <span className="slotempty">+ {i === 3 ? 'Finisher' : 'Add'}</span>
-              )}
-            </button>
-          );
-        })}
+      <PlayStrip slots={slots} onRemove={remove} onFinisher={() => setStage('finisher')} />
+      <div className="tabs qtabs" role="tablist">
+        <button role="tab" aria-selected={stage === 'enablers'} onClick={() => setStage('enablers')}>
+          1 · Enablers
+        </button>
+        <button role="tab" aria-selected={stage === 'finisher'} onClick={() => setStage('finisher')}>
+          2 · Finisher
+        </button>
       </div>
-      {editSlot !== null && (
-        <div className="panel stack">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <strong>
-              {SLOT_ROLE[editSlot]}: {pickHero ? 'pick a move' : 'pick a hero'}
-            </strong>
-            <div className="row">
-              {slots[editSlot] && (
-                <button className="btn small quiet" onClick={() => clear(editSlot)}>
-                  Remove
-                </button>
-              )}
-              <button className="btn quiet small" onClick={() => setEditSlot(null)}>
-                ✕ Close
-              </button>
-            </div>
-          </div>
-          <div className="livepick">
-            {CLASSES.map((c) => {
-              const used = inOther(c, editSlot);
-              return (
-                <button key={c} className={`lhero ${pickHero === c ? 'on' : ''}`} disabled={used} aria-pressed={pickHero === c} onClick={() => setPickHero(c)}>
-                  <strong>
-                    {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
-                  </strong>
-                  {used && <span className="small muted">in the play</span>}
-                </button>
-              );
-            })}
-          </div>
-          {pickHero && (
-            <div className="movegrid">
-              {movesFor(pickHero, editSlot).map((m) => (
-                <button
-                  key={m.id}
-                  className={`mcard ${slots[editSlot]?.move === m.id ? 'on' : ''} ${isFinisher(m) ? 'fin' : ''} ${isSpecial(m) ? 'special' : ''}`}
-                  onClick={() => choose(editSlot, { cls: pickHero, move: m.id })}
-                >
-                  <strong>{m.name}</strong>
-                  <span className={`mkind ${isSpecial(m) ? 'special' : isFinisher(m) ? 'fin' : ''}`}>
-                    {m.kind === 'signature' ? (
-                      '★ DD special'
-                    ) : m.kind === 'legendary' ? (
-                      '★★ TD special'
-                    ) : isFinisher(m) ? (
-                      'Finisher'
-                    ) : (
-                      <Rich>{`Buff: ${buffLabel(m)}`}</Rich>
-                    )}
-                  </span>
-                  <span className="small">
-                    <Rich>{moveAction(m, getWeek().encounter)}</Rich>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <MovePicker
+        heroes={designHeroes}
+        slots={slots}
+        stage={stage}
+        onChoose={(i, st) => setSlots((x) => x.map((y, j) => (j === i ? { cls: st.cls, move: st.move } : y)))}
+        onRemove={remove}
+        onNext={() => setStage('finisher')}
+      />
       {steps.some((x, k) => k < steps.length - 1 || !isFinisher(MOVE[x.move])) && (
         <div className="panel stack">
           <span className="eyebrow">Buffs for the finisher</span>
@@ -3443,24 +3416,9 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
             </p>
           </>
         ) : (
-          <p className="small muted">Fill the Finish slot and at least one more to see a preview.</p>
+          <p className="small muted">Add at least one enabler and a finisher to see a preview.</p>
         )}
       </div>
-      <button
-        className="btn primary big"
-        disabled={errors.length > 0}
-        onClick={() =>
-          props.onSave({
-            id: isCustom ? props.initial!.id : `mine-${Date.now().toString(36)}`,
-            name: name.trim() || 'My play',
-            steps,
-            tags: ['yours'],
-            blurb: undefined,
-          })
-        }
-      >
-        Save play
-      </button>
     </ModalShell>
   );
 }
