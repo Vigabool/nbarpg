@@ -4,7 +4,7 @@
  * Run: ENC=crypt npx tsx prototypes/play-calling/scripts/books.ts   (TOP=30 books go on to the rosters; ROSTERS=8 weeks)
  * Prints each book's margins and where its points come from, to find distinct plans that work.
  */
-import { CLASSES, TEMPLATES, type Play } from '../src/content';
+import { CLASSES, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -39,7 +39,7 @@ function playGame(book: Play[], difficulty: Difficulty): Game {
       pool = activeHeroes(g)
         .map((h) => isoPlay(h.cls))
         .filter((p) => playAvailable(g, p).ok);
-    const best = pool.length ? bestCall(g, pool) : null;
+    const best = pool.length ? bestCall(g, pool, process.env.BOTPATH as BotPath | undefined) : null;
     if (!best) {
       g = holdPossession(g, autoDefense(g, new Set())).game;
       continue;
@@ -55,7 +55,7 @@ function combos<T>(xs: T[], k: number): T[][] {
   return xs.flatMap((x, i) => combos(xs.slice(i + 1), k - 1).map((c) => [x, ...c]));
 }
 
-const byId = (id: string) => TEMPLATES.find((t) => t.id === id)!;
+const byId = (id: string) => planPlay(id)!;
 const sample = ENC === 'goblin-horde' ? FIXED_WEEK : sampleWeek(full, ENC);
 setWeek(sample);
 // EXCLUDE=critical-taunt leaves plays out; BENCH=warrior,rogue keeps those heroes off the ball (they only defend).

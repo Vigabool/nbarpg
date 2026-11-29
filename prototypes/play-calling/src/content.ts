@@ -575,7 +575,27 @@ export const TEMPLATES: Play[] = [
  * heroes' touches (a book that leaves a hero out runs dry and falls back on Isos). Picked from a search of
  * every four-play book (scripts/books.ts) and tested with the simulator (STRATEGY=<id>); see docs/concept-play-calling.md.
  */
-export const PLANS: { id: string; encounter: Encounter; name: string; idea: string; playbook: string[] }[] = [
+/**
+ * The bots' path in the Crypt: 'break' takes the Necromancer down before halftime (the guard and graves matter);
+ * 'lich' lets him transform and prepares for the Lich (the phylactery matters, skeletons only for their points).
+ */
+export type BotPath = 'break' | 'lich';
+/** Plays the simulator knows beyond the library: the user's own saved plays, for reference plans. */
+export const REFERENCE_PLAYS: Play[] = [
+  {
+    id: 'double-trouble',
+    name: 'Double Trouble',
+    steps: [
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'ranger', move: 'aimed' },
+    ],
+    tags: [],
+  },
+];
+/** A play by id, from the library or the reference plays. */
+export const planPlay = (id: string): Play | undefined => TEMPLATES.find((t) => t.id === id) ?? REFERENCE_PLAYS.find((t) => t.id === id);
+export const PLANS: { id: string; encounter: Encounter; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
   {
     id: 'gh-ram',
     encounter: 'goblin-horde',
@@ -603,6 +623,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     name: 'Stop the Ritual',
     idea: 'Twin Smite closes the graves and Kick Out burns the guard down; once fewer than 3 skeletons stand, Critical Taunt takes the Necromancer before halftime.',
     playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
+    path: 'break',
   },
   {
     id: 'cr-lich',
@@ -610,6 +631,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     name: 'Face the Lich',
     idea: 'Leave the ritual running: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and the phylactery, then Critical Taunt brings down the Lich.',
     playbook: ['critical-taunt', 'shut-it-down', 'pick-and-pop', 'light-the-way'],
+    path: 'lich',
   },
   {
     id: 'cr-fire',
@@ -617,6 +639,22 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     name: 'Fire Volume',
     idea: 'No holy damage: Fireball and Flurry burn the guard down, but the graves stay open, so the Necromancer is hard to reach.',
     playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'spread-the-floor'],
+  },
+  {
+    id: 'cr-user-break',
+    encounter: 'crypt',
+    name: 'Your book, breaking the ritual',
+    idea: 'The user’s playbook (Critical Taunt, Kick Out, Twin Smite, and their own Double Trouble: Spacing → Empower → Aimed Shot), played to take the Necromancer before halftime.',
+    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
+    path: 'break',
+  },
+  {
+    id: 'cr-user-lich',
+    encounter: 'crypt',
+    name: 'Your book, facing the Lich',
+    idea: 'The same playbook, played to let the ritual run and prepare for the Lich: the Wight bounty, the Mass, chip the phylactery, then the Death Knight and the Lich.',
+    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
+    path: 'lich',
   },
 ];
 /** A move's action as this encounter plays it (the Crypt adds holy and fire). */

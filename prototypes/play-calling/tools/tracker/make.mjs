@@ -57,9 +57,27 @@ const plans = [
     'crypt',
     'cr-lich',
     'Face the Lich',
-    'Leave the ritual running: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and the phylactery, then Critical Taunt brings down the Lich and its Death Knight.',
+    'Leave the ritual running and prepare: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and chip the phylactery, then Critical Taunt brings down the Death Knight and the Lich. The bots play it on their Lich path.',
     'critical-taunt,shut-it-down,pick-and-pop,light-the-way',
+    'Works',
+    'lich',
+  ],
+  [
+    'crypt',
+    'cr-user-break',
+    'Your book, breaking the ritual',
+    'The user’s playbook: Critical Taunt, Kick Out, Twin Smite and their own Double Trouble (Spacing → Empower → Aimed Shot), played to take the Necromancer before halftime. The user does far better (+20 to +23 on the sample week, Hard): breaking the phylactery first, then the Necromancer, takes planning the bots can’t do.',
+    'critical-taunt,kick-out,twin-smite,double-trouble',
     'Thin on Hard',
+  ],
+  [
+    'crypt',
+    'cr-user-lich',
+    'Your book, facing the Lich',
+    'The same playbook on the bots’ Lich path: the Wight bounty, the Mass, chip the phylactery, then the Death Knight and the Lich. The user won this way by 24 and 38 on the sample week (Hard); the smart bot gets +18 there.',
+    'critical-taunt,kick-out,twin-smite,double-trouble',
+    'Works',
+    'lich',
   ],
   [
     'crypt',
@@ -81,7 +99,7 @@ const plans = [
 const smart = {};
 for (const enc of ['gh', 'cr'])
   for (const line of fs.readFileSync(`${dir}/final-${enc}.txt`, 'utf8').trim().split('\n')) {
-    const [book, , built, , heroes] = line.split(' | ');
+    const [book, , built, , heroes] = line.split(' | '); // a book run on the bots' Lich path is prefixed "lich:"
     const m = built.match(/normal (-?[\d.]+) \((\d+)\/32\) hard (-?[\d.]+)/);
     const h = Object.fromEntries(
       heroes
@@ -100,8 +118,8 @@ for (const line of fs.readFileSync(`${dir}/plans2.txt`, 'utf8').split('\n')) {
   if (m && cur) (expert[cur] ??= {})[m[1]] = { wins: +m[2], margin: +m[3] };
 }
 const names = { wa: 'Warrior', cl: 'Cleric', ro: 'Rogue', wi: 'Wizard', ra: 'Ranger' };
-const rows = plans.map(([encounter, id, name, idea, playbook, status]) => {
-  const s = smart[`${encounter}|${playbook}`];
+const rows = plans.map(([encounter, id, name, idea, playbook, status, path]) => {
+  const s = smart[`${encounter}|${path ? `${path}:` : ''}${playbook}`];
   const e = id === 'cr-general' ? undefined : expert[`${encounter}|${name}`];
   const top = Object.entries(s.h).sort((a, b) => b[1] - a[1]);
   return {
@@ -133,6 +151,11 @@ const meta = [
   { label: 'make.mjs', value: self, type: 'code', lang: 'javascript' },
   { label: 'Rosters', value: '32 built rosters: weeks 1–8 of 2025-26, four auto-draft modes, suggested heroes, Smart-picked games' },
   { label: 'Margins', value: 'Average heroes minus horde a game; wins out of 32 on Normal (Hard where named)' },
+  {
+    label: 'Bot paths',
+    value:
+      'In the Crypt, plans marked for the Lich path are played by bots that value phylactery damage and ignore the guard and graves (BOTPATH=lich); the rest use the break-the-ritual scoring.',
+  },
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [

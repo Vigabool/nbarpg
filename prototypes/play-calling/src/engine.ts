@@ -9,6 +9,7 @@ import {
   TIER_MULT,
   isFinisher,
   tierIndex,
+  type BotPath,
   type Cls,
   type Enabler,
   type Encounter,
@@ -2027,7 +2028,8 @@ export interface Projection {
 
 /** Project a play on a target without the enemy turn. */
 
-export function project(g: Game, play: Play, targetId: string): Projection {
+/** How a play scores for the bots (and the game's Suggest). `path` steers the Crypt's objective (see BotPath). */
+export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
   const { game } = runPossession(g, play, targetId, {}, { preview: true });
   const before = new Map(g.enemies.map((e) => [e.id, e.hp]));
   let damage = 0;
@@ -2062,12 +2064,22 @@ export function project(g: Game, play: Play, targetId: string): Projection {
     const openGraves = (x: Game) => onField(x).filter((e) => e.kind === 'grave').length;
     const standing = (x: Game) => onField(x).filter((e) => e.kind === 'goblin').length;
     objective = 0;
-    if (g.ritual.phase === 'ritual') {
-      const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
-      objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * 0.6;
-      if (game.ritual.phase === 'broken') objective += clock * left;
+    if (path === 'lich') {
+      // Preparing for the Lich: the guard and graves don't matter (skeletons are just their takedown points);
+      // every point of damage on the phylactery counts toward the 6 its break is worth once the Lich is up.
+      const ph = g.enemies.find((e) => e.kind === 'phylactery' && e.hp > 0);
+      if (ph) {
+        const after = game.enemies.find((e) => e.id === ph.id)?.hp ?? 0;
+        objective += (ph.hp - Math.max(0, after)) * (6 / ph.maxHp);
+      }
+    } else {
+      if (g.ritual.phase === 'ritual') {
+        const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
+        objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * 0.6;
+        if (game.ritual.phase === 'broken') objective += clock * left;
+      }
+      if (phylactery(g) && !phylactery(game)) objective += g.ritual.phase === 'ritual' ? 2 : 6;
     }
-    if (phylactery(g) && !phylactery(game)) objective += g.ritual.phase === 'ritual' ? 2 : 6;
   }
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
@@ -2078,12 +2090,12 @@ export function project(g: Game, play: Play, targetId: string): Projection {
   return { playId: play.id, targetId, points, damage, kills, open, value };
 }
 
-export function bestCall(g: Game, playbook: Play[]): Projection | null {
+export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection | null {
   let best: Projection | null = null;
   for (const p of playbook) {
     if (!playAvailable(g, p).ok) continue;
     for (const e of onField(g)) {
-      const pr = project(g, p, e.id);
+      const pr = project(g, p, e.id, path);
       if (!best || pr.value > best.value) best = pr;
     }
   }

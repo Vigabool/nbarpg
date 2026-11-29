@@ -4,7 +4,7 @@
  * A cold night for one hero on the sample week: OFFNIGHT=wizard (with or without ENC=crypt).
  * Rosters a player might build (auto-draft, suggested heroes, Smart pick) for the first N weeks: ROSTERS=6 npx tsx …/sim.ts
  */
-import { PLANS, TEMPLATES, suggestedPlaybook, type Play } from '../src/content';
+import { PLANS, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -31,7 +31,9 @@ const plan = process.env.STRATEGY ? PLANS.find((p) => p.id === process.env.STRAT
 if (process.env.STRATEGY && !plan) throw new Error(`No plan ${process.env.STRATEGY}`);
 // PLAYBOOK=a,b,c,d tries a playbook that isn't a plan yet.
 const custom = process.env.PLAYBOOK?.split(',');
-const book: Play[] = (custom ?? plan?.playbook ?? suggestedPlaybook(process.env.ENC)).map((id) => TEMPLATES.find((t) => t.id === id)!);
+const book: Play[] = (custom ?? plan?.playbook ?? suggestedPlaybook(process.env.ENC)).map((id) => planPlay(id)!);
+// The bots' path in the Crypt: the plan's, or BOTPATH=break|lich.
+const path = (process.env.BOTPATH as BotPath | undefined) ?? plan?.path;
 /** The expert bot's book: every saved play (or the plan's), plus each hero's Iso. */
 const fullBook: Play[] = [...(plan || custom ? book : TEMPLATES), ...CLASSES.map(isoPlay)];
 
@@ -62,7 +64,7 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert', seed: n
       const vals = all.map((x) => x.pr.value).sort((a, b) => b - a);
       const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
       gaps.push(vals[0] - mean);
-      const best = bestCall(g, pool)!;
+      const best = bestCall(g, pool, path)!;
       bestIds.push(best.playId);
       if (bot !== 'naive') choice = { play: pool.find((p) => p.id === best.playId)!, target: best.targetId };
       else {
@@ -75,7 +77,7 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert', seed: n
       const isos = activeHeroes(g)
         .map((h) => isoPlay(h.cls))
         .filter((p) => playAvailable(g, p).ok);
-      const best = isos.length ? bestCall(g, isos) : null;
+      const best = isos.length ? bestCall(g, isos, path) : null;
       if (best) choice = { play: isos.find((p) => p.id === best.playId)!, target: best.targetId };
       else {
         isoOrHold.hold++;

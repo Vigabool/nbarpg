@@ -42,11 +42,18 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Bots.** The *smart* bot plays a four-play book with automatic defense and an Iso when the book runs dry. The *expert* bot plays every saved play plus Isos. Since defense became a count, the expert's defense search has nothing to choose, and it now scores worse than the smart bot on some plans. **Treat the smart bot as the reference.**
 
+**Bot paths in the Crypt.** Each Crypt plan in `PLANS` can carry a `path` (`BotPath` in `content.ts`), passed to `bestCall`/`project`:
+- `'break'` (and no path): the original scoring. The guard, graves and breaking the ritual count; the phylactery only when it breaks.
+- `'lich'`: preparing for the Lich. Phylactery damage counts 6 ÷ its HP per point; the guard and graves count only as takedown points.
+- `sim.ts` uses the plan's path; `books.ts` takes `BOTPATH=break|lich`. The game's Suggest uses no path.
+- **The bots are much weaker than the user** (Nov 29, the sample week on Hard): the user won by 20–23 on the break path and 24–38 on the Lich path, where the smart bot gets +6 and +18 with the user's book. A bot can't plan the user's break line (the phylactery, then the Necromancer, so no Wraith): weighting the phylactery on the break path just pushed the bots onto the Lich path. Read bot margins as a floor for a skilled player, and re-anchor the Hard target before the next difficulty re-tune.
+- **Reference plans:** `cr-user-break` and `cr-user-lich` are the user's own book (Critical Taunt, Kick Out, Twin Smite, Double Trouble). Their saved plays the library lacks live in `REFERENCE_PLAYS` (`planPlay(id)` finds either).
+
 **Scripts** (run from the repo root with `npx tsx`):
 
 - `prototypes/play-calling/scripts/books.ts`: the smart bot on the sample week, then the best books on the 32 built rosters. Prints margins, stops, takedown points, close %, and how often the ritual broke.
   - `ENC=crypt`
-  - `BOOKS="a,b,c,d;e,f,g,h"` scores given books
+  - `BOOKS="a,b,c,d;e,f,g,h"` scores given books (ids from the library or `REFERENCE_PLAYS`)
   - otherwise it searches every four-play book that uses all five heroes (`TOP=60`, `EXCLUDE=critical-taunt`, `BENCH=warrior,rogue`)
   - `TUNE='{"key":value}'` overrides tuning
 - `prototypes/play-calling/scripts/sim.ts`: the sample week, both bots.
@@ -74,7 +81,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 11 and `ideas` at 12
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 12 and `ideas` at 12
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id).
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
