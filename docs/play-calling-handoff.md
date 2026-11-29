@@ -76,6 +76,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 The tracker is a Data-type artifact. Its page and data live in its store, written with the `ArtifactData` tool. Never publish a file to it.
 
 1. Produce `final-gh.txt` and `final-cr.txt` (books.ts output for each plan's book, one line each, with `| takedown pts … | close … | broke …` stripped) and `plans2.txt` (the `plans.sh` output for expert numbers) in a working folder.
+   - Lines for books run with `BOTPATH=lich` go in `final-cr.txt` prefixed `lich:`, and their plan rows in `make.mjs` end with `'lich'`, so two plans with the same book (the user's) stay apart.
 2. Edit the plan rows and statuses, and the ideas list, in `prototypes/play-calling/tools/tracker/make.mjs`, then run `node make.mjs <folder>`. It writes `<folder>/tracker/plans.json` and `ideas.json`.
 3. Upload both as assets: `Artifact` publish with `url`, `asset: true`.
 4. In one `ArtifactData` batch:
