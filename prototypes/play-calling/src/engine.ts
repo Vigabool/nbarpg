@@ -1054,10 +1054,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     const deals = (m.damage ?? 0) > 0;
     const extra = buff.split ? 1 : 0;
     const short = (e: Enemy) => e.name.replace('Goblin ', '');
-    // The Crypt: fire (Fireball, Meteor) and holy damage (a Cleric hit, or a Blessed finisher: Guiding Light passed to it) destroy the dead for good.
+    // The Crypt: fire (Fireball, Meteor) and holy damage (a Cleric hit, or a Blessed finisher: Guide passed to it) destroy the dead for good.
     const crypt = g.encounter === 'crypt';
     const fire = m.id === 'fireball' || m.id === 'meteor';
-    // Holy: a Cleric hit, or a finisher Guiding Light passed to (Guided, and in the Crypt, Blessed).
+    // Holy: a Cleric hit, or a finisher Guide passed to (Guided, and in the Crypt, Blessed).
     const holy = crypt && deals && (h.cls === 'cleric' || (fin && buff.guided));
     const spell = h.cls === 'wizard';
     if (holy && h.cls !== 'cleric') parts.push('Blessed');

@@ -55,7 +55,7 @@ NBA fans understand these situations without a tutorial. The format also gives c
 
 - **Every target is either open or contested,** shown on its card. Enemies contest each other (a Brute guarding the Shaman beside it, goblins crowding the boss), and some traits contest on their own (✋ Swat).
 - **A finisher on an open target scores.** On a contested target it deals half damage and scores nothing.
-- **Setup moves open targets:** Screen, Strip, Gravity, Drive, Read the Defense. Plays revolve around opening an enemy for a finisher, ideally one that also takes it down.
+- **Setup moves open targets:** Screen, Strip, Gravity, Drive, Read. Plays revolve around opening an enemy for a finisher, ideally one that also takes it down.
 - **It's a read, not a gamble.** Open and contested are visible before a play is called, so a play fails only when it's called into the wrong defense.
 
 **Points come from three sources:**
@@ -126,9 +126,9 @@ Each class has a basic move (always available), three moves, two finishers, a si
 **Cleric: the point guard.** The best enablers; a weak finisher by design.
 - **Mace** (basic). Action: 3 damage. Enabler: heal 4.
 - **Empower.** Action: heals an ally 6. Enabler: the next hero's hit +50%. *The core assist.*
-- **Read the Defense.** Action: Exposes an enemy. Enabler: open. *Sets up the shot two ways at once.*
+- **Read.** Action: Exposes an enemy. Enabler: open. *Sets up the shot two ways at once.*
 - **Bless.** Action: heals every hero 3. Enabler: doubles the next hero's enabler (+2 becomes +4, armor +3 becomes +6; open and split stay the same). *The hockey assist: it rewards longer plays.*
-- **Guiding Light.** Enabler: Guided, the finisher ignores Taunt. *The Cleric's answer to an enemy big.*
+- **Guide.** Enabler: Guided, the finisher ignores Taunt. *The Cleric's answer to an enemy big.*
 - **Smite** (finisher, the Cleric's only one). 9 damage that Pierces, and the most injured hero heals 5. With Split it hits a second enemy and heals a second hero.
 - **Sanctuary** (signature). 6 damage, and every hero heals 15.
 - **Divine Intervention** (legendary). 8 damage, and fallen heroes return at full HP.
@@ -163,7 +163,7 @@ Each class has a basic move (always available), three moves, two finishers, a si
 - **Volley** (signature). 6 damage to every enemy.
 - **Deadeye** (legendary). Three Aimed Shots at three different enemies.
 
-**What each class opens with:** Warrior Provoke, Cleric Read the Defense, Rogue Strip, Wizard Gravity, Ranger Drive.
+**What each class opens with:** Warrior Provoke, Cleric Read, Rogue Strip, Wizard Gravity, Ranger Drive.
 
 **Combos that should feel great:**
 - *Provoke → Empower → Backstab* (Critical Taunt): 10, doubled for the taunt, +50%: 30.
@@ -206,7 +206,7 @@ A class's place in a play is its identity. The Cleric is the point guard because
 **The play designer** (from any slot or the library):
 - **2–4 step slots.** For each step, pick a hero, then one of their moves; the move shows its action and enabler in one line each.
 - **The rules are enforced as the play is built:** the last step must be a finisher; no hero on back-to-back steps; at most twice per hero in a play; objective finishers (Claim, Smash) appear only when the encounter has those objectives.
-- **Each pass is checked:** the enabler arrow between steps shows **✓ boosts** or **– wasted** ("Provoke's armor → the Cleric ✓", "Read the Defense's open → Empower – wasted").
+- **Each pass is checked:** the enabler arrow between steps shows **✓ boosts** or **– wasted** ("Provoke's armor → the Cleric ✓", "Read's open → Empower – wasted").
 - **The preview uses this week's real numbers** against an enemy chosen from this week's horde: "vs Ogre: open ✓, 30 damage, takedown, 2 + 4 points."
 - **Name it and save it** to the library.
 
@@ -310,7 +310,7 @@ Casual players run it back or take a suggestion in a tap; strategic players get 
 - **Claim** works on a Hold.
 - **Smash** works on a Break.
 
-These deal little damage to enemies and work on the objective instead. A play like *Screen → Read the Defense → Smash* is a set play for the objective rather than for a takedown. The playbook is drawn up after the scouting report, so the objectives are known, and spending one of four slots on an objective play is a real choice.
+These deal little damage to enemies and work on the objective instead. A play like *Screen → Read → Smash* is a set play for the objective rather than for a takedown. The playbook is drawn up after the scouting report, so the objectives are known, and spending one of four slots on an objective play is a real choice.
 
 ### Objective types
 
@@ -513,7 +513,7 @@ Separate from Play Calling, and usable in either version of the game: a **Hoops 
 
 Buttons, numbers and rules stay the same in both. It's stored per browser, like coach tips, so saves don't change.
 - **Horde score button (Nov 13):** the scoreboard shows what the horde will score on its next turn ("+2 ▸") next to the goblins' score, always visible and updated as you build the play. Tapping it opens a popup with the horde's turn line by line and how the horde scores.
-- **Cleric rework and goblin waves (Nov 13):** the Cleric now has three enablers (Empower, Read the Defense, and the new Guiding Light, whose Guided buff lets the finisher ignore Taunt) and one finisher, Smite: 9 Pierce damage and 5 healing for the most injured hero, with Split adding a second enemy and a second hero. Benediction is gone, and Regroup now ends with Smite. The quarter waves (Q2 and Q3) now show a banner on the possession they land, listing the goblins (and how many went to the ram) and the Champions that arrived.
+- **Cleric rework and goblin waves (Nov 13):** the Cleric now has three enablers (Empower, Read, and the new Guide, whose Guided buff lets the finisher ignore Taunt) and one finisher, Smite: 9 Pierce damage and 5 healing for the most injured hero, with Split adding a second enemy and a second hero. Benediction is gone, and Regroup now ends with Smite. The quarter waves (Q2 and Q3) now show a banner on the possession they land, listing the goblins (and how many went to the ram) and the Champions that arrived.
 - **Tappable game terms (Nov 13):** game terms (Split, Sure, Crit, Pierce, Guided, Armor, Taunt, Quick, Barrier, Block, the statuses, War Drum, Call the Pack, bucket, takedown, finisher and the five defenses) are underlined wherever they appear: move cards, the shot panel, replays, the horde popup, enemy cards and the Guide. Tapping one opens its definition, and terms inside a definition can be tapped too. Only a term's first mention in each passage is underlined. The definitions live in `prototypes/play-calling/src/terms.tsx`.
 - **Barrier redirect (Nov 15):** the Barrier is no longer a panel over the enemy cards. It's a striped strip in front of the horde, the cards behind it keep a dashed outline, and every card stays readable and tappable for its details. While aiming, any enemy can be tapped and the board labels it "✨ Barrier takes it", the same way Taunt redirects a hit. The builder's slot shows "→ ✨ Barrier (breaks it)" for the move that will hit the wall, and later slots aim past it normally.
 - **Play designer matches the builder (Nov 17):** the play designer now uses the possession builder's four slots (Start, Support, Support, Finish), filled in any order: tap a slot, pick a hero (heroes already in the play are greyed out), then a move card. A "Buffs for the finisher" panel shows each helper's buff with ✓ boosts or – wasted on the finisher. The preview against one enemy is unchanged. A saved play keeps its slot order; empty Support slots are skipped.
@@ -551,7 +551,7 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
 - **The Crypt, simplified (Nov 27).** One core puzzle (make kills stick with fire or a Blessed finisher, racing the Ritual), and every enemy either feeds it or tests it. Cut: the **Bone Giant** (Taunt, Armor, Bone Harvest) became the **Bone Knight**, a big skeleton that rises once; the **Phylactery**; the Wight's **Bone Shield** (it casts only Raise Dead, when there are piles); the Wraith's **drain** (it keeps Intangible); the **Archer rising** (it keeps Quick); and the **Lich rising again or being restored** (completing the Ritual raises it early the first time, and otherwise just scores). Kept: Restless Dead and bone piles, Blessed, the Ritual, Unholy Vigor and Raise Dead, Enervate, Intangible, Death Bolt, graves.
   - **Re-tuned** (32 built rosters): the cuts made it far too easy (expert +38 a game on Normal, +25 on Hard). The Ritual now scores 1 per 2 points (was 4), completes at 22 (was 28) for +8 (was 6), and the Crypt raises 1 skeleton per 40 opposing points (was 45; now `skeletonPer` in the tuning). Result: Normal, the expert wins 26 of 32 (+13.8 a game) and the smart bot +23.1; Hard, the expert 17 of 32 (−2.4) and the smart bot −3.2. Against the Goblin Horde (+17.4/+11.7 Normal, +5.6/+2.0 Hard), about even on Normal and harder on Hard. On the sample week the expert now beats the smart bot (73–48 Normal, where it lost 48–70 before the cuts), a sign the rules are easier to play well.
 - **The Crypt after a playtest (Nov 27).** A Hard sample-week game (67–63) never produced a single bone pile: seven of twelve plays had a Cleric pass, so nearly every finisher was Blessed. The horde's points came mostly from a second-half Ritual flood, driven by the Q3 wave and three never-consecrated graves (9 extra skeletons), with Dark Command and the halftime adjustment on top. (That game ran on saved tuning from before the re-tune; the tuning version now resets saved values when defaults change.) Changes:
-  - **Only Guiding Light Blesses.** A finisher it passed to is Guided and, in the Crypt, holy; a Cleric hit is still holy. Holy is now a choice against Empower's Crit or Read's Pierce, so Restless Dead comes into play. The builder confirms "Blessed (Guiding Light)".
+  - **Only Guide Blesses.** A finisher it passed to is Guided and, in the Crypt, holy; a Cleric hit is still holy. Holy is now a choice against Empower's Crit or Read's Pierce, so Restless Dead comes into play. The builder confirms "Blessed (Guide)".
   - **The graves are visible:** each grave card says when it next raises a skeleton ("Raises a skeleton in Q2"); Horde calls shows a "🪦 Graves → Q2 +3 💀" row; and the Ritual row's details say what the next quarter adds ("the open graves add 3 skeletons and 5 more arrive").
   - **Halftime in the Crypt** has its own adjustment, "The dead chant louder" (the Ritual grows 1 more a turn, 2 on Hard, when it's below half at halftime); it used to borrow "All hands on the ram".
   - **Re-tuned on both kinds of roster** (sample week and 32 built rosters): 1 skeleton per 37 opposing points (was 40); the Ritual stays at 1 point per 2, 22 to complete, +8. Sample week: Normal expert 71–46, smart 71–51; Hard expert 63–60, smart 67–62 (close, like the playtest). Built rosters: Normal expert 26 of 32 (+15.1), smart +18.7; Hard expert 14 of 32 (−6.8), smart −8.2. About even with the Goblin Horde on Normal, harder on Hard.
@@ -559,7 +559,7 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
 - **Bots that understand the Ritual, and the off-night check (Nov 27).** A 70–42 Hard win built on Hobble → Fireball (six of twelve plays) beat the simulator's prediction by 28: the bots chose plays by what they did that possession and treated a weapon kill like a lasting one. Fire stays: Fireball is the three, and a star shooter carrying the night is the fantasy working.
   - **Play scoring in the Crypt** (`project` in `engine.ts`; also what **Suggest** uses): instead of "crew cleared", it counts what a play does to the Ritual over the next 3 turns: dead that stay down stop feeding it (a bone pile still feeds it, so a weapon kill earns nothing), setbacks now, and closed graves that raise no more skeletons; each Ritual point is worth 1/2 point plus its share of the +8 completion. A 1- or 2-turn look-ahead did worse on the off night.
   - **Built rosters** with the Ritual-aware bots, rules unchanged: Normal, the expert wins 30 of 32 (+18.3), the smart bot +12.0; Hard, the expert 18 of 32 (+0.5), the smart bot −4.8. That's level with the Goblin Horde on Normal (+17.4/+11.7) and slightly harder on Hard (+5.6/+2.0), so no re-tune.
-  - **Off-night check** (`OFFNIGHT=wizard`: the sample week's Wizard on a Cold night with 60% of the usage). Goblin Horde, smart bot: 52–47 Normal, 52–49 Hard (the expert bot collapses to 26–88 there, a bot quirk). Crypt: expert 42–82 and 36–92, smart 47–79 and 30–87 (old bots: as bad or worse, up to 38–143). The Crypt without a hot shooter is a different, much harder encounter: nothing else in the kit clears three or four skeletons at once, and adding a Guiding Light play ("Light the Way", Guiding Light → Aimed Shot, now in the library) didn't change it.
+  - **Off-night check** (`OFFNIGHT=wizard`: the sample week's Wizard on a Cold night with 60% of the usage). Goblin Horde, smart bot: 52–47 Normal, 52–49 Hard (the expert bot collapses to 26–88 there, a bot quirk). Crypt: expert 42–82 and 36–92, smart 47–79 and 30–87 (old bots: as bad or worse, up to 38–143). The Crypt without a hot shooter is a different, much harder encounter: nothing else in the kit clears three or four skeletons at once, and adding a Guide play ("Light the Way", Guide → Aimed Shot, now in the library) didn't change it.
 
 - **More ways to win, and three plans per encounter (Nov 27).** Fireball stays as it is; the other heroes got stronger answers instead.
   - **Moves:**
@@ -568,7 +568,7 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     - **Backstab** does 9 damage, and ×2.5 and Sure against a Taunted or Disabled target.
     - **Smite in the Crypt:** holy damage is ×1.5 against the dead, and a kill arcs to the next skeleton, up to 3.
     - **Sanctuary** (8 damage) freezes the horde's objective for this enemy turn and the next, and gives every hero Armor +3.
-    - New library plays: Light the Way (Guiding Light → Aimed Shot), Double Team (Screen → Double Strike), Twin Smite (Hobble → Smite) and Holy Flurry (Guiding Light → Flurry).
+    - New library plays: Light the Way (Guide → Aimed Shot), Double Team (Screen → Double Strike), Twin Smite (Hobble → Smite) and Holy Flurry (Guide → Flurry).
   - **Plans** (`PLANS` in `content.ts`; `STRATEGY=<id>` in `sim.ts`; `PLAYBOOK=a,b,c,d` tries any book). The first drafts were single-minded, and every one lost on built rosters. A plan that never clears the crew can't stop the ram, and a book that leaves a hero out runs dry and falls back on Isos. Hunt Champions lost 52–81 on the sample week; Decapitation let the Ritual score 143.
   - **The search** (`scripts/books.ts`): the smart bot played every four-play book that uses all five heroes, on the sample week, then the best on 32 built rosters (`EXCLUDE=` leaves plays out; `BENCH=` keeps heroes off the ball). The plans were picked from those results.
   - **Smart bot results** (32 built rosters, average margin, Normal / Hard; the expert bot is in brackets):
@@ -749,7 +749,7 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     Close games run 20–52%.
   - **Sample week:** expert 64–44 and 64–55, smart 55–48 and 55–58. With a cold Wizard, the smart bot loses 49–60 and 49–72.
   - **Tuning path:** a guard of 17 never broke (the graves refill it), so the guard went to about 9. Lich HP ×2.5 and the clock at 2 kept both paths viable. A bounty of 3 instead of 6 narrowed the gap between them.
-- **Double-team removed (Nov 28).** The halftime "Double the star" (the top scorer's first hit each possession smothered unless Sure) was too obscure: a playtest's Guiding Light → Aimed Shot on the phylactery turned over with no visible reason. The horde now protects the lead when it's ahead, the Goblin Horde puts all hands on the ram, and otherwise it digs in (every Champion Armor +1). Halftime adjustments are an open question in the backlog.
+- **Double-team removed (Nov 28).** The halftime "Double the star" (the top scorer's first hit each possession smothered unless Sure) was too obscure: a playtest's Guide → Aimed Shot on the phylactery turned over with no visible reason. The horde now protects the lead when it's ahead, the Goblin Horde puts all hands on the ram, and otherwise it digs in (every Champion Armor +1). Halftime adjustments are an open question in the backlog.
 - **The Wraith's Wail (Nov 28).** A playtest broke the ritual just before halftime and coasted (59–25). Over the built rosters, the second half after a break went 23.9–6.0, against 21.7–33.0 when the Lich rose: breaking the ritual took away nearly all the horde's scoring.
   - The Wraith now **Wails** every enemy turn: half its hit (`wailMult` 0.5) on the lowest-HP hero, ignoring Armor. It's the horde's second way to score, beside its called play. The Wraith no longer joins the horde's plays.
   - Its full hit took Stop the Ritual from +19.3 / +9.6 to +7.7 / −4.1, so it's half.
@@ -893,7 +893,7 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
 
     Bone piles matter only to a book that kills skeletons with weapons (the user's Double Trouble: Spacing → Empower → Aimed Shot, played by bots). None of the user's six Nov 29 logs left a bone pile.
 - **No bone piles, and skeletons at 7 HP (Nov 29).** The user saw no difference between bone piles and skeletons immune to weapons, and none of their games left a pile. Now every kill sticks (`restless` 0), the Wight's Raise Dead never casts, each minion type has its own HP (`skeletonHp` 7 in the Crypt, `goblinHp` stays 9), and the bone-pile text is gone from the board, builder, Guide, terms and setup. `TUNING_VERSION` 17.
-  - **Spacing → Flurry** (Spread the Floor) against fresh skeletons on the sample week: 0 of 7 killed at 9 HP, 4 of 7 at 7 HP (Kick Out's Fireball: 4). Flurry alone kills none (5 a hit, spread); Empower or Guiding Light → Flurry kill 3 at 7 HP.
+  - **Spacing → Flurry** (Spread the Floor) against fresh skeletons on the sample week: 0 of 7 killed at 9 HP, 4 of 7 at 7 HP (Kick Out's Fireball: 4). Flurry alone kills none (5 a hit, spread); Empower or Guide → Flurry kill 3 at 7 HP.
   - **Results** (smart bot, 32 built rosters, Normal / Hard; expert bot in brackets on Hard):
 
     | Plan | Bone piles, 9 HP | No piles, 9 HP | No piles, 7 HP |
@@ -953,3 +953,4 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   - The numbers come from diffing each frame's board snapshot, so they match the board. The stop roll is now tagged on its frame (`Frame.stop`). The Pace setting (Step / Auto / Fast) is gone; the Recap button shows the same two pages for the last possession.
 - **The hero card in boxes (Nov 30).** The hero detail pop-up uses the summary's look: the night's line as one compact text line, Offense / Defense / Touches / HP as boxes, then a card per move with an Enabler / Finisher tag (or its special badge), a **Does** row (damage, targets, ×1.5 Holy or Fire in the Crypt, Pierce, Sure, ×2.5 vs Taunted / Disabled, the status it leaves, heals and Armor) and a **→ Pass** row (one keyword box each), over the move's sentence in small print. Off the ball is a card too: +N% stop chance and the Defense tier as boxes, with the stl, blk and dreb behind it as a text line. The boxes come from the move's data (`moveRows` in `src/summary.tsx`), so a new move or effect needs a line there.
 - **A tap-to-add possession builder (Nov 30).** The user wanted fewer taps to add an enabler. The four slots (tap a slot, pick a hero, pick a move: 3 taps per enabler) became two steps in the builder. **1 · Enablers:** every available enabler as a card, one column per hero, showing its pass (+Split, +Armor 3) and what it does ("3 dmg · Slow"); a tap adds it (run order is tap order, up to three), a second tap takes it out. A hero already in the play shows only the move they make, and the finisher's hero has no column. **2 · Finisher:** the finishers (and unlocked specials) of heroes not passing; a tap picks it and goes straight to aiming. The play shows above as chips in run order (tap to take out, 🎯 to aim an enabler elsewhere). A play with two enablers, a finisher and a target is now 4 taps instead of about 9. The builder sheet can use 78% of the screen.
+- **Bigger move cards, and two renames (Nov 30).** The builder lists moves in one row per hero (the hero on the left, then same-size cards three to a row, 96px tall, with the name, its pass, and what it does), and the builder sheet can take the full screen. Read the Defense is now **Read** and Guiding Light is **Guide**, so every enabler has a one-word name (move ids `read` and `guide` are unchanged, so saved plays still load).

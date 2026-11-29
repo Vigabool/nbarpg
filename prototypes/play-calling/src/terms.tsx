@@ -8,7 +8,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   pierce: { name: 'Pierce', def: 'Ignores Armor. As a buff, the finisher’s hits Pierce.' },
   guided: {
     name: 'Guided',
-    def: 'A buff from the Cleric’s Guiding Light: the finisher ignores Taunt and hits whoever you aim at. In the Crypt it is Blessed too: its damage is holy.',
+    def: 'A buff from the Cleric’s Guide: the finisher ignores Taunt and hits whoever you aim at. In the Crypt it is Blessed too: its damage is holy.',
   },
   armor: {
     name: 'Armor',
@@ -85,7 +85,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   blessed: {
     name: 'Blessed',
-    def: 'In the Crypt, a finisher the Cleric’s Guiding Light passed to deals holy damage (as well as being Guided): it deals ×1.5 to the dead, touches the Wraith, and consecrates graves. The Cleric’s own hits are holy too.',
+    def: 'In the Crypt, a finisher the Cleric’s Guide passed to deals holy damage (as well as being Guided): it deals ×1.5 to the dead, touches the Wraith, and consecrates graves. The Cleric’s own hits are holy too.',
   },
   holy: {
     name: 'Holy damage',

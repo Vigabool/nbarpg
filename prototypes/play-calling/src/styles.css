@@ -1941,7 +1941,7 @@ th {
 
 /* Possession builder: saved plays, four slots, the shot, defense and Run */
 .sheet.builder {
-  max-height: 78vh;
+  max-height: calc(100dvh - 16px);
   overflow-y: auto;
 }
 .presetrow {
@@ -2879,59 +2879,76 @@ details.more[open] summary {
   flex: 1;
 }
 .qgrid {
-  display: grid;
-  gap: 5px;
-}
-.qcol {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  gap: 8px;
+}
+/* One row per hero: the hero on the left, their moves as same-size cards. */
+.qrow {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 6px;
+  align-items: start;
 }
 .qhead {
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.qcard {
-  min-height: 64px;
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  padding: 5px 3px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  min-height: 96px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  text-align: center;
+}
+.qicon {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.qcards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.qcard {
+  height: 96px;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   text-align: center;
   min-width: 0;
   color: var(--ink);
 }
 .qcard strong {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   line-height: 1.1;
 }
+.qcard strong.long {
+  font-size: 0.78rem;
+}
 .qpass {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 800;
   color: var(--party);
 }
 .qspecial {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: var(--gold);
 }
 .qbrief {
-  font-size: 0.64rem;
+  font-size: 0.74rem;
   color: var(--muted);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .qcard.special {
   border-color: var(--gold);

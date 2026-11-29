@@ -163,7 +163,7 @@ export const MOVES: Move[] = [
   M({
     id: 'read',
     cls: 'cleric',
-    name: 'Read the Defense',
+    name: 'Read',
     kind: 'enabler',
     targets: 'primary',
     effect: 'expose',
@@ -174,7 +174,7 @@ export const MOVES: Move[] = [
   M({
     id: 'guide',
     cls: 'cleric',
-    name: 'Guiding Light',
+    name: 'Guide',
     kind: 'enabler',
     targets: 'none',
     enabler: { kind: 'guided' },
@@ -494,7 +494,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'warrior', move: 'slam' },
     ],
     tags: ['vs Armor', 'vs a big'],
-    blurb: 'Read the Defense Exposes the target and the Slam Pierces its Armor.',
+    blurb: 'Read Exposes the target and the Slam Pierces its Armor.',
   },
   {
     id: 'marked-man',
@@ -534,7 +534,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'ranger', move: 'aimed' },
     ],
     tags: ['vs a big', 'vs the dead'],
-    blurb: 'Guiding Light takes the Aimed Shot past any Taunt; in the Crypt it is Blessed, so what it kills stays dead.',
+    blurb: 'Guide takes the Aimed Shot past any Taunt; in the Crypt it is Blessed, so what it kills stays dead.',
   },
   {
     id: 'double-team',
@@ -564,7 +564,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'rogue', move: 'flurry' },
     ],
     tags: ['vs the dead', 'vs a swarm'],
-    blurb: 'Guiding Light Blesses the Flurry: in the Crypt every hit is holy (×1.5 against the dead).',
+    blurb: 'Guide Blesses the Flurry: in the Crypt every hit is holy (×1.5 against the dead).',
   },
 ];
 

@@ -1021,7 +1021,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   }
   // The Crypt: Blessed finishers, and (only with the Restless Dead setting on) which kills leave bone piles.
   if (g.encounter === 'crypt') {
-    if (fin && buffs.guided) notes.push({ t: 'Blessed (Guiding Light): the finisher’s damage is holy.', ok: true });
+    if (fin && buffs.guided) notes.push({ t: 'Blessed (Guide): the finisher’s damage is holy.', ok: true });
     const crumbled = piles(l.ctx.g).length - piles(g).length;
     const destroyed = l.ctx.g.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
     if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
@@ -1033,7 +1033,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
       });
     if (crumbled > 0)
       notes.push({
-        t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guiding Light passed to it) ends them.`,
+        t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guide passed to it) ends them.`,
         ok: false,
       });
   }
@@ -1380,38 +1380,41 @@ function MovePicker(props: {
   return (
     <div className="stack" style={{ gap: 6 }}>
       {cols.length ? (
-        <div className="qgrid" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+        <div className="qgrid">
           {cols.map((c) => (
-            <div key={c} className="qcol">
+            <div key={c} className="qrow">
               <span className="qhead">
-                {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
+                <span className="qicon">{CLASS_INFO[c].icon}</span>
+                {CLASS_INFO[c].name}
               </span>
-              {movesOf(c).map((m) => {
-                const on = enablers ? usedAt.has(c) : fin?.cls === c && fin.move === m.id;
-                const spent = g.heroes[c].usedSpecial.includes(m.id);
-                const blocked = enablers && !on && firstEmpty < 0;
-                return (
-                  <button
-                    key={m.id}
-                    className={`qcard ${on ? 'on' : ''} ${isSpecial(m) ? 'special' : ''}`}
-                    aria-pressed={on}
-                    disabled={spent || blocked}
-                    onClick={() => tap(c, m)}
-                  >
-                    <strong>{m.name}</strong>
-                    {enablers && buffShort(m, g.encounter) && (
-                      <span className="qpass">
-                        {buffShort(m, g.encounter)
-                          .split(' + ')
-                          .map((k) => (k === 'Armor' && m.enabler?.kind === 'armor' ? `+Armor ${m.enabler.amount}` : `+${k}`))
-                          .join(' ')}
-                      </span>
-                    )}
-                    {isSpecial(m) && <span className="qspecial">{m.kind === 'legendary' ? '★★ TD' : '★ DD'}</span>}
-                    <span className="qbrief">{spent ? 'used this game' : moveBrief(m)}</span>
-                  </button>
-                );
-              })}
+              <div className="qcards">
+                {movesOf(c).map((m) => {
+                  const on = enablers ? usedAt.has(c) : fin?.cls === c && fin.move === m.id;
+                  const spent = g.heroes[c].usedSpecial.includes(m.id);
+                  const blocked = enablers && !on && firstEmpty < 0;
+                  return (
+                    <button
+                      key={m.id}
+                      className={`qcard ${on ? 'on' : ''} ${isSpecial(m) ? 'special' : ''}`}
+                      aria-pressed={on}
+                      disabled={spent || blocked}
+                      onClick={() => tap(c, m)}
+                    >
+                      <strong className={m.name.split(' ').some((w) => w.length > 9) ? 'long' : ''}>{m.name}</strong>
+                      {enablers && buffShort(m, g.encounter) && (
+                        <span className="qpass">
+                          {buffShort(m, g.encounter)
+                            .split(' + ')
+                            .map((k) => (k === 'Armor' && m.enabler?.kind === 'armor' ? `+Armor ${m.enabler.amount}` : `+${k}`))
+                            .join(' ')}
+                        </span>
+                      )}
+                      {isSpecial(m) && <span className="qspecial">{m.kind === 'legendary' ? '★★ TD' : '★ DD'}</span>}
+                      <span className="qbrief">{spent ? 'used this game' : moveBrief(m)}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ))}
         </div>
@@ -2244,7 +2247,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       effect: true,
       detail: [
         `Each open grave raises a skeleton every enemy turn while the ritual lasts: ${gf.graves} more guarding the Necromancer this turn.`,
-        'Consecrate a grave with holy damage (a finisher Guiding Light passed to, or a Cleric hit) to close it for good: +3. The open graves sink at halftime.',
+        'Consecrate a grave with holy damage (a finisher Guide passed to, or a Cleric hit) to close it for good: +3. The open graves sink at halftime.',
       ],
     });
   const hallowed = take((x) => /can’t reach the heroes/.test(x.t));
@@ -3540,7 +3543,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'Defenses',
-      'Taunt (the Ogre): single-target hits must go to it, unless the Cleric’s Guiding Light guides the finisher past it. Armor: each hit deals less. Quick: the first hit on it each possession misses. Barrier (the Shaman’s cast on the horde’s turn, when the ram has its 4 goblins): a wall in front of the whole horde for your next possession. Aim at any enemy and the Barrier takes the hit instead; the first damaging move breaks it. War Drum (automatic): the ram hits +2 while the Shaman stands. Block (the Chieftain): the first hit on any enemy each possession is cancelled.',
+      'Taunt (the Ogre): single-target hits must go to it, unless the Cleric’s Guide sends the finisher past it. Armor: each hit deals less. Quick: the first hit on it each possession misses. Barrier (the Shaman’s cast on the horde’s turn, when the ram has its 4 goblins): a wall in front of the whole horde for your next possession. Aim at any enemy and the Barrier takes the hit instead; the first damaging move breaks it. War Drum (automatic): the ram hits +2 while the Shaman stands. Block (the Chieftain): the first hit on any enemy each possession is cancelled.',
     ],
     [
       'Passes',
