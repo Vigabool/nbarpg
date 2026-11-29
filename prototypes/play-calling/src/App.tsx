@@ -204,16 +204,11 @@ function OffBallCard(props: { cls: Cls; defTier: Tier; line: StatLine; encounter
               { v: tierLabel(props.defTier), cap: 'Defense', c: 'pass' },
             ],
           },
-          {
-            name: 'From',
-            boxes: [
-              { v: `${props.line.stl}`, cap: 'Stl', c: 'dmg' },
-              { v: `${props.line.blk}`, cap: 'Blk', c: 'dmg' },
-              { v: `${props.line.dreb}`, cap: 'Dreb', c: 'dmg' },
-            ],
-          },
         ]}
       />
+      <span className="small num">
+        From {props.line.stl} stl, {props.line.blk} blk, {props.line.dreb} dreb
+      </span>
       <span className="small muted">
         <Rich>{`${defenseText(props.cls, props.encounter)} Up to ${Math.round(DEFAULT_TUNING.stopCap * 100)}% in all.`}</Rich>
       </span>
@@ -3598,15 +3593,8 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
   return (
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
       <div className="sum-step">
-        <div className="sum-stephead">
-          <span className="sum-who">
-            vs <strong>{h.opp}</strong>
-          </span>
-        </div>
-        <span className="sum-boxes four">
-          {night.map(([v, cap]) => (
-            <BoxView key={cap} b={{ v: `${v}`, cap, c: 'dmg' }} />
-          ))}
+        <span className="small num">
+          vs <strong>{h.opp}</strong> · {night.map(([v, cap]) => `${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`).join(', ')}
         </span>
         <span className="sum-boxes four">
           <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
