@@ -1,6 +1,6 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 29, 2026 (evening).
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Nov 30, 2026.
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -49,8 +49,8 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 - `'takedown'`: the ritual and graves don't count; taking out the horde's current hitter counts 5 instead of 3.
 - With the loose dead on, every path values clearing skeletons that would score.
 - `sim.ts` uses the plan's path; `books.ts` takes `BOTPATH=break|lich`. The game's Suggest uses no path.
-- **The bots are much weaker than the user** (Nov 29, the sample week on Hard): the user won by 20–23 on the break path and 24–38 on the Lich path, where the smart bot gets +6 and +18 with the user's book. A bot can't plan the user's break line (the phylactery, then the Necromancer, so no Wraith): weighting the phylactery on the break path just pushed the bots onto the Lich path. Read bot margins as a floor for a skilled player, and re-anchor the Hard target before the next difficulty re-tune.
-- **Reference plans:** `cr-user-break` and `cr-user-lich` are the user's own book (Critical Taunt, Kick Out, Twin Smite, Double Trouble). Their saved plays the library lacks live in `REFERENCE_PLAYS` (`planPlay(id)` finds either).
+- **The bots are weaker than the user**, who beats them by 10–30 on Hard, and they don't reproduce a skilled player's lines (the phylactery-then-Necromancer break; leaving skeletons standing and farming them late). Read bot margins as a floor, and check exploit fixes by replaying the user's log by hand (see "How the Crypt was tuned").
+- **Reference plans:** `cr-user-break` and `cr-user-lich` are the user's own book: Critical Taunt, Kick Out, Twin Smite, Spread the Floor (Double Trouble until Nov 29, kept in `REFERENCE_PLAYS`; `planPlay(id)` finds either).
 
 **Scripts** (run from the repo root with `npx tsx`):
 
@@ -66,7 +66,8 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
   - `OFFNIGHT=wizard` for a cold-shooter night
   - `TUNE=…`, `DEBUG=1`, `VERBOSE=1`
 - `prototypes/play-calling/scripts/stops.ts`: how often horde hits are stopped, by source. It was written for the per-hero defense; it still runs, but most of its categories no longer apply.
-- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes; run it in the background). Writes to stdout.
+- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes; run it in the background). Writes to stdout. Its output is the tracker's `plans2.txt`.
+- `books.ts` runs take 5–15 seconds each, so sweep a grid in parallel: a jobs file of `setting|book|…` lines through `xargs -d '\n' -P 4` (plain `xargs` strips the quotes from JSON in `TUNE` and `BOT`).
 - `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Horde default book and the Crypt's suggested book. Good for sweeping a grid in parallel.
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
 
@@ -85,12 +86,12 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 20
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 17 and `ideas` at 21
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
 
-## State of play (Nov 29)
+## State of play (Nov 30)
 
 **Both encounters** use defense by count:
 - Each hero off the ball adds 12% × defensive tier to the chance of stopping the horde's called play, capped at 60%, in one seeded roll per possession. Previews show the play "if it lands".
@@ -121,9 +122,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 ## Unresolved, and decisions still to make
 
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
-- **Lockdown** is −2.0 / −18.5 (Nov 28, after hits went to ×0.75). It's still not viable; the user is fine with situational defense over a pure defense plan.
+- **Lockdown** is −0.2 / −16.2 with the new bots (Nov 29). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
-- **The loose dead** (on since Nov 29, up to 4 a turn since the same evening, with the graves sinking at halftime). Replaying the user's two ignore-the-skeletons games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so most plans barely moved, but the **Takedown race** collapsed (+10.8 / −3.3 → −4.3 / −16.2): its bot path doesn't value graves. Either teach that path to close graves, or accept it as the line the loose dead punish.
 - **Destroy the horde** (Nov 29, replaces the mercy rule; the word "mercy" is not used in the game): clearing the board ends the game with +2 for each possession left, at least +2 (`clearBonus`). The objectives panel advertises it at 2 enemies left; the builder's notes say when a play would do it. The user chose this over a second-half floor and wants to watch it in week-over-week testing with real results: the sample week's high touches and the user's skill make clears common (4 of 6 games), but most players may not see the same lines.
 - **Timeouts reveal the stop roll** (a retake replays it). The user is fine with it: timeouts are for undoing a bad decision. Recorded in the tracker.
 - **Stop the Ritual is a gamble:** the bots pull off the moon in 25% of Hard games, and a failed one is costly on the sample week (60–85).
@@ -133,8 +133,26 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **A hardening phylactery** (backlog item 12): starts around 25 HP, +3 at each enemy turn to 40 at halftime. The 40-HP phylactery had one playtest; the user then set it back to 30 to try four graves alone.
 - **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave and lower with the loose dead (it can't close graves), and was dropped from the Crypt's plans on Nov 29. Bring it back only with a way past the graves.
 - **The user's book** (Critical Taunt, Kick Out, Twin Smite, Double Trouble) is in the simulator as `cr-user-break` and `cr-user-lich`. The user beats the bots by 10–30 points on Hard; read bot margins as a floor.
-- **Possession time:** recent Crypt playtests ran 27–48 seconds on average (one game was 108), against a goal of about 20 (backlog item 7).
-- **The bots ignore the horde's turn** except through the stop-chance term in `project()` (engine). Their play choice doesn't foresee the horde's hits.
+- **Possession time:** Crypt playtests ran 42–76 seconds a possession on Nov 29, then 26 in the last game (after stacked minions, play chips and the tuckable plan bar). The user isn't sure 20 is the right goal; keep cutting UI steps and things to track (backlog item 7).
+- **The Crypt is called good pending more testing** (Nov 30). The last playtest, a strong Face the Lich line that left skeletons standing, lost 73–75: the horde scored 31 from the ritual, 12 from hits and 32 from the loose dead (8 a turn for four turns, from 22 standing), and the user spent a lot of touches. Watch whether 8 a turn is too punishing for casual players, and whether Q4 needs a hitter (backlog item 13).
+
+## How the Crypt was tuned (a template for the Goblin Horde)
+
+Nov 29–30, from about a dozen Hard playtests on the sample week. The loop:
+
+1. **Read the log by possession** and split the horde's points by source (the recap's FINAL lines give hits, ritual or ram, loose dead or pillage). Find what made the game easy or hard: a farm, a free stretch of possessions, a rule that did nothing.
+2. **Add a setting, off by default** (`DEFAULT_TUNING`, `BOT` for bot behavior), so before and after can be measured with `TUNE=`/`BOT=`.
+3. **Sweep every plan with `books.ts`** (seconds each, 32 built rosters, both difficulties) and, for the tracker, `plans.sh`. Note close-game share and plan viability, not just the margin.
+4. **Replay the user's log by hand under the change.** The bots don't play like the user: they never left skeletons standing, never stacked Spacing chip damage, and missed the phylactery-first line. Several fixes (graves sinking, the loose-dead cap, reknit) moved the bots by less than a point and the user's game by 10–30.
+5. **The user decides**, often between two options with numbers. Then: default on, bump `TUNING_VERSION`, and update every explainer (board line, builder note, Horde calls, a tappable term, the Guide, the scoring rules), the Powers List, the tracker, this file and the design history.
+
+**What worked best:** fixes aimed at one exploit that leave normal play alone, checked by the bots *not* moving: the graves sink at halftime (late grave farming), the loose dead up to 8 (ignoring skeletons), reknit (chip damage stacking into a wipe), destroy the horde (a clear board ends the game with a bonus). Each has a visible line on the board.
+
+**What didn't:** caps the player has to remember (a per-possession cap on skeleton points: "hard to explain"); +1 HP (four Spacings still deal 8, and it broke Spread the Floor); counting the horde's objective in a one-turn bot preview (Call the Pack refills the ram, so clearing the crew looked worthless).
+
+**Bot changes that matter for the Goblin Horde:** the bots now see the horde's turn at half weight. At full weight they stopped killing the Goblin Shaman (its value is long-term: War Drum, Call the Pack), the gate fell in 17 of 32 Hard games, and pillage snowballed into −60 to −100 losses. If Goblin Horde plays feel off, check the Shaman and the ram's crew first.
+
+**Goblin Horde starting point** (smart bot, new bots, Nov 29; targets +16 / +6): default book +18.1 / +3.4 (Hard a little under target), Clear the Ram +12.4 / +3.4, Hunt Champions +28.5 / +17.9 (Critical Taunt; an outlier), Lockdown −0.2 / −16.2. The recent playtests were all in the Crypt, so start with a few Hard Goblin Horde games and their logs. Watch the gate-fall snowball (pillage scores every goblin standing each turn, like the Crypt's loose dead but uncapped), whether goblins need their own reknit-like rule against Spacing chip damage (they have 9 HP, so it takes five Spacings), Critical Taunt's dominance, and whether the destroy-the-horde bonus comes up.
 
 ## Rejected options (don't re-propose without new evidence)
 
@@ -149,10 +167,13 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Skeletons guarding the phylactery:** the same skeletons guarding two things confused the user, and it removed the early-phylactery tension they like (Nov 29).
 - **The Lich absorbing skeletons:** repeats the Shambling Mass's rule and only works on the Lich path.
 - **Skeletons worth no points:** the user doesn't want minions that do and don't score shown differently.
+- **A cap on skeleton points per possession** (Nov 29): hard to explain, and scoring more than 3 at once already takes tactical play. Measured at 0, 1, 2 and 3: 0 and 1 cost every plan 5–15 on Hard.
+- **+1 skeleton HP against Spacing:** four Spacings still kill an 8-HP skeleton, and Spacing → Flurry stops clearing fresh ones (2 + 5 = 7).
+- **Bone piles (Restless Dead):** removed Nov 29; they only mattered to weapon-kill books and the user never saw one. `restless` 1 and 2 remain only for measuring.
 
 ## Gotchas
 
-- **Faster possessions (Nov 29):** identical minions share one chip and open graves one card in `Board` (a tap aims at the next one in the stack, or unpicks the last when a multi-target move is full). Each saved play's chip (builder and plan bar) shows its best target (`project()`, minions deduplicated) and what the scoreboard would show for it (`simulateBuild`); tapping loads it aimed, ready to Run.
+- **Faster possessions (Nov 29):** identical minions share one chip ("💀 7 HP ×12") and open graves one card in `Board` (a tap aims at the next one in the stack, or unpicks the last when a multi-target move is full). Each saved play's chip (builder and plan bar) shows "+you / +horde" on its best target (`project()` finds the target, minions deduplicated; `simulateBuild` gives the numbers, as the scoreboard would). Tapping a chip loads the play and asks for a target (the user turned auto-targeting off). The plan bar tucks into a round PLAN button in the corner (`planTucked`, remembered).
 - **The play log** (`src/log.ts`) keeps one entry per possession (its frames, score and stats) and writes it two ways: the **Recap** (▶ your play, ◀ the horde's turn, score by quarter, scoring by source at halftime and the final, stops against expected) and **Every beat** (the old format plus a Playbook line). The user pastes Every beat for playtests. The recap reads the frames' text with regexes, so if you reword a frame (a strike, the ritual, a stop, a takedown), check the recap still labels it.
 
 - **Edits:** Prettier reflows long lines, so scripted find/replace edits must match the formatted text. Read the lines first.

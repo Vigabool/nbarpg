@@ -1,5 +1,6 @@
 #!/bin/bash
-# Each plan (and the default playbook as a baseline) on the sample week and 32 built rosters.
+# Each plan (and the default playbook as a baseline) on the sample week and 32 built rosters, both bots.
+# The Crypt's plans play their own bot path (PLANS in content.ts). About 15 minutes; run it in the background.
 cd /home/user/nbarpg
 run() { # $1 label, $2 encounter, $3 strategy (may be empty)
   echo "=== $1 ($2)"
@@ -10,8 +11,10 @@ run "baseline (default playbook)" goblin-horde ""
 run "Clear the Ram" goblin-horde gh-ram
 run "Hunt Champions" goblin-horde gh-hunt
 run "Lockdown" goblin-horde gh-lockdown
-run "baseline (default playbook)" crypt ""
-run "Fire Volume" crypt cr-fire
-run "Stop the Ritual" crypt cr-stop
 run "Face the Lich" crypt cr-lich
+run "Face a Wraith" crypt cr-wraith
+run "Stop the Ritual" crypt cr-moon
+run "Takedown race" crypt cr-takedown
+run "Your book, breaking the ritual" crypt cr-user-break
+run "Your book, facing the Lich" crypt cr-user-lich
 echo DONE

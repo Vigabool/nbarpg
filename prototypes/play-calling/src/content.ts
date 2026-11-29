@@ -653,8 +653,8 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'cr-user-break',
     encounter: 'crypt',
     name: 'Your book, breaking the ritual',
-    idea: 'The user’s playbook (Critical Taunt, Kick Out, Twin Smite, and their own Double Trouble: Spacing → Empower → Aimed Shot), played to take the Necromancer before halftime.',
-    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
+    idea: 'The user’s playbook (Critical Taunt, Kick Out, Twin Smite, Spread the Floor; Double Trouble before Nov 29), played to take the Necromancer before halftime.',
+    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'spread-the-floor'],
     path: 'break',
   },
   {
@@ -662,7 +662,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     encounter: 'crypt',
     name: 'Your book, facing the Lich',
     idea: 'The same playbook, played to let the ritual run and prepare for the Lich: the Wight bounty, the Mass, chip the phylactery, then the Death Knight and the Lich.',
-    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
+    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'spread-the-floor'],
     path: 'lich',
   },
 ];
