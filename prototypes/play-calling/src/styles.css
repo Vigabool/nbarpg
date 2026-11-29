@@ -1941,7 +1941,7 @@ th {
 
 /* Possession builder: saved plays, four slots, the shot, defense and Run */
 .sheet.builder {
-  max-height: 62vh;
+  max-height: 78vh;
   overflow-y: auto;
 }
 .presetrow {
@@ -2817,4 +2817,129 @@ details.more[open] summary {
 .planfab-pts {
   font-size: 0.8rem;
   letter-spacing: 0;
+}
+
+/* The quick builder: the play in run order, then every move as a card, one column per hero */
+.qstrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.qchip {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1.5px solid var(--party);
+  background: var(--party-soft);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+.qchip.fin {
+  border-color: var(--ball);
+  background: var(--ball-soft);
+}
+.qchip.empty {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 10px;
+  font-weight: 700;
+}
+.qchip-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.qchip-n {
+  font-weight: 800;
+  color: var(--muted);
+}
+.qchip-t {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+.qchip-x {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.qchip-aim {
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  padding: 0 8px;
+}
+.qtabs button {
+  flex: 1;
+}
+.qgrid {
+  display: grid;
+  gap: 5px;
+}
+.qcol {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.qhead {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qcard {
+  min-height: 64px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 5px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+  color: var(--ink);
+}
+.qcard strong {
+  font-size: 0.8rem;
+  line-height: 1.1;
+}
+.qpass {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--party);
+}
+.qspecial {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--gold);
+}
+.qbrief {
+  font-size: 0.64rem;
+  color: var(--muted);
+  line-height: 1.15;
+}
+.qcard.special {
+  border-color: var(--gold);
+}
+.qcard.on {
+  border-color: var(--ball);
+  background: var(--ball-soft);
+}
+.qcard:disabled {
+  opacity: 0.45;
 }

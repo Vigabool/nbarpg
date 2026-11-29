@@ -237,7 +237,6 @@ export function App() {
   const [difficulty, setDifficulty] = useState<Difficulty>(saved.difficulty ?? 'normal');
   /** The possession being built: Start, Support, Support, Finish. */
   const [slots, setSlots] = useState<(BuildStep | null)[]>([null, null, null, null]);
-  const [editSlot, setEditSlot] = useState<number | null>(null);
   const [aimSlot, setAimSlot] = useState<number | null>(null);
   const [presetName, setPresetName] = useState<string | null>(null);
   /** The builder is open; each possession starts with it closed so the board is in full view. */
@@ -380,7 +379,6 @@ export function App() {
 
   function clearBuild() {
     setSlots([null, null, null, null]);
-    setEditSlot(null);
     setAimSlot(null);
     setPresetName(null);
   }
@@ -391,7 +389,6 @@ export function App() {
   /** Fill the slots from a saved play: its last step finishes, the rest start and support. */
   function loadPreset(p: Play, targetId?: string) {
     setSlots(presetSlots(p, targetId));
-    setEditSlot(null);
     setAimSlot(targetId ? null : 3);
     setPresetName(p.name);
   }
@@ -622,20 +619,13 @@ export function App() {
               sim={sim}
               presetName={presetName}
               playbook={playbook}
-              editSlot={editSlot}
               aimSlot={aimSlot}
               aimMax={aimMax}
               aimPrompt={aimPrompt}
               defense={defense}
               anyTouches={anyTouches}
-              onEdit={(i) => {
-                setEditSlot(i);
-                setAimSlot(null);
-              }}
-              onCloseEdit={() => setEditSlot(null)}
               onChoose={(i, step) => {
                 setSlotStep(i, step);
-                setEditSlot(null);
                 setAimPrompt(null);
                 // A finisher that needs a target goes straight to aiming.
                 if (i === 3 && needsTarget(MOVE[step.move]) && !slots[3]?.target) setAimSlot(3);
@@ -651,19 +641,18 @@ export function App() {
                   }
                 }
               }}
-              onClear={(i) => {
-                setSlotStep(i, null);
-                setEditSlot(null);
+              onRemove={(i) => {
+                // Enablers run in the order they were added: removing one closes the gap.
+                if (i === 3) setSlotStep(3, null);
+                else {
+                  setSlots((ss) => {
+                    const en = ss.slice(0, 3).filter((x, j) => x && j !== i);
+                    return [en[0] ?? null, en[1] ?? null, en[2] ?? null, ss[3]];
+                  });
+                  setPresetName(null);
+                }
               }}
-              onAim={(i) => {
-                setEditSlot(null);
-                setAimSlot(i);
-              }}
-              onFollow={(i) => {
-                const cur = slots[i];
-                if (cur) setSlotStep(i, { ...cur, target: undefined });
-                setEditSlot(null);
-              }}
+              onAim={(i) => setAimSlot(i)}
               onAimDone={() => {
                 setAimSlot(null);
                 setAimPrompt(null);
@@ -1099,18 +1088,14 @@ function BuilderSheet(props: {
   sim: Sim;
   presetName: string | null;
   playbook: Play[];
-  editSlot: number | null;
   aimSlot: number | null;
   aimMax: number;
   aimPrompt: string | null;
   defense: Defense;
   anyTouches: boolean;
-  onEdit: (i: number) => void;
-  onCloseEdit: () => void;
   onChoose: (i: number, step: BuildStep) => void;
-  onClear: (i: number) => void;
+  onRemove: (i: number) => void;
   onAim: (i: number) => void;
-  onFollow: (i: number) => void;
   onAimDone: () => void;
   onPreset: (p: Play) => void;
   chipProj: Map<string, Projection>;
@@ -1122,10 +1107,8 @@ function BuilderSheet(props: {
 }) {
   const g = props.game;
   const { slots, sim } = props;
-  const [pickHero, setPickHero] = useState<Cls | null>(null);
-  useEffect(() => {
-    setPickHero(props.editSlot !== null ? (slots[props.editSlot]?.cls ?? null) : null);
-  }, [props.editSlot]); // eslint-disable-line
+  /** The builder's two steps: tap enablers to add or remove them, then pick the finisher. */
+  const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
   const fin = slots[3];
   const primary = fin?.picks?.[0] ?? fin?.target;
   const name = (id?: string) => (id ? (g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '') : '');
@@ -1138,7 +1121,6 @@ function BuilderSheet(props: {
     if (i === 3) return st.picks?.length ? `→ ${st.picks.map(name).join(', ')}` : st.target ? `→ ${name(st.target)}` : 'pick a target';
     return st.target ? `→ ${name(st.target)}` : '→ finisher’s target';
   };
-  const buffText = (m: Move) => buffShort(m, g.encounter);
   const off = defenders(g, new Set(slots.filter((s): s is BuildStep => !!s).map((s) => s.cls)));
 
   // Aiming: the board is the picker, so the sheet shrinks to a bar.
@@ -1164,118 +1146,6 @@ function BuilderSheet(props: {
     );
   }
 
-  // Picking a hero and move for one slot.
-  if (props.editSlot !== null) {
-    const i = props.editSlot;
-    const cur = slots[i];
-    const usedElsewhere = new Set(slots.filter((s, j) => s && j !== i).map((s) => s!.cls));
-    const why = (c: Cls) => {
-      const h = g.heroes[c];
-      if (h.benched > 0 || h.hp <= 0) return 'on the bench';
-      if (h.touches <= 0) return 'no touches';
-      if (usedElsewhere.has(c)) return 'in the play';
-      return '';
-    };
-    const hero = pickHero ? g.heroes[pickHero] : null;
-    const moves = hero
-      ? MOVES.filter(
-          (m) => m.cls === hero.cls && (i === 3 ? isFinisher(m) : !isFinisher(m)) && (m.kind !== 'signature' || hero.dd) && (m.kind !== 'legendary' || hero.td),
-        )
-      : [];
-    return (
-      <div className="sheet builder">
-        <div className="sheet-inner">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <strong>
-              {SLOT_ROLE[i]}: {pickHero ? 'pick a move' : 'pick a hero'}
-            </strong>
-            <button className="btn quiet small" onClick={props.onCloseEdit}>
-              ✕ Close
-            </button>
-          </div>
-          {cur && (
-            <div className="row">
-              {i < 3 && needsTarget(MOVE[cur.move]) && (
-                <>
-                  <button className="btn small" onClick={() => props.onAim(i)}>
-                    🎯 Aim {MOVE[cur.move].name}
-                  </button>
-                  {cur.target && (
-                    <button className="btn small quiet" onClick={() => props.onFollow(i)}>
-                      Follow the finisher’s target
-                    </button>
-                  )}
-                </>
-              )}
-              {i === 3 && needsTarget(MOVE[cur.move]) && (
-                <button className="btn small" onClick={() => props.onAim(3)}>
-                  🎯 Change target
-                </button>
-              )}
-              <button className="btn small quiet" onClick={() => props.onClear(i)}>
-                Remove
-              </button>
-            </div>
-          )}
-          <div className="livepick">
-            {CLASSES.map((c) => {
-              const w = why(c);
-              return (
-                <button key={c} className={`lhero ${pickHero === c ? 'on' : ''}`} disabled={!!w} aria-pressed={pickHero === c} onClick={() => setPickHero(c)}>
-                  <strong>
-                    {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
-                  </strong>
-                  <HeroVitals hero={g.heroes[c]} touchesLabel={w || undefined} />
-                </button>
-              );
-            })}
-          </div>
-          {hero && (
-            <div className="movegrid">
-              {moves.map((m) => {
-                const used = hero.usedSpecial.includes(m.id);
-                const chosen = cur?.cls === hero.cls && cur.move === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    className={`mcard ${chosen ? 'on' : ''} ${isFinisher(m) ? 'fin' : ''} ${isSpecial(m) ? 'special' : ''}`}
-                    disabled={used}
-                    onClick={() =>
-                      props.onChoose(i, {
-                        cls: hero.cls,
-                        move: m.id,
-                        // A new finisher keeps the target already chosen.
-                        target: i === 3 ? cur?.target : undefined,
-                        picks: i === 3 && cur && MOVE[cur.move].targets === m.targets ? cur.picks : undefined,
-                      })
-                    }
-                  >
-                    <strong>{m.name}</strong>
-                    <span className={`mkind ${isSpecial(m) ? 'special' : isFinisher(m) ? 'fin' : ''}`}>
-                      {m.kind === 'signature' ? (
-                        '★ DD special'
-                      ) : m.kind === 'legendary' ? (
-                        '★★ TD special'
-                      ) : isFinisher(m) ? (
-                        'Finisher'
-                      ) : (
-                        <Rich>{`Buff: ${buffText(m)}`}</Rich>
-                      )}
-                    </span>
-                    <span className="small">
-                      <Rich>{moveAction(m, getWeek().encounter)}</Rich>
-                    </span>
-                    {used && <span className="small err">used this game</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   // The builder: saved plays, the four slots, the shot, defense and Run.
   return (
     <div className="sheet builder">
@@ -1294,28 +1164,16 @@ function BuilderSheet(props: {
             <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
           ))}
         </div>
-        <div className="slotstrip">
-          {slots.map((st, i) => {
-            const m = st ? MOVE[st.move] : null;
-            return (
-              <button key={i} className={`slot2 ${i === 3 ? 'finish' : ''} ${st ? 'filled' : ''}`} onClick={() => props.onEdit(i)}>
-                <span className="slotlabel">{SLOT_ROLE[i]}</span>
-                {st && m ? (
-                  <>
-                    <span className="slotmove">
-                      {CLASS_INFO[st.cls].icon} {m.name}
-                    </span>
-                    {i < 3 && buffText(m) && <span className="slotbuff">+{buffText(m)}</span>}
-                    <span className={`slottarget ${i === 3 && !st.target && needsTarget(m) ? 'err' : ''}`}>{targetText(st, i)}</span>
-                  </>
-                ) : (
-                  <span className="slotempty">+ {i === 3 ? 'Finisher' : 'Add'}</span>
-                )}
-                {i === 3 && g.fastBreak && <span className="slotbuff fastbreak">+Crit · fast break</span>}
-              </button>
-            );
-          })}
+        <PlayStrip game={g} slots={slots} targetText={targetText} onRemove={props.onRemove} onAim={props.onAim} onFinisher={() => setStage('finisher')} />
+        <div className="tabs qtabs" role="tablist">
+          <button role="tab" aria-selected={stage === 'enablers'} onClick={() => setStage('enablers')}>
+            1 · Enablers
+          </button>
+          <button role="tab" aria-selected={stage === 'finisher'} onClick={() => setStage('finisher')}>
+            2 · Finisher
+          </button>
         </div>
+        <MovePicker game={g} slots={slots} stage={stage} onChoose={props.onChoose} onRemove={props.onRemove} onNext={() => setStage('finisher')} />
         <div className="shotpanel">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span>
@@ -1391,6 +1249,181 @@ function BuilderSheet(props: {
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** A move in a few words for its card: "3 dmg · Slow", "8 to 3", "9 · Pierce". */
+function moveBrief(m: Move): string {
+  const out: string[] = [];
+  if (m.damage) {
+    const d = m.hits ? `${m.hits}×${m.damage}` : `${m.damage}`;
+    out.push(m.targets === 'all' ? `${d} to all` : m.targets === 'multi' && !m.hits ? `${d} to ${m.count ?? 2}` : `${d} dmg`);
+  }
+  const a = m.amount ?? 0;
+  const fx: Partial<Record<string, string>> = {
+    taunt: 'Taunt',
+    expose: 'Expose',
+    mark: 'Mark',
+    markAll: 'Mark',
+    strip: 'Disable',
+    slow: 'Slow',
+    partyArmor: `Armor +${a} all`,
+    healAlly: `Heal ${a}`,
+    healParty: `Heal ${a} all`,
+    tauntAll: 'Taunt all',
+    lastStand: 'Can’t fall',
+    shadow: 'Hidden',
+    revive: 'Revive',
+    assassinate: 'Takedown',
+    sanctuary: 'Sanctuary',
+  };
+  if (m.effect && fx[m.effect]) out.push(fx[m.effect]!);
+  if (m.pierce) out.push('Pierce');
+  if (m.sure) out.push('Sure');
+  if (m.doubleVsShaken) out.push('×2.5 vs Taunt');
+  return out.join(' · ');
+}
+
+/** Why a hero can't touch the ball this possession, if they can't. */
+function heroOut(g: Game, c: Cls): string {
+  const h = g.heroes[c];
+  if (h.out) return 'out';
+  if (h.benched > 0 || h.hp <= 0) return 'on the bench';
+  if (h.touches <= 0) return 'no touches';
+  return '';
+}
+
+/** The play so far, in run order: tap a move to take it out, 🎯 to aim it somewhere else. */
+function PlayStrip(props: {
+  game: Game;
+  slots: (BuildStep | null)[];
+  targetText: (st: BuildStep, i: number) => string;
+  onRemove: (i: number) => void;
+  onAim: (i: number) => void;
+  onFinisher: () => void;
+}) {
+  const fin = props.slots[3];
+  const chip = (st: BuildStep, i: number, label: string) => {
+    const m = MOVE[st.move];
+    return (
+      <span key={i} className={`qchip ${i === 3 ? 'fin' : ''}`}>
+        <button className="qchip-main" onClick={() => props.onRemove(i)} aria-label={`Take ${m.name} out of the play`}>
+          <span className="qchip-n">{label}</span>
+          <span>
+            {CLASS_INFO[st.cls].icon} <strong>{m.name}</strong>
+            <span className="qchip-t">{props.targetText(st, i)}</span>
+          </span>
+          <span className="qchip-x">✕</span>
+        </button>
+        {needsTarget(m) && (
+          <button className="qchip-aim" onClick={() => props.onAim(i)} aria-label={`Aim ${m.name}`}>
+            🎯
+          </button>
+        )}
+      </span>
+    );
+  };
+  return (
+    <div className="qstrip" aria-label="The play">
+      {props.slots.slice(0, 3).map((st, i) => (st ? chip(st, i, `${i + 1}`) : null))}
+      {fin ? (
+        chip(fin, 3, '🏀')
+      ) : (
+        <button className="qchip empty" onClick={props.onFinisher}>
+          🏀 Finisher
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Every available move as a card, one column per hero: tap to add, tap again to take it out. */
+function MovePicker(props: {
+  game: Game;
+  slots: (BuildStep | null)[];
+  stage: 'enablers' | 'finisher';
+  onChoose: (i: number, step: BuildStep) => void;
+  onRemove: (i: number) => void;
+  onNext: () => void;
+}) {
+  const g = props.game;
+  const fin = props.slots[3];
+  const helpers = props.slots.slice(0, 3);
+  const usedAt = new Map<Cls, number>();
+  helpers.forEach((st, i) => st && usedAt.set(st.cls, i));
+  const firstEmpty = helpers.findIndex((x) => !x);
+  const sidelined = CLASSES.filter((c) => heroOut(g, c) && heroOut(g, c) !== 'out');
+  const enablers = props.stage === 'enablers';
+  // Enablers: no column for the finisher's hero, and a hero already in the play shows only the move they make.
+  // Finishers: no column for a hero already passing.
+  const cols = CLASSES.filter((c) => !heroOut(g, c) && (enablers ? c !== fin?.cls : !usedAt.has(c)));
+  const movesOf = (c: Cls): Move[] => {
+    const h = g.heroes[c];
+    if (enablers) {
+      const at = usedAt.get(c);
+      return at !== undefined ? [MOVE[helpers[at]!.move]] : MOVES.filter((m) => m.cls === c && !isFinisher(m));
+    }
+    return MOVES.filter((m) => m.cls === c && isFinisher(m) && (m.kind !== 'signature' || h.dd) && (m.kind !== 'legendary' || h.td));
+  };
+  const tap = (c: Cls, m: Move) => {
+    if (enablers) {
+      const at = usedAt.get(c);
+      if (at !== undefined) props.onRemove(at);
+      else if (firstEmpty >= 0) props.onChoose(firstEmpty, { cls: c, move: m.id });
+      return;
+    }
+    if (fin && fin.cls === c && fin.move === m.id) props.onRemove(3);
+    // A new finisher keeps the target already chosen (and its picks, if it aims the same way).
+    else props.onChoose(3, { cls: c, move: m.id, target: fin?.target, picks: fin && MOVE[fin.move].targets === m.targets ? fin.picks : undefined });
+  };
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      {cols.length ? (
+        <div className="qgrid" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+          {cols.map((c) => (
+            <div key={c} className="qcol">
+              <span className="qhead">
+                {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
+              </span>
+              {movesOf(c).map((m) => {
+                const on = enablers ? usedAt.has(c) : fin?.cls === c && fin.move === m.id;
+                const spent = g.heroes[c].usedSpecial.includes(m.id);
+                const blocked = enablers && !on && firstEmpty < 0;
+                return (
+                  <button
+                    key={m.id}
+                    className={`qcard ${on ? 'on' : ''} ${isSpecial(m) ? 'special' : ''}`}
+                    aria-pressed={on}
+                    disabled={spent || blocked}
+                    onClick={() => tap(c, m)}
+                  >
+                    <strong>{m.name}</strong>
+                    {enablers && buffShort(m, g.encounter) && (
+                      <span className="qpass">
+                        {buffShort(m, g.encounter)
+                          .split(' + ')
+                          .map((k) => (k === 'Armor' && m.enabler?.kind === 'armor' ? `+Armor ${m.enabler.amount}` : `+${k}`))
+                          .join(' ')}
+                      </span>
+                    )}
+                    {isSpecial(m) && <span className="qspecial">{m.kind === 'legendary' ? '★★ TD' : '★ DD'}</span>}
+                    <span className="qbrief">{spent ? 'used this game' : moveBrief(m)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <span className="small muted">{enablers ? 'No one else can pass: pick the finisher.' : 'Every hero is passing: take one out to free a finisher.'}</span>
+      )}
+      {sidelined.length > 0 && <span className="small muted">Can’t play: {sidelined.map((c) => `${CLASS_INFO[c].name} (${heroOut(g, c)})`).join(', ')}</span>}
+      {enablers && !fin && (
+        <button className="btn small" onClick={props.onNext}>
+          Pick the finisher ▸
+        </button>
+      )}
     </div>
   );
 }
@@ -3494,11 +3527,11 @@ function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
     [
       'A possession',
-      'Build it in four slots: Start, two Supports and a Finish. Tap a slot, pick a hero and a move, and tap a target on the board. Each hero takes part once, and each uses one touch. Then Run the play. Saved plays and Suggest fill the slots for you.',
+      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then Run the play. Saved plays and Suggest fill it in for you.',
     ],
     [
       'Buffs',
-      'Every helper adds its buff to the finisher, wherever it sits in the play: Crit, Pierce, Sure, Split, Guided, or Armor for the finisher. Each buff counts once. Helpers aim at the finisher’s target unless you aim them elsewhere.',
+      'Every helper adds its buff to the finisher, wherever it sits in the play: Crit, Pierce, Sure, Split, Guided, or Armor for the finisher. Each buff counts once. Helpers aim at the finisher’s target unless you aim them elsewhere (🎯 on its chip in the play).',
     ],
     ['Start', 'The Start slot hits first, so it takes the Barrier or the Block. The Shot panel shows what each defense will do to your play.'],
     [
