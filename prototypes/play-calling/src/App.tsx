@@ -83,6 +83,7 @@ import {
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
+import { PossessionSummary } from './summary';
 import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
 import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, emptySetup, seasonData, type SetupState } from './setup/Setup';
@@ -100,8 +101,6 @@ type Modal =
   | { kind: 'horde' }
   | { kind: 'log' };
 
-/** Step: wait for Next at every beat. Auto and Fast advance on a timer. */
-type Speed = 'step' | 'auto' | 'fast';
 type Proj = { damage: number; kills: number; points: number };
 const needsTarget = (m: { targets?: string }) => m.targets === 'primary' || m.targets === 'multi' || m.targets === 'double';
 interface Replay {
@@ -132,8 +131,6 @@ interface Saved {
   difficulty?: Difficulty;
   manual?: boolean;
   tuning?: Tuning;
-  /** Replay pace (the older `speed` field is ignored so everyone starts on Step). */
-  pace?: 'step' | 'auto' | 'fast';
   /** The Horde calls panel is collapsed to its total. */
   callsClosed?: boolean;
   /** The plan bar is tucked into a PLAN button in the corner. */
@@ -248,9 +245,7 @@ export function App() {
   const [game, setGame] = useState<Game>(() => newGame(tuning, difficulty, freshSalt()));
   const [history, setHistory] = useState<Game[]>([]);
   const [replay, setReplay] = useState<Replay | null>(null);
-  const [beat, setBeat] = useState(0);
   const [lastReplay, setLastReplay] = useState<Replay | null>(null);
-  const [speed, setSpeed] = useState<Speed>(saved.pace ?? 'step');
   const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
   const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
   const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? 'goblin-horde');
@@ -263,8 +258,8 @@ export function App() {
   const startedAt = useRef<number>(0);
 
   useEffect(() => {
-    store({ custom, active, difficulty, tuning, tuningVersion: TUNING_VERSION, pace: speed, callsClosed, planTucked, setup, sampleEncounter });
-  }, [custom, active, difficulty, tuning, speed, callsClosed, planTucked, setup, sampleEncounter]);
+    store({ custom, active, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter });
+  }, [custom, active, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -273,27 +268,15 @@ export function App() {
   }, [game.possession, screen]);
 
   const beats = useMemo(() => (replay ? beatsOf(replay.frames) : []), [replay]);
-  const done = !!replay && beat >= beats.length;
-  const curFrame = replay ? currentFrame(replay.frames, beats, beat) : null;
+  // The board behind the summary shows the possession's end state.
+  const curFrame = replay ? currentFrame(replay.frames, beats, beats.length) : null;
   const shown = replay ? (curFrame?.game ?? replay.before) : game;
-
-  // Step through the possession: automatically at Normal and Fast, on tap at Slow.
-  useEffect(() => {
-    if (!replay || done || speed === 'step') return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const justShown = beats[beat - 1];
-    const base = speed === 'fast' ? 650 : 1500;
-    const delay = beat === 0 ? 350 : justShown === 'break' ? base * 1.6 : reduce ? base * 0.7 : base;
-    const t = setTimeout(() => setBeat((b) => b + 1), delay);
-    return () => clearTimeout(t);
-  }, [replay, beat, done, speed, beats]);
 
   function finishPlayback() {
     if (!replay) return;
     const g = replay.after;
     setLastReplay(replay);
     setReplay(null);
-    setBeat(0);
     setGame(g);
     if (g.phase === 'halftime') {
       setAdjustment(halftimeAdjustment(g, playbook));
@@ -441,7 +424,6 @@ export function App() {
   function begin(g: Game, fr: Frame[], play: Play | null, call: string, s: number) {
     setHistory((h) => [...h, game]);
     setReplay({ frames: fr, play, before: game, after: g, possession: game.possession });
-    setBeat(speed === 'step' ? 1 : 0);
     clearBuild();
     setPlanOpen(false);
     setLog((l) => [...l, logEntry(game.possession + 1, call, s, fr, g)]);
@@ -572,16 +554,7 @@ export function App() {
             <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '230px' }} />
           </div>
           {replay ? (
-            <ReplaySheet
-              replay={replay}
-              beats={beats}
-              beat={beat}
-              speed={speed}
-              onNext={() => setBeat((b) => Math.min(beats.length, b + 1))}
-              onSkip={() => setBeat(beats.length)}
-              onSpeed={() => setSpeed((x) => (x === 'step' ? 'auto' : x === 'auto' ? 'fast' : 'step'))}
-              onDone={finishPlayback}
-            />
+            <SummarySheet replay={replay} onDone={finishPlayback} />
           ) : game.phase === 'party' && !planOpen && planTucked ? (
             <button className="planfab" onClick={() => setPlanTucked(false)} aria-label="Show the plan bar">
               PLAN
@@ -840,7 +813,7 @@ export function App() {
       )}
       {modal?.kind === 'recap' && lastReplay && (
         <ModalShell title={`Possession ${lastReplay.possession + 1}`} onClose={() => setModal(null)}>
-          <ReplayBody replay={lastReplay} beats={beatsOf(lastReplay.frames)} beat={Infinity} />
+          <PossessionSummary replay={lastReplay} />
         </ModalShell>
       )}
       {modal?.kind === 'enemy' && <EnemyDetail game={shown} id={modal.id} onClose={() => setModal(null)} />}
@@ -2763,179 +2736,27 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
   );
 }
 
-function ReplayBody(props: { replay: Replay; beats: Beat[]; beat: number }) {
-  const { replay, beats } = props;
-  const shownBeats = beats.slice(0, props.beat);
-  const shownIdx = new Set(shownBeats.filter((b): b is number => b !== 'break'));
-  const fr = replay.frames;
-  const partyFrames = fr.map((f, i) => ({ f, i })).filter((x) => x.f.phase === 'party');
-  // A turnover happens during your possession, but it's the horde's points, so it's listed with the horde's turn.
-  const isTurnover = (f: Frame) => f.side === 'horde' && /^Turnover/.test(f.text);
-  const hordeFrames = fr.map((f, i) => ({ f, i })).filter((x) => (x.f.phase === 'horde' || isTurnover(x.f)) && shownIdx.has(x.i));
-  const lastShown = [...shownBeats].reverse().find((b) => b !== 'break');
-  const pastBreak = shownBeats.includes('break');
-  const partyPts = partyFrames.filter((x) => shownIdx.has(x.i)).reduce((s, x) => s + (x.f.side === 'party' ? (x.f.pts ?? 0) : 0), 0);
-  const hordePts = hordeFrames.reduce((s, x) => s + (x.f.side === 'horde' ? (x.f.pts ?? 0) : 0), 0);
-  const play = replay.play;
-  const info = partyFrames.filter((x) => x.f.step === undefined && !isTurnover(x.f) && shownIdx.has(x.i));
-  const hordeRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    hordeRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [hordeFrames.length]);
-  return (
-    <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="eyebrow" style={{ color: 'var(--party)' }}>
-          Your possession{play && play.name !== 'Your play' ? ` · ${play.name}` : ''}
-        </span>
-        <span className="floatpts num">+{partyPts}</span>
-      </div>
-      {info.map((x) => (
-        <span key={x.i} className="small muted">
-          <Rich>{x.f.text}</Rich>
-        </span>
-      ))}
-      {play && (
-        <div className="steprow" style={{ gridTemplateColumns: `repeat(${play.steps.length}, minmax(0, 1fr))` }}>
-          {play.steps.map((st, si) => {
-            const mv = MOVE[st.move];
-            const mine = partyFrames.filter((x) => x.f.step === si && shownIdx.has(x.i));
-            const main = mine.find((x) => x.f.kind === 'step');
-            const kos = mine.filter((x) => x.f.kind === 'ko').length;
-            const put = mine.find((x) => x.f.kind === 'putback');
-            const pts = mine.reduce((s, x) => s + (x.f.pts ?? 0), 0);
-            const current = mine.some((x) => x.i === lastShown) && !pastBreak;
-            const next = play.steps[si + 1];
-            return (
-              <div key={si} className={`stepcard result ${main ? 'done' : 'todo'} ${current ? 'on' : ''}`}>
-                <span className="sc-top">
-                  <span>{CLASS_INFO[st.cls].icon}</span>
-                  <span className="sc-n num">{si + 1}</span>
-                </span>
-                <strong>{mv.name}</strong>
-                {main ? (
-                  <>
-                    <span className="sc-res">
-                      <Rich>{main.f.result}</Rich>
-                    </span>
-                    {put && (
-                      <span className="sc-res">
-                        <Rich>{put.f.result}</Rich>
-                      </span>
-                    )}
-                    {next && moveEnabler(mv, getWeek().encounter) && (
-                      <span className="sc-pass">
-                        → <Rich>{moveEnabler(mv, getWeek().encounter)}</Rich> to the {CLASS_INFO[next.cls].name}
-                      </span>
-                    )}
-                    {(kos > 0 || pts > 0) && (
-                      <span className="sc-pts num">
-                        {kos ? `${kos} KO · ` : ''}+{pts}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="small muted">{isFinisher(mv) ? 'Finisher' : CLASS_INFO[st.cls].name}</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {pastBreak && (
-        <>
-          <div className="row turnhead" style={{ justifyContent: 'space-between' }}>
-            <span className="eyebrow" style={{ color: 'var(--horde)' }}>
-              Their turn{replay.before.call ? ` · ${replay.before.call.name}` : ''}
-            </span>
-            <span className="floatpts num" style={{ color: 'var(--horde)' }}>
-              +{hordePts}
-            </span>
-          </div>
-          <div className="hordelist">
-            {hordeFrames.map((x) => (
-              <div key={x.i} className={`hrow ${x.f.side} ${x.i === lastShown ? 'on' : ''}`}>
-                <span>
-                  <Rich>{x.f.text}</Rich>
-                </span>
-                {x.f.pts ? <span className="num hpts">+{x.f.pts}</span> : null}
-              </div>
-            ))}
-            <div ref={hordeRef} />
-          </div>
-        </>
-      )}
-      {props.beat >= beats.length && (
-        <div className="recapline num">
-          This possession: Heroes +{partyPts}, Horde +{hordePts} · Score {replay.after.score.party}–{replay.after.score.horde}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ReplaySheet(props: {
-  replay: Replay;
-  beats: Beat[];
-  beat: number;
-  speed: Speed;
-  onNext: () => void;
-  onSkip: () => void;
-  onSpeed: () => void;
-  onDone: () => void;
-}) {
-  const done = props.beat >= props.beats.length;
+function SummarySheet(props: { replay: Replay; onDone: () => void }) {
   const after = props.replay.after;
   const doneLabel = after.phase === 'halftime' ? 'To halftime' : after.phase === 'final' ? 'Final score' : 'Next possession';
   return (
-    <div className="sheet replay" onClick={() => !done && props.onNext()}>
+    <div className="sheet replay">
       <div className="sheet-inner">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="small muted">{done ? 'Recap' : props.speed === 'step' ? 'Waiting for you: tap Next' : 'Playing on its own: tap to step ahead'}</span>
-          <button
-            className="btn quiet small"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onSpeed();
-            }}
-          >
-            Pace: {props.speed === 'step' ? 'Step by step' : props.speed === 'fast' ? 'Fast' : 'Auto'}
-          </button>
-        </div>
-        <ReplayBody replay={props.replay} beats={props.beats} beat={props.beat} />
-        {done ? (
-          <button
-            className="btn primary big"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onDone();
-            }}
-          >
-            {doneLabel}
-          </button>
-        ) : (
-          <div className="row">
-            <button
-              className="btn primary"
-              style={{ flex: 1 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onNext();
-              }}
-            >
-              Next ▸
-            </button>
-            <button
-              className="btn quiet"
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onSkip();
-              }}
-            >
-              Skip to recap
-            </button>
-          </div>
-        )}
+        <PossessionSummary
+          key={props.replay.possession}
+          replay={props.replay}
+          footer={(page, toDefense) =>
+            page === 'offense' ? (
+              <button className="btn primary big" onClick={toDefense}>
+                Their turn ▸
+              </button>
+            ) : (
+              <button className="btn primary big" onClick={props.onDone}>
+                {doneLabel}
+              </button>
+            )
+          }
+        />
       </div>
     </div>
   );

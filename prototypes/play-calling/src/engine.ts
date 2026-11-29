@@ -349,6 +349,8 @@ export interface Frame {
   kind?: 'step' | 'ko' | 'putback';
   /** The step's result in a few words (for the step strip). */
   result?: string;
+  /** The defense's roll against the horde's called play (for the possession summary). */
+  stop?: { stopped: boolean; chance: number; onDefense: number; call: string };
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -1649,12 +1651,14 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         text: `${CLASS_INFO[by].name} · ${steal ? 'Steal' : 'Block'}: the horde’s ${call.name} is stopped, a stop (${off.size} on defense, ${Math.round(chance * 100)}%).`,
         side: 'party',
         actor: by,
+        stop: { stopped: true, chance, onDefense: off.size, call: call.name },
       });
     } else if (roll)
       frames.push({
         game: clone(g),
         text: `The defense contests (${off.size} on defense, ${Math.round(chance * 100)}%), but the horde runs ${call.name}.`,
         side: 'info',
+        stop: { stopped: false, chance, onDefense: off.size, call: call.name },
       });
   }
   if (call && !stopped) {

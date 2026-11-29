@@ -1,0 +1,382 @@
+// The possession summary: what just happened, on two pages (your offense, then their turn).
+// Everything here is read from the frames' board snapshots, so numbers match the board exactly.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CLASS_INFO, CLASSES, MOVE, moveEnabler, type Cls, type Play } from './content';
+import type { Enemy, Frame, Game } from './engine';
+import { Rich } from './terms';
+
+export interface SummaryReplay {
+  frames: Frame[];
+  play: Play | null;
+  before: Game;
+  after: Game;
+  possession: number;
+}
+
+type Box = { t: string; c: 'dmg' | 'fx' | 'pts' | 'pass' | 'hit' | 'stop' | 'note'; n?: number };
+interface Row {
+  name: string;
+  boxes: Box[];
+}
+interface StepSum {
+  cls: Cls;
+  move: string;
+  pts: number;
+  tags: string[];
+  rows: Row[];
+}
+
+const isTurnover = (f: Frame) => f.side === 'horde' && /^Turnover/.test(f.text);
+const isFastBreak = (f: Frame) => /^Fast break:/.test(f.text);
+const isHero = (id: unknown): id is Cls => typeof id === 'string' && (CLASSES as string[]).includes(id);
+const short = (name: string) => name.replace('Goblin ', '');
+
+/** The snapshot just before frame `k` (or the possession's start). */
+function snapBefore(r: SummaryReplay, k: number): Game {
+  return k > 0 ? r.frames[k - 1].game : r.before;
+}
+
+/** Points labels for an enemy that went down: its takedown value, then any bonus on top. */
+function koBoxes(e: Enemy, pts: number): Box[] {
+  const base = Math.min(pts, e.points);
+  const extra = pts - base;
+  const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : e.kind === 'wagon' ? 'Wagon' : 'Takedown';
+  const out: Box[] = [{ t: `${label} +${base}`, c: 'pts', n: base }];
+  if (extra > 0) out.push({ t: `${e.necro ? 'Ritual broken' : 'Bounty'} +${extra}`, c: 'pts', n: extra });
+  return out;
+}
+
+function stepSummary(r: SummaryReplay, si: number): StepSum | null {
+  const idx = r.frames.flatMap((f, k) => (f.phase !== 'horde' && f.phase !== 'end' && f.step === si ? [k] : []));
+  if (!idx.length) return null;
+  const main = r.frames.find((f) => f.step === si && f.kind === 'step');
+  const pre = snapBefore(r, idx[0]);
+  const post = r.frames[idx[idx.length - 1]].game;
+  const st = r.play?.steps[si];
+  const cls = (st?.cls ?? main?.actor) as Cls;
+  const move = st ? MOVE[st.move].name : '';
+  const res = main?.result ?? '';
+  const tags: string[] = [];
+  const fb = /fast break: (\w+)/.exec(res);
+  if (fb) tags.push(`${fb[1]} · fast break`);
+
+  // Enemies: damage, statuses, points.
+  const order = [...post.enemies].sort((a, b) => Number(b.id === main?.target) - Number(a.id === main?.target));
+  const rows: Row[] = [];
+  const keyed: { key: string; row: Row; count: number; pts: Box[] }[] = [];
+  for (const e of order) {
+    const b = pre.enemies.find((x) => x.id === e.id);
+    if (!b || !b.arrived || (b.down && !b.pile)) continue;
+    const dealt = Math.max(0, b.hp - Math.max(0, e.hp));
+    const boxes: Box[] = [];
+    if (dealt > 0) boxes.push({ t: e.down || e.pile ? `${dealt}|down` : `${dealt}|${e.hp}/${e.maxHp}`, c: 'dmg' });
+    if (e.slowed && !b.slowed) boxes.push({ t: 'Slowed', c: 'fx' });
+    if (e.exposed > b.exposed) boxes.push({ t: e.exposed > 1 ? 'Marked' : 'Exposed', c: 'fx' });
+    if (e.disabled && !b.disabled) boxes.push({ t: 'Disabled', c: 'fx' });
+    if (e.taunted && !b.taunted) boxes.push({ t: 'Taunted', c: 'fx' });
+    if (e.stripped && !b.stripped) boxes.push({ t: 'Off the ram', c: 'fx' });
+    if (e.pile && !b.pile) boxes.push({ t: 'Bone pile', c: 'fx' });
+    const pts: Box[] = [];
+    for (const k of idx) {
+      const f = r.frames[k];
+      if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(e, f.pts));
+    }
+    if (main?.target === e.id && main.pts) pts.unshift({ t: /bucket: \+/.test(res) ? `Bucket +${main.pts}` : `+${main.pts}`, c: 'pts', n: main.pts });
+    if (!boxes.length && !pts.length) continue;
+    // Identical minions share one row ("Skeleton ×3").
+    const key = `${e.name}|${boxes.map((x) => x.t).join(',')}|${pts.map((x) => x.t).join(',')}`;
+    const same = !e.champ && main?.target !== e.id ? keyed.find((x) => x.key === key) : undefined;
+    if (same) {
+      same.count++;
+      continue;
+    }
+    const row = { name: short(e.name), boxes };
+    keyed.push({ key, row, count: 1, pts });
+    rows.push(row);
+  }
+  for (const k of keyed) {
+    if (k.count > 1) k.row.name += ` ×${k.count}`;
+    for (const p of k.pts) {
+      const total = (p.n ?? 0) * k.count;
+      k.row.boxes.push({ ...p, t: p.t.replace(/\+\d+$/, `+${total}`), n: total });
+    }
+  }
+  if (pre.barrierUp && !post.barrierUp) rows.unshift({ name: 'Barrier', boxes: [{ t: 'Absorbs it and breaks', c: 'note' }] });
+  else if (main?.target === 'barrier') rows.unshift({ name: 'Barrier', boxes: [{ t: 'Takes it: no effect', c: 'note' }] });
+  if (/no bucket/.test(res) && !rows.some((x) => x.boxes.some((b) => /^Bucket/.test(b.t)))) {
+    const first = rows[0];
+    if (first) first.boxes.push({ t: 'No bucket', c: 'note' });
+    else rows.push({ name: '', boxes: [{ t: 'No bucket', c: 'note' }] });
+  }
+
+  // Heroes: heals, Armor, Quick, returns.
+  for (const c of CLASSES) {
+    const b = pre.heroes[c];
+    const h = post.heroes[c];
+    const boxes: Box[] = [];
+    if (b.benched > 0 && h.benched === 0 && !h.out) boxes.push({ t: `Returns · ${h.hp}/${h.maxHp}`, c: 'fx' });
+    else if (h.hp > b.hp) boxes.push({ t: `${h.hp - b.hp}|${h.hp}/${h.maxHp}`, c: 'fx' });
+    if (h.armor > b.armor) boxes.push({ t: `Armor +${h.armor - b.armor}`, c: 'fx' });
+    if (h.quick && !b.quick) boxes.push({ t: 'Quick', c: 'fx' });
+    if (boxes.length) rows.push({ name: CLASS_INFO[c].name, boxes: boxes.map((x) => (x.t.includes('|') ? { ...x, c: 'fx', t: `Heal ${x.t}` } : x)) });
+  }
+
+  // The pass to the next hero.
+  const next = r.play?.steps[si + 1];
+  const en = st && next ? moveEnabler(MOVE[st.move], r.before.encounter) : null;
+  if (en && next) rows.push({ name: `→ ${CLASS_INFO[next.cls].name}`, boxes: [{ t: en, c: 'pass' }] });
+
+  const ptsTotal = idx.reduce((s, k) => s + (r.frames[k].side === 'party' ? (r.frames[k].pts ?? 0) : 0), 0);
+  return { cls, move, pts: ptsTotal, tags, rows };
+}
+
+function BoxView(props: { b: Box }) {
+  const { b } = props;
+  if (b.t.includes('|')) {
+    const [n, rest] = b.t.replace(/^Heal /, '').split('|');
+    const heal = b.t.startsWith('Heal ');
+    return (
+      <span className={`bx n ${heal ? 'heal' : rest === 'down' ? 'dmg ko' : 'dmg'}`}>
+        <b className="num">{heal ? `+${n}` : n}</b>
+        <span className="bx-sub num">{heal ? `heal · ${rest} HP` : rest === 'down' ? 'dmg · down' : `dmg · ${rest} HP`}</span>
+      </span>
+    );
+  }
+  return (
+    <span className={`bx ${b.c}`}>
+      <Rich>{b.t}</Rich>
+    </span>
+  );
+}
+
+function Rows(props: { rows: Row[] }) {
+  return (
+    <div className="sum-rows">
+      {props.rows.map((row, i) => (
+        <div key={i} className="sum-row">
+          <span className="sum-name">{row.name}</span>
+          <span className="sum-boxes">
+            {row.boxes.map((b, j) => (
+              <BoxView key={j} b={b} />
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Offense(props: { r: SummaryReplay }) {
+  const { r } = props;
+  const steps = (r.play?.steps ?? []).map((_, si) => stepSummary(r, si)).filter((x): x is StepSum => !!x);
+  const notes = r.frames.filter((f) => f.phase === 'party' && f.step === undefined && f.side === 'info');
+  const end = r.frames[r.frames.length - 1];
+  const bonus = end?.phase === 'end' && end.side === 'party' ? (end.pts ?? 0) : 0;
+  const total = steps.reduce((s, x) => s + x.pts, 0) + bonus;
+  return (
+    <div className="stack">
+      {!r.play && <p className="small muted">You held the ball: no shot this possession.</p>}
+      {notes.map((f, i) => (
+        <p key={i} className="small muted">
+          <Rich>{f.text}</Rich>
+        </p>
+      ))}
+      {steps.map((s, i) => (
+        <div key={i} className="sum-step">
+          <div className="sum-stephead">
+            <span className="sum-n num">{i + 1}</span>
+            <span className="sum-who">
+              {CLASS_INFO[s.cls].icon} {CLASS_INFO[s.cls].name}: <strong>{s.move}</strong>
+            </span>
+            {s.tags.map((t) => (
+              <span key={t} className="bx pass">
+                <Rich>{t}</Rich>
+              </span>
+            ))}
+            <span className={`sum-pts num ${s.pts ? '' : 'zero'}`}>{s.pts ? `+${s.pts}` : '0'}</span>
+          </div>
+          {s.rows.length ? <Rows rows={s.rows} /> : <span className="small muted">No effect.</span>}
+        </div>
+      ))}
+      {bonus > 0 && (
+        <div className="sum-step">
+          <div className="sum-stephead">
+            <span className="sum-who">
+              <Rich>{`💥 Destroy the horde: no one left`}</Rich>
+            </span>
+            <span className="sum-pts num">+{bonus}</span>
+          </div>
+        </div>
+      )}
+      <div className="sum-total party">
+        <span>Heroes score</span>
+        <span className="num">+{total}</span>
+      </div>
+    </div>
+  );
+}
+
+function Defense(props: { r: SummaryReplay }) {
+  const { r } = props;
+  const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde');
+  const turnovers = r.frames.filter((f) => f.phase === 'party' && isTurnover(f));
+  const stop = horde.find((x) => x.f.stop)?.f.stop;
+  const fastBreak = horde.find((x) => isFastBreak(x.f));
+  const call = r.before.call?.name;
+  const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
+  const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
+
+  // Hits on heroes, by hero.
+  const byHero = new Map<Cls, Box[]>();
+  const used = new Set<number>();
+  for (const { f, k } of horde) {
+    if (!isHero(f.target) || f.stop || isFastBreak(f)) continue;
+    used.add(k);
+    const pre = snapBefore(r, k).heroes[f.target];
+    const post = f.game.heroes[f.target];
+    const src = short(f.text.split(':')[0].replace(/ · strike$/, ''));
+    const list = byHero.get(f.target) ?? [];
+    const lost = Math.max(0, pre.hp - post.hp);
+    if (f.side === 'party') list.push({ t: `Dodged · ${src}`, c: 'stop' });
+    else if (lost > 0 || /\bto the\b/.test(f.text)) {
+      list.push({ t: `${lost}|${src}`, c: 'hit' });
+      const ko = post.benched > 0 && pre.benched === 0;
+      const hitPts = (f.pts ?? 0) - (ko ? 4 : 0);
+      if (hitPts > 0) list.push({ t: `Hit +${hitPts}`, c: 'pts' });
+      if (ko) list.push({ t: 'Takedown +4', c: 'pts' });
+    } else {
+      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'loses Quick' : '';
+      list.push({ t: what ? `${what} · ${src}` : src, c: 'fx' });
+    }
+    byHero.set(f.target, list);
+  }
+  const heroRows = CLASSES.filter((c) => !r.after.heroes[c].out).map((c) => {
+    const h = r.after.heroes[c];
+    return { c, h, boxes: byHero.get(c) ?? [] };
+  });
+
+  // Everything else the horde did: the objective, summons, the Mass, a turnover.
+  const rest = [
+    ...turnovers.map((f) => ({ f, k: -1 })),
+    ...horde.filter((x) => !used.has(x.k) && !x.f.stop && !isFastBreak(x.f) && !/^The defense contests/.test(x.f.text)),
+  ];
+  const total = r.after.score.horde - r.before.score.horde;
+
+  return (
+    <div className="stack">
+      {stop ? (
+        <div className={`sum-stop ${stop.stopped ? 'yes' : 'no'}`}>
+          <strong>{stop.stopped ? 'Stop!' : 'No stop'}</strong>
+          <span className="small">
+            {stop.stopped
+              ? `${stop.call} is stopped (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%).`
+              : `${stop.call} lands (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}% to stop).`}
+          </span>
+          {fastBreak && (
+            <span className="small">
+              <Rich>{stop.stopped ? 'Fast break: your next finisher gets Crit.' : fastBreak.f.text}</Rich>
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className={`sum-stop ${call && !offBall ? 'no' : 'none'}`}>
+          <strong>{call && !offBall ? 'No stop' : 'No called play'}</strong>
+          <span className="small">{call && !offBall ? `No one off the ball to contest ${call}.` : 'The horde has no play to run this turn.'}</span>
+          {fastBreak && (
+            <span className="small">
+              <Rich>{fastBreak.f.text}</Rich>
+            </span>
+          )}
+        </div>
+      )}
+      <span className="eyebrow">Your heroes</span>
+      <div className="sum-rows">
+        {heroRows.map(({ c, h, boxes }) => (
+          <div key={c} className="sum-row hero">
+            <span className="sum-name">
+              {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
+            </span>
+            <span className="sum-boxes">
+              {boxes.length ? (
+                boxes.map((b, j) =>
+                  b.t.includes('|') ? (
+                    <span key={j} className="bx n hit">
+                      <b className="num">{b.t.split('|')[0]}</b>
+                      <span className="bx-sub">{b.t.split('|')[1]}</span>
+                    </span>
+                  ) : (
+                    <BoxView key={j} b={b} />
+                  ),
+                )
+              ) : (
+                <span className="small muted">—</span>
+              )}
+            </span>
+            <span className={`sum-hp num ${h.benched > 0 ? 'down' : h.hp <= h.maxHp * 0.35 ? 'low' : ''}`}>
+              {h.benched > 0 ? `Out ${h.benched}` : `${h.hp}/${h.maxHp}`}
+            </span>
+          </div>
+        ))}
+      </div>
+      {rest.length > 0 && (
+        <>
+          <span className="eyebrow">The horde</span>
+          <div className="hordelist">
+            {rest.map(({ f }, i) => (
+              <div key={i} className={`hrow ${f.side}`}>
+                <span>
+                  <Rich>{f.text}</Rich>
+                </span>
+                {f.pts ? <span className="num hpts">+{f.pts}</span> : null}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="sum-total horde">
+        <span>Horde scores</span>
+        <span className="num">+{total}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The possession summary: a scoreboard line, then Offense and Defense pages. */
+export function PossessionSummary(props: { replay: SummaryReplay; footer?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode }) {
+  const r = props.replay;
+  const hasDefense = r.frames.some((f) => f.phase === 'horde') || r.frames.some((f) => isTurnover(f));
+  const [page, setPage] = useState<'offense' | 'defense'>('offense');
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.closest('.sheet, .modal')?.scrollTo(0, 0);
+  }, [page]);
+  const dp = r.after.score.party - r.before.score.party;
+  const dh = r.after.score.horde - r.before.score.horde;
+  return (
+    <div className="stack sum" ref={top}>
+      <div className="sum-head">
+        <span className="sum-team party">
+          Heroes <b className="num">+{dp}</b>
+        </span>
+        <span className="sum-team horde">
+          Horde <b className="num">+{dh}</b>
+        </span>
+        <span className="sum-score num">
+          <small>Score</small> {r.after.score.party}–{r.after.score.horde}
+        </span>
+      </div>
+      {hasDefense && (
+        <div className="tabs sum-tabs" role="tablist">
+          <button role="tab" aria-selected={page === 'offense'} onClick={() => setPage('offense')}>
+            Offense{r.play && r.play.name !== 'Your play' ? ` · ${r.play.name}` : ''}
+          </button>
+          <button role="tab" aria-selected={page === 'defense'} onClick={() => setPage('defense')}>
+            Defense
+          </button>
+        </div>
+      )}
+      {page === 'offense' || !hasDefense ? <Offense r={r} /> : <Defense r={r} />}
+      {props.footer?.(hasDefense ? page : 'defense', () => setPage('defense'))}
+    </div>
+  );
+}
