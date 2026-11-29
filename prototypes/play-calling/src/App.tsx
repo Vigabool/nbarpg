@@ -372,10 +372,10 @@ export function App() {
     }
     return out;
   }, [game, playbook]);
-  /** A play chip: load the play aimed at its best target, ready to Run. */
+  /** A play chip: load the play, then aim it on the board. */
   const pickChip = (p: Play) => {
-    const pr = chipProj.get(p.id);
-    loadPreset(p, pr?.targetId);
+    loadPreset(p);
+    setPlanOpen(true);
   };
 
   function clearBuild() {
@@ -587,7 +587,7 @@ export function App() {
                     ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : ''}${sim.ready ? ` · +${sim.shot.points}` : ''}`
                     : filled.length
                       ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')} · no finisher yet`
-                      : 'Tap a play, then Run. Or PLAN your own.'}
+                      : 'Tap a play, then a target. +you / +horde, on its best target.'}
                 </span>
                 {anyTouches && (
                   <div className="presetrow" aria-label="Saved plays">
@@ -1074,12 +1074,13 @@ function PlayChip(props: { game: Game; play: Play; proj?: Projection; on: boolea
       className={`chipbtn playchip ${props.on ? 'on' : ''}`}
       disabled={!avail}
       onClick={props.onPick}
-      aria-label={proj ? `${p.name}: +${proj.points} on the ${target?.name ?? 'target'}, horde +${proj.horde}` : p.name}
+      aria-label={proj ? `${p.name}: up to +${proj.points} for you (on the ${target?.name ?? 'best target'}), horde +${proj.horde}` : p.name}
+      title={proj && target ? `Best target: the ${target.name}` : undefined}
     >
       <span className="pc-name">{p.name}</span>
-      {proj && target ? (
+      {proj ? (
         <span className="pc-proj num">
-          <b>+{proj.points}</b> {target.name.replace('Goblin ', '')} · <span className="pc-horde">horde +{proj.horde}</span>
+          <b>+{proj.points}</b> / <span className="pc-horde">+{proj.horde}</span>
         </span>
       ) : (
         !avail && <span className="pc-proj">no touches</span>
@@ -1940,7 +1941,11 @@ function Objectives(props: { game: Game }) {
             {g.bounty === 'open' ? (g.possession <= 2 ? `open until Q1 ends (+${g.tuning.bountyPoints})` : 'open') : g.bounty === 'won' ? 'won ✓' : 'expired'}
           </span>
           <span>🪦 Graves: {open ? `${open} open` : 'all consecrated ✓'}</span>
-          {g.ritual.phase === 'ritual' && <span>🛡 Necromancer {warded(g) ? `warded (${wardCount(g)} skeletons)` : 'open: no ward'}</span>}
+          {g.ritual.phase === 'ritual' && (
+            <span>
+              <Rich>{`🛡 Necromancer ${warded(g) ? `warded (${wardCount(g)} skeletons)` : 'open: no ward'}`}</Rich>
+            </span>
+          )}
           {phylactery(g) ? <span>⚱️ Phylactery {phylactery(g)!.hp} HP</span> : <span>⚱️ Phylactery broken ✓</span>}
           <DestroyLine game={g} />
         </div>
@@ -2578,9 +2583,11 @@ function Board(props: {
           )}
           {g.ritual.phase === 'ritual' && (
             <span className="small muted">
-              {warded(g)
-                ? `🛡 ${wardCount(g)} skeletons ward the Necromancer: he opens below ${g.tuning.wardMin}.`
-                : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him.`}
+              <Rich>
+                {warded(g)
+                  ? `🛡 ${wardCount(g)} skeletons ward the Necromancer (ward drops under ${g.tuning.wardMin})`
+                  : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him.`}
+              </Rich>
             </span>
           )}
           <div className="gob-row">

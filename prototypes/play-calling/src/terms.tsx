@@ -175,6 +175,7 @@ const FORMS: [string, string][] = [
   ['loose dead', 'deadLoose'],
   ['ritual', 'ritual'],
   ['Ritual', 'ritual'],
+  ['Warded', 'warded'],
   ['warded', 'warded'],
   ['ward', 'warded'],
   ['phylactery', 'phylactery'],

@@ -2404,3 +2404,20 @@ details.more[open] summary {
 .chipbtn.playchip {
   border-radius: 12px;
 }
+
+.chipbtn.playchip {
+  width: 92px;
+  min-height: 56px;
+  white-space: normal;
+  text-align: left;
+  justify-content: space-between;
+  padding: 6px 8px;
+}
+.playchip .pc-name {
+  font-size: 0.78rem;
+  line-height: 1.15;
+}
+.playchip .pc-proj {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
