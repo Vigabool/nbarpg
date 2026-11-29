@@ -93,6 +93,10 @@ export interface Tuning {
   phylWard: number;
   /** The skeletons guard the phylactery from the start, not only after the ritual. */
   phylWardAlways?: boolean;
+  /** The dead are loose: once the ritual ends, standing skeletons score 1 each enemy turn, up to this many (0 = off). */
+  deadLoose: number;
+  /** …not counting this many skeletons. */
+  deadLooseFree: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -134,6 +138,8 @@ export const DEFAULT_TUNING: Tuning = {
   graves: 4,
   graveRitual: 0,
   phylWard: 0,
+  deadLoose: 0,
+  deadLooseFree: 0,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -1760,7 +1766,10 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
     });
   // The Crypt's ritual: a steady score while the Necromancer works it, and the open graves raise skeletons.
   else if (g.encounter === 'crypt') {
-    if (g.sanctuary <= 0) ritualTurn(g, off, defense, frames);
+    if (g.sanctuary <= 0) {
+      ritualTurn(g, off, defense, frames);
+      deadTurn(g, frames);
+    }
   }
   // The ram.
   else if (!g.gate.breached) {
@@ -1830,6 +1839,26 @@ function massTurn(g: Game, frames: Frame[]) {
     text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
     side: 'horde',
     actor: mass.id,
+  });
+}
+
+/** What the loose dead score this enemy turn: once the ritual is over, each standing skeleton (beyond the free ones), capped. */
+export const deadPoints = (g: Game) =>
+  g.encounter === 'crypt' && g.tuning.deadLoose > 0 && g.ritual.phase !== 'ritual'
+    ? Math.min(g.tuning.deadLoose, Math.max(0, wardCount(g) - g.tuning.deadLooseFree))
+    : 0;
+
+function deadTurn(g: Game, frames: Frame[]) {
+  const pts = deadPoints(g);
+  if (!pts) return;
+  g.score.horde += pts;
+  g.stats.horde.pillage += pts;
+  frames.push({
+    game: clone(g),
+    text: `The dead are loose: ${wardCount(g)} skeleton${wardCount(g) === 1 ? '' : 's'} claw at the heroes: +${pts}.`,
+    side: 'horde',
+    target: 'gate',
+    pts,
   });
 }
 
@@ -2092,8 +2121,9 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
         // When skeletons guard the phylactery after the ritual, every skeleton destroyed opens the way to it.
         if (g.tuning.phylWard > 0) objective += (standing(g) - standing(game)) * 0.6;
       }
-      // When open graves feed the ritual, closing one saves its points for the rest of the first half.
-      if (g.ritual.phase === 'ritual') objective += (openGraves(g) - openGraves(game)) * left * g.tuning.graveRitual;
+      // When open graves feed the ritual, closing one saves its points for the rest of the first half; when the dead
+      // get loose after the ritual, each open grave is another skeleton a turn waiting for halftime.
+      if (g.ritual.phase === 'ritual') objective += (openGraves(g) - openGraves(game)) * left * (g.tuning.graveRitual + (g.tuning.deadLoose > 0 ? 0.6 : 0));
     } else {
       if (g.ritual.phase === 'ritual') {
         const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
@@ -2101,6 +2131,13 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
         if (game.ritual.phase === 'broken') objective += clock * left;
       }
       if (phylactery(g) && !phylactery(game)) objective += g.ritual.phase === 'ritual' ? 2 : 6;
+    }
+    // The loose dead: each skeleton cleared (beyond the free ones, up to the cap) saves a point every turn once the
+    // ritual is over; before then it's a skeleton that won't be there to score after halftime.
+    if (g.tuning.deadLoose > 0) {
+      const swarm = (x: Game) => Math.min(g.tuning.deadLoose, Math.max(0, standing(x) - g.tuning.deadLooseFree));
+      const turns = g.ritual.phase === 'ritual' ? 6 * 0.4 : Math.max(1, 12 - g.possession) * 0.8;
+      objective += (swarm(g) - swarm(game)) * turns;
     }
   }
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
