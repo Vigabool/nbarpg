@@ -14,7 +14,7 @@ export interface SummaryReplay {
 }
 
 /** One box: a big value over a caption ("18" / "34/56 HP"), or a caption alone ("Slowed"). */
-type Box = { v?: string; cap: string; c: 'dmg' | 'ko' | 'heal' | 'fx' | 'pts' | 'pass' | 'hit' | 'stop' | 'note'; n?: number; wide?: boolean };
+type Box = { v?: string; cap: string; c: 'dmg' | 'ko' | 'heal' | 'fx' | 'pts' | 'pass' | 'hit' | 'hitko' | 'stop' | 'note'; n?: number; wide?: boolean };
 interface Row {
   name: string;
   tag?: 'split' | 'arc';
@@ -262,6 +262,59 @@ export function hordeLabel(text: string): string {
   return text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
 }
 
+/** A horde action that isn't a hit on a hero, as a row of boxes: "Ritual | +5", "Graves | +4 Skeletons". */
+export function hordeRow(text: string, pts: number): Row {
+  const m = (re: RegExp) => re.exec(text);
+  const P = (cap: string): Box[] => (pts ? [{ v: `+${pts}`, cap, c: 'pts' }] : []);
+  let x: RegExpExecArray | null;
+  if (/^Turnover/.test(text)) return { name: 'Turnover', boxes: P('Fast break') };
+  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/)))
+    return { name: 'Ritual', boxes: [...P('Ritual'), ...(x[1] ? [{ v: `+${x[1]}`, cap: 'Unholy Vigor', c: 'fx' as const }] : [])] };
+  if ((x = m(/^The open graves? raises? (\d+)/))) return { name: 'Graves', boxes: [{ v: `+${x[1]}`, cap: 'Skeletons', c: 'fx' }] };
+  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/)))
+    return {
+      name: short(x[1]),
+      boxes: [
+        { v: '1', cap: 'Absorbed', c: 'fx' },
+        { v: x[2], cap: 'Hit now', c: 'fx' },
+      ],
+    };
+  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return { name: 'Loose dead', boxes: [{ v: x[1], cap: 'Skeletons', c: 'fx' }, ...P('Loose dead')] };
+  if ((x = m(/^The skeletons reknit: (\d+)/))) return { name: 'Skeletons', boxes: [{ v: x[1], cap: 'Reknit', c: 'fx' }] };
+  if (/The gate falls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Gate falls', c: 'fx' }, ...P('Gate')] };
+  if ((x = m(/^The ram hits the gate for (\d+)/))) return { name: 'Ram', boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
+  if (/^The ram stalls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
+  if ((x = m(/^(\d+) goblins pillage/))) return { name: 'Pillage', boxes: [{ v: x[1], cap: 'Goblins', c: 'fx' }, ...P('Pillage')] };
+  if ((x = m(/^(.+?) raises the Barrier/))) return { name: short(x[1]), boxes: [{ cap: 'Barrier', c: 'fx' }] };
+  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2]}`, cap: 'Call the Pack', c: 'fx' }] };
+  if ((x = m(/^(.+?) is Disabled: no cast/)))
+    return {
+      name: short(x[1]),
+      boxes: [
+        { cap: 'Disabled', c: 'stop' },
+        { cap: 'No cast', c: 'note' },
+      ],
+    };
+  if ((x = m(/^(.+?) is Disabled and drops out/)))
+    return {
+      name: short(x[1]),
+      boxes: [
+        { cap: 'Disabled', c: 'stop' },
+        { cap: 'Drops out', c: 'note' },
+      ],
+    };
+  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2]}`, cap: 'Raise Dead', c: 'fx' }] };
+  if ((x = m(/^The horde switches to (.+?)\.?$/))) return { name: 'New call', boxes: [{ cap: x[1], c: 'note' }] };
+  if ((x = m(/^(.+?) · War Drum/))) return { name: short(x[1]), boxes: [{ v: '+2', cap: 'War Drum', c: 'fx' }] };
+  if ((x = m(/^(.+?) · (Dark )?Command/))) return { name: short(x[1]), boxes: [{ v: '+3', cap: `${x[2] ?? ''}Command`, c: 'fx' }] };
+  if (/^Sanctuary holds/.test(text)) return { name: 'Sanctuary', boxes: [{ cap: 'Holds', c: 'stop' }] };
+  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return { name: 'Wraith', boxes: [{ v: x[1], cap: 'Rises · HP', c: 'fx' }] };
+  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return { name: 'Wraith', boxes: [{ v: x[1], cap: 'Re-forms · HP', c: 'fx' }] };
+  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return { name: short(x[1]), boxes: [{ v: x[2], cap: 'Returns · HP', c: 'fx' }] };
+  if ((x = m(/^(\d+) bone piles? reassembles?/))) return { name: 'Bone piles', boxes: [{ v: x[1], cap: 'Rise', c: 'fx' }] };
+  return { name: '', boxes: [{ cap: hordeLabel(text), c: 'note', wide: true }, ...P('Points')] };
+}
+
 function Defense(props: { r: SummaryReplay }) {
   const { r } = props;
   const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde');
@@ -272,40 +325,54 @@ function Defense(props: { r: SummaryReplay }) {
   const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
   const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
 
-  // Hits on heroes, by hero.
-  const byHero = new Map<Cls, Box[]>();
-  const used = new Set<number>();
+  // Hits on heroes: one card per attacker (like a hero's step on offense), one row per hero it reached.
+  const cards: { who: string; how: string; pts: number; rows: Row[] }[] = [];
+  const other: Row[] = [];
+  let otherPts = 0;
+  for (const f of turnovers) {
+    other.push(hordeRow(f.text, f.pts ?? 0));
+    otherPts += f.pts ?? 0;
+  }
   for (const { f, k } of horde) {
-    if (!isHero(f.target) || f.stop || isFastBreak(f)) continue;
-    used.add(k);
+    if (f.stop || isFastBreak(f) || /^The defense contests/.test(f.text)) continue;
+    if (!isHero(f.target)) {
+      other.push(hordeRow(f.text, f.side === 'horde' ? (f.pts ?? 0) : 0));
+      if (f.side === 'horde') otherPts += f.pts ?? 0;
+      continue;
+    }
     const pre = snapBefore(r, k).heroes[f.target];
     const post = f.game.heroes[f.target];
-    const src = short(f.text.split(':')[0].replace(/ · strike$/, ''));
-    const list = byHero.get(f.target) ?? [];
+    const [who, how = 'strike'] = f.text.split(':')[0].split(' · ');
+    const boxes: Box[] = [];
     const lost = Math.max(0, pre.hp - post.hp);
-    if (f.side === 'party') list.push({ v: 'Dodged', cap: src, c: 'stop' });
+    if (f.side === 'party') boxes.push({ cap: 'Dodged', c: 'stop' }, { cap: 'Quick', c: 'note' });
     else if (lost > 0 || /\bto the\b/.test(f.text)) {
-      list.push({ v: `${lost}`, cap: src, c: 'hit' });
       const ko = post.benched > 0 && pre.benched === 0;
+      boxes.push(ko ? { v: `${lost}`, cap: 'Down', c: 'hitko' } : { v: `${lost}`, cap: `${post.hp}/${post.maxHp} HP`, c: 'hit' });
       const hitPts = (f.pts ?? 0) - (ko ? 4 : 0);
-      if (hitPts > 0) list.push({ v: `+${hitPts}`, cap: 'Hit', c: 'pts' });
-      if (ko) list.push({ v: '+4', cap: 'Takedown', c: 'pts' });
+      if (hitPts > 0) boxes.push({ v: `+${hitPts}`, cap: 'Hit', c: 'pts' });
+      if (ko) boxes.push({ v: '+4', cap: 'Takedown', c: 'pts' });
     } else {
-      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'Loses Quick' : '';
-      list.push(what ? { v: what, cap: src, c: 'fx' } : { cap: src, c: 'fx' });
+      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'Loses Quick' : how;
+      boxes.push({ cap: what, c: 'fx' });
+      if (/loses Quick/.test(f.text) && what !== 'Loses Quick') boxes.push({ cap: 'Loses Quick', c: 'fx' });
     }
-    byHero.set(f.target, list);
+    const row: Row = { name: `${CLASS_INFO[f.target].icon} ${CLASS_INFO[f.target].name}`, boxes };
+    const last = cards[cards.length - 1];
+    if (last && last.who === who && last.how === how) {
+      last.rows.push(row);
+      last.pts += f.pts ?? 0;
+    } else cards.push({ who: short(who), how, pts: f.side === 'horde' ? (f.pts ?? 0) : 0, rows: [row] });
   }
-  const heroRows = CLASSES.filter((c) => !r.after.heroes[c].out).map((c) => {
-    const h = r.after.heroes[c];
-    return { c, h, boxes: byHero.get(c) ?? [] };
-  });
 
-  // Everything else the horde did: the objective, summons, the Mass, a turnover.
-  const rest = [
-    ...turnovers.map((f) => ({ f, k: -1 })),
-    ...horde.filter((x) => !used.has(x.k) && !x.f.stop && !isFastBreak(x.f) && !/^The defense contests/.test(x.f.text)),
-  ];
+  // Health now: one box per hero.
+  const health: Box[] = CLASSES.filter((c) => !r.after.heroes[c].out).map((c) => {
+    const h = r.after.heroes[c];
+    const was = r.before.heroes[c];
+    const cap = CLASS_INFO[c].name;
+    if (h.benched > 0) return { v: 'Out', cap, c: 'hitko' };
+    return { v: `${h.hp}/${h.maxHp}`, cap, c: h.hp < was.hp || h.hp <= h.maxHp * 0.35 ? 'hit' : 'dmg' };
+  });
   const total = r.after.score.horde - r.before.score.horde;
 
   return (
@@ -335,35 +402,40 @@ function Defense(props: { r: SummaryReplay }) {
           )}
         </div>
       )}
-      <span className="eyebrow">Your heroes</span>
-      <div className="sum-rows">
-        {heroRows.map(({ c, h, boxes }) => (
-          <div key={c} className="sum-row hero">
-            <span className="sum-name">
-              {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
+      {cards.map((c, i) => (
+        <div key={i} className="sum-step horde">
+          <div className="sum-stephead">
+            <span className="sum-who">
+              {c.who}: <strong>{c.how === 'strike' ? 'Strike' : c.how}</strong>
             </span>
-            <span className="sum-boxes">{boxes.length ? boxes.map((b, j) => <BoxView key={j} b={b} />) : <span className="sum-none">—</span>}</span>
-            <span className={`sum-hp num ${h.benched > 0 ? 'down' : h.hp <= h.maxHp * 0.35 ? 'low' : ''}`}>
-              {h.benched > 0 ? `Out ${h.benched}` : `${h.hp}/${h.maxHp}`}
+            <span className={`sum-pts num ${c.pts ? '' : 'zero'}`}>{c.pts ? `+${c.pts}` : '0'}</span>
+          </div>
+          <Rows rows={c.rows} />
+        </div>
+      ))}
+      {other.length > 0 && (
+        <div className="sum-step horde">
+          <div className="sum-stephead">
+            <span className="sum-who">
+              <strong>The horde</strong>
             </span>
+            <span className={`sum-pts num ${otherPts ? '' : 'zero'}`}>{otherPts ? `+${otherPts}` : '0'}</span>
           </div>
-        ))}
-      </div>
-      {rest.length > 0 && (
-        <>
-          <span className="eyebrow">The horde</span>
-          <div className="hordelist">
-            {rest.map(({ f }, i) => (
-              <div key={i} className={`hrow ${f.side}`} title={f.text}>
-                <span>
-                  <Rich>{hordeLabel(f.text)}</Rich>
-                </span>
-                {f.pts ? <span className="num hpts">+{f.pts}</span> : null}
-              </div>
-            ))}
-          </div>
-        </>
+          <Rows rows={other} />
+        </div>
       )}
+      <div className="sum-step">
+        <div className="sum-stephead">
+          <span className="sum-who">
+            <strong>Your heroes</strong>
+          </span>
+        </div>
+        <span className="sum-boxes health">
+          {health.map((b, j) => (
+            <BoxView key={j} b={b} />
+          ))}
+        </span>
+      </div>
       <div className="sum-total horde">
         <span>Horde scores</span>
         <span className="num">+{total}</span>

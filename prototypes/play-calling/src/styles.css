@@ -1403,10 +1403,6 @@ th {
   gap: 8px;
   align-items: start;
 }
-.sum-row.hero {
-  grid-template-columns: 84px 1fr 48px;
-  align-items: center;
-}
 .sum-name {
   font-size: 0.85rem;
   font-weight: 700;
@@ -1528,17 +1524,36 @@ th {
   border-style: dashed;
   color: var(--muted);
 }
-.sum-row.hero .bx.pts,
-.sum-row.hero .bx.pts .bx-cap {
+.sum-step.horde .bx.pts,
+.sum-step.horde .bx.pts .bx-cap {
   border-color: var(--horde);
   background: var(--horde-soft);
   color: var(--horde);
 }
-.sum-row.hero .sum-name {
-  min-height: 30px;
+.sum-step.horde .sum-pts {
+  color: var(--horde);
 }
-.sum-row.hero .sum-boxes {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.sum-step.horde .sum-pts.zero {
+  color: var(--muted);
+}
+.bx.hitko {
+  border-color: var(--horde);
+  background: var(--horde-soft);
+  color: var(--horde);
+}
+.bx.hitko .bx-cap {
+  color: var(--horde);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sum-boxes.health {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.sum-boxes.health b {
+  font-size: 1.15rem;
+}
+.sum-boxes.health .bx-cap {
+  font-size: 0.66rem;
 }
 .sum-chip {
   border: 1.5px solid var(--party);
@@ -1548,20 +1563,6 @@ th {
   font-size: 0.78rem;
   border-radius: 6px;
   padding: 2px 7px;
-}
-.sum-hp {
-  font-weight: 700;
-  font-size: 0.85rem;
-  min-width: 46px;
-  text-align: right;
-}
-.sum-hp.low {
-  color: var(--horde);
-}
-.sum-hp.down {
-  color: var(--horde);
-  text-transform: uppercase;
-  font-size: 0.75rem;
 }
 .sum-stop {
   display: flex;
