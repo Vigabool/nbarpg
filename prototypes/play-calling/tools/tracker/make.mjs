@@ -183,9 +183,9 @@ const ideas = [
   ],
   [
     'Bots that see the horde’s turn (Nov 29)',
-    'The bots now play out the horde’s turn after each candidate play and count its hits, hero takedowns, Death Bolt and Wail at half weight, minions count by the kill rather than by HP, and taking the Shambling Mass early costs the skeletons it would eat. Every plan gained (Face the Lich +14.0 / +3.9 → +16.2 / +8.3; Clear the Ram +10.3 / +1.4 → +12.4 / +3.4). The game is unchanged: the reference bot is stronger, so the +12 / +2 targets need re-anchoring before any difficulty re-tune.',
+    'The bots now play out the horde’s turn after each candidate play and count its hits, hero takedowns, Death Bolt and Wail at half weight, minions count by the kill rather than by HP, and taking the Shambling Mass early costs the skeletons it would eat. Every plan gained (Face the Lich +14.0 / +3.9 → +16.2 / +8.3; Clear the Ram +10.3 / +1.4 → +12.4 / +3.4). The game is unchanged: the targets moved instead, to about +16 on Normal and +6 on Hard for the smart bot, until different players play the full game.',
     '',
-    'Open',
+    'Answered',
   ],
   [
     'No bone piles, and skeletons at 7 HP (Nov 29)',

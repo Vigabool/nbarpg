@@ -927,4 +927,5 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
     Close games fall a little (Goblin Horde default 27% → 19%, Face the Lich 38% → 39%, Face a Wraith 47% → 38%). The 9-HP vs 7-HP gap on the user's book is gone (Lich path +4.6 vs +5.0 on Hard).
   - **Sample week, smart bot, Normal / Hard:** Goblin Horde default 63–41 and 66–44; Face the Lich 66–46 and 66–70; Face a Wraith 66–44 and 66–59. **Cold Wizard:** Goblin Horde 52–49 and 57–35; Face the Lich 66–46 and 66–70.
   - The game is unchanged; the reference bot is stronger. The +12 / +2 targets need re-anchoring before any difficulty re-tune.
+  - **New targets:** the user kept the game and moved the smart bot's targets to about +16 on Normal and +6 on Hard, to be revisited once different players play the full game with real weeks.
 

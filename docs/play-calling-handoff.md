@@ -38,7 +38,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 ## Tuning method
 
-**Targets:** the smart bot, playing an encounter's suggested playbook on the 32 built rosters, should land near **+12 on Normal and +2 on Hard**. These were set with the old bots; since the bots got stronger on Nov 29 (they see the horde's turn), the reference books sit at +16 to +18 / +3 to +8, so the targets need re-anchoring before the next difficulty re-tune (the user's call). The expert bot should still win most games. Also watch the share of close games (within 8 points; 20–45% is healthy) and whether each plan stays viable.
+**Targets (since Nov 29):** the smart bot, playing an encounter's suggested playbook on the 32 built rosters, should land near **+16 on Normal and +6 on Hard**. They were +12 / +2 with the old, weaker bots; when the bots learned to see the horde's turn, the user kept the game as it was and moved the targets (Goblin Horde default +18.1 / +3.4, Face the Lich +16.2 / +8.3). Expect heavy tuning once different players play the full game with real weeks; until then, don't re-tune difficulty from bot margins alone. The expert bot should still win most games. Also watch the share of close games (within 8 points; 20–45% is healthy) and whether each plan stays viable.
 
 **Bots.** The *smart* bot plays a four-play book with automatic defense and an Iso when the book runs dry. The *expert* bot plays every saved play plus Isos. Since defense became a count, the expert's defense search has nothing to choose, and it now scores worse than the smart bot on some plans. **Treat the smart bot as the reference.**
 
@@ -85,7 +85,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 17
+   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 16 and `ideas` at 18
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
