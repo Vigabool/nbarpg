@@ -1467,7 +1467,8 @@ th {
 .bx-cap {
   font-size: 0.72rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .bx.val .bx-cap {
   font-size: 0.68rem;
@@ -1554,6 +1555,38 @@ th {
 }
 .sum-boxes.health .bx-cap {
   font-size: 0.66rem;
+}
+.sum-boxes.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sum-boxes.four b {
+  font-size: 1.25rem;
+}
+.sum-kind {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.sum-kind.finisher {
+  background: var(--ball-soft);
+  color: var(--ball);
+}
+.sum-kind.defense {
+  background: var(--party-soft);
+  color: var(--party);
+}
+.sum-step .specialchip,
+.sum-stephead > :last-child:not(.sum-who):not(.sum-pts) {
+  margin-left: auto;
+}
+.sum-step.locked {
+  opacity: 0.55;
 }
 .sum-chip {
   border: 1.5px solid var(--party);

@@ -1,7 +1,7 @@
 // The possession summary: what just happened, on two pages (your offense, then their turn).
 // Everything here is read from the frames' board snapshots, so numbers match the board exactly.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CLASS_INFO, CLASSES, MOVE, buffShort, moveEnabler, type Cls, type Play } from './content';
+import { CLASS_INFO, CLASSES, MOVE, buffShort, moveEnabler, type Cls, type Move, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
 import { Rich } from './terms';
 
@@ -14,8 +14,8 @@ export interface SummaryReplay {
 }
 
 /** One box: a big value over a caption ("18" / "34/56 HP"), or a caption alone ("Slowed"). */
-type Box = { v?: string; cap: string; c: 'dmg' | 'ko' | 'heal' | 'fx' | 'pts' | 'pass' | 'hit' | 'hitko' | 'stop' | 'note'; n?: number; wide?: boolean };
-interface Row {
+export type Box = { v?: string; cap: string; c: 'dmg' | 'ko' | 'heal' | 'fx' | 'pts' | 'pass' | 'hit' | 'hitko' | 'stop' | 'note'; n?: number; wide?: boolean };
+export interface Row {
   name: string;
   tag?: 'split' | 'arc';
   boxes: Box[];
@@ -143,7 +143,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   return { cls, move, pts: ptsTotal, tags, rows };
 }
 
-function BoxView(props: { b: Box }) {
+export function BoxView(props: { b: Box }) {
   const { b } = props;
   return (
     <span className={`bx ${b.c} ${b.wide ? 'wide' : ''} ${b.v ? 'val' : ''}`}>
@@ -164,7 +164,7 @@ function RowName(props: { row: Row }) {
   );
 }
 
-function Rows(props: { rows: Row[] }) {
+export function Rows(props: { rows: Row[] }) {
   return (
     <div className="sum-rows">
       {props.rows.map((row, i) => (
@@ -483,4 +483,54 @@ export function PossessionSummary(props: { replay: SummaryReplay; action?: (page
       {page === 'offense' || !hasDefense ? <Offense r={r} /> : <Defense r={r} />}
     </div>
   );
+}
+
+/** What a move does, as boxes: damage, targets, keywords and effects, then its pass to the next hero. */
+export function moveRows(m: Move, encounter?: string): Row[] {
+  const crypt = encounter === 'crypt';
+  const does: Box[] = [];
+  if (m.damage) does.push({ v: m.hits ? `${m.hits}×${m.damage}` : `${m.damage}`, cap: m.hits ? 'Hits' : 'Damage', c: 'dmg' });
+  if (m.targets === 'primary') does.push({ v: '1', cap: 'Target', c: 'dmg' });
+  else if (m.targets === 'multi') does.push({ v: `${m.count ?? 2}`, cap: 'Targets', c: 'dmg' });
+  else if (m.targets === 'all') does.push({ v: 'All', cap: 'Enemies', c: 'dmg' });
+  if (crypt && m.damage && (m.cls === 'cleric' || m.id === 'fireball' || m.id === 'meteor'))
+    does.push({ v: '×1.5', cap: m.cls === 'cleric' ? 'Holy' : 'Fire', c: 'fx' });
+  if (m.pierce) does.push({ cap: 'Pierce', c: 'fx' });
+  if (m.sure) does.push({ cap: 'Sure', c: 'fx' });
+  if (m.doubleVsShaken) does.push({ v: '×2.5', cap: 'Taunted / Disabled', c: 'fx' });
+  const a = m.amount ?? 0;
+  const fx: Record<string, Box[]> = {
+    taunt: [{ cap: 'Taunted', c: 'fx' }],
+    expose: [{ cap: 'Exposed', c: 'fx' }],
+    mark: [{ cap: 'Marked', c: 'fx' }],
+    markAll: [{ cap: 'Marked', c: 'fx' }],
+    strip: [{ cap: 'Disabled', c: 'fx' }],
+    slow: [{ cap: 'Slowed', c: 'fx' }],
+    partyArmor: [{ v: `+${a}`, cap: 'Armor · all', c: 'heal' }],
+    healAlly: [{ v: `+${a}`, cap: 'Heal', c: 'heal' }],
+    healParty: [{ v: `+${a}`, cap: 'Heal · all', c: 'heal' }],
+    tauntAll: [{ v: 'All', cap: 'Taunted', c: 'fx' }],
+    lastStand: [{ cap: 'Can’t fall', c: 'heal' }],
+    shadow: [{ cap: 'Can’t be targeted', c: 'heal' }],
+    revive: [{ cap: 'Revives all', c: 'heal' }],
+    assassinate: [{ cap: 'Takedown', c: 'pts' }],
+    sanctuary: [
+      { v: '+3', cap: 'Armor · all', c: 'heal' },
+      { cap: 'Sanctuary', c: 'heal' },
+    ],
+  };
+  if (m.effect) does.push(...(fx[m.effect] ?? []));
+  if (crypt && m.id === 'smite') does.push({ v: '3', cap: 'Arc kills', c: 'fx' });
+  const rows: Row[] = [];
+  if (does.length) rows.push({ name: 'Does', boxes: does });
+  const en = moveEnabler(m, encounter);
+  if (m.enabler && en) {
+    const armor = /Armor \+\d+/.exec(en)?.[0] ?? 'Armor';
+    const keys = buffShort(m, encounter)
+      .split(' + ')
+      .filter(Boolean)
+      .map((k) => (k === 'Armor' ? armor : k));
+    rows.push({ name: '→ Pass', boxes: keys.map((k) => ({ cap: k, c: 'pass' as const })) });
+  }
+  return rows;
 }

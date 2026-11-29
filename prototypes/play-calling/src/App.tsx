@@ -83,7 +83,7 @@ import {
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
-import { PossessionSummary } from './summary';
+import { BoxView, PossessionSummary, Rows, moveRows } from './summary';
 import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
 import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, emptySetup, seasonData, type SetupState } from './setup/Setup';
@@ -188,15 +188,34 @@ function SpecialChip(props: { m: Move }) {
 function OffBallCard(props: { cls: Cls; defTier: Tier; line: StatLine; encounter: Encounter }) {
   const pct = Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[props.defTier] * 100);
   return (
-    <div className="offball">
-      <span className="row" style={{ justifyContent: 'space-between' }}>
-        <strong>Off the ball: +{pct}% to stop their play</strong>
-        <span className={`tier ${props.defTier}`}>Defense {tierLabel(props.defTier)}</span>
-      </span>
-      <span className="small">{defenseText(props.cls, props.encounter)}</span>
+    <div className="sum-step offcard">
+      <div className="sum-stephead">
+        <span className="sum-who">
+          <strong>Off the ball</strong>
+        </span>
+        <span className="sum-kind defense">Defense</span>
+      </div>
+      <Rows
+        rows={[
+          {
+            name: 'Adds',
+            boxes: [
+              { v: `+${pct}%`, cap: 'Stop chance', c: 'pass' },
+              { v: tierLabel(props.defTier), cap: 'Defense', c: 'pass' },
+            ],
+          },
+          {
+            name: 'From',
+            boxes: [
+              { v: `${props.line.stl}`, cap: 'Stl', c: 'dmg' },
+              { v: `${props.line.blk}`, cap: 'Blk', c: 'dmg' },
+              { v: `${props.line.dreb}`, cap: 'Dreb', c: 'dmg' },
+            ],
+          },
+        ]}
+      />
       <span className="small muted">
-        When this hero doesn’t touch the ball, they add {pct}% to the chance of stopping the horde’s play (up to {Math.round(DEFAULT_TUNING.stopCap * 100)}% in
-        all). Defense rating from {props.line.stl} stl, {props.line.blk} blk, {props.line.dreb} dreb.
+        <Rich>{`${defenseText(props.cls, props.encounter)} Up to ${Math.round(DEFAULT_TUNING.stopCap * 100)}% in all.`}</Rich>
       </span>
     </div>
   );
@@ -3564,46 +3583,60 @@ function EnemyDetail(props: { game: Game; id: string; onClose: () => void }) {
 function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
   const h = props.game.heroes[props.cls];
   const l = h.line;
+  const enc = props.game.encounter;
   const locked = (m: Move) => (m.kind === 'signature' && !h.dd) || (m.kind === 'legendary' && !h.td);
+  const night: [number, string][] = [
+    [l.pts, 'Pts'],
+    [l.reb, 'Reb'],
+    [l.ast, 'Ast'],
+    [l.stl, 'Stl'],
+    [l.blk, 'Blk'],
+    [l.fg3m, '3PM'],
+    [l.tov, 'Tov'],
+    [l.min, 'Min'],
+  ];
   return (
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
-      <p className="small muted num">
-        vs {h.opp}: {l.pts} pts, {l.reb} reb, {l.ast} ast, {l.stl} stl, {l.blk} blk, {l.fg3m} 3PM, {l.tov} tov, {l.min} min
-      </p>
-      <p>
-        Offense {tierLabel(h.tier)} · Defense {tierLabel(h.defTier)} · {h.touches} of {h.touchesMax} touches left
-      </p>
-      <div className="list">
-        {MOVES.filter((m) => m.cls === props.cls).map((m) => (
-          <div className="li" key={m.id} style={{ gridTemplateColumns: '1fr', opacity: locked(m) ? 0.55 : 1 }}>
-            <strong>
-              {m.name} <span className="muted small">({isSpecial(m) ? 'finisher' : m.kind})</span>
-            </strong>
-            {isSpecial(m) && (
-              <span className="specialrow">
-                <SpecialChip m={m} />{' '}
-                <span className="small muted">
-                  {locked(m)
-                    ? `needs a ${m.kind === 'legendary' ? 'triple-double' : 'double-double'}: not this week`
-                    : `${bigNight(l)} · once per game${h.usedSpecial.includes(m.id) ? ' · used' : ''}`}
-                </span>
-              </span>
-            )}
-            <span className="small">
-              <Rich>{moveAction(m, getWeek().encounter)}</Rich>
-              {moveEnabler(m, getWeek().encounter) ? (
-                <>
-                  {' '}
-                  · pass: <Rich>{moveEnabler(m, getWeek().encounter)}</Rich>
-                </>
-              ) : (
-                ''
-              )}
-            </span>
-          </div>
-        ))}
+      <div className="sum-step">
+        <div className="sum-stephead">
+          <span className="sum-who">
+            vs <strong>{h.opp}</strong>
+          </span>
+        </div>
+        <span className="sum-boxes four">
+          {night.map(([v, cap]) => (
+            <BoxView key={cap} b={{ v: `${v}`, cap, c: 'dmg' }} />
+          ))}
+        </span>
+        <span className="sum-boxes four">
+          <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
+          <BoxView b={{ v: tierLabel(h.defTier), cap: 'Defense', c: 'pass' }} />
+          <BoxView b={{ v: `${h.touches}/${h.touchesMax}`, cap: 'Touches', c: 'dmg' }} />
+          <BoxView b={{ v: `${h.hp}/${h.maxHp}`, cap: 'HP', c: h.hp < h.maxHp ? 'hit' : 'dmg' }} />
+        </span>
       </div>
-      <OffBallCard cls={props.cls} defTier={h.defTier} line={l} encounter={props.game.encounter} />
+      {MOVES.filter((m) => m.cls === props.cls).map((m) => (
+        <div className={`sum-step ${locked(m) ? 'locked' : ''}`} key={m.id}>
+          <div className="sum-stephead">
+            <span className="sum-who">
+              <strong>{m.name}</strong>
+            </span>
+            {isSpecial(m) ? <SpecialChip m={m} /> : <span className={`sum-kind ${m.kind}`}>{m.kind === 'enabler' ? 'Enabler' : 'Finisher'}</span>}
+          </div>
+          {isSpecial(m) && (
+            <span className="small muted">
+              {locked(m)
+                ? `Needs a ${m.kind === 'legendary' ? 'triple-double' : 'double-double'}: not this week`
+                : `${bigNight(l)} · once per game${h.usedSpecial.includes(m.id) ? ' · used' : ''}`}
+            </span>
+          )}
+          <Rows rows={moveRows(m, enc)} />
+          <span className="small muted">
+            <Rich>{moveAction(m, enc)}</Rich>
+          </span>
+        </div>
+      ))}
+      <OffBallCard cls={props.cls} defTier={h.defTier} line={l} encounter={enc} />
     </ModalShell>
   );
 }
