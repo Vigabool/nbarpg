@@ -26,6 +26,7 @@ import {
 } from './content';
 import {
   DEFAULT_TUNING,
+  deadPoints,
   activeHeroes,
   autoDefense,
   stopChance,
@@ -138,7 +139,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 13;
+const TUNING_VERSION = 14;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -747,6 +748,10 @@ export function App() {
                       [
                         `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
                         `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
+                      ],
+                      [
+                        `+1 or +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
+                        `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${tuning.deadLooseFree + 1} score 1 a turn, ${tuning.deadLooseFree + 2} or more score ${tuning.deadLoose}.`,
                       ],
                       [
                         'The Lich after halftime',
@@ -2122,6 +2127,18 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       value: '+0',
       detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
     });
+  // The loose dead: once the ritual is over, 4 standing skeletons score 1 a turn, 5 or more score 2.
+  const dead = take((x) => /The dead are loose|loose dead are held back/.test(x.t));
+  if (dead.length || (!horde && deadPoints(g) > 0))
+    rows.push({
+      key: 'dead',
+      label: '💀 The dead are loose',
+      value: horde ? val(dead) : `+${deadPoints(g)}`,
+      detail: [
+        ...dead.map((x) => x.t),
+        `Once the ritual is over, the skeletons still standing attack: with ${g.tuning.deadLooseFree + 1} standing they score 1 a turn, with ${g.tuning.deadLooseFree + 2} or more they score ${g.tuning.deadLoose}. ${wardCount(g)} stand now. Fire and holy kills thin them out.`,
+      ],
+    });
   const bolt = take((x) => /Death Bolt/.test(x.t));
   if (bolt.length)
     rows.push({
@@ -2409,6 +2426,11 @@ function Board(props: {
               })()}
             </span>
           </div>
+          {g.encounter === 'crypt' && g.ritual.phase !== 'ritual' && g.tuning.deadLoose > 0 && (
+            <span className="small muted">
+              {`💀 The dead are loose: ${wardCount(g)} standing. ${g.tuning.deadLooseFree + 1} score 1 a turn, ${g.tuning.deadLooseFree + 2} or more score ${g.tuning.deadLoose}${deadPoints(g) ? ` (now +${deadPoints(g)})` : ''}.`}
+            </span>
+          )}
           {g.ritual.phase === 'ritual' && (
             <span className="small muted">
               {warded(g)
@@ -2794,7 +2816,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 <td>{g.stats.horde.turnovers}</td>
               </tr>
               <tr>
-                <td>Pillage</td>
+                <td>{g.encounter === 'crypt' ? 'The loose dead' : 'Pillage'}</td>
                 <td>—</td>
                 <td>{g.stats.horde.pillage}</td>
               </tr>

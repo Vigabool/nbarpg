@@ -44,7 +44,10 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Bot paths in the Crypt.** Each Crypt plan in `PLANS` can carry a `path` (`BotPath` in `content.ts`), passed to `bestCall`/`project`:
 - `'break'` (and no path): the original scoring. The guard, graves and breaking the ritual count; the phylactery only when it breaks.
-- `'lich'`: preparing for the Lich. Phylactery damage counts 6 ÷ its HP per point; the guard and graves count only as takedown points.
+- `'lich'`: preparing for the Lich. Phylactery damage counts 6 ÷ its HP per point; the guard counts only as takedown points (graves count when the loose dead are on).
+- `'moon'`: phylactery damage before halftime counts 8 ÷ its HP per point, and taking the Necromancer only counts once the phylactery is gone.
+- `'takedown'`: the ritual and graves don't count; taking out the horde's current hitter counts 5 instead of 3.
+- With the loose dead on, every path values clearing skeletons that would score.
 - `sim.ts` uses the plan's path; `books.ts` takes `BOTPATH=break|lich`. The game's Suggest uses no path.
 - **The bots are much weaker than the user** (Nov 29, the sample week on Hard): the user won by 20–23 on the break path and 24–38 on the Lich path, where the smart bot gets +6 and +18 with the user's book. A bot can't plan the user's break line (the phylactery, then the Necromancer, so no Wraith): weighting the phylactery on the break path just pushed the bots onto the Lich path. Read bot margins as a floor for a skilled player, and re-anchor the Hard target before the next difficulty re-tune.
 - **Reference plans:** `cr-user-break` and `cr-user-lich` are the user's own book (Critical Taunt, Kick Out, Twin Smite, Double Trouble). Their saved plays the library lacks live in `REFERENCE_PLAYS` (`planPlay(id)` finds either).
@@ -103,12 +106,13 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **An early takedown** breaks the ritual and leaves a Wraith that Wails every turn (¾ of its hit) and re-forms the next possession, worth nothing, while the phylactery stands.
 - **Otherwise** he becomes the Lich at halftime.
 - **The Death Knight** (the second scorer's role, replacing the Skeletal Archer) arrives at halftime on either path and leads the horde's plays, with the Lich's Dark Command. It was a free takedown until it was bound to the phylactery.
+- **The dead are loose:** once the ritual is over, standing skeletons score: 4 score 1 a turn, 5 or more score 2 (`deadLoose` 2, `deadLooseFree` 3). It stops a Lich-path player from ignoring skeletons and farming them late. Sanctuary holds them back.
 - **The phylactery** (30 HP, holy damage only) halves the damage the Lich and the Death Knight take, and keeps the Wraith returning.
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
 - Goblin Horde: Clear the Ram, Hunt Champions, Lockdown.
-- Crypt: Stop the Ritual, Face the Lich, Fire Volume.
+- Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
 ## Unresolved, and decisions still to make
 

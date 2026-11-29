@@ -845,3 +845,18 @@ Buttons, numbers and rules stay the same in both. It's stored per browser, like 
   - The guard after the ritual misses: the Lich-path bots break the phylactery before halftime, as the user did. The all-game guard hits only the Lich path, bringing it level with the break path. A guard of 5 measured the same as 3.
   - Graves feeding the ritual push every plan down and the bots onto the break path, and sink Fire Volume (no holy damage to close graves).
 - **The dead are loose, measured (Nov 29), off by default.** Once the ritual ends, standing skeletons score 1 each enemy turn beyond `deadLooseFree`, up to `deadLoose` (Sanctuary freezes it; the Lich-path bots value closing graves and clearing skeletons when it's on). Smart bot, 32 built rosters, Normal / Hard: every skeleton up to 6 is a game-decider (Face the Lich −15.2 / −25.7); **beyond 3, up to 2** levels the paths: Face the Lich +8.8 / −1.7, the user's book on the Lich path +6.5 / −2.6, Stop the Ritual +10.8 / +1.9, the user's book breaking it +8.1 / −3.8, Fire Volume −9.0 / −22.8 (it can't close graves). In words: once the ritual ends, 4 skeletons score 1 a turn, 5 or more score 2. Waiting on the user to turn it on.
+- **The dead are loose, on; four Crypt strategies (Nov 29).** The loose dead are on at 4 standing = +1 a turn, 5 or more = +2, once the ritual is over: a Horde calls row ("💀 The dead are loose"), a line in the skeleton panel, the scoring explainer, a term, the box score row, and Sanctuary holds them back. `TUNING_VERSION` 14.
+  - The user named the Crypt's strategies: Face the Lich, Face a Wraith, Stop the Ritual (shooting the moon: the phylactery, then the Necromancer) and a Takedown race. Each has a bot path (`moon` and `takedown` are new) and a book found by the search on that path.
+  - **Results** (smart bot, 32 built rosters, Normal / Hard; expert bot in brackets; how Hard games end):
+
+    | Plan | Book | Margin | Hard games |
+    | --- | --- | --- | --- |
+    | Face the Lich (suggested) | Critical Taunt, Kick Out, Shut It Down, Twin Smite | +12.9 / +4.2 (+12.2 / +8.3) | Lich 59%, Wraith 38%, moon 3% |
+    | Face a Wraith | Critical Taunt, Kick Out, Frost Bolt, Twin Smite | +6.8 / +0.8 (+8.1 / +2.8) | Wraith 84%, Lich 16% |
+    | Stop the Ritual | the same book on the moon path | +10.5 / +3.9 (+10.7 / +5.3) | moon 25%, Wraith 41%, Lich 34% |
+    | Takedown race | Critical Taunt, Shut It Down, Regroup, Twin Smite | +10.8 / −3.3 (+11.1 / −3.0) | Lich 100% |
+    | The user's book, Lich path | Critical Taunt, Kick Out, Twin Smite, Double Trouble | +6.5 / −2.6 | |
+    | The user's book, Wraith path | the same | +8.1 / −3.8 | |
+
+  - The search's first moon pick (with Light the Way) never opened the guard; books with Twin Smite reach the moon, the user's book only 6% of the time. Lich-path bots still take the Necromancer when the guard opens (38%), since he is worth 9 points.
+  - **Sample week, Hard (smart bot):** Face the Lich 68–70, Face a Wraith 66–59, Stop the Ritual 60–85 (a failed moon is costly), Takedown race 72–74.

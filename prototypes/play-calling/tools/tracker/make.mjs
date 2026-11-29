@@ -47,53 +47,57 @@ const plans = [
   ],
   [
     'crypt',
-    'cr-stop',
-    'Stop the Ritual',
-    'Twin Smite closes the graves and Kick Out burns the guard down while the Shambling Mass eats it; with fewer than 3 skeletons standing, Critical Taunt takes the Necromancer before halftime. Breaks the ritual in about a fifth of games since the 4th grave. The Crypt’s suggested playbook.',
+    'cr-lich',
+    'Face the Lich',
+    'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. The Crypt’s suggested playbook.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
     'Thin on Hard',
+    'lich',
   ],
   [
     'crypt',
-    'cr-lich',
-    'Face the Lich',
-    'Leave the ritual running and prepare: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and chip the phylactery, then Critical Taunt brings down the Death Knight and the Lich. The bots play it on their Lich path.',
-    'critical-taunt,shut-it-down,pick-and-pop,light-the-way',
-    'Works',
-    'lich',
+    'cr-wraith',
+    'Face a Wraith',
+    'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich. The bots break the ritual in 83% of games.',
+    'critical-taunt,kick-out,frost-bolt,twin-smite',
+    'Thin on Hard',
+    'break',
+  ],
+  [
+    'crypt',
+    'cr-moon',
+    'Stop the Ritual',
+    'Shoot the moon: break the phylactery, then take the Necromancer before halftime, so nothing rises. The bots pull it off in 25% of Hard games and fall back to a Wraith or the Lich otherwise.',
+    'critical-taunt,kick-out,frost-bolt,twin-smite',
+    'Thin on Hard',
+    'moon',
+  ],
+  [
+    'crypt',
+    'cr-takedown',
+    'Takedown race',
+    'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich.',
+    'critical-taunt,shut-it-down,regroup,twin-smite',
+    'Thin on Hard',
+    'takedown',
   ],
   [
     'crypt',
     'cr-user-break',
     'Your book, breaking the ritual',
-    'The user’s playbook: Critical Taunt, Kick Out, Twin Smite and their own Double Trouble (Spacing → Empower → Aimed Shot), played to take the Necromancer before halftime. The user does far better (+20 to +23 on the sample week, Hard): breaking the phylactery first, then the Necromancer, takes planning the bots can’t do.',
+    'The user’s playbook: Critical Taunt, Kick Out, Twin Smite and their own Double Trouble (Spacing → Empower → Aimed Shot), on the bots’ Face a Wraith path.',
     'critical-taunt,kick-out,twin-smite,double-trouble',
     'Thin on Hard',
+    'break',
   ],
   [
     'crypt',
     'cr-user-lich',
     'Your book, facing the Lich',
-    'The same playbook on the bots’ Lich path: the Wight bounty, the Mass, chip the phylactery, then the Death Knight and the Lich. The user won this way by 24 and 38 on the sample week (Hard); the smart bot gets +18 there.',
+    'The same playbook on the bots’ Lich path.',
     'critical-taunt,kick-out,twin-smite,double-trouble',
-    'Works',
+    'Thin on Hard',
     'lich',
-  ],
-  [
-    'crypt',
-    'cr-fire',
-    'Fire Volume',
-    'No holy damage: Fireball and Flurry burn the guard while the Shambling Mass eats it. The graves stay open, and with a 4th grave they outpace it (was +13.7 / −1.4 with three).',
-    'critical-taunt,kick-out,shut-it-down,spread-the-floor',
-    'Not working',
-  ],
-  [
-    'crypt',
-    'cr-general',
-    'General default playbook',
-    'The Goblin Horde’s suggested plays, with no holy damage to close a grave. Expert numbers aren’t run for it.',
-    'critical-taunt,kick-out,frost-bolt,spread-the-floor',
-    'Reference',
   ],
 ];
 const smart = {};
@@ -120,7 +124,7 @@ for (const line of fs.readFileSync(`${dir}/plans2.txt`, 'utf8').split('\n')) {
 const names = { wa: 'Warrior', cl: 'Cleric', ro: 'Rogue', wi: 'Wizard', ra: 'Ranger' };
 const rows = plans.map(([encounter, id, name, idea, playbook, status, path]) => {
   const s = smart[`${encounter}|${path ? `${path}:` : ''}${playbook}`];
-  const e = id === 'cr-general' ? undefined : expert[`${encounter}|${name}`];
+  const e = expert[`${encounter}|${name}`];
   const top = Object.entries(s.h).sort((a, b) => b[1] - a[1]);
   return {
     encounter: encounter === 'crypt' ? 'The Crypt' : 'Goblin Horde',
@@ -159,6 +163,12 @@ const meta = [
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'The dead are loose, and four Crypt strategies (Nov 29)',
+    'Once the ritual ends, 4 standing skeletons score 1 a turn and 5 or more score 2, so ignoring them costs points. The Crypt’s plans are now Face the Lich, Face a Wraith, Stop the Ritual (shoot the moon) and a Takedown race, each with its own bot path. Fire Volume is no longer a listed plan.',
+    'Face the Lich',
+    'Testing',
+  ],
   [
     'A 4th grave (Nov 28)',
     'Three playtests broke the phylactery with a Smite split plus a fast-break Crit split (12 + 18 = 30) and cleared the board by P9. Four graves now start open; the phylactery went to 40 HP for one playtest and is back at 30 to try four graves alone. Fire Volume, with no holy damage, falls to +5.3 / −8.2.',

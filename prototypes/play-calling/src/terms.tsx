@@ -47,6 +47,10 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'The ritual',
     def: 'The Crypt’s objective. The Necromancer is turning himself into a Lich: until halftime the ritual scores 4 each enemy turn (5 on Hard; 1 more while the Wight stands). Take him down before halftime to break it (+3). Still standing at halftime, he becomes the Lich.',
   },
+  deadLoose: {
+    name: 'The dead are loose',
+    def: 'Once the ritual is over (at halftime, or when the Necromancer falls before it), the skeletons still standing attack every enemy turn: 4 standing score 1, 5 or more score 2. Sanctuary holds them back.',
+  },
   warded: {
     name: 'Warded',
     def: 'The Necromancer can’t be hit while 3 or more skeletons stand. Bone piles don’t count, so fire and holy kills open the way. The open graves raise more every turn.',
@@ -160,6 +164,8 @@ const FORMS: [string, string][] = [
   ['Paralyzing Claws', 'enervate'],
   ['Enervate', 'enervate'],
   ['Death Bolt', 'deathBolt'],
+  ['dead are loose', 'deadLoose'],
+  ['loose dead', 'deadLoose'],
   ['ritual', 'ritual'],
   ['Ritual', 'ritual'],
   ['warded', 'warded'],

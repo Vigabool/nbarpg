@@ -4,7 +4,7 @@
  * Run: ENC=crypt npx tsx prototypes/play-calling/scripts/books.ts   (TOP=30 books go on to the rosters; ROSTERS=8 weeks)
  * Prints each book's margins and where its points come from, to find distinct plans that work.
  */
-import { CLASSES, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
+import { CLASSES, REFERENCE_PLAYS, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -64,7 +64,7 @@ const bench = (process.env.BENCH ?? '').split(',');
 const books = process.env.BOOKS
   ? process.env.BOOKS.split(';').map((b) => b.split(',').map(byId))
   : combos(
-      TEMPLATES.filter((t) => !exclude.includes(t.id) && !t.steps.some((s) => bench.includes(s.cls))),
+      [...TEMPLATES, ...REFERENCE_PLAYS].filter((t) => !exclude.includes(t.id) && !t.steps.some((s) => bench.includes(s.cls))),
       4,
     ).filter((b) => CLASSES.every((c) => bench.includes(c) || b.some((p) => p.steps.some((s) => s.cls === c))));
 const scored = books.map((b) => {

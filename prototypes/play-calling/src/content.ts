@@ -210,7 +210,7 @@ export const MOVES: Move[] = [
     effect: 'sanctuary',
     action: '8 damage; for this and the next enemy turn the horde’s objective is frozen and every hero has Armor +3',
     cryptAction:
-      '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail',
+      '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail, and the loose dead',
     note: 'Two possessions to go all in on offense: put your defenders in the play.',
   }),
   M({
@@ -576,10 +576,12 @@ export const TEMPLATES: Play[] = [
  * every four-play book (scripts/books.ts) and tested with the simulator (STRATEGY=<id>); see docs/concept-play-calling.md.
  */
 /**
- * The bots' path in the Crypt: 'break' takes the Necromancer down before halftime (the guard and graves matter);
- * 'lich' lets him transform and prepares for the Lich (the phylactery matters, skeletons only for their points).
+ * The bots' path in the Crypt: 'break' takes the Necromancer down before halftime and faces his Wraith (the guard and
+ * graves matter); 'lich' lets him transform and prepares for the Lich (the phylactery matters, skeletons only for their
+ * points); 'moon' breaks the phylactery first and then the Necromancer, so nothing rises; 'takedown' ignores the ritual and
+ * plays for takedown points, taking out the horde's current hitter first.
  */
-export type BotPath = 'break' | 'lich';
+export type BotPath = 'break' | 'lich' | 'moon' | 'takedown';
 /** Plays the simulator knows beyond the library: the user's own saved plays, for reference plans. */
 export const REFERENCE_PLAYS: Play[] = [
   {
@@ -618,27 +620,36 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     playbook: ['kick-out', 'frost-bolt', 'light-the-way', 'twin-smite'],
   },
   {
-    id: 'cr-stop',
-    encounter: 'crypt',
-    name: 'Stop the Ritual',
-    idea: 'Twin Smite closes the graves and Kick Out burns the guard down; once fewer than 3 skeletons stand, Critical Taunt takes the Necromancer before halftime.',
-    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
-    path: 'break',
-  },
-  {
     id: 'cr-lich',
     encounter: 'crypt',
     name: 'Face the Lich',
-    idea: 'Leave the ritual running: Light the Way’s Blessed Aimed Shots and Pick and Pop take the lieutenants and the phylactery, then Critical Taunt brings down the Lich.',
-    playbook: ['critical-taunt', 'shut-it-down', 'pick-and-pop', 'light-the-way'],
+    idea: 'Let the ritual run and set up the showdown: take the Wight bounty and the Mass, close the graves so few skeletons are loose, chip the phylactery, then bring down the Death Knight and the Lich.',
+    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
     path: 'lich',
   },
   {
-    id: 'cr-fire',
+    id: 'cr-wraith',
     encounter: 'crypt',
-    name: 'Fire Volume',
-    idea: 'No holy damage: Fireball and Flurry burn the guard down, but the graves stay open, so the Necromancer is hard to reach.',
-    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'spread-the-floor'],
+    name: 'Face a Wraith',
+    idea: 'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich.',
+    playbook: ['critical-taunt', 'kick-out', 'frost-bolt', 'twin-smite'],
+    path: 'break',
+  },
+  {
+    id: 'cr-moon',
+    encounter: 'crypt',
+    name: 'Stop the Ritual',
+    idea: 'Shoot the moon: break the phylactery and then take the Necromancer before halftime, so nothing rises. When it falls short, it becomes a Wraith or a Lich game.',
+    playbook: ['critical-taunt', 'kick-out', 'frost-bolt', 'twin-smite'],
+    path: 'moon',
+  },
+  {
+    id: 'cr-takedown',
+    encounter: 'crypt',
+    name: 'Takedown race',
+    idea: 'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, big hits split onto the next target, then the Death Knight and the Lich after halftime.',
+    playbook: ['critical-taunt', 'shut-it-down', 'regroup', 'twin-smite'],
+    path: 'takedown',
   },
   {
     id: 'cr-user-break',
