@@ -123,6 +123,8 @@ export interface Tuning {
   chiefStrikes: number;
   /** What the Chieftain adds to his own strike. */
   chiefBonus: number;
+  /** At the rout, the goblins on the field flee too unless the gate has fallen (1 = on). */
+  routGoblins: number;
   /** The berserk Troll can't be Taunted or Disabled (1 = on). */
   berserkImmune: number;
   /** A hit of at least this much on the Shaman about to strike breaks its spell (a splash doesn't). */
@@ -203,6 +205,7 @@ export const DEFAULT_TUNING: Tuning = {
   chiefStrikes: 1,
   chiefBonus: 3,
   berserkImmune: 1,
+  routGoblins: 1,
   boltGate: 10,
   trollHp: 1.5,
   tollMult: 0.6,
@@ -404,7 +407,7 @@ export interface Game {
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
   /**
-   * The Goblin Siege: routed once the Chieftain falls (the ram, the Sappers and the Shaman stop, no more waves);
+   * The Goblin Siege: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
    * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
    */
   siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
@@ -1032,12 +1035,15 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
 
 /**
  * The rout: the Chieftain is down, and nothing holds the army together. The ram is abandoned, the Sappers and the
- * Shaman flee (their charges with them), no more waves come, and a standing Troll goes berserk. Returns the log's words.
+ * Shaman flee (their charges with them), and so do the goblins unless the gate has fallen; no more waves come, and a standing Troll goes berserk. Returns the log's words.
  */
 function rout(g: Game, by: Cls): string {
   g.siege = { ...(g.siege ?? { tolled: [] }), routed: true, avenger: by };
   let sappers = 0;
   let shaman = false;
+  let goblins = 0;
+  // Before a breach the goblins flee with the rest (routGoblins); inside the town they keep pillaging.
+  const scatter = !g.gate.breached && !!g.tuning.routGoblins;
   for (const x of g.enemies) {
     if (!x.arrived && x.hp > 0) x.quarter = 99;
     if (!x.arrived || x.hp <= 0) continue;
@@ -1047,6 +1053,10 @@ function rout(g: Game, by: Cls): string {
       x.down = true;
       if (x.sapper) sappers += 1;
       if (x.kind === 'shaman') shaman = true;
+    } else if (scatter && x.kind === 'goblin') {
+      x.hp = 0;
+      x.down = true;
+      goblins += 1;
     }
   }
   const t = troll(g);
@@ -1055,8 +1065,13 @@ function rout(g: Game, by: Cls): string {
     t.taunted = false;
     t.disabled = false;
   }
-  const who = [sappers > 1 ? 'the Sappers' : sappers ? 'the Sapper' : '', shaman ? 'the Shaman' : ''].filter(Boolean);
-  const flee = who.length ? `${who.join(' and ')} flee${sappers + (shaman ? 1 : 0) > 1 ? '' : 's'}, ` : '';
+  const who = [
+    goblins ? `${goblins > 1 ? `${goblins} goblins` : 'the last goblin'}` : '',
+    sappers > 1 ? 'the Sappers' : sappers ? 'the Sapper' : '',
+    shaman ? 'the Shaman' : '',
+  ].filter(Boolean);
+  const many = goblins + sappers + (shaman ? 1 : 0) > 1;
+  const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
   return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${t ? '. The Troll goes berserk' : ''}`;
 }
 

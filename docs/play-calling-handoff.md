@@ -72,7 +72,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
 
 **Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
-- Goblin Siege: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp`, `sappers`, `sapperHp`, `sapperPoints`, `chargeGate`, `chargeHp`, `sapperReplant`, `boltCharge`, `boltGate`, `trollHp`, `tollMult`, `tollOnTroll`, `tollEnablers`, `rampageMult`, `rallyGoblins`, `pillageCap`, `bossPoints`, `boltBreak`, `sharpQ`, `chiefStrikes`, `chiefBonus`, `berserkImmune` (each minion type has its own HP: the user asked for that).
+- Goblin Siege: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp`, `sappers`, `sapperHp`, `sapperPoints`, `chargeGate`, `chargeHp`, `sapperReplant`, `boltCharge`, `boltGate`, `trollHp`, `tollMult`, `tollOnTroll`, `tollEnablers`, `rampageMult`, `rallyGoblins`, `pillageCap`, `bossPoints`, `boltBreak`, `sharpQ`, `chiefStrikes`, `chiefBonus`, `berserkImmune`, `routGoblins` (each minion type has its own HP: the user asked for that).
 - Crypt: `skeletonHp` (7), `reknit` (1: wounded skeletons heal to full at the end of every possession), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
 ## Updating the tracker
@@ -104,7 +104,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **One gate** (70 HP), hit three ways, none stoppable by defense: the ram (each pushing goblin a quarter of its hit), Sappers' charges (planted the turn after a Sapper arrives and every 2 turns after; a charge blows next turn for 12 × tier unless its 6 HP are taken first: a splash won't) and the Shaman's Lightning Bolt (every other turn, 10 × tier; a hit of 6 or more breaks it on the turn it's about to strike). 1 point per 3 gate damage (`ramPer` 3 since the first playtest), +10 when it falls; then each goblin pillages for 1 a turn, at most 4.
 - **The Chieftain** is there from tip-off (worth 8, Armor 2): Rally (1 goblin to the ram) and Command (+3 to the horde's play) on alternate turns, and he strikes (+3) when no other Champion can, so the horde always has a play to call. No goblins guard him.
 - **The Troll** (the rebounder's role, 1.5× HP) never joins the horde's plays. **The toll:** every finisher that damages the Chieftain or the Troll is hit back once (a horde hit). Disabled → no toll; Taunted → it hits the Warrior; a Quick hero dodges it.
-- **The rout:** the Chieftain down → the ram, the Sappers and the Shaman stop, no more waves. A standing Troll goes **berserk** (it can't be Taunted or Disabled): a Rampage every turn (¾ of its hit, ignoring Armor) on the hero who felled him, then whoever hit it last.
+- **The rout:** the Chieftain down → the goblins (unless the gate has fallen: then they keep pillaging), the Sappers and the Shaman flee, no more waves, so beating the berserk Troll usually ends the game. A standing Troll goes **berserk** (it can't be Taunted or Disabled): a Rampage every turn (¾ of its hit, ignoring Armor) on the hero who felled him, then whoever hit it last.
 - Three Sappers (one a quarter, 20 HP, worth 2), the Hexer and the Sharpshooter (both Q1; the Sharpshooter is Quick) run the horde's plays: Hunt the Disruptor, Cut Off the Healer, Storm the Walls.
 - Gone: the Barrier, War Drum, Call the Pack, Block, Taunt and Goblin Toss, the Shaman bounty, the loot wagon.
 - **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
@@ -125,13 +125,13 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
-- Goblin Siege (Nov 30), each on its own bot path: Hold the Gate (`gate`, suggested) +15.5 / +6.7, Street Fight (`street`) +15.5 / −3.6, Troll First (`troll`) +12.3 / +4.8, Behead the Horde (`behead`) +5.7 / −3.5, and the user's book (`gh-user`) +19.9 / +5.6 (after the first playtest's changes). Smart bot, 32 built rosters. Clear the Ram, Hunt Champions and Lockdown are gone with the old rules.
+- Goblin Siege (Nov 30), each on its own bot path: Hold the Gate (`gate`, suggested) +15.5 / +6.7, Street Fight (`street`) +15.5 / −3.6, Troll First (`troll`) +12.3 / +4.8, Behead the Horde (`behead`) +4.3 / −8.8 (after the goblins started fleeing at the rout), and the user's book (`gh-user`) +19.9 / +5.6 (after the first playtest's changes). Smart bot, 32 built rosters. Clear the Ram, Hunt Champions and Lockdown are gone with the old rules.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
 ## Unresolved, and decisions still to make
 
 - **The Goblin Siege, first playtests** (built Nov 30, not yet played by the user):
-  - After the first playtest's changes, Behead the Horde (−3.5 on Hard) and Street Fight (−3.6) are the thin plans; Troll First is +4.8. Playtest 1 (Hard, old default book) was a 69–25 win: four of four called plays stopped and the horde out of attackers by P6 — fixed by the Chieftain fighting.
+  - After the first playtest's changes, Behead the Horde (−8.8 on Hard since the goblins flee at the rout) and Street Fight (−3.6) are the thin plans; Troll First is +4.8. Playtest 1 (Hard, old default book) was a 69–25 win: four of four called plays stopped and the horde out of attackers by P6 — fixed by the Chieftain fighting.
   - Double Trouble books were far ahead (+19.3 on Hard); with the Chieftain fighting, +5.6.
   - The name on screen is still "Goblin Horde"; "Goblin Siege" is an open choice (keep the `goblin-horde` id).
   - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`).

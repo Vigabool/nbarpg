@@ -152,7 +152,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 21;
+const TUNING_VERSION = 22;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -1094,7 +1094,12 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     const sappers = onField(g).filter((e) => e.sapper && gone(e)).length;
     if (sappers && !l.ctx.g.siege?.routed) notes.push({ t: `Stops ${sappers > 1 ? `${sappers} Sappers’` : 'a Sapper’s'} charges for good.`, ok: true });
     if (l.ctx.g.siege?.routed && !g.siege.routed) {
-      notes.push({ t: 'Takes down the Chieftain: the army routs. The ram, the Sappers and the Shaman stop, and no more waves come.', ok: true });
+      notes.push({
+        t: g.gate.breached
+          ? 'Takes down the Chieftain: the army routs. The Sappers and the Shaman flee and no more waves come; the goblins in the town keep pillaging.'
+          : 'Takes down the Chieftain: the army routs. The goblins, the Sappers and the Shaman flee, and no more waves come.',
+        ok: true,
+      });
       if (troll(l.ctx.g)) notes.push({ t: 'The Troll goes berserk: it Rampages every turn on the hero who felled him.', ok: false });
     }
     for (const f of l.ctx.frames.slice(-12))
@@ -1871,7 +1876,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll). Take him down (+${g.tuning.bossPoints}) and the army routs: the ram, the Sappers and the Shaman stop and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll). Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
                       </Rich>
                     </span>
                   </div>

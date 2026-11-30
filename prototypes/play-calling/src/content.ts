@@ -614,7 +614,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'gh-behead',
     encounter: 'goblin-horde',
     name: 'Behead the Horde',
-    idea: 'Pay the Troll’s toll early and take the Chieftain for the rout: the ram, the Sappers and the Shaman stop. Then survive the berserk Troll.',
+    idea: 'Pay the Troll’s toll early and take the Chieftain for the rout: the goblins, the Sappers and the Shaman flee. Then beat the berserk Troll to end it.',
     playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
     path: 'behead',
   },

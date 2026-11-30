@@ -49,7 +49,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   rout: {
     name: 'The rout',
-    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the Sappers and the Shaman flee, and no more goblins come. Goblins already in the town keep pillaging.',
+    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the goblins, the Sappers and the Shaman flee, and no more come. If the gate has already fallen, the goblins in the town stay and keep pillaging. A berserk Troll is all that’s left: beat it (and any Champions still standing) to destroy the horde.',
   },
   berserk: {
     name: 'Berserk',

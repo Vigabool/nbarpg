@@ -273,3 +273,10 @@ Smart bot, 32 built rosters, Normal / Hard, before → after:
 
 Turns with no play to call (Hard, second half): 45% → 2%. Hits on heroes 13.9 → 18.3 a game; the gate's points 25.0 → 15.8. Sample week (Hold the Gate): 62–56 and 62–44. Cold Wizard: 63–37 and 54–75.
 
+### After the second playtest (Nov 30)
+
+A Hard win 57–40, tied or within a few points through P7 (the horde led 40–39). The horde scored with every source: called plays 9 (the Chieftain stepped in once), the ram 8, the Lightning Bolt 5, and the berserk Troll's toll and Rampage 18 over three possessions after an early rout (P5). Its one flaw: once the Troll fell (P8), the goblins left on the field couldn't score (no ram, no breach), and P9–P11 were Fireballs into them until the horde was destroyed.
+
+- **The rout sends the goblins running too** (`routGoblins`), unless the gate has fallen: inside the town they keep pillaging. After a rout before a breach, the berserk Troll (and any Champions still up) are all that's left, and beating them ends the game with the destroy-the-horde bonus.
+- Smart bot, 32 built rosters, before → after: Hold the Gate +15.5 / +6.7 → +15.4 / +6.7; Troll First +12.3 / +4.8 → +11.8 / +4.8; Behead the Horde +5.7 / −3.5 → +4.3 / −8.8 (its bots had been farming the stranded goblins for takedowns).
+
