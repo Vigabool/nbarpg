@@ -121,6 +121,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 
 ## Unresolved, and decisions still to make
 
+- **The Goblin Siege** (Nov 30): the Goblin Horde is to be rebuilt from [`concept-goblin-siege.md`](concept-goblin-siege.md), agreed with the user and not built yet. One gate; the ram (the clock), Sapper charges and the Shaman's lightning (fuses that offense defuses); a breach starts the pillage; the Chieftain from tip-off, guarded by a targetable Troll that hits back at every finisher on him; his fall routs the army and the Troll goes berserk. Its "Open for the build" list holds the decisions left.
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −0.2 / −16.2 with the new bots (Nov 29). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.

@@ -1,0 +1,216 @@
+# The Goblin Siege: reworking the Goblin Horde
+
+A design for rebuilding the Goblin Horde encounter (`prototypes/play-calling/`) almost from scratch, the way the Crypt was rebuilt around the Necromancer's transformation. Agreed with the user on Nov 30, 2026. Nothing here is built yet. All numbers are placeholders for the simulator (see "Tuning method" in `docs/play-calling-handoff.md`).
+
+## The story
+
+A goblin army storms a walled town. It takes a great many goblins to do it, and only a strong Chieftain holds them together. Everything in the encounter serves that picture:
+
+- The goblins attack **the gate** in several ways at once: the ram, sappers with explosives, a Shaman's lightning.
+- The **Chieftain** is the linchpin. He's on the floor from tip-off, guarded by a **Troll**, not by a crowd of goblins.
+- If the gate falls, the goblins pour into the town and **pillage**.
+- If the Chieftain falls, the army **routs**, and the Troll, with no master left to guard, **goes berserk**.
+
+## What we learned from the Crypt
+
+- **Two sources of horde points every possession:** one that's hard to stop, and one that the player's actions can cut down. In the Crypt the hard one is the ritual in the first half and the Lich's Death Bolt or the Wraith's Wail in the second. The other is the called play, plus the loose dead.
+- **Taking out the linchpin must not end the horde's offense.** When breaking the ritual took away nearly all the horde's scoring, a playtest coasted 59–25 until the Wail was added. Here, the berserk Troll is the Wail.
+- **Every cancellation needs a visible reason** ("obscure rules get cut").
+- **The bots need to see the threat coming,** or their margins understate the encounter.
+
+## The three kinds of horde scoring
+
+| Kind | Sources | The player's answer |
+| --- | --- | --- |
+| **The clock** (hard to stop) | The ram on the gate; after a breach, pillaging | Only slowed: clearing crew trims the ram, clearing goblins trims the pillage |
+| **Fuses** (telegraphed, fully preventable) | Sapper charges, the Shaman's lightning | **Offense:** kill or interrupt before the fuse runs out |
+| **Called plays and the toll** | Hits on heroes and takedowns; the Troll's toll | **Defense** (heroes off the ball) stops called plays. The toll can't be stopped, only avoided or paid |
+
+The organizing rule: **defense stops the horde's attacks, and offense stops the siege.** The siege (the ram, the fuses, the pillage) ignores the stop roll. Every finisher's target is either points now or points saved on the next horde turn, so the chaos pulls the player's attention in several directions without a new system to learn.
+
+## The gate
+
+- **One defense, the gate.** There are no other walls or targets on the defenses.
+- Every siege source damages it, and the horde scores **1 point per 2 gate damage** (`ramPer`, as now), with **+10 when it falls**.
+- The gate shows its HP, and the Horde calls panel lists each source that will hit it next turn.
+- Unopposed, the gate should fall around halftime, as today (`gateHp` 70 to start).
+
+### The breach: the pillage becomes the clock
+
+Once the gate falls, the goblins are in the town:
+- The ram, the sappers and the Shaman's lightning stop mattering.
+- At the end of every enemy turn, each goblin on the field scores 1 for pillaging (not goblins summoned that turn), as today.
+- Pillage replaces the ram as the hard-to-stop source, and every goblin left standing matters. That pushes the party to clear the board, like the Crypt's loose dead.
+- Open: a cap on pillage a turn (like `deadLoose`) if a big wave makes it run away.
+
+The breach is the encounter's second-half turn, timed by how well the gate is held, the way halftime decides the Lich in the Crypt.
+
+## The siege engines
+
+### The ram (the clock)
+
+It works as it does now:
+- Goblins push it, each of the first four adding a quarter of its hit (extras +1, up to `ramCap`).
+- The opposing teams' FG% sets its damage (`ramDamageFromFg`).
+- Clearing crew slows it. Goblins keep arriving, so it's rarely stopped.
+- Waves still arrive in Q2 and Q3, and arriving goblins fill the ram first.
+
+### Goblin Sappers (fuses, from the steals leader)
+
+Sappers are sneaky specialists. Their slot is the Cutthroat's old one, and the steals leader's numbers set their charge.
+
+- **HP:** between a goblin and a Champion (to tune: about 2× a goblin).
+- **Plant:** on the enemy turn after it arrives, the sapper plants a charge at the gate.
+- **The charge:** a small object on the field (shown as "💣 1"). **Any damaging hit defuses it.** On the next enemy turn it blows: gate damage (to tune: about 12, so about +6).
+- **The loop:** a sapper that planted goes back for another and plants again two enemy turns later. Killing the sapper ends the threat. Defusing a charge only buys time.
+- **How many:** about one per wave (Q1, Q2, Q3), so at most one or two charges are live at once.
+- **The two answers:**
+  - Kill the sapper while it carries the charge (it takes more than a stray hit).
+  - Or defuse the charge on the possession before it blows (cheap, but the sapper comes back).
+
+### The Goblin Shaman (a fuse, from the assists leader)
+
+- **Lightning Bolt at the gate:** the Shaman charges it over two enemy turns ("⚡ 2", then "⚡ 1"), then strikes the gate (to tune: about 10 damage, so +5) and starts charging again.
+- **Concentration:** any damage to the Shaman resets the charge to the start. The Horde calls row and the Shaman's card say so.
+- The assists leader's numbers set the bolt's damage.
+- Killing the Shaman ends the bolts for good, and it's worth a Champion's takedown.
+- The Shaman no longer raises the Barrier or calls the pack (see "What goes").
+
+### Keeping the fuses readable
+
+- **One visual grammar for every fuse:** a countdown on the card (💣 for a charge, ⚡ for the bolt), and a row in Horde calls with its points: "💣 Charge blows: +6 next turn."
+- **One rule each for stopping them:** any hit defuses a charge, and any damage interrupts the Shaman.
+- **At most two or three live fuses** at once.
+- The builder preview shows when the play being built defuses or interrupts one, the way it shows a ward opening in the Crypt.
+
+## The Chieftain and the Troll
+
+### The Chieftain (the linchpin, from the best opposing performance)
+
+- **On the floor from tip-off** (he arrives in Q3 today).
+- **Rally:** he holds the army together. Every other enemy turn, two goblins join the ram (today's Call the Pack, now his).
+- **Command:** he can still pass the horde's called plays a buff (+3), as now.
+- He doesn't fight in the horde's plays. The Troll does his fighting for him.
+- No Block. No goblins guard him: the Troll does.
+- Worth a boss takedown (to tune: about 8), plus the rout.
+
+### The Troll (the guard, from the leading rebounder)
+
+The Troll replaces the Ogre. It guards the Chieftain and **doesn't attack in the horde's turn.**
+
+- **The toll:** every finisher that damages the Chieftain is hit back by the Troll once that possession, as a horde hit on a hero: modest damage, it scores like any hit (2, or 3 on Hard), and it can take a hero down.
+  - **Every finisher pays,** ranged or not.
+  - **Enablers don't pay, for now.** Making enablers that touch the Chieftain pay too is kept as a tuning option (`tollEnablers`) if the encounter is too easy.
+  - The toll can't be stopped by defense. It's predictable, and the builder preview shows it: "🧌 Troll hits the Rogue: −9, +2 horde."
+  - A Disable or Slow on the Troll, or a Taunt that pulls its attention, could stop the toll for that possession. To decide in the build, and only with a visible reason.
+- **It taxes the strongest combo without nerfing it:** Critical Taunt's Backstab on the Chieftain costs the Rogue a Troll hit.
+
+### The Troll is targetable, like the phylactery
+
+The Troll can be attacked directly, the way the Crypt's phylactery can.
+- **The reward:** with the Troll down, the Chieftain has no guard (no toll), and there's no berserk Troll when he falls.
+- **The downside:** it's big (to tune: about 2× a Champion's HP), and every possession spent on it is a possession not spent defusing charges, interrupting the Shaman or clearing crew, so the gate takes the full siege.
+- **Does it hit back when it's attacked itself?** The default is yes: the toll is "the Troll hits every finisher who damages the Chieftain or the Troll". Dropping that is a tuning lever if the Troll path is too costly.
+- **Regeneration** (heals each enemy turn unless burned) is a tuning option if chipping the Troll turns out to be too cheap. It's off to start, since it's one more rule.
+- Taking the Troll first, then the Chieftain, is this encounter's "shooting the moon," like the phylactery then the Necromancer in the Crypt: no berserk Troll, at a heavy cost to the gate.
+
+### The rout: when the Chieftain falls
+
+The army loses the one who held it together:
+- The ram is abandoned, so the clock stops (if the gate still stands).
+- Sappers and the Shaman flee, along with their live fuses. Live charges are defused.
+- **No more waves arrive.**
+- Goblins already on the field stay. If the gate has fallen, they keep pillaging, so clearing them still matters.
+- The Champions (the Hexer and the Sharpshooter) keep running the horde's called plays.
+
+### The berserk Troll (the Wraith's role)
+
+If the Troll is standing when the Chieftain falls, it goes berserk:
+- **Rampage:** every enemy turn it hits a hero, can't be stopped and ignores Armor. This is the hard-to-stop source after the rout, like the Wail.
+- **Its target:** the hero who took down the Chieftain (vengeance), then whoever hits it. That's readable and different from the Crypt's "lowest-HP hero" (an open problem there).
+- It's worth a takedown, and it ends the horde's last hard-to-stop source.
+
+## The cast and the box scores
+
+| Role (box score) | Today | The siege |
+| --- | --- | --- |
+| Minions (opposing points) | Goblins | Goblins: push the ram, pillage after a breach |
+| Assists leader | Shaman (War Drum, Barrier, Call the Pack) | Shaman: Lightning Bolt at the gate, interrupted by damage |
+| Top scorer | Hexer | Hexer: Hex sets up the called play, as now |
+| Second scorer | Sharpshooter | Sharpshooter: the called play's main hitter |
+| Steals leader | Cutthroat | Sapper: charges at the gate |
+| Leading rebounder | Ogre (Goblin Toss, Taunt) | Troll: the toll, targetable, berserk after the rout |
+| Best opposing performance | Chieftain (Q3, Block, Command) | Chieftain: from tip-off, Rally, Command, the linchpin |
+| Opposing FG% | The ram's damage | The same |
+
+The horde's called plays shrink to the Hexer and Sharpshooter's attacks, with the Chieftain's Command as an optional pass. "Hunt the Disruptor" might stay, aimed at whoever defused or interrupted the most last possession.
+
+## What goes
+
+- **The Barrier:** a second "can't be touched" rule would compete with the Troll's toll, and it was why one play dominated.
+- **The Chieftain's Block.**
+- **The Ogre and Goblin Toss** (the Troll replaces it).
+- **The Shaman bounty:** interrupting the Shaman is now the reason to hit it.
+- **The loot wagon.**
+- **War Drum.**
+
+## The strategies it should support
+
+Each needs a bot path (`BotPath`) and a book from the search, as in the Crypt:
+
+1. **Hold the gate:** defuse charges, interrupt the Shaman, clear crew. Keep the breach away, and take the Chieftain late.
+2. **Behead the horde:** pay the toll early and take the Chieftain for the rout, then handle the berserk Troll.
+3. **Take the Troll first** (shooting the moon): no toll and no berserker, while the gate takes the full siege.
+4. **Street fight:** let the gate fall, race for takedowns and clear the pillagers.
+
+## Rough point budget (placeholders)
+
+About 12 possessions. A horde total near today's (about 50–60 against the smart bot):
+
+| Source | If ignored | Answered well |
+| --- | --- | --- |
+| The ram | 2–3 a turn, about 25–30 before a breach | about 15–20 |
+| Sapper charges | about 6 a blast, three sappers ≈ 18 | 0–6 |
+| Shaman lightning | about 5 a strike, 3–4 strikes | 0–5 |
+| The gate falling | +10 | 0 |
+| Pillage (after a breach) | 3–6 a turn | 1–2 a turn |
+| Troll toll | about 2 a finisher on the Chieftain (or the Troll) | depends on the path |
+| Berserk Troll | about 3 a turn after the rout | 0 if the Troll falls first |
+| Called plays | as now | as now (stops) |
+
+## Simulator and bots
+
+- **Fuse lookahead:** a fuse resolves next turn, so `project()` can value "defuse a charge worth 6" or "reset a bolt worth 5" with one step of lookahead. Without that the bots will ignore the fuses.
+- **The toll in the bots' math:** a finisher on the Chieftain or the Troll subtracts the toll's points and takedown risk.
+- **Bot paths** for the four strategies above.
+- **Targets:** the same as every encounter: +12 on Normal and +2 on Hard for the smart bot, 20–45% close games, every plan viable, and a check of the sample week and the cold-Wizard off night.
+
+## Tuning knobs (new, to add to `DEFAULT_TUNING`)
+
+- Sapper HP, the charge's damage, the replant delay (`sapperHp`, `chargeDamage`, `sapperReplant`)
+- The bolt's charge time and damage (`boltCharge`, `boltGate`)
+- Troll HP, the toll's damage and points, whether hits on the Troll pay (`trollHp`, `tollMult`, `tollOnTroll`), and `tollEnablers`
+- The rampage's damage (`rampageMult`)
+- Rally's goblins and period
+- The pillage cap
+- The existing `gateHp`, `ramPer`, `ramCap`, `goblinHp`, `pushPoints`
+
+## Teaching material to update when it's built
+
+- The title screen's encounter blurb
+- The Guide
+- Terms (fuse, charge, the toll, the rout, berserk)
+- Horde calls rows (charge, bolt, toll, rampage, Rally)
+- The scoring explainer
+- The scouting report
+- The Powers List doc
+- The tracker's plans
+
+## Open for the build
+
+- Whether a Disable, Slow or Taunt on the Troll stops the toll.
+- Whether the Troll hits back when it's attacked itself (default yes).
+- Whether enablers pay the toll (default no; `tollEnablers`).
+- The pillage cap.
+- What happens to the gate's HP and the clock if the Chieftain falls after a breach (the plan above: the pillage continues).
+- The encounter's name on screen ("Goblin Siege"?), keeping the `goblin-horde` id so saves and links don't break.
