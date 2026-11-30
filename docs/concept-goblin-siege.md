@@ -250,3 +250,26 @@ Sample week (smart bot, Hold the Gate): 62–57 on Normal, 61–55 on Hard. With
 - Behead and Troll First are thin for the bots. The bots chip the Chieftain over several possessions and pay the toll each time; a player who takes him in two big hits (or makes the finisher Quick) should do much better. Watch it in playtests.
 - Double Trouble books are far ahead (+19 on Hard): its Quick dodges both the toll and the Rampage.
 - The name on screen ("Goblin Siege"?).
+
+### After the first playtest (Nov 30)
+
+The user won a Hard game 69–25 with the old default book. The horde's called plays scored nothing: four of four were stopped (34–52% each, every stop a Crit fast break), then the Hexer (P3) and the Sharpshooter (P6) were down and the horde had no one left to run a play. Its 25 points were the ram (13), the toll (6) and the Rampage (6). The berserk Troll died in two possessions to Provoke → Backstab (×2.5 on a Taunted target), and Spacing's splash broke the Shaman's spell. Three changes, at the user's request:
+
+- **The Chieftain fights:** when no other Champion can strike, he does, +3 (`chiefStrikes`, `chiefBonus`). The Sharpshooter arrives in Q1 (`sharpQ`).
+- **The berserk Troll can't be Taunted or Disabled** (`berserkImmune`).
+- **A hit of 6 or more breaks the Shaman's spell** (`boltBreak`), the same number as a charge's HP; a splash won't.
+- **To keep the target, the gate scores 1 per 3 damage** (`ramPer` 3, was 2). The Chieftain's strikes alone cost the suggested book 8.0 / 7.5 points; the Q1 Sharpshooter 2.4 / 0; the other two don't move the bots.
+
+Smart bot, 32 built rosters, Normal / Hard, before → after:
+
+| Plan | Before | After |
+| --- | --- | --- |
+| Hold the Gate (suggested) | +14.5 / +5.6 | +15.5 / +6.7 |
+| Street Fight | +14.4 / +5.0 | +15.5 / −3.6 |
+| Troll First | +2.3 / −8.7 | +12.3 / +4.8 |
+| Behead the Horde | +1.4 / −8.9 | +5.7 / −3.5 |
+| The user's book (Double Trouble) | +25.7 / +19.3 | +19.9 / +5.6 |
+| The old default book (the playtest's) | +6.9 / −8.8 | +13.1 / −1.9 |
+
+Turns with no play to call (Hard, second half): 45% → 2%. Hits on heroes 13.9 → 18.3 a game; the gate's points 25.0 → 15.8. Sample week (Hold the Gate): 62–56 and 62–44. Cold Wizard: 63–37 and 54–75.
+

@@ -117,6 +117,16 @@ export interface Tuning {
   chargeHp: number;
   /** A Sapper plants again this many enemy turns after its last charge. */
   sapperReplant: number;
+  /** The Goblin Siege: the Sharpshooter's arrival quarter. */
+  sharpQ: number;
+  /** The Chieftain strikes when no other Champion can (1 = on). */
+  chiefStrikes: number;
+  /** What the Chieftain adds to his own strike. */
+  chiefBonus: number;
+  /** The berserk Troll can't be Taunted or Disabled (1 = on). */
+  berserkImmune: number;
+  /** A hit of at least this much on the Shaman about to strike breaks its spell (a splash doesn't). */
+  boltBreak: number;
   /** The Shaman's Lightning Bolt: strikes every this many enemy turns, for this much gate damage (× its tier). */
   boltCharge: number;
   boltGate: number;
@@ -149,7 +159,7 @@ export const DEFAULT_TUNING: Tuning = {
   hardMult: 1,
   hordeHitPoints: 2,
   hardHitPoints: 3,
-  ramPer: 2,
+  ramPer: 3,
   pushPoints: 0,
   champReturn: 0,
   stopBase: 0.12,
@@ -188,6 +198,11 @@ export const DEFAULT_TUNING: Tuning = {
   chargeHp: 6,
   sapperReplant: 2,
   boltCharge: 2,
+  boltBreak: 6,
+  sharpQ: 1,
+  chiefStrikes: 1,
+  chiefBonus: 3,
+  berserkImmune: 1,
   boltGate: 10,
   trollHp: 1.5,
   tollMult: 0.6,
@@ -540,8 +555,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
   // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
   if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
-  // The Goblin Siege: the Chieftain, his Troll and the first Sapper are there from tip-off; the Sharpshooter comes in Q2.
-  else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? 2 : 1)));
+  // The Goblin Siege: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
+  else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
   for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 1;
 
@@ -845,9 +860,23 @@ export function chooseCall(g: Game): HordeCall | null {
     // Each step takes the first actor on the floor who isn't already in the play.
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
-      const a = actorFor(g, s.actors, taken);
+      // The Goblin Siege's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
+      const kinds = s.kind === 'hit' && g.siege && !g.tuning.chiefStrikes ? s.actors.filter((k) => k !== 'chieftain') : s.actors;
+      const a = actorFor(g, kinds, taken);
       if (a) taken.add(a.id);
       return a ?? null;
+    });
+    // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Siege's
+    // Chieftain strikes himself when no other Champion can).
+    p.steps.forEach((s, i) => {
+      if (actors[i] || s.optional || !g.siege) return;
+      const j = p.steps.findIndex(
+        (o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !(actors[k]!.kind === 'chieftain' && !g.tuning.chiefStrikes),
+      );
+      if (j >= 0) {
+        actors[i] = actors[j];
+        actors[j] = null;
+      }
     });
     // A play needs its finisher; a missing optional pass is skipped.
     if (p.steps.some((s, i) => !actors[i] && !s.optional)) continue;
@@ -1021,7 +1050,11 @@ function rout(g: Game, by: Cls): string {
     }
   }
   const t = troll(g);
-  if (t) t.berserk = true;
+  if (t) {
+    t.berserk = true;
+    t.taunted = false;
+    t.disabled = false;
+  }
   const who = [sappers > 1 ? 'the Sappers' : sappers ? 'the Sapper' : '', shaman ? 'the Shaman' : ''].filter(Boolean);
   const flee = who.length ? `${who.join(' and ')} flee${sappers + (shaman ? 1 : 0) > 1 ? '' : 's'}, ` : '';
   return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${t ? '. The Troll goes berserk' : ''}`;
@@ -1295,7 +1328,9 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (!crypt && dealt > 0) {
         e.lastHitBy = h.cls;
         // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
-        if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
+        if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g) && dealt < g.tuning.boltBreak)
+          note(`too light to break the ${short(e)}’s spell (${g.tuning.boltBreak} needed)`);
+        else if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
           e.fuse = g.tuning.boltCharge;
           note(`the ${short(e)}’s Lightning Bolt is broken`);
           g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
@@ -1375,8 +1410,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
 
     // Statuses on the enemy.
     if (m.effect === 'tauntAll') {
-      for (const e of onField(g)) e.taunted = true;
+      for (const e of onField(g)) if (!(e.berserk && g.tuning.berserkImmune)) e.taunted = true;
       parts.push('every enemy Taunted');
+    } else if (connected && primary.hp > 0 && primary.berserk && g.tuning.berserkImmune && (m.effect === 'taunt' || m.effect === 'strip')) {
+      parts.push(`Berserk: it can’t be ${m.effect === 'taunt' ? 'Taunted' : 'Disabled'}`);
     } else if (connected && primary.hp > 0) {
       switch (m.effect) {
         case 'taunt':
@@ -1905,6 +1942,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             } else label = 'punch';
           }
           const target = call!.target ?? heroTarget(g, 'lowest');
+          // The Goblin Siege's Chieftain strikes only when no other Champion can, and puts his Command behind it.
+          if (g.siege && actor.kind === 'chieftain') extra += g.tuning.chiefBonus;
           if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, label);
           bonus = 0;
           break;

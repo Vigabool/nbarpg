@@ -151,7 +151,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 20;
+const TUNING_VERSION = 21;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -797,7 +797,7 @@ export function App() {
                   : [
                       [
                         `+1 for every ${tuning.ramPer} gate damage`,
-                        `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Lightning Bolt every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman when it’s about to strike.`,
+                        `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Lightning Bolt every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
                       ],
                       ['+10 when the gate falls', 'Then the goblins pour into the town.'],
                       [
@@ -1766,7 +1766,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`Your defense can’t stop the siege: your offense can. A Sapper plants a charge the turn after it arrives, and another every ${g.tuning.sapperReplant} turns: kill it and the charges stop, or hit the charge before it blows next turn (a real hit defuses it, +1; a splash won’t). The Shaman charges a Lightning Bolt for a turn, then strikes the gate: any damage while it’s about to strike (⚡ 1) breaks the spell. ${g.tuning.sappers} Sappers come, one a quarter.`}
+                        {`Your defense can’t stop the siege: your offense can. A Sapper plants a charge the turn after it arrives, and another every ${g.tuning.sapperReplant} turns: kill it and the charges stop, or hit the charge before it blows next turn (a real hit defuses it, +1; a splash won’t). The Shaman charges a Lightning Bolt for a turn, then strikes the gate: a hit of 6 or more while it’s about to strike (⚡ 1) breaks the spell; a splash won’t. ${g.tuning.sappers} Sappers come, one a quarter.`}
                       </Rich>
                     </span>
                   </div>
@@ -1775,7 +1775,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3). The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll). Take him down (+${g.tuning.bossPoints}) and the army routs: the ram, the Sappers and the Shaman stop and no more waves come, but a standing Troll goes berserk and Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll). Take him down (+${g.tuning.bossPoints}) and the army routs: the ram, the Sappers and the Shaman stop and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
                       </Rich>
                     </span>
                   </div>
@@ -2287,8 +2287,8 @@ function siegeRows(
       detail: [
         ...(horde ? ls.boltLines.map((x) => x.t) : []),
         strike
-          ? `The Lightning Bolt strikes the gate this turn for ${boltDamage(g, sh)}. Any damage to the Shaman now breaks the spell, and it starts charging again.`
-          : 'The Shaman spends this turn charging. Next turn it’s about to strike (⚡ 1): that’s when any damage breaks the spell.',
+          ? `The Lightning Bolt strikes the gate this turn for ${boltDamage(g, sh)}. A hit of 6 or more on the Shaman now breaks the spell (a splash won’t), and it starts charging again.`
+          : 'The Shaman spends this turn charging. Next turn it’s about to strike (⚡ 1): that’s when a hit of 6 or more breaks the spell.',
       ],
     });
   }
@@ -2312,7 +2312,7 @@ function siegeRows(
       value: horde ? `+${pts(rampage)}` : '⚔',
       detail: [
         ...rampage.map((x) => x.t),
-        'With the Chieftain gone, the Troll goes berserk: every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it. Take it down to end it.',
+        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it. Take it down to end it.',
       ],
     });
   return rows;
@@ -3790,7 +3790,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Goblin Siege',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together: take him down and it routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands.',
+      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together: take him down and it routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands.',
     ],
     [
       'The Crypt',

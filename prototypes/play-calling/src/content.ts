@@ -727,7 +727,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Goblin Shaman',
     icon: '⚡',
     mirrors: 'assists leader',
-    job: 'Lightning Bolt: it charges for an enemy turn, then strikes the gate on the next. Any damage while it’s about to strike (⚡ 1) breaks the spell and it starts over. Disabled, it doesn’t charge.',
+    job: 'Lightning Bolt: it charges for an enemy turn, then strikes the gate on the next. A hit of 6 or more while it’s about to strike (⚡ 1) breaks the spell and it starts over; a splash won’t. Disabled, it doesn’t charge.',
   },
   hexer: {
     name: 'Goblin Hexer',
@@ -739,7 +739,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Goblin Sharpshooter',
     icon: '🎯',
     mirrors: 'second scorer',
-    job: 'The horde’s main hitter, from the second quarter. Quick: the first hit on it each possession misses.',
+    job: 'The horde’s main hitter, from tip-off. Quick: the first hit on it each possession misses.',
   },
   cutthroat: {
     name: 'Goblin Sapper',
@@ -751,13 +751,13 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Troll',
     icon: '🧌',
     mirrors: 'leading rebounder',
-    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk.',
+    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
   },
   chieftain: {
     name: 'Goblin Chieftain',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss, on the floor from tip-off, and the one holding the army together. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Take him down and the army routs. Armor 2.',
+    job: 'The boss, on the floor from tip-off, and the one holding the army together. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. When no other Champion can strike, he strikes himself (+3). Take him down and the army routs. Armor 2.',
   },
   wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
   charge: {
@@ -865,7 +865,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'disruptor',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
+      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
   {
@@ -876,7 +876,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'cleric',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
+      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
   {
@@ -887,7 +887,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'lowest',
     steps: [
       { actors: ['chieftain'], kind: 'command', optional: true },
-      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
+      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
 ];

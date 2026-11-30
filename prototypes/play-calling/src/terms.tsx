@@ -53,7 +53,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   berserk: {
     name: 'Berserk',
-    def: 'If the Chieftain falls while his Troll stands, it goes berserk: every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it.',
+    def: 'If the Chieftain falls while his Troll stands, it goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it.',
   },
   rally: {
     name: 'Rally',
@@ -61,7 +61,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   lightningBolt: {
     name: 'Lightning Bolt',
-    def: 'The Goblin Shaman charges for an enemy turn, then strikes the gate. Any damage while it’s about to strike (⚡ 1) breaks the spell and it starts over.',
+    def: 'The Goblin Shaman charges for an enemy turn, then strikes the gate. A hit of 6 or more while it’s about to strike (⚡ 1) breaks the spell and it starts over; a splash won’t.',
   },
   charge: {
     name: 'Charge',
