@@ -584,6 +584,7 @@ export function App() {
                 <button className="planbar-tuck" onClick={() => setPlanTucked(true)} aria-label="Tuck the plan bar into a corner button">
                   ▾
                 </button>
+                <FastBreakLine game={game} />
                 <span className="small planline">
                   {finisher
                     ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : ''}${sim.ready ? ` · +${sim.shot.points}` : ''}`
@@ -973,7 +974,20 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   const finMove = fin ? MOVE[fin.move] : null;
   const ready = !!fin && (!needsTarget(finMove!) || !!primary);
   let l = beginLive(g);
-  for (const st of slots.slice(0, 3)) if (st) l = liveStepFast(l, { cls: st.cls, move: st.move }, st.target ?? primary);
+  // An enabler evaded by Quick (the Sharpshooter) lands nothing: no damage and no status. Say so, since it cancels the move.
+  const evaded: string[] = [];
+  for (const st of slots.slice(0, 3))
+    if (st) {
+      l = liveStepFast(l, { cls: st.cls, move: st.move }, st.target ?? primary);
+      const who = l.ctx.frames.map((f) => /the (\w+) evades/.exec(f.result ?? f.text)?.[1]).find(Boolean);
+      if (who) {
+        const m = MOVE[st.move];
+        const status = ({ taunt: 'Taunt', expose: 'Exposed', mark: 'Mark', strip: 'Disable', slow: 'Slow' } as Record<string, string>)[m.effect ?? ''];
+        evaded.push(
+          `${m.name} misses: the ${who} is Quick (the first hit on it each possession misses)${status ? `, so no ${status}` : ''}. Hit it first with another move, Slow it, or use a Sure pass.`,
+        );
+      }
+    }
   const buffs = l.ctx.carry;
   const before = new Map(l.ctx.g.enemies.map((e) => [e.id, e.hp]));
   const shotsBefore = l.ctx.g.stats.party.shots;
@@ -999,6 +1013,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
 
   // Notes on the defenses in the way, and what handles them.
   const notes: { t: string; ok: boolean }[] = [];
+  for (const t of evaded) notes.push({ t, ok: false });
   const order = slots.map((s, i) => (s ? { s, i, m: MOVE[s.move] } : null)).filter((x): x is { s: BuildStep; i: number; m: Move } => !!x);
   const deals = (m: Move) => (m.damage ?? 0) > 0 && (m.targets ?? 'none') !== 'none';
   let afterBarrier = order;
@@ -1094,6 +1109,16 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     horde = { points: res.game.score.horde - g.score.horde, lines, stop: stopChance(g, inPlay), defenders: defenders(g, inPlay) };
   }
   return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, barrierBroken, horde };
+}
+
+/** A stop on the horde's last turn: the next finisher gets Crit (Sure too if the play already gives it Crit). */
+function FastBreakLine(props: { game: Game }) {
+  if (!props.game.fastBreak || props.game.phase !== 'party') return null;
+  return (
+    <span className="fastbreak small" role="status">
+      <Rich>🏃 Fast break: your stop gives this possession’s finisher Crit.</Rich>
+    </span>
+  );
 }
 
 /** A saved play as a chip: its name, then what it scores on its best target and what the horde's turn would score. */
@@ -1232,6 +1257,7 @@ function BuilderSheet(props: {
             ))}
           </div>
         )}
+        <FastBreakLine game={g} />
         <PlayStrip slots={slots} targetText={targetText} onRemove={props.onRemove} onAim={props.onAim} onFinisher={() => setStage('finisher')} />
         <div className="tabs qtabs" role="tablist">
           <button role="tab" aria-selected={stage === 'enablers'} onClick={() => setStage('enablers')}>
@@ -1262,12 +1288,17 @@ function BuilderSheet(props: {
             )}
           </div>
           <div className="chips">
+            {g.fastBreak && fin && (
+              <span className="chip fastbreak-chip">
+                <Rich>{sim.buffs.crit ? '🏃 Fast break: Sure' : '🏃 Fast break: Crit (+50%)'}</Rich>
+              </span>
+            )}
             {describeCarry(sim.buffs).map((b) => (
               <span key={b} className="chip ball">
                 <Rich>{b}</Rich>
               </span>
             ))}
-            {!describeCarry(sim.buffs).length && (
+            {!describeCarry(sim.buffs).length && !(g.fastBreak && fin) && (
               <span className="small muted">
                 <Rich>Helpers add buffs to the finisher: Crit, Pierce, Sure, Split, Guided, Armor.</Rich>
               </span>

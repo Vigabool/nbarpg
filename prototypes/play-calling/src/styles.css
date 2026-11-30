@@ -2998,3 +2998,21 @@ details.more[open] summary {
   padding-left: 9px;
   padding-right: 9px;
 }
+
+/* A stop on the horde's turn: the fast break's Crit for the next finisher. */
+.fastbreak {
+  display: block;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--party-soft);
+  color: var(--party);
+  border: 1px solid var(--party);
+  font-weight: 700;
+}
+.chip.fastbreak-chip {
+  background: var(--party-soft);
+  color: var(--party);
+  border-color: var(--party);
+  font-weight: 700;
+}
