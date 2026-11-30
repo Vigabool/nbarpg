@@ -3060,8 +3060,7 @@ details.more[open] summary {
 }
 .hmini {
   flex: 0 0 auto;
-  min-width: 84px;
-  max-width: 120px;
+  min-width: 64px;
   border: 1.5px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
@@ -3089,16 +3088,6 @@ details.more[open] summary {
   font-weight: 800;
   font-size: 1rem;
   line-height: 1;
-}
-.hm-bar {
-  height: 4px;
-}
-.hm-tags {
-  font-size: 0.6rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .qhp {
   margin-top: 2px;

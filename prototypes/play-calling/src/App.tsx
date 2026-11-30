@@ -1392,7 +1392,7 @@ function CallLine(props: { game: Game; horde?: Sim['horde']; onOpen: () => void 
   );
 }
 
-/** Every enemy on the floor as a mini card: HP, a bar, and what's in the way. Identical minions share a card. Tap for details. */
+/** Every enemy on the floor as a mini card: its name over its HP (your target outlined). Identical minions share a card. Tap for details. */
 function HordeStrip(props: { game: Game; target?: string; picks?: string[]; onEnemy: (id: string) => void }) {
   const g = props.game;
   const groups: Enemy[][] = [];
@@ -1407,28 +1407,15 @@ function HordeStrip(props: { game: Game; target?: string; picks?: string[]; onEn
     <div className="hstrip" aria-label="The horde">
       {groups.map((grp) => {
         const e = grp[0];
-        const tags: string[] = [];
-        if (grp.some((x) => aimed(x.id))) tags.push('🎯');
-        if (e.taunts && !e.disabled) tags.push('🛡 Taunt');
-        if (e.necro && g.ritual.phase === 'ritual' && warded(g)) tags.push('🛡 Warded');
-        if (e.disabled) tags.push('Disabled');
-        else if (e.taunted) tags.push('Taunted');
-        if (e.exposed > 0) tags.push('Exposed');
-        if (e.slowed) tags.push('Slowed');
-        const pct = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100));
         return (
           <button key={e.id} className={`hmini ${grp.some((x) => aimed(x.id)) ? 'aimed' : ''}`} onClick={() => props.onEnemy(e.id)}>
             <span className="hm-name">
-              {enemyInfo(e.kind, g.encounter).icon} {e.name.replace('Goblin ', '')}
+              {e.name.replace('Goblin ', '')}
               {grp.length > 1 ? ` ×${grp.length}` : ''}
             </span>
             <span className="hm-hp num">
               {e.hp}/{e.maxHp}
             </span>
-            <span className="bar horde hm-bar" aria-hidden="true">
-              <i style={{ width: `${pct}%` }} />
-            </span>
-            {tags.length > 0 && <span className="hm-tags">{tags.join(' · ')}</span>}
           </button>
         );
       })}
