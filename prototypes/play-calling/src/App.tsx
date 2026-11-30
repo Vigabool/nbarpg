@@ -106,6 +106,7 @@ type Modal =
   | { kind: 'hero'; cls: Cls }
   | { kind: 'recap' }
   | { kind: 'horde' }
+  | { kind: 'calls' }
   | { kind: 'log' };
 
 type Proj = { damage: number; kills: number; points: number };
@@ -623,6 +624,8 @@ export function App() {
             <BuilderSheet
               game={game}
               onCollapse={() => setPlanOpen(false)}
+              onEnemy={(id) => setModal({ kind: 'enemy', id })}
+              onCalls={() => setModal({ kind: 'calls' })}
               slots={slots}
               sim={sim}
               presetName={presetName}
@@ -763,6 +766,11 @@ export function App() {
         />
       )}
       {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} />}
+      {modal?.kind === 'calls' && (
+        <ModalShell title="Horde calls" onClose={() => setModal(null)}>
+          <CallBanner game={game} horde={sim.horde} closed={false} onToggle={() => undefined} onRules={() => setModal({ kind: 'horde' })} />
+        </ModalShell>
+      )}
       {modal?.kind === 'horde' && (
         <ModalShell title="How the horde scores" onClose={() => setModal(null)}>
           <div className="list">
@@ -1168,11 +1176,16 @@ function BuilderSheet(props: {
   onRun: () => void;
   onHold: () => void;
   onCollapse: () => void;
+  onEnemy: (id: string) => void;
+  onCalls: () => void;
 }) {
   const g = props.game;
   const { slots, sim } = props;
   /** The builder's two steps: tap enablers to add or remove them, then pick the finisher. */
   const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
+  /** The hero the horde's called play hits, if it lands (from the same projection as Horde calls). */
+  const hitName = heroHit(sim.horde?.lines ?? []);
+  const targetedHero = CLASSES.find((c) => CLASS_INFO[c].name === hitName);
   /** Saved plays and Suggest sit behind a Plays button, closed by default. */
   const [playsOpen, setPlaysOpen] = useState(false);
   const fin = slots[3];
@@ -1247,6 +1260,8 @@ function BuilderSheet(props: {
             </button>
           </span>
         </div>
+        <CallLine game={g} horde={sim.horde} onOpen={props.onCalls} />
+        <HordeStrip game={g} target={primary} picks={fin?.picks} onEnemy={props.onEnemy} />
         {playsOpen && (
           <div className="presetrow" aria-label="Saved plays">
             <button className="chipbtn suggest" onClick={props.onSuggest}>
@@ -1268,7 +1283,7 @@ function BuilderSheet(props: {
           </button>
         </div>
         <MovePicker
-          heroes={gameHeroes(g)}
+          heroes={gameHeroes(g, targetedHero)}
           slots={slots}
           stage={stage}
           onChoose={props.onChoose}
@@ -1342,6 +1357,81 @@ function BuilderSheet(props: {
         </div>
         {!props.anyTouches && <span className="small muted">No touches left: hold the ball.</span>}
       </div>
+    </div>
+  );
+}
+
+/** The horde's called play in one line: who hits which hero, what it scores if it lands, and your stop chance. Tap for every call. */
+function CallLine(props: { game: Game; horde?: Sim['horde']; onOpen: () => void }) {
+  const rows = callRows(props.game, props.horde);
+  const call = rows.find((r) => r.key === 'call');
+  // The hero it hits first (that's what you're deciding about), then who hits them.
+  const g = props.game;
+  const hitName = heroHit(props.horde?.lines ?? []);
+  const hero = CLASSES.find((c) => CLASS_INFO[c].name === hitName) ?? g.call?.target ?? undefined;
+  const lastActor = [...(g.call?.actors ?? [])].reverse().find((a): a is string => !!a);
+  const striker = g.enemies.find((e) => e.id === lastActor)?.name.replace('Goblin ', '') ?? '';
+  return (
+    <button className="callline" onClick={props.onOpen} aria-label="Horde calls: open every call">
+      <span className="cl-main">
+        {call ? (
+          <>
+            ⚔ {hero ? `${CLASS_INFO[hero].icon} ${CLASS_INFO[hero].name}` : 'Your heroes'} <span className="muted">← {striker || props.game.call?.name}</span>
+          </>
+        ) : (
+          <span className="muted">No called play</span>
+        )}
+      </span>
+      {call?.badge && <span className="cbadge">{call.badge}</span>}
+      {call?.value && <span className={`cv num ${/^\+0$/.test(call.value) ? 'zero' : ''}`}>{call.value}</span>}
+      <span className="cl-total num">Horde +{props.horde?.points ?? 0}</span>
+      <span className="chev" aria-hidden="true">
+        ▸
+      </span>
+    </button>
+  );
+}
+
+/** Every enemy on the floor as a mini card: HP, a bar, and what's in the way. Identical minions share a card. Tap for details. */
+function HordeStrip(props: { game: Game; target?: string; picks?: string[]; onEnemy: (id: string) => void }) {
+  const g = props.game;
+  const groups: Enemy[][] = [];
+  for (const e of onField(g)) {
+    const same =
+      e.kind === 'goblin' ? groups.find((x) => x[0].kind === 'goblin' && x[0].name === e.name && x[0].hp === e.hp && x[0].maxHp === e.maxHp) : undefined;
+    if (same) same.push(e);
+    else groups.push([e]);
+  }
+  const aimed = (id: string) => props.target === id || !!props.picks?.includes(id);
+  return (
+    <div className="hstrip" aria-label="The horde">
+      {groups.map((grp) => {
+        const e = grp[0];
+        const tags: string[] = [];
+        if (grp.some((x) => aimed(x.id))) tags.push('🎯');
+        if (e.taunts && !e.disabled) tags.push('🛡 Taunt');
+        if (e.necro && g.ritual.phase === 'ritual' && warded(g)) tags.push('🛡 Warded');
+        if (e.disabled) tags.push('Disabled');
+        else if (e.taunted) tags.push('Taunted');
+        if (e.exposed > 0) tags.push('Exposed');
+        if (e.slowed) tags.push('Slowed');
+        const pct = Math.max(0, Math.min(100, (e.hp / Math.max(1, e.maxHp)) * 100));
+        return (
+          <button key={e.id} className={`hmini ${grp.some((x) => aimed(x.id)) ? 'aimed' : ''}`} onClick={() => props.onEnemy(e.id)}>
+            <span className="hm-name">
+              {enemyInfo(e.kind, g.encounter).icon} {e.name.replace('Goblin ', '')}
+              {grp.length > 1 ? ` ×${grp.length}` : ''}
+            </span>
+            <span className="hm-hp num">
+              {e.hp}/{e.maxHp}
+            </span>
+            <span className="bar horde hm-bar" aria-hidden="true">
+              <i style={{ width: `${pct}%` }} />
+            </span>
+            {tags.length > 0 && <span className="hm-tags">{tags.join(' · ')}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -1441,9 +1531,14 @@ interface PickerHeroes {
   unlocked: (c: Cls, m: Move) => boolean;
   /** A special already used this game. */
   spent: (c: Cls, m: Move) => boolean;
+  /** In a game: each hero's HP, and the hero the horde's call hits. */
+  hp?: (c: Cls) => { hp: number; max: number };
+  targeted?: Cls;
 }
-const gameHeroes = (g: Game): PickerHeroes => ({
+const gameHeroes = (g: Game, targeted?: Cls): PickerHeroes => ({
   encounter: g.encounter,
+  hp: (c) => ({ hp: g.heroes[c].hp, max: g.heroes[c].maxHp }),
+  targeted,
   out: (c) => heroOut(g, c),
   unlocked: (c, m) => (m.kind !== 'signature' || g.heroes[c].dd) && (m.kind !== 'legendary' || g.heroes[c].td),
   spent: (c, m) => g.heroes[c].usedSpecial.includes(m.id),
@@ -1492,9 +1587,15 @@ function MovePicker(props: {
         <div className="qgrid">
           {cols.map((c) => (
             <div key={c} className="qrow">
-              <span className="qhead">
+              <span className={`qhead ${hs.targeted === c ? 'targeted' : ''}`}>
                 <span className="qicon">{CLASS_INFO[c].icon}</span>
                 {CLASS_INFO[c].name}
+                {hs.hp && (
+                  <span className={`qhp num ${hs.hp(c).hp <= hs.hp(c).max * 0.35 ? 'low' : ''}`}>
+                    {hs.hp(c).hp}/{hs.hp(c).max}
+                    {hs.targeted === c ? ' ⚔' : ''}
+                  </span>
+                )}
               </span>
               <div className="qcards">
                 {movesOf(c).map((m) => {

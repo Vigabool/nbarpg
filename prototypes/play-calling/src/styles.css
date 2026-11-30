@@ -3016,3 +3016,98 @@ details.more[open] summary {
   border-color: var(--party);
   font-weight: 700;
 }
+
+/* In the builder: the horde's call in one line, then every enemy as a mini card */
+.callline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 1.5px solid var(--horde);
+  background: var(--horde-soft);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  text-align: left;
+}
+.cl-main {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.callline .cv {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--horde);
+}
+.cl-total {
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--horde);
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+.hstrip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.hmini {
+  flex: 0 0 auto;
+  min-width: 84px;
+  max-width: 120px;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  text-align: left;
+}
+.hmini.aimed {
+  border-color: var(--ball);
+  background: var(--ball-soft);
+}
+.hm-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hm-hp {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1;
+}
+.hm-bar {
+  height: 4px;
+}
+.hm-tags {
+  font-size: 0.6rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qhp {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+.qhp.low,
+.qhead.targeted,
+.qhead.targeted .qhp {
+  color: var(--horde);
+}
