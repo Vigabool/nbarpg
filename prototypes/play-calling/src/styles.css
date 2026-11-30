@@ -3100,3 +3100,11 @@ details.more[open] summary {
 .qhead.targeted .qhp {
   color: var(--horde);
 }
+.qtouch {
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.qtouch.low {
+  color: var(--ball);
+}

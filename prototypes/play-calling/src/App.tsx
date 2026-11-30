@@ -1520,11 +1520,14 @@ interface PickerHeroes {
   spent: (c: Cls, m: Move) => boolean;
   /** In a game: each hero's HP, and the hero the horde's call hits. */
   hp?: (c: Cls) => { hp: number; max: number };
+  /** In a game: touches left this game. */
+  touches?: (c: Cls) => { left: number; max: number };
   targeted?: Cls;
 }
 const gameHeroes = (g: Game, targeted?: Cls): PickerHeroes => ({
   encounter: g.encounter,
   hp: (c) => ({ hp: g.heroes[c].hp, max: g.heroes[c].maxHp }),
+  touches: (c) => ({ left: g.heroes[c].touches, max: g.heroes[c].touchesMax }),
   targeted,
   out: (c) => heroOut(g, c),
   unlocked: (c, m) => (m.kind !== 'signature' || g.heroes[c].dd) && (m.kind !== 'legendary' || g.heroes[c].td),
@@ -1581,6 +1584,11 @@ function MovePicker(props: {
                   <span className={`qhp num ${hs.hp(c).hp <= hs.hp(c).max * 0.35 ? 'low' : ''}`}>
                     {hs.hp(c).hp}/{hs.hp(c).max}
                     {hs.targeted === c ? ' ⚔' : ''}
+                  </span>
+                )}
+                {hs.touches && (
+                  <span className={`qtouch num ${hs.touches(c).left <= 2 ? 'low' : ''}`} aria-label={`${hs.touches(c).left} touches left`}>
+                    🏀 {hs.touches(c).left}/{hs.touches(c).max}
                   </span>
                 )}
               </span>
