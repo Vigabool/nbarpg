@@ -540,7 +540,7 @@ export function RosterScreen(props: {
 
 // ---------- Choose your encounter ----------
 
-const HORDE_FOES: EnemyKind[] = ['shaman', 'hexer', 'ogre', 'cutthroat', 'sharpshooter'];
+const HORDE_FOES: EnemyKind[] = ['ogre', 'shaman', 'cutthroat', 'hexer', 'sharpshooter'];
 /** The encounters the play-calling game can play so far. */
 const PLAYABLE = ['goblin-horde', 'crypt'];
 
@@ -584,7 +584,9 @@ export function EncounterScreen(props: {
                 <h3>{enc.name}</h3>
                 {chosen && <span className="chip ball">Chosen</span>}
               </span>
-              <span className="small muted">{enc.tagline}</span>
+              <span className="small muted">
+                {crypt ? enc.tagline : 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.'}
+              </span>
               {crypt ? (
                 <span className="small">
                   Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
@@ -592,7 +594,7 @@ export function EncounterScreen(props: {
                 </span>
               ) : (
                 <span className="small">
-                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the ram, the gate and a loot wagon
+                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and lightning
                 </span>
               )}
               <details className="more" onClick={(ev) => ev.stopPropagation()}>
@@ -612,7 +614,11 @@ export function EncounterScreen(props: {
                         after halftime. Fire, holy damage and the Shambling Mass thin the skeletons.
                       </Rich>
                     ) : (
-                      <Rich>Four quarters, twelve possessions. The Shaman casts the Barrier or Calls the Pack; the Ogre Taunts; the Chieftain Blocks.</Rich>
+                      <Rich>
+                        The ram, the Sappers’ charges and the Shaman’s lightning all hit the gate; your offense stops them, your defense stops the horde’s
+                        plays. If the gate falls, the goblins pillage. The Troll hits back every finisher on the Chieftain; take the Chieftain down and the army
+                        routs, but the Troll goes berserk.
+                      </Rich>
                     )}
                   </span>
                 </div>

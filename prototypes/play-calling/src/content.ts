@@ -579,7 +579,13 @@ export const TEMPLATES: Play[] = [
  * points); 'moon' breaks the phylactery first and then the Necromancer, so nothing rises; 'takedown' ignores the ritual and
  * plays for takedown points, taking out the horde's current hitter first.
  */
-export type BotPath = 'break' | 'lich' | 'moon' | 'takedown';
+export type BotPath = 'break' | 'lich' | 'moon' | 'takedown' | GoblinPath;
+/**
+ * The bots' path in the Goblin Siege: 'gate' holds the gate (defuse, interrupt, clear the crew; the Chieftain late);
+ * 'behead' pays the Troll's toll early for the rout; 'troll' takes the Troll first, then the Chieftain (no berserker);
+ * 'street' lets the gate fall and races for takedowns.
+ */
+export type GoblinPath = 'gate' | 'behead' | 'troll' | 'street';
 /** Plays the simulator knows beyond the library: the user's own saved plays, for reference plans. */
 export const REFERENCE_PLAYS: Play[] = [
   {
@@ -597,25 +603,44 @@ export const REFERENCE_PLAYS: Play[] = [
 export const planPlay = (id: string): Play | undefined => TEMPLATES.find((t) => t.id === id) ?? REFERENCE_PLAYS.find((t) => t.id === id);
 export const PLANS: { id: string; encounter: Encounter; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
   {
-    id: 'gh-ram',
+    id: 'gh-gate',
     encounter: 'goblin-horde',
-    name: 'Clear the Ram',
-    idea: 'No Critical Taunt: Fireball starves the ram crew, Strip and Lightning take the Champions, Smite heals.',
-    playbook: ['kick-out', 'shut-it-down', 'regroup', 'twin-smite'],
+    name: 'Hold the Gate',
+    idea: 'Keep the gate standing: kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, and take the Chieftain late.',
+    playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
+    path: 'gate',
   },
   {
-    id: 'gh-hunt',
+    id: 'gh-behead',
     encounter: 'goblin-horde',
-    name: 'Hunt Champions',
-    idea: 'Critical Taunt and Double Team race takedowns; Kick Out keeps just enough of the crew off the ram.',
-    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'double-team'],
+    name: 'Behead the Horde',
+    idea: 'Pay the Troll’s toll early and take the Chieftain for the rout: the ram, the Sappers and the Shaman stop. Then survive the berserk Troll.',
+    playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
+    path: 'behead',
   },
   {
-    id: 'gh-lockdown',
+    id: 'gh-troll',
     encounter: 'goblin-horde',
-    name: 'Lockdown',
-    idea: 'The Warrior and Rogue never touch the ball: they defend every turn.',
-    playbook: ['kick-out', 'frost-bolt', 'light-the-way', 'twin-smite'],
+    name: 'Troll First',
+    idea: 'Shoot the moon: take down the Troll, then the Chieftain, so there’s no toll and no berserker, while the gate takes the full siege.',
+    playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
+    path: 'troll',
+  },
+  {
+    id: 'gh-street',
+    encounter: 'goblin-horde',
+    name: 'Street Fight',
+    idea: 'Ignore the siege’s fuses and race for takedowns: clear the crew and the Champions, and let the gate take what it takes.',
+    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
+    path: 'street',
+  },
+  {
+    id: 'gh-user',
+    encounter: 'goblin-horde',
+    name: 'Your book (holding the gate)',
+    idea: 'The user’s Crypt book in the Goblin Siege: Critical Taunt, Kick Out, Twin Smite, Double Trouble.',
+    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
+    path: 'gate',
   },
   {
     id: 'cr-lich',
@@ -682,11 +707,13 @@ export function buffShort(m: Move, encounter?: string): string {
 export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'spread-the-floor'];
 /** The Crypt's suggested plays: it needs holy damage (Twin Smite) to close the graves. */
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'];
-export const suggestedPlaybook = (encounter?: string) => (encounter === 'crypt' ? CRYPT_PLAYBOOK : DEFAULT_PLAYBOOK);
+/** The Goblin Siege's suggested plays (Hold the Gate): Fireball for the crew, Smite and Flurry for the charges and Sappers. */
+export const GOBLIN_PLAYBOOK = ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'];
+export const suggestedPlaybook = (encounter?: string) => (encounter === 'crypt' ? CRYPT_PLAYBOOK : GOBLIN_PLAYBOOK);
 
 /** The Goblin Horde's playbook, in priority order. */
 export type EnemyKind =
-  'goblin' | 'shaman' | 'hexer' | 'sharpshooter' | 'cutthroat' | 'ogre' | 'chieftain' | 'wagon' | 'lich' | 'phylactery' | 'grave' | 'wraith';
+  'goblin' | 'shaman' | 'hexer' | 'sharpshooter' | 'cutthroat' | 'ogre' | 'chieftain' | 'wagon' | 'lich' | 'phylactery' | 'grave' | 'wraith' | 'charge';
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -694,40 +721,50 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   goblin: {
     name: 'Goblin',
     icon: '👺',
-    job: 'Crews the ram: each one pushing adds a quarter of its hit on the gate. A finisher that only hits goblins scores no bucket, just their takedowns.',
+    job: 'Pushes the ram: each one pushing adds a quarter of its hit on the gate. Once the gate falls, every goblin on the field pillages for 1 a turn. A finisher that only hits goblins scores no bucket, just their takedowns.',
   },
   shaman: {
     name: 'Goblin Shaman',
-    icon: '🥁',
+    icon: '⚡',
     mirrors: 'assists leader',
-    job: 'War Drum (automatic): the ram hits +2 while it stands. Each enemy turn it casts one: Call the Pack (goblins to the ram) when fewer than 4 are on the ram, otherwise the Barrier, a wall in front of the whole horde for your next possession until a damaging hit breaks it.',
+    job: 'Lightning Bolt: it charges for an enemy turn, then strikes the gate on the next. Any damage while it’s about to strike (⚡ 1) breaks the spell and it starts over. Disabled, it doesn’t charge.',
   },
-  hexer: { name: 'Goblin Hexer', icon: '🔮', mirrors: 'top scorer', job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Quick.' },
+  hexer: {
+    name: 'Goblin Hexer',
+    icon: '🔮',
+    mirrors: 'top scorer',
+    job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Quick. Hits when no one else can.',
+  },
   sharpshooter: {
     name: 'Goblin Sharpshooter',
     icon: '🎯',
     mirrors: 'second scorer',
-    job: 'Ranged finisher on the hero who hurt the crew most. Quick: the first hit on it each possession misses.',
+    job: 'The horde’s main hitter, from the second quarter. Quick: the first hit on it each possession misses.',
   },
   cutthroat: {
-    name: 'Goblin Cutthroat',
-    icon: '🔪',
+    name: 'Goblin Sapper',
+    icon: '🧨',
     mirrors: 'steals leader',
-    job: 'Finisher on an Exposed or wounded hero. Quick: the first hit on it each possession misses.',
+    job: 'Plants a charge at the gate on the enemy turn after it arrives, and another every other turn after that. Kill it and the charges stop. Disabled, it doesn’t plant.',
   },
   ogre: {
-    name: 'Ogre',
-    icon: '🪨',
+    name: 'Troll',
+    icon: '🧌',
     mirrors: 'leading rebounder',
-    job: 'Goblin Toss: throws a goblin at a wounded hero. Taunt: single-target hits must go to it while it stands. Armor 3.',
+    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk.',
   },
   chieftain: {
     name: 'Goblin Chieftain',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss. Command boosts the ram; calls two goblins every other enemy turn. Block: the first hit on any enemy each possession is cancelled. Armor 2.',
+    job: 'The boss, on the floor from tip-off, and the one holding the army together. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Take him down and the army routs. Armor 2.',
   },
   wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
+  charge: {
+    name: 'Charge',
+    icon: '💣',
+    job: 'A Sapper’s explosive at the gate. It blows on the next enemy turn, damaging the gate. Take its HP down first to defuse it (+1): a real hit will, a splash like Spacing’s won’t. No bucket.',
+  },
   lich: { name: 'Lich', icon: '☠️', mirrors: 'best opposing performance', job: 'The Crypt’s boss.' },
   wraith: { name: 'Wraith', icon: '👻', job: 'The Crypt’s Necromancer after an early takedown.' },
   phylactery: { name: 'Phylactery', icon: '⚱️', job: 'The Lich’s soul jar.' },
@@ -822,13 +859,13 @@ export interface HordePlay {
 export const HORDE_PLAYS: HordePlay[] = [
   {
     id: 'hunt',
-    short: 'you clear 2+ crew',
+    short: 'you stop 2+ of the siege',
     name: 'Hunt the Disruptor',
-    when: 'a hero took down 2 or more crew last possession',
+    when: 'a hero cleared 2 or more of the siege last possession (ram crew, a Sapper, a charge, the Shaman’s spell)',
     target: 'disruptor',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['cutthroat', 'sharpshooter', 'ogre'], kind: 'hit' },
+      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
     ],
   },
   {
@@ -839,29 +876,18 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'cleric',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['sharpshooter', 'cutthroat'], kind: 'hit' },
-    ],
-  },
-  {
-    id: 'toss',
-    short: 'a hero under ⅓ HP',
-    name: 'Toss',
-    when: 'a hero is below a third of their HP',
-    target: 'wounded',
-    steps: [
-      { actors: ['chieftain', 'hexer'], kind: 'command', optional: true },
-      { actors: ['ogre'], kind: 'toss' },
+      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
     ],
   },
   {
     id: 'pound',
     short: 'default',
-    name: 'Pound the Gate',
+    name: 'Storm the Walls',
     when: 'otherwise',
     target: 'lowest',
     steps: [
       { actors: ['chieftain'], kind: 'command', optional: true },
-      { actors: ['ogre', 'cutthroat', 'sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
+      { actors: ['sharpshooter', 'hexer'], kind: 'hit' },
     ],
   },
 ];

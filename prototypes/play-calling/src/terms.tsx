@@ -16,7 +16,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   taunt: {
     name: 'Taunt',
-    def: 'A big (the Ogre) forces single-target hits onto itself while it stands; hits that reach several enemies must include it. Get past it with Guided, by Disabling it, or by taking it down.',
+    def: 'An enemy that forces single-target hits onto itself while it stands; hits that reach several enemies must include it. Get past it with Guided, by Disabling it, or by taking it down. (Your Warrior’s Provoke Taunts an enemy the other way: it attacks the Warrior.)',
   },
   taunted: { name: 'Taunted', def: 'This enemy attacks the Warrior on the horde’s turn.' },
   quick: {
@@ -29,13 +29,13 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   block: {
     name: 'Block',
-    def: 'The Chieftain cancels the first hit on any enemy each possession. A cheap hit first uses it up; Sure hits get through. (When your defense stops the horde’s play and the Warrior, Wizard or Cleric leads it, the log calls it a block.)',
+    def: 'When your defense stops the horde’s play and the Warrior, Wizard or Cleric leads it, the log calls it a block (a steal when the Rogue or Ranger leads).',
   },
   exposed: { name: 'Exposed', def: 'Takes +3 from every hit this possession.' },
   marked: { name: 'Marked', def: 'Exposed through the next possession too.' },
   disabled: {
     name: 'Disabled',
-    def: 'Out of the horde’s next play, and loses its Taunt or Quick. A Disabled Shaman or Wight casts nothing and gives no War Drum or Unholy Vigor.',
+    def: 'Out of the horde’s next play, and loses its Taunt or Quick. A Disabled Wight gives no Unholy Vigor and raises no dead. In the Goblin Siege a Disabled Sapper plants nothing, a Disabled Shaman doesn’t charge its bolt, and a Disabled Troll takes no toll and doesn’t Rampage.',
   },
   slowed: { name: 'Slowed', def: 'Loses Quick, and its next hit deals half.' },
   warDrum: { name: 'War Drum', def: 'While the Shaman stands (and isn’t Disabled), the ram hits +2.' },
@@ -43,6 +43,31 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Call the Pack',
     def: 'The Shaman summons 2 goblins (3 if Great or better) when fewer than 4 are on the ram. The Chieftain calls 2 every other turn.',
   },
+  toll: {
+    name: 'The toll',
+    def: 'The Troll guards the Goblin Chieftain: every finisher that damages the Chieftain or the Troll is hit back once that possession (a horde hit: it scores, and it can take the hero down). Disable the Troll to skip it, Taunt it to send the hit to the Warrior, or take the Troll down first.',
+  },
+  rout: {
+    name: 'The rout',
+    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the Sappers and the Shaman flee, and no more goblins come. Goblins already in the town keep pillaging.',
+  },
+  berserk: {
+    name: 'Berserk',
+    def: 'If the Chieftain falls while his Troll stands, it goes berserk: every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it.',
+  },
+  rally: {
+    name: 'Rally',
+    def: 'Every other enemy turn the Goblin Chieftain brings another goblin to the ram. On the others he Commands the horde’s play (+3).',
+  },
+  lightningBolt: {
+    name: 'Lightning Bolt',
+    def: 'The Goblin Shaman charges for an enemy turn, then strikes the gate. Any damage while it’s about to strike (⚡ 1) breaks the spell and it starts over.',
+  },
+  charge: {
+    name: 'Charge',
+    def: 'A Sapper’s explosive at the gate: it blows on the next enemy turn. Take its HP down to defuse it (+1): a real hit will, a splash like Spacing’s won’t. Kill the Sapper to stop its charges for good.',
+  },
+  pillage: { name: 'Pillage', def: 'Once the gate falls, every goblin on the field scores 1 each enemy turn.' },
   ritual: {
     name: 'The ritual',
     def: 'The Crypt’s objective. The Necromancer is turning himself into a Lich: until halftime the ritual scores 4 each enemy turn (5 on Hard; 1 more while the Wight stands). Take him down before halftime to break it (+3). Still standing at halftime, he becomes the Lich.',
@@ -53,7 +78,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   destroyHorde: {
     name: 'Destroy the horde',
-    def: 'Take down every enemy, with none left to arrive, re-form or rise, and the game ends there: +2 for each possession left (at least +2). Graves, the phylactery and the loot wagon don’t count.',
+    def: 'Take down every enemy, with none left to arrive, re-form or rise, and the game ends there: +2 for each possession left (at least +2). Graves, the phylactery and charges don’t count.',
   },
   deadLoose: {
     name: 'The dead are loose',
@@ -109,7 +134,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   turnover: {
     name: 'Turnover',
-    def: 'Your finisher is Blocked, evaded, swallowed by the Barrier, or (in the Crypt) passes through the Wraith or hits a grave without holy damage: the horde scores 2 on the fast break. A cheap hit first, or a Sure finisher, avoids it.',
+    def: 'Your finisher is evaded by Quick, or (in the Crypt) passes through the Wraith or hits a grave without holy damage: the horde scores 2 on the fast break. A cheap hit first, or a Sure finisher, avoids it.',
   },
   bucket: { name: 'Bucket', def: '2 points for a finisher that damages a Champion or the boss. One per finisher, however many it hits.' },
   takedown: {
@@ -137,6 +162,20 @@ const FORMS: [string, string][] = [
   ['fast break', 'fastBreak'],
   ['Steal', 'steal'],
   ['Call the Pack', 'callPack'],
+  ['the toll', 'toll'],
+  ['The toll', 'toll'],
+  ['army routs', 'rout'],
+  ['routs', 'rout'],
+  ['berserk', 'berserk'],
+  ['Berserk', 'berserk'],
+  ['Rampages', 'berserk'],
+  ['Rampage', 'berserk'],
+  ['Rallies', 'rally'],
+  ['Rally', 'rally'],
+  ['Lightning Bolt', 'lightningBolt'],
+  ['defuses', 'charge'],
+  ['defused', 'charge'],
+  ['pillages', 'pillage'],
   ['calls the pack', 'callPack'],
   ['War Drum', 'warDrum'],
   ['Split', 'split'],
@@ -152,7 +191,6 @@ const FORMS: [string, string][] = [
   ['Taunts', 'taunt'],
   ['Taunt', 'taunt'],
   ['Quick', 'quick'],
-  ['Barrier', 'barrier'],
   ['Blocked', 'block'],
   ['Block', 'block'],
   ['Exposed', 'exposed'],

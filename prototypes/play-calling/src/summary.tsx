@@ -241,6 +241,12 @@ export function hordeLabel(text: string): string {
   if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/))) return `${short(x[1])} absorbs a skeleton · hit ${x[2]}`;
   if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
   if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
+  if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
+  if ((x = m(/Lightning Bolt strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Lightning breaks the gate' : `Lightning Bolt (${x[1]})`;
+  if (/plants a charge/.test(text)) return 'Sapper plants a charge';
+  if (/charges a Lightning Bolt/.test(text)) return 'Shaman charges a bolt';
+  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
+  if ((x = m(/^(.+?) is Disabled: (no charge|the Lightning Bolt|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
   if (/The gate falls/.test(text)) return 'Ram breaks the gate';
   if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
   if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
@@ -281,6 +287,19 @@ export function hordeRow(text: string, pts: number): Row {
     };
   if ((x = m(/^The dead are loose: (\d+) skeletons/))) return { name: 'Loose dead', boxes: [{ v: x[1], cap: 'Skeletons', c: 'fx' }, ...P('Loose dead')] };
   if ((x = m(/^The skeletons reknit: (\d+)/))) return { name: 'Skeletons', boxes: [{ v: x[1], cap: 'Reknit', c: 'fx' }] };
+  if ((x = m(/A charge blows at the gate: (\d+)/)))
+    return {
+      name: 'Charge',
+      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
+    };
+  if ((x = m(/Lightning Bolt strikes the gate for (\d+)/)))
+    return {
+      name: 'Lightning',
+      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
+    };
+  if (/plants a charge/.test(text)) return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
+  if (/charges a Lightning Bolt/.test(text)) return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
+  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2] === 'a goblin' ? 1 : x[2]}`, cap: 'Rally', c: 'fx' }] };
   if (/The gate falls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Gate falls', c: 'fx' }, ...P('Gate')] };
   if ((x = m(/^The ram hits the gate for (\d+)/))) return { name: 'Ram', boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
   if (/^The ram stalls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
@@ -317,7 +336,8 @@ export function hordeRow(text: string, pts: number): Row {
 
 function Defense(props: { r: SummaryReplay }) {
   const { r } = props;
-  const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde');
+  // The Troll's toll lands during your possession, but it's the horde's hit: it goes with the defense.
+  const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde' || / · toll:/.test(x.f.text));
   const turnovers = r.frames.filter((f) => f.phase === 'party' && isTurnover(f));
   const stop = horde.find((x) => x.f.stop)?.f.stop;
   const fastBreak = horde.find((x) => isFastBreak(x.f));

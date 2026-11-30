@@ -1,6 +1,6 @@
 # The Goblin Siege: reworking the Goblin Horde
 
-A design for rebuilding the Goblin Horde encounter (`prototypes/play-calling/`) almost from scratch, the way the Crypt was rebuilt around the Necromancer's transformation. Agreed with the user on Nov 30, 2026. Nothing here is built yet. All numbers are placeholders for the simulator (see "Tuning method" in `docs/play-calling-handoff.md`).
+A design for rebuilding the Goblin Horde encounter (`prototypes/play-calling/`) almost from scratch, the way the Crypt was rebuilt around the Necromancer's transformation. Agreed with the user on Nov 30, 2026, and **built the same day** (see "As built" at the end, which wins where it differs from the design above it). The encounter keeps its `goblin-horde` id and its "Goblin Horde" name on screen.
 
 ## The story
 
@@ -214,3 +214,39 @@ About 12 possessions. A horde total near today's (about 50–60 against the smar
 - The pillage cap.
 - What happens to the gate's HP and the clock if the Chieftain falls after a breach (the plan above: the pillage continues).
 - The encounter's name on screen ("Goblin Siege"?), keeping the `goblin-horde` id so saves and links don't break.
+
+## As built (Nov 30, 2026)
+
+Built as designed, with these changes found while tuning (smart bot, 32 built rosters):
+
+- **The Chieftain alternates:** he Rallies on one enemy turn and Commands the horde's play (+3) on the next. Command no longer boosts the ram. With both every turn from tip-off, the horde's hits took a hero down almost every possession (the default book went +0.5 / −20.9).
+- **Rally brings 1 goblin** (`rallyGoblins`), not 2. With 2 from tip-off, about 12 extra goblins piled up and books without Fireball fell far behind.
+- **Pillage is capped at 4 a turn** (`pillageCap`). Without the cap a late breach ran away (+20 a turn on the sample week).
+- **A charge has 6 HP** (`chargeHp`): a real hit defuses it, a splash (Spacing's 2 to all) doesn't. At 1 HP every Spacing defused every charge for free and the fuses scored nothing.
+- **Sappers have 20 HP** (`sapperHp`). It's a cliff: at 16 a Backstab one-shots them and the fuses vanish (+21.9 / +11.3).
+- **Charges deal 12 and the Lightning Bolt 10** to the gate (× the caster's tier; `chargeGate`, `boltGate`). At 10 and 8 the suggested book was +17.9 / +7.7; at 14 and 12, +12.3 / +3.2. The fuses score about 5 a game.
+- **The Shaman's bolt** strikes every other enemy turn. Damage only breaks it on the turn it's about to strike (⚡ 1), since resetting a 2-turn countdown that's already at 2 changes nothing.
+- **The Troll has 1.5× its Champion's HP** (`trollHp`) and the berserk **Rampage is ¾ of its hit** (`rampageMult`, like the Crypt's Wail). At full strength the Rampage took a hero down nearly every turn.
+- **The toll:** a Disabled Troll takes no toll; a Taunted one hits the Warrior instead (the horde's usual Taunt rule). A Quick hero dodges it (and the Rampage), as with every horde hit. Enablers don't pay (`tollEnablers` 0); finishers on the Troll do (`tollOnTroll` 1).
+- **Extra Sappers** (Q2 and Q3) are copies of the steals leader's, with no player of their own.
+- **Gone:** the Barrier, War Drum, Call the Pack, the Chieftain's Block, the Ogre's Taunt and Goblin Toss, the Shaman bounty and the loot wagon. The horde's plays are Hunt the Disruptor (a hero cleared 2+ of the siege: crew, a Sapper, a charge, the bolt), Cut Off the Healer, and Storm the Walls.
+- **Bot paths** (`GoblinPath` in `content.ts`, `siegeValue` in the engine): `gate`, `behead`, `troll`, `street`. A fuse one turn ahead counts in full; a Sapper or the Shaman taken out counts its next few blasts; the rout counts the ram turns saved, less the Rampage to come.
+
+**Results** (smart bot, 32 built rosters, Normal / Hard):
+
+| Plan | Book | Margin | Close | Routed | Gate fell |
+| --- | --- | --- | --- | --- | --- |
+| Hold the Gate (suggested) | Critical Taunt, Spread the Floor, Twin Smite, Kick Out | +14.5 / +5.6 | 36% | 13% | 9% |
+| Street Fight | Critical Taunt, Kick Out, Shut It Down, Twin Smite | +14.4 / +5.0 | 22% | 14% | 16% |
+| Troll First | the suggested book | +2.3 / −8.7 | 28% | 45% | 19% |
+| Behead the Horde | the suggested book | +1.4 / −8.9 | 36% | 75% | 3% |
+| Your book | Critical Taunt, Kick Out, Twin Smite, Double Trouble | +25.7 / +19.3 | 22% | 59% | 11% |
+
+Targets (since Nov 29): +16 / +6 for the suggested book. Where the horde's points come from (Hold the Gate, a game): the gate 25.0 (fuses 4.6 of it), hits 13.9 (the toll 3.9 of it), takedowns 7.4, pillage 0.8.
+
+Sample week (smart bot, Hold the Gate): 62–57 on Normal, 61–55 on Hard. With a cold Wizard: 60–70 and 55–56.
+
+**Still open:**
+- Behead and Troll First are thin for the bots. The bots chip the Chieftain over several possessions and pay the toll each time; a player who takes him in two big hits (or makes the finisher Quick) should do much better. Watch it in playtests.
+- Double Trouble books are far ahead (+19 on Hard): its Quick dodges both the toll and the Rampage.
+- The name on screen ("Goblin Siege"?).

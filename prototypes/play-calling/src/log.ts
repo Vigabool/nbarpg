@@ -87,6 +87,8 @@ function partyLabel(b: LogBeat): string {
   if (/^The grave is consecrated/.test(t)) return 'grave closed';
   if (/^The phylactery shatters/.test(t)) return 'phylactery shattered';
   if (/^The loot wagon/.test(t)) return 'loot wagon';
+  if (/^The charge is defused/.test(t)) return 'charge defused';
+  if ((m = t.match(/^(.+?) goes down: \+\d+\. The army routs/))) return `${m[1]} down, army routed`;
   if ((m = t.match(/^(Skeleton|Goblin) (?:is destroyed for good|goes down)/))) return m[1].toLowerCase();
   if ((m = t.match(/^(.+?) is destroyed for good/))) return `${m[1]} destroyed`;
   if ((m = t.match(/^(.+?) goes down/))) return `${m[1]} down`;
@@ -97,13 +99,16 @@ function partyLabel(b: LogBeat): string {
 function hordeLabel(b: LogBeat): string {
   const t = b.text;
   let m: RegExpMatchArray | null;
-  if ((m = t.match(/^(.+?) · (strike|punch|Death Bolt|Wail): \d+ to the (\w+)(?: \(([^)]*)\))?/))) {
+  if ((m = t.match(/^(.+?) · (strike|punch|Death Bolt|Wail|toll|Rampage): \d+ to the (\w+)(?: \(([^)]*)\))?/))) {
     const [, actor, verb, hero, note] = m;
-    const what = verb === 'strike' || verb === 'punch' ? `${actor} hits the ${hero}` : `${verb} on the ${hero}`;
+    const what =
+      verb === 'strike' || verb === 'punch' ? `${actor} hits the ${hero}` : verb === 'toll' ? `Troll’s toll on the ${hero}` : `${verb} on the ${hero}`;
     return note && /goes down/.test(note) ? `${what}, ${hero} down` : what;
   }
   if (/^The ritual/.test(t)) return 'ritual';
   if (/^The ram hits/.test(t)) return 'ram';
+  if (/A charge blows/.test(t)) return 'charge';
+  if (/Lightning Bolt strikes/.test(t)) return 'lightning';
   if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;
   if (/^The dead are loose/.test(t)) return 'loose dead';
   if (/pillage/i.test(t)) return 'pillage';

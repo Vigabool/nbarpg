@@ -68,11 +68,11 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 - `prototypes/play-calling/scripts/stops.ts`: how often horde hits are stopped, by source. It was written for the per-hero defense; it still runs, but most of its categories no longer apply.
 - `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes; run it in the background). Writes to stdout. Its output is the tracker's `plans2.txt`.
 - `books.ts` runs take 5–15 seconds each, so sweep a grid in parallel: a jobs file of `setting|book|…` lines through `xargs -d '\n' -P 4` (plain `xargs` strips the quotes from JSON in `TUNE` and `BOT`).
-- `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Horde default book and the Crypt's suggested book. Good for sweeping a grid in parallel.
+- `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Siege's suggested book (Hold the Gate path) and the Crypt's suggested book. Good for sweeping a grid in parallel.
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
 
 **Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
-- Goblin Horde: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp` (each minion type has its own HP: the user asked for that).
+- Goblin Siege: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp`, `sappers`, `sapperHp`, `sapperPoints`, `chargeGate`, `chargeHp`, `sapperReplant`, `boltCharge`, `boltGate`, `trollHp`, `tollMult`, `tollOnTroll`, `tollEnablers`, `rampageMult`, `rallyGoblins`, `pillageCap`, `bossPoints` (each minion type has its own HP: the user asked for that).
 - Crypt: `skeletonHp` (7), `reknit` (1: wounded skeletons heal to full at the end of every possession), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
 ## Updating the tracker
@@ -96,9 +96,18 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 **Both encounters** use defense by count:
 - Each hero off the ball adds 12% × defensive tier to the chance of stopping the horde's called play, capped at 60%, in one seeded roll per possession. Previews show the play "if it lands".
 - A stop gives the next finisher Crit (the fast break).
-- The objective, the Death Bolt and the Wail can't be stopped.
+- The objective (the siege on the gate, the ritual), the Troll's toll and Rampage, the Death Bolt and the Wail can't be stopped.
 - Protect, Ward, Close Out, the Steal, Strip the Ball, Triage and Manual defense are gone.
 - **Hits are sized to score, not to kill:** horde damage is ×0.75 (`hordeDamage`), so a landed hit takes a hero down about 25–40% of the time instead of 40–57%. The user wants takedowns to be a threat, not an every-turn event: the tension is the score.
+
+**The Goblin Horde is the Goblin Siege** (built Nov 30 from [`concept-goblin-siege.md`](concept-goblin-siege.md); its "As built" section has the tuning path):
+- **One gate** (70 HP), hit three ways, none stoppable by defense: the ram (each pushing goblin a quarter of its hit), Sappers' charges (planted the turn after a Sapper arrives and every 2 turns after; a charge blows next turn for 12 × tier unless its 6 HP are taken first: a splash won't) and the Shaman's Lightning Bolt (every other turn, 10 × tier; damage breaks it on the turn it's about to strike). 1 point per 2 gate damage, +10 when it falls; then each goblin pillages for 1 a turn, at most 4.
+- **The Chieftain** is there from tip-off (worth 8, Armor 2): Rally (1 goblin to the ram) and Command (+3 to the horde's play) on alternate turns. No goblins guard him.
+- **The Troll** (the rebounder's role, 1.5× HP) never joins the horde's plays. **The toll:** every finisher that damages the Chieftain or the Troll is hit back once (a horde hit). Disabled → no toll; Taunted → it hits the Warrior; a Quick hero dodges it.
+- **The rout:** the Chieftain down → the ram, the Sappers and the Shaman stop, no more waves. A standing Troll goes **berserk**: a Rampage every turn (¾ of its hit, ignoring Armor) on the hero who felled him, then whoever hit it last.
+- Three Sappers (one a quarter, 20 HP, worth 2), the Hexer (Q1) and the Sharpshooter (Q2, Quick) run the horde's plays: Hunt the Disruptor, Cut Off the Healer, Storm the Walls.
+- Gone: the Barrier, War Drum, Call the Pack, Block, Taunt and Goblin Toss, the Shaman bounty, the loot wagon.
+- **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
 
 **The Crypt** is the Necromancer's transformation:
 - **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
@@ -116,12 +125,17 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
-- Goblin Horde: Clear the Ram, Hunt Champions, Lockdown.
+- Goblin Siege (Nov 30), each on its own bot path: Hold the Gate (`gate`, suggested) +14.5 / +5.6, Street Fight (`street`) +14.4 / +5.0, Troll First (`troll`) +2.3 / −8.7, Behead the Horde (`behead`) +1.4 / −8.9, and the user's book (`gh-user`) +25.7 / +19.3. Smart bot, 32 built rosters. Clear the Ram, Hunt Champions and Lockdown are gone with the old rules.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
 ## Unresolved, and decisions still to make
 
-- **The Goblin Siege** (Nov 30): the Goblin Horde is to be rebuilt from [`concept-goblin-siege.md`](concept-goblin-siege.md), agreed with the user and not built yet. One gate; the ram (the clock), Sapper charges and the Shaman's lightning (fuses that offense defuses); a breach starts the pillage; the Chieftain from tip-off, guarded by a targetable Troll that hits back at every finisher on him; his fall routs the army and the Troll goes berserk. Its "Open for the build" list holds the decisions left.
+- **The Goblin Siege, first playtests** (built Nov 30, not yet played by the user):
+  - Behead the Horde and Troll First are thin for the bots (about −9 on Hard): they chip the Chieftain over several possessions and pay the toll each time. A player who takes him in two big hits, or makes the finisher Quick, should do better. Levers if they stay thin: `bossPoints`, `trollHp`, `rampageMult`, `tollOnTroll`.
+  - Double Trouble books are far ahead (+19.3 on Hard): Quick dodges both the toll and the Rampage.
+  - The name on screen is still "Goblin Horde"; "Goblin Siege" is an open choice (keep the `goblin-horde` id).
+  - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`).
+  - The Strategy tracker still shows the old goblin plans: `make.mjs` has the new rows, but the expert numbers (`plans.sh`) haven't been run.
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −0.2 / −16.2 with the new bots (Nov 29). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
@@ -153,7 +167,7 @@ Nov 29–30, from about a dozen Hard playtests on the sample week. The loop:
 
 **Bot changes that matter for the Goblin Horde:** the bots now see the horde's turn at half weight. At full weight they stopped killing the Goblin Shaman (its value is long-term: War Drum, Call the Pack), the gate fell in 17 of 32 Hard games, and pillage snowballed into −60 to −100 losses. If Goblin Horde plays feel off, check the Shaman and the ram's crew first.
 
-**Goblin Horde starting point** (smart bot, new bots, Nov 29; targets +16 / +6): default book +18.1 / +3.4 (Hard a little under target), Clear the Ram +12.4 / +3.4, Hunt Champions +28.5 / +17.9 (Critical Taunt; an outlier), Lockdown −0.2 / −16.2. The recent playtests were all in the Crypt, so start with a few Hard Goblin Horde games and their logs. Watch the gate-fall snowball (pillage scores every goblin standing each turn, like the Crypt's loose dead but uncapped), whether goblins need their own reknit-like rule against Spacing chip damage (they have 9 HP, so it takes five Spacings), Critical Taunt's dominance, and whether the destroy-the-horde bonus comes up.
+**Goblin Siege starting point** (Nov 30): rebuilt from scratch; see the state of play above and the design doc's "As built". The user hasn't played it yet, so start with a few Hard games and their logs. Watch whether the fuses pull attention without feeling like chores, how often the gate falls (9% of the bots' games), whether Behead and Troll First work for a person, and Critical Taunt's and Double Trouble's dominance.
 
 ## Rejected options (don't re-propose without new evidence)
 

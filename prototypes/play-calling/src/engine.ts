@@ -107,6 +107,32 @@ export interface Tuning {
   restless: number;
   /** The Crypt: wounded skeletons heal to full at the end of every possession (1 = on). */
   reknit: number;
+  /** The Goblin Siege: how many Sappers (one a quarter from Q1), their HP and takedown points. */
+  sappers: number;
+  sapperHp: number;
+  sapperPoints: number;
+  /** A charge's gate damage (× the Sapper's tier). */
+  chargeGate: number;
+  /** A charge's HP: a real hit defuses it, a splash (Spacing's 2 to all) doesn't. */
+  chargeHp: number;
+  /** A Sapper plants again this many enemy turns after its last charge. */
+  sapperReplant: number;
+  /** The Shaman's Lightning Bolt: strikes every this many enemy turns, for this much gate damage (× its tier). */
+  boltCharge: number;
+  boltGate: number;
+  /** The Troll's HP × (over its Champion's), and its toll: this × its hit on each finisher that damages the Chieftain. */
+  trollHp: number;
+  tollMult: number;
+  /** The toll is also paid by finishers on the Troll itself (1 = on). */
+  tollOnTroll: number;
+  /** Enablers that damage the Chieftain (or the Troll) pay the toll too (1 = on). */
+  tollEnablers: number;
+  /** The berserk Troll's Rampage: this × its hit, every enemy turn, ignoring Armor. */
+  rampageMult: number;
+  /** The Chieftain's Rally: this many goblins every other enemy turn. */
+  rallyGoblins: number;
+  /** Pillage scores at most this much a turn (0 = no cap). */
+  pillageCap: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -155,6 +181,21 @@ export const DEFAULT_TUNING: Tuning = {
   clearBonus: 2,
   restless: 0,
   reknit: 1,
+  sappers: 3,
+  sapperHp: 20,
+  sapperPoints: 2,
+  chargeGate: 12,
+  chargeHp: 6,
+  sapperReplant: 2,
+  boltCharge: 2,
+  boltGate: 10,
+  trollHp: 1.5,
+  tollMult: 0.6,
+  tollOnTroll: 1,
+  tollEnablers: 0,
+  rampageMult: 0.75,
+  rallyGoblins: 1,
+  pillageCap: 4,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -242,6 +283,20 @@ export interface Enemy {
   wight?: boolean;
   /** The Lich after the Ritual raised it: Death Bolt every enemy turn. */
   enraged?: boolean;
+  /**
+   * The Goblin Siege's countdowns, in enemy turns: a Sapper plants when it reaches 1 (then waits sapperReplant); the
+   * Shaman's Lightning Bolt strikes when it reaches 1 (then charges again). A charge blows on the next enemy turn.
+   */
+  fuse?: number;
+  /** A Sapper (it plants charges at the gate). */
+  sapper?: boolean;
+  /** The Troll: guards the Chieftain with its toll; berserk once he falls. */
+  troll?: boolean;
+  berserk?: boolean;
+  /** A charge's damage to the gate. */
+  gateDmg?: number;
+  /** The last hero who damaged it (the berserk Troll goes after them). */
+  lastHitBy?: Cls;
 }
 
 export interface HordeCall {
@@ -268,7 +323,7 @@ export interface Stats {
   plays: Record<string, { calls: number; pts: number }>;
   party: { shots: number; takedowns: number; objectives: number; stops: number };
   /** gate: the objective's points (the ram on the gate, or the Crypt's Ritual). */
-  horde: { hits: number; takedowns: number; gate: number; pillage: number; turnovers: number };
+  horde: { hits: number; takedowns: number; gate: number; pillage: number; turnovers: number; toll?: number; fuses?: number };
 }
 
 export interface LogLine {
@@ -333,6 +388,11 @@ export interface Game {
   clearBonus?: number;
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
+  /**
+   * The Goblin Siege: routed once the Chieftain falls (the ram, the Sappers and the Shaman stop, no more waves);
+   * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
+   */
+  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
 }
 
 export interface Frame {
@@ -425,9 +485,12 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   }
   const mult = difficulty === 'normal' ? 1 : tuning.hardMult;
   let id = 1;
+  const siege = !crypt;
   const champs = week.champions.map((c) => {
     const kind = ROLE_OF[c.kind];
     const elite = c.tier === 'elite';
+    // The Goblin Siege: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
+    const hp = siege && kind === 'ogre' ? c.hp * tuning.trollHp : siege && kind === 'cutthroat' ? tuning.sapperHp / tuning.championHp / mult : c.hp;
     return {
       id: `e${id++}`,
       kind,
@@ -435,12 +498,12 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       player: c.player,
       team: c.team,
       tier: c.tier as Tier,
-      maxHp: Math.round(c.hp * mult * tuning.championHp),
-      hp: Math.round(c.hp * mult * tuning.championHp),
+      maxHp: Math.round(hp * mult * tuning.championHp),
+      hp: Math.round(hp * mult * tuning.championHp),
       // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
       damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
-      armor: kind === 'ogre' && !crypt ? 3 : kind === 'chieftain' ? 2 : 0,
-      points: c.boss ? tuning.bossPoints : tuning.championPoints + (elite ? 2 : 0),
+      armor: kind === 'chieftain' ? 2 : 0,
+      points: c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
       onRam: false,
@@ -451,18 +514,25 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       disabled: false,
       stripped: false,
       slowed: false,
-      taunts: kind === 'ogre' && !crypt,
-      quick: (kind === 'cutthroat' || kind === 'sharpshooter') && !crypt,
+      taunts: false,
+      quick: kind === 'sharpshooter' && !crypt,
       quickUsed: false,
-      barrier: kind === 'shaman' && !crypt,
-      block: kind === 'chieftain',
+      barrier: false,
+      block: false,
       summonedThisTurn: false,
       down: false,
       ...(crypt && kind === 'shaman' ? { wight: true } : {}),
       ...(crypt && kind === 'hexer' ? { necro: true } : {}),
       ...(crypt && kind === 'ogre' ? { absorbed: 0 } : {}),
+      ...(siege && kind === 'ogre' ? { troll: true } : {}),
+      ...(siege && kind === 'cutthroat' ? { sapper: true, fuse: 1 } : {}),
+      ...(siege && kind === 'shaman' ? { fuse: tuning.boltCharge } : {}),
     } as Enemy;
   });
+  // The Goblin Siege: more Sappers, one a quarter (the steals leader's is the first).
+  const sapper = champs.find((e) => e.sapper);
+  if (sapper)
+    for (let i = 1; i < tuning.sappers; i++) champs.push({ ...sapper, id: `e${id++}`, player: undefined, team: undefined, champ: false, quarter: i + 1 });
   // Quarter script: Shaman and Hexer open; the two weaker of the rest arrive in Q2; the strongest and the Chieftain in Q3.
   const tierStrength = (e: Enemy) => tierIndex(e.tier ?? 'cold') * 1000 + e.maxHp;
   for (const e of champs) if (e.kind === 'shaman' || e.kind === 'hexer') e.quarter = 1;
@@ -470,9 +540,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
   // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
   if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
-  else rest.forEach((e, i) => (e.quarter = i < 2 ? 2 : 3));
+  // The Goblin Siege: the Chieftain, his Troll and the first Sapper are there from tip-off; the Sharpshooter comes in Q2.
+  else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? 2 : 1)));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
-  for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 3;
+  for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 1;
 
   // Goblins: 1 per 40 opposing points; the Crypt raises fewer, tougher dead (1 per 45).
   const goblins = crypt ? week.teams.reduce((s, t) => s + Math.floor(t.pts / tuning.skeletonPer), 0) : week.teams.reduce((s, t) => s + t.goblins, 0);
@@ -496,7 +567,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
     for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
     enemies.push(object('phylactery', 1, tuning.phylacteryHp, 0, tuning.phylacteryPoints));
-  } else enemies.push(object('wagon', 2, 15, 2, 3));
+  }
 
   const stats: Stats = {
     heroes: Object.fromEntries(CLASSES.map((c) => [c, { pts: 0, ast: 0, stops: 0, touches: 0, dmg: 0 }])) as Stats['heroes'],
@@ -515,7 +586,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     gate: { hp: tuning.gateHp, max: tuning.gateHp, breached: false, dmg: 0 },
     ramBase: ramDamageFromFg(opponentsFg()),
     ramBonus: 0,
-    bounty: 'open',
+    bounty: crypt ? 'open' : 'lost',
     gold: 0,
     call: null,
     lastPlayId: null,
@@ -533,6 +604,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     ritual: { phase: 'ritual', scored: 0 },
     seed: ((week.week.index * 7919 + (crypt ? 104729 : 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0,
     sanctuary: 0,
+    ...(siege ? { siege: { routed: false, tolled: [] } } : {}),
   };
   arrive(g);
   g.call = chooseCall(g);
@@ -643,9 +715,23 @@ export function graveForecast(g: Game): { graves: number } | null {
   const graves = onField(g).filter((e) => e.kind === 'grave').length;
   return graves ? { graves } : null;
 }
+/** The Goblin Siege's Troll, standing. */
+export const troll = (g: Game) => onField(g).find((e) => e.troll);
+/** The charges planted at the gate (each blows on the next enemy turn). */
+export const charges = (g: Game) => onField(g).filter((e) => e.kind === 'charge');
+/** The siege's fuses still matter: the gate stands and the army hasn't routed. */
+export const siegeOn = (g: Game) => g.encounter !== 'crypt' && !g.gate.breached && !g.siege?.routed;
+/** What a charge or the Shaman's Lightning Bolt would deal to the gate. */
+export const chargeDamage = (g: Game, sapper: Enemy) => Math.round(g.tuning.chargeGate * tm(sapper.tier ?? 'average'));
+export const boltDamage = (g: Game, shaman: Enemy) => Math.round(g.tuning.boltGate * tm(shaman.tier ?? 'average'));
+/** The points a hit on the gate scores: 1 per ramPer of damage (counting what's already been dealt), +10 if it falls. */
+export const gatePoints = (g: Game, d: number) => {
+  const dd = Math.min(d, g.gate.hp);
+  return Math.floor((g.gate.dmg + dd) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + (dd >= g.gate.hp && dd > 0 ? 10 : 0);
+};
 export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0);
-const isChampion = (e: Enemy) => e.kind !== 'goblin' && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery';
+const isChampion = (e: Enemy) => e.kind !== 'goblin' && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery' && e.kind !== 'charge';
 
 const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);
 
@@ -835,6 +921,9 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   } else if (e.kind === 'grave') {
     g.stats.party.objectives += pts;
     text = `The grave is consecrated and closes for good: +${pts}`;
+  } else if (e.kind === 'charge') {
+    g.stats.party.objectives += pts;
+    text = `The charge is defused: +${pts}`;
   } else if (e.kind === 'phylactery') {
     g.stats.party.objectives += pts;
     const wr = g.enemies.find((x) => x.kind === 'wraith');
@@ -893,6 +982,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
       }
     }
   }
+  // The Goblin Siege: the Chieftain falls, and the army routs.
+  if (e.kind === 'chieftain' && g.siege && !g.siege.routed) text += rout(g, by);
   if (e.kind === 'shaman' && g.bounty === 'open') {
     g.bounty = 'won';
     pts += g.tuning.bountyPoints;
@@ -904,10 +995,52 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     e.returnAt = g.possession + g.tuning.champReturn;
     text += ` (back in ${g.tuning.champReturn} possession${g.tuning.champReturn > 1 ? 's' : ''})`;
   }
-  // Crew takedowns provoke the horde's Hunt.
-  if (wasCrew) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+  // Crew takedowns (and Sappers and charges in the Goblin Siege) provoke the horde's Hunt.
+  if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
   award(g, by, pts, playId);
   if (rec) frames.push({ game: clone(g), text, side: 'party', actor: by, target: e.id, pts, kind: 'ko' });
+}
+
+/**
+ * The rout: the Chieftain is down, and nothing holds the army together. The ram is abandoned, the Sappers and the
+ * Shaman flee (their charges with them), no more waves come, and a standing Troll goes berserk. Returns the log's words.
+ */
+function rout(g: Game, by: Cls): string {
+  g.siege = { ...(g.siege ?? { tolled: [] }), routed: true, avenger: by };
+  let sappers = 0;
+  let shaman = false;
+  for (const x of g.enemies) {
+    if (!x.arrived && x.hp > 0) x.quarter = 99;
+    if (!x.arrived || x.hp <= 0) continue;
+    x.onRam = false;
+    if (x.sapper || x.kind === 'shaman' || x.kind === 'charge') {
+      x.hp = 0;
+      x.down = true;
+      if (x.sapper) sappers += 1;
+      if (x.kind === 'shaman') shaman = true;
+    }
+  }
+  const t = troll(g);
+  if (t) t.berserk = true;
+  const who = [sappers > 1 ? 'the Sappers' : sappers ? 'the Sapper' : '', shaman ? 'the Shaman' : ''].filter(Boolean);
+  const flee = who.length ? `${who.join(' and ')} flee${sappers + (shaman ? 1 : 0) > 1 ? '' : 's'}, ` : '';
+  return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${t ? '. The Troll goes berserk' : ''}`;
+}
+
+/** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
+function payToll(g: Game, cls: Cls, frames: Frame[]) {
+  const t = troll(g);
+  if (!t || !g.siege || g.siege.tolled.includes(cls)) return;
+  const h = g.heroes[cls];
+  if (h.benched > 0 || h.hp <= 0) return;
+  g.siege.tolled.push(cls);
+  if (t.disabled) {
+    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id });
+    return;
+  }
+  const before = g.score.horde;
+  hordeHit(g, t, cls, Math.round(t.damage * (g.tuning.tollMult - 1)), {}, new Set(), frames, 'toll');
+  g.stats.horde.toll = (g.stats.horde.toll ?? 0) + (g.score.horde - before);
 }
 
 /** Score every enemy that has just gone down. */
@@ -1090,6 +1223,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
 
     let champDamaged = false;
+    /** The Goblin Siege: this step damaged the Chieftain (or the Troll), so the Troll hits back. */
+    let tolled = false;
     const notes: string[] = [];
     const note = (s: string) => {
       if (!notes.includes(s)) notes.push(s);
@@ -1157,6 +1292,16 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
       if (crypt) e.pureHit = fire || holy;
+      if (!crypt && dealt > 0) {
+        e.lastHitBy = h.cls;
+        // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
+        if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
+          e.fuse = g.tuning.boltCharge;
+          note(`the ${short(e)}’s Lightning Bolt is broken`);
+          g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
+        }
+        if (e.kind === 'chieftain' || (e.troll && g.tuning.tollOnTroll)) tolled = true;
+      }
       g.stats.heroes[h.cls].dmg += dealt;
       if (dealt > 0 && isChampion(e)) champDamaged = true;
       return dealt;
@@ -1284,6 +1429,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
     sweep(g, h.cls, frames, rec, ctx.playId);
+    if (tolled && (fin || g.tuning.tollEnablers)) payToll(g, h.cls, frames);
   } else {
     frames.push({
       game: snap(),
@@ -1582,7 +1728,15 @@ function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
     e.onRam = !g.gate.breached && crew(g).length < g.tuning.ramCap;
     g.enemies.push(e);
   }
-  frames.push({ game: clone(g), text: `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`, side: 'horde', actor: by.id });
+  const rally = g.encounter !== 'crypt' && by.kind === 'chieftain';
+  frames.push({
+    game: clone(g),
+    text: rally
+      ? `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`
+      : `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`,
+    side: 'horde',
+    actor: by.id,
+  });
 }
 
 function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[], roll = true) {
@@ -1692,11 +1846,16 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           frames.push({ game: clone(g), text: `${actor.name} · War Drum: the ram and the next hit +2.`, side: 'horde', actor: actor.id });
           break;
         case 'command':
-          ramBoost += 3;
+          // The Goblin Siege: the Chieftain Commands on the turns he doesn't Rally, and only the horde's play.
+          if (siegeRally(g) && actor.kind === 'chieftain') {
+            bonus = 0;
+            break;
+          }
+          if (g.encounter === 'crypt' || !g.siege) ramBoost += 3;
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
+            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the next hit' : g.siege ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
           });
@@ -1759,8 +1918,15 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   const chief = onField(g).find((e) => e.kind === 'chieftain');
   if (chief) {
     g.chieftainTurns += 1;
-    if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, 2, frames, chief);
+    if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, g.encounter === 'crypt' ? 2 : g.tuning.rallyGoblins, frames, chief);
   }
+  // The berserk Troll: a Rampage every enemy turn, on the hero who took the Chieftain down (then whoever hit it last).
+  const berserk = onField(g).find((e) => e.berserk);
+  if (berserk && !berserk.disabled) {
+    const hs = activeHeroes(g).filter((x) => !x.untargetable);
+    const pick = [g.siege?.avenger, berserk.lastHitBy].find((c) => c && hs.some((x) => x.cls === c)) ?? [...hs].sort((a, b) => a.hp - b.hp)[0]?.cls;
+    if (pick) hordeHit(g, berserk, pick, Math.round(berserk.damage * (g.tuning.rampageMult - 1)), defense, off, frames, 'Rampage', { ignoreArmor: true });
+  } else if (berserk?.disabled) frames.push({ game: clone(g), text: `${berserk.name} is Disabled: no Rampage this turn.`, side: 'party', actor: berserk.id });
   // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
   const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';
   const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
@@ -1805,35 +1971,20 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       deadTurn(g, frames);
     } else if (deadPoints(g) > 0) frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party' });
   }
-  // The ram.
-  else if (!g.gate.breached) {
-    const p = pushing(g);
-    if (p.length > 0) {
-      let d = ramHit(g, p.length, ramBoost);
-      d = Math.min(d, g.gate.hp);
-      const before = Math.floor(g.gate.dmg / g.tuning.ramPer);
-      g.gate.dmg += d;
-      g.gate.hp -= d;
-      let pts = Math.floor(g.gate.dmg / g.tuning.ramPer) - before + (d > 0 ? g.tuning.pushPoints : 0);
-      let text = `The ram hits the gate for ${d}${p.length < 4 ? ` (${p.length} of 4 crew pushing)` : ''}`;
-      if (g.gate.hp <= 0) {
-        g.gate.breached = true;
-        pts += 10;
-        text += '. The gate falls: +10, and the goblins pour into the city';
-        for (const e of onField(g)) e.onRam = false;
-      }
-      g.score.horde += pts;
-      g.stats.horde.gate += pts;
-      frames.push({ game: clone(g), text: `${text}${pts ? `: +${pts}` : ''}.`, side: 'horde', target: 'gate', pts: pts || undefined });
-    } else if (crew(g).length > 0) {
-      frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate' });
-    }
-  } else {
+  // The siege: charges, Sappers, the Shaman's Lightning Bolt and the ram on the gate; once it falls, the pillage.
+  else if (!g.gate.breached) siegeTurn(g, ramBoost, frames);
+  else {
     const pillagers = onField(g).filter((e) => e.kind === 'goblin' && !e.summonedThisTurn);
-    if (pillagers.length) {
-      g.score.horde += pillagers.length;
-      g.stats.horde.pillage += pillagers.length;
-      frames.push({ game: clone(g), text: `${pillagers.length} goblins pillage the city: +${pillagers.length}.`, side: 'horde', pts: pillagers.length });
+    const pts = g.tuning.pillageCap > 0 ? Math.min(g.tuning.pillageCap, pillagers.length) : pillagers.length;
+    if (pts) {
+      g.score.horde += pts;
+      g.stats.horde.pillage += pts;
+      frames.push({
+        game: clone(g),
+        text: `${pillagers.length} goblins pillage the city: +${pts}${pts < pillagers.length ? ` (at most ${pts} a turn)` : ''}.`,
+        side: 'horde',
+        pts,
+      });
     }
   }
 
@@ -1846,6 +1997,105 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       side: 'party',
     });
   }
+}
+
+/** The Goblin Siege: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
+export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
+
+/** Damage to the gate: scores 1 per ramPer and +10 if it falls (then the goblins pour in). Returns the points. */
+function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, fuse = false): number {
+  d = Math.min(d, g.gate.hp);
+  if (d <= 0 || g.gate.breached) return 0;
+  let pts = gatePoints(g, d) + extra;
+  g.gate.dmg += d;
+  g.gate.hp -= d;
+  let t = text.replace('{d}', String(d));
+  if (g.gate.hp <= 0) {
+    g.gate.breached = true;
+    t += '. The gate falls: +10, and the goblins pour into the city';
+    for (const e of onField(g)) e.onRam = false;
+    // The siege is over: unexploded charges no longer matter.
+    for (const c of charges(g)) {
+      c.hp = 0;
+      c.down = true;
+    }
+  }
+  pts = Math.max(0, pts);
+  g.score.horde += pts;
+  g.stats.horde.gate += pts;
+  if (fuse) g.stats.horde.fuses = (g.stats.horde.fuses ?? 0) + pts;
+  frames.push({ game: clone(g), text: `${t}${pts ? `: +${pts}` : ''}.`, side: 'horde', target: 'gate', pts: pts || undefined });
+  return pts;
+}
+
+/**
+ * The siege's enemy turn, while the gate stands: last turn's charges blow, the Sappers plant (each every
+ * sapperReplant turns), the Shaman's Lightning Bolt charges or strikes, and the ram hits. A routed army does none of it.
+ */
+function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
+  if (g.siege?.routed) return;
+  for (const c of charges(g)) {
+    if (g.gate.breached) break;
+    c.hp = 0;
+    c.down = true;
+    hitGate(g, c.gateDmg ?? 0, frames, '💣 A charge blows at the gate: {d} damage', 0, true);
+  }
+  for (const sp of onField(g).filter((e) => e.sapper)) {
+    if (g.gate.breached) break;
+    if (sp.disabled) {
+      frames.push({ game: clone(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id });
+      continue;
+    }
+    if ((sp.fuse ?? 1) > 1) {
+      sp.fuse = (sp.fuse ?? 1) - 1;
+      continue;
+    }
+    sp.fuse = g.tuning.sapperReplant;
+    const c: Enemy = {
+      ...goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession)),
+      kind: 'charge',
+      name: enemyInfo('charge').name,
+      maxHp: g.tuning.chargeHp,
+      hp: g.tuning.chargeHp,
+      damage: 0,
+      points: 1,
+      arrived: true,
+      summonedThisTurn: true,
+      gateDmg: chargeDamage(g, sp),
+    };
+    g.enemies.push(c);
+    frames.push({
+      game: clone(g),
+      text: `${sp.name} plants a charge at the gate: it blows next turn for ${c.gateDmg} damage unless a hit defuses it.`,
+      side: 'horde',
+      actor: sp.id,
+      target: 'gate',
+    });
+  }
+  const shaman = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
+  if (shaman && !g.gate.breached) {
+    if (shaman.disabled)
+      frames.push({ game: clone(g), text: `${shaman.name} is Disabled: the Lightning Bolt doesn’t charge.`, side: 'party', actor: shaman.id });
+    else if ((shaman.fuse ?? 1) > 1) {
+      shaman.fuse = (shaman.fuse ?? 1) - 1;
+      frames.push({
+        game: clone(g),
+        text: `${shaman.name} charges a Lightning Bolt: it strikes the gate next turn unless a hit breaks the spell.`,
+        side: 'horde',
+        actor: shaman.id,
+        target: 'gate',
+      });
+    } else {
+      shaman.fuse = g.tuning.boltCharge;
+      hitGate(g, boltDamage(g, shaman), frames, `⚡ ${shaman.name} · Lightning Bolt strikes the gate for {d}`, 0, true);
+    }
+  }
+  if (g.gate.breached) return;
+  const p = pushing(g);
+  if (p.length > 0) {
+    const d = ramHit(g, p.length, ramBoost);
+    hitGate(g, d, frames, `The ram hits the gate for {d}${p.length < 4 ? ` (${p.length} of 4 crew pushing)` : ''}`, g.tuning.pushPoints);
+  } else if (crew(g).length > 0) frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate' });
 }
 
 /** The Shambling Mass: the skeleton it will absorb this enemy turn, if any. */
@@ -1990,6 +2240,7 @@ function endPossession(g: Game, frames: Frame[]) {
   if (rising.length) frames.push({ game: clone(g), text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`, side: 'info' });
   if (g.sanctuary > 0) g.sanctuary -= 1;
   g.blockUsed = false;
+  if (g.siege) g.siege.tolled = [];
   for (const c of CLASSES) {
     const h = g.heroes[c];
     h.armor = 0;
@@ -2060,7 +2311,7 @@ export function enemiesLeft(g: Game): number {
 }
 
 /** The objects on the field (graves, the phylactery, the loot wagon): not enemies when destroying the horde. */
-const isObject = (e: Enemy) => e.kind === 'grave' || e.kind === 'phylactery' || e.kind === 'wagon';
+const isObject = (e: Enemy) => e.kind === 'grave' || e.kind === 'phylactery' || e.kind === 'wagon' || e.kind === 'charge';
 /**
  * Destroying the horde: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
  * re-form) and no bone pile waiting to rise. The Lich only comes from a standing Necromancer, so it doesn't count.
@@ -2202,6 +2453,9 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // looking a few turns ahead: dead that stay down stop feeding it (a weapon kill only leaves a bone pile that
   // still feeds it and rises again), setbacks now, and closed graves that raise no more skeletons.
   let objective = crewBroken * 4;
+  // The fuses are one turn ahead: a charge that would blow, or a Lightning Bolt about to strike, counts in full.
+  const fuseGiven = BOT.seeHorde ? (game.stats.horde.fuses ?? 0) - (g.stats.horde.fuses ?? 0) : 0;
+  if (g.encounter !== 'crypt') objective += siegeValue(g, partyGame, path) - fuseGiven;
   if (g.encounter === 'crypt') {
     const game = partyGame;
     // The Crypt: the ritual's clock until halftime. Skeletons destroyed for good open the ward on the Necromancer,
@@ -2261,6 +2515,42 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   const brokeValue = BOT.seeHorde ? (path === 'takedown' ? 2 : 0) : path === 'takedown' ? 5 : 3;
   const value = points - given * (BOT.seeHorde ? BOT.hordeWeight : 1) + damage * 0.12 + minionKills * 1 + objective + broke * brokeValue + defenseValue;
   return { playId: play.id, targetId, points, horde: given, damage, kills, open, value };
+}
+
+/**
+ * The Goblin Siege's multi-turn terms for the bots: Sappers and the Shaman taken out stop the charges and bolts to
+ * come; the Chieftain's rout stops the ram and the waves (less the berserk Troll's Rampage if it stands); the paths
+ * shift the weights ('behead' and 'troll' value progress on their target, 'street' ignores the siege).
+ */
+function siegeValue(g: Game, after: Game, path?: BotPath): number {
+  const left = Math.max(1, 12 - g.possession);
+  const standing = (x: Game, id: string) => (x.enemies.find((e) => e.id === id)?.hp ?? 0) > 0;
+  const gatePer = (d: number) => d / g.tuning.ramPer;
+  const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
+  let v = 0;
+  if (siegeOn(g) && path !== 'street') {
+    // A blast every (sapperReplant) turns for the turns the gate has left, a few at most.
+    for (const sp of onField(g).filter((e) => e.sapper))
+      if (!standing(after, sp.id)) v += gatePer(chargeDamage(g, sp)) * Math.min(3, left / g.tuning.sapperReplant) * 0.6;
+    const sh = onField(g).find((e) => e.kind === 'shaman');
+    if (sh && !standing(after, sh.id)) v += gatePer(boltDamage(g, sh)) * Math.min(3, left / g.tuning.boltCharge) * 0.6;
+  }
+  const chief = onField(g).find((e) => e.kind === 'chieftain');
+  const tr = troll(g);
+  if (chief && !standing(after, chief.id)) {
+    // The rout: no more ram, Rally or waves; a standing Troll Rampages for the rest of the game.
+    if (siegeOn(g) && path !== 'street') v += gatePer(ramHit(g, Math.min(4, pushing(g).length))) * Math.min(6, left) * 0.5;
+    if (tr && standing(after, tr.id)) v -= (hitPts + 1.5) * Math.min(6, left) * 0.5;
+  }
+  if (tr && chief && !standing(after, tr.id) && standing(after, chief.id)) v += 3;
+  const progress = (e: Enemy | undefined, w: number) => {
+    if (!e) return 0;
+    const hp = Math.max(0, after.enemies.find((x) => x.id === e.id)?.hp ?? 0);
+    return ((e.hp - hp) * w) / e.maxHp;
+  };
+  if (path === 'behead') v += progress(chief, 6);
+  if (path === 'troll') v += progress(tr, 6) + (tr ? 0 : progress(chief, 4));
+  return v;
 }
 
 export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection | null {

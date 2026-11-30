@@ -1,6 +1,6 @@
 #!/bin/bash
 # Each plan (and the default playbook as a baseline) on the sample week and 32 built rosters, both bots.
-# The Crypt's plans play their own bot path (PLANS in content.ts). About 15 minutes; run it in the background.
+# Every plan plays its own bot path (PLANS in content.ts). About 15 minutes; run it in the background.
 cd /home/user/nbarpg
 run() { # $1 label, $2 encounter, $3 strategy (may be empty)
   echo "=== $1 ($2)"
@@ -8,9 +8,11 @@ run() { # $1 label, $2 encounter, $3 strategy (may be empty)
   ROSTERS=8 MODES=balance,offense,defense,flexibility ENC=$2 STRATEGY=$3 npx tsx prototypes/play-calling/scripts/sim.ts 2>&1 | grep -E "wins" | sed 's/^/  built  /'
 }
 run "baseline (default playbook)" goblin-horde ""
-run "Clear the Ram" goblin-horde gh-ram
-run "Hunt Champions" goblin-horde gh-hunt
-run "Lockdown" goblin-horde gh-lockdown
+run "Hold the Gate" goblin-horde gh-gate
+run "Behead the Horde" goblin-horde gh-behead
+run "Troll First" goblin-horde gh-troll
+run "Street Fight" goblin-horde gh-street
+run "Your book, holding the gate" goblin-horde gh-user
 run "Face the Lich" crypt cr-lich
 run "Face a Wraith" crypt cr-wraith
 run "Stop the Ritual" crypt cr-moon
