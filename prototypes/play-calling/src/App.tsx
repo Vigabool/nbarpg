@@ -84,6 +84,7 @@ import {
   type Enemy,
   type Frame,
   type Game,
+  type HordeCall,
   type Hero,
   type Wave,
   type Carry,
@@ -327,7 +328,8 @@ export function App() {
   const sim = useMemo(() => simulateBuild(game, slots, defense), [game, slots, defense]);
   // Who the horde's called play would actually hit if this play runs (a Taunt can pull it onto the Warrior).
   const aim = useMemo(() => {
-    const actors = new Set((game.call?.actors ?? []).filter((a): a is string => !!a));
+    const call = sim.horde ? sim.horde.call : game.call;
+    const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
     const hit = heroHit((sim.horde?.lines ?? []).filter((x) => !!x.actor && actors.has(x.actor) && !/Death Bolt|· Wail/.test(x.t)));
     return hit ? (hit.toLowerCase() as Cls) : undefined;
   }, [game, sim]);
@@ -558,6 +560,7 @@ export function App() {
               frame={curFrame}
               onPick={(id) => (aimSlot !== null && !frames ? aimAt(id) : setModal({ kind: 'enemy', id }))}
               ram={!replay && game.phase === 'party' ? ramProjection(sim.horde) : undefined}
+              call={!replay && game.phase === 'party' && sim.horde ? sim.horde.call : undefined}
             />
             {/* While the builder is open its own hero chips are the ones to tap, so the board's row steps aside. */}
             {(replay || !planOpen || game.phase !== 'party') && (
@@ -960,6 +963,11 @@ interface Sim {
     /** The chance the heroes off the ball stop the horde's play, and who they are. */
     stop: number;
     defenders: Cls[];
+    /**
+     * The play the horde would actually run: its called play, or the one it switches to when this play takes out
+     * one of the called play's actors (null when no one is left to run one).
+     */
+    call: HordeCall | null;
   };
 }
 /** Whether a move earlier than slot i breaks the Barrier, so slot i can aim past it. */
@@ -1119,7 +1127,15 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
       .filter((f) => (f.phase === 'horde' || /^Turnover| · toll:/.test(f.text)) && !/^Possession|^Halftime|^Final/.test(f.text))
       .map((f) => ({ t: f.text, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));
     const inPlay = new Set(l.steps.map((s2) => s2.cls));
-    horde = { points: res.game.score.horde - g.score.horde, lines, stop: stopChance(g, inPlay), defenders: defenders(g, inPlay) };
+    const switched = res.frames.find((f) => f.call)?.call;
+    const callGone = !!g.call && g.call.actors.some((a) => a !== null && !l.ctx.g.enemies.some((e) => e.id === a && e.hp > 0 && e.arrived));
+    horde = {
+      points: res.game.score.horde - g.score.horde,
+      lines,
+      stop: stopChance(g, inPlay),
+      defenders: defenders(g, inPlay),
+      call: switched ?? (callGone ? null : g.call),
+    };
   }
   return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, barrierBroken, horde };
 }
@@ -1188,6 +1204,12 @@ function BuilderSheet(props: {
   const { slots, sim } = props;
   /** The builder's two steps: tap enablers to add or remove them, then pick the finisher. */
   const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
+  // Once a finisher is chosen (and aimed), the builder goes back to the Enablers tab.
+  const finKey = slots[3] ? `${slots[3].cls}:${slots[3].move}` : '';
+  const aiming = props.aimSlot !== null;
+  useEffect(() => {
+    if (finKey && !aiming) setStage('enablers');
+  }, [finKey, aiming]);
   /** The hero the horde's called play hits, if it lands (from the same projection as Horde calls). */
   const hitName = heroHit(sim.horde?.lines ?? []);
   const targetedHero = CLASSES.find((c) => CLASS_INFO[c].name === hitName);
@@ -1373,15 +1395,16 @@ function CallLine(props: { game: Game; horde?: Sim['horde']; onOpen: () => void 
   // The hero it hits first (that's what you're deciding about), then who hits them.
   const g = props.game;
   const hitName = heroHit(props.horde?.lines ?? []);
-  const hero = CLASSES.find((c) => CLASS_INFO[c].name === hitName) ?? g.call?.target ?? undefined;
-  const lastActor = [...(g.call?.actors ?? [])].reverse().find((a): a is string => !!a);
+  const hcall = props.horde ? props.horde.call : g.call;
+  const hero = CLASSES.find((c) => CLASS_INFO[c].name === hitName) ?? hcall?.target ?? undefined;
+  const lastActor = [...(hcall?.actors ?? [])].reverse().find((a): a is string => !!a);
   const striker = g.enemies.find((e) => e.id === lastActor)?.name.replace('Goblin ', '') ?? '';
   return (
     <button className="callline" onClick={props.onOpen} aria-label="Horde calls: open every call">
       <span className="cl-main">
         {call ? (
           <>
-            ⚔ {hero ? `${CLASS_INFO[hero].icon} ${CLASS_INFO[hero].name}` : 'Your heroes'} <span className="muted">← {striker || props.game.call?.name}</span>
+            ⚔ {hero ? `${CLASS_INFO[hero].icon} ${CLASS_INFO[hero].name}` : 'Your heroes'} <span className="muted">← {striker || hcall?.name}</span>
           </>
         ) : (
           <span className="muted">No called play</span>
@@ -1903,7 +1926,8 @@ function PlanScreen(props: {
                 <div className="panel detail small">
                   Called {openPlay.when === 'otherwise' ? 'when nothing else fits' : `when ${openPlay.when}`}:{' '}
                   {openPlay.steps.map((s) => s.actors.map((a) => enemyInfo(a, g.encounter).name.replace('Goblin ', '')).join(' or ')).join(' → ')}. Only their
-                  call shows during the game; if your play breaks it, they switch to the next play that fits, in this order.
+                  call shows during the game; if your play breaks it, they switch to the next play that fits, in this order. Horde calls shows the switch as you
+                  build the play.
                 </div>
               )}
             </section>
@@ -2303,9 +2327,9 @@ function heroHit(lines: HordeLine[]): string | undefined {
   return undefined;
 }
 
-function CallChain(props: { game: Game; target?: string }) {
+function CallChain(props: { game: Game; call: HordeCall | null; target?: string }) {
   const g = props.game;
-  const call = g.call;
+  const call = props.call;
   const play = call && hordePlays(g.encounter).find((x) => x.id === call.playId);
   if (!call || !play) return null;
   const name = (id: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '';
@@ -2432,7 +2456,12 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
   const val = (ls: HordeLine[]) => (horde ? `+${pts(ls)}` : undefined);
   const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
-  const pound = g.call?.playId === 'pound';
+  // The play the horde would run: the called one, or the one it switches to if this play takes out a caller.
+  const call = horde ? horde.call : g.call;
+  const switched = !!horde && !!call && !!g.call && call.actors.join() !== g.call.actors.join();
+  // The called play's actors this play takes out (so the switch can say why).
+  const gone = (g.call?.actors ?? []).filter((id): id is string => !!id && !(call?.actors ?? []).includes(id)).map(name);
+  const pound = call?.playId === 'pound';
   const crypt = g.encounter === 'crypt';
 
   // The Goblin Siege's fuses: last turn's charges, the Sappers planting, the Shaman's Lightning Bolt.
@@ -2487,7 +2516,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   // The called play.
   let callRow: CallRow | null = null;
   if (g.call) {
-    const actors = new Set(g.call.actors.filter((a): a is string => !!a));
+    const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
     const ls = take(
       (x) => !!x.actor && actors.has(x.actor) && !/calls the pack|Rally|Rampage|absorbs a skeleton|Death Bolt|· Wail|can’t reach the heroes/.test(x.t),
     );
@@ -2495,14 +2524,19 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     const who = horde?.defenders ?? [];
     callRow = {
       key: 'call',
-      label: <CallChain game={g} target={heroHit(ls)} />,
+      label: call ? <CallChain game={g} call={call} target={heroHit(ls)} /> : <span className="muted">No one left to run {g.call.name}</span>,
       value: val(ls),
       badge: horde && stop > 0 ? `${Math.round(stop * 100)}% stop` : undefined,
       detail: [
+        ...(switched && call ? [`Your play takes out the ${gone.join(' and ') || 'horde’s caller'}, so the horde switches: ${call.name} (${call.text}).`] : []),
         ...(horde
           ? ls.length
             ? ls.map((x) => (x.pts ? `If it lands: ${x.t}` : `Setup: ${x.t}`))
-            : ['Its players are out of the play: nothing happens.']
+            : [
+                call
+                  ? 'Its players are out of the play: nothing happens.'
+                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.`,
+              ]
           : [`${g.call.name}: ${g.call.text}.`]),
         ...(horde
           ? [
@@ -2814,6 +2848,8 @@ function Board(props: {
   pickRoom?: boolean;
   frame: Frame | null;
   onPick: (id: string) => void;
+  /** The play the horde would run after the play you're building (it switches if your play takes out a caller). */
+  call?: HordeCall | null;
 }) {
   const g = props.game;
   const pickNo = (id: string) => (props.picks ? props.picks.indexOf(id) + 1 : 0);
@@ -2822,7 +2858,8 @@ function Board(props: {
   const big = field.filter((e) => e.kind !== 'goblin');
   const ram = field.filter((e) => e.kind === 'goblin' && e.onRam);
   const free = freeGoblins(g);
-  const callIdx = (id: string) => (g.call ? g.call.actors.indexOf(id) : -1);
+  const shownCall = props.call !== undefined ? props.call : g.call;
+  const callIdx = (id: string) => (shownCall ? shownCall.actors.indexOf(id) : -1);
   const hit = (id: string) => props.frame?.target === id;
   const gob = (e: Enemy) => (
     <button

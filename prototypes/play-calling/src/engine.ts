@@ -431,6 +431,8 @@ export interface Frame {
   stop?: { stopped: boolean; chance: number; onDefense: number; call: string };
   /** How the step's extra targets were reached: the Split pass's +1 target, or Smite arcing to the next skeleton. */
   roles?: Record<string, 'split' | 'arc'>;
+  /** The play the horde switches to when the party's play took out one of its called play's actors. */
+  call?: HordeCall;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
@@ -1844,7 +1846,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   const alive = (id: string | null) => !!id && g.enemies.some((e) => e.id === id && e.hp > 0 && e.arrived);
   if (!call || call.actors.some((a) => a !== null && !alive(a))) {
     const fresh = chooseCall(g);
-    if (fresh && call) frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde' });
+    if (fresh && call) frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde', call: clone(fresh) });
     call = fresh;
   }
   let ramBoost = 0;
