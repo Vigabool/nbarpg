@@ -153,7 +153,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 22;
+const TUNING_VERSION = 23;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -1899,7 +1899,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll). Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
                       </Rich>
                     </span>
                   </div>
@@ -2425,7 +2425,7 @@ function siegeRows(
       value: `+${pts(toll)}`,
       detail: [
         ...toll.map((x) => x.t),
-        'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
+        'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Quick can’t dodge it. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
       ],
     });
   const rampage = take((x) => /Rampage/.test(x.t));
@@ -2437,7 +2437,7 @@ function siegeRows(
       value: horde ? `+${pts(rampage)}` : '⚔',
       detail: [
         ...rampage.map((x) => x.t),
-        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it. Take it down to end it.',
+        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it and Quick can’t dodge it. Take it down to end it.',
       ],
     });
   return rows;
@@ -3827,6 +3827,7 @@ function Menu(props: {
     { k: 'tollMult', label: 'Troll toll × its hit', step: 0.1 },
     { k: 'tollEnablers', label: 'Enablers pay the toll (1 = on)', step: 1 },
     { k: 'rampageMult', label: 'Berserk Rampage × its hit', step: 0.1 },
+    { k: 'trollSure', label: 'Quick can’t dodge the Troll (1 = on)', step: 1 },
     { k: 'hordeHitPoints', label: 'Horde bucket points', step: 1 },
     { k: 'stopBase', label: 'Stop chance per defender', step: 0.01 },
     { k: 'stopCap', label: 'Stop chance cap', step: 0.05 },
@@ -3902,7 +3903,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'Defenses',
-      'Armor: each hit deals less (the Chieftain has 2). Quick: the first hit on it each possession misses (the Sharpshooter). The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once; Disable the Troll to skip it, or Taunt it to send the hit to the Warrior. In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
+      'Armor: each hit deals less (the Chieftain has 2). Quick: the first hit on it each possession misses (the Sharpshooter). The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once (Quick can’t dodge it); Disable the Troll to skip it, or Taunt it to send the hit to the Warrior. In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
     ],
     [
       'Passes',

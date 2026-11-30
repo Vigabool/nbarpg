@@ -141,6 +141,8 @@ export interface Tuning {
   tollEnablers: number;
   /** The berserk Troll's Rampage: this × its hit, every enemy turn, ignoring Armor. */
   rampageMult: number;
+  /** The Troll's toll and Rampage can't be dodged by a Quick hero (1 = on). */
+  trollSure: number;
   /** The Chieftain's Rally: this many goblins every other enemy turn. */
   rallyGoblins: number;
   /** Pillage scores at most this much a turn (0 = no cap). */
@@ -212,6 +214,7 @@ export const DEFAULT_TUNING: Tuning = {
   tollOnTroll: 1,
   tollEnablers: 0,
   rampageMult: 0.75,
+  trollSure: 1,
   rallyGoblins: 1,
   pillageCap: 4,
 };
@@ -1089,7 +1092,7 @@ function payToll(g: Game, cls: Cls, frames: Frame[]) {
     return;
   }
   const before = g.score.horde;
-  hordeHit(g, t, cls, Math.round(t.damage * (g.tuning.tollMult - 1)), {}, new Set(), frames, 'toll');
+  hordeHit(g, t, cls, Math.round(t.damage * (g.tuning.tollMult - 1)), {}, new Set(), frames, 'toll', { sure: !!g.tuning.trollSure });
   g.stats.horde.toll = (g.stats.horde.toll ?? 0) + (g.score.horde - before);
 }
 
@@ -1699,7 +1702,7 @@ function hordeHit(
   off: Set<Cls>,
   frames: Frame[],
   label: string,
-  opts: { ignoreArmor?: boolean } = {},
+  opts: { ignoreArmor?: boolean; sure?: boolean } = {},
 ) {
   void defense;
   void off;
@@ -1717,7 +1720,8 @@ function hordeHit(
   }
   const notes: string[] = [];
   // Quick (Spacing's pass): the hero dodges the first hit, a stop.
-  if (h.quick) {
+  // The Troll's swing (toll and Rampage) is Sure when trollSure is on: a Quick hero keeps Quick for the next hit.
+  if (h.quick && !opts.sure) {
     h.quick = false;
     recordStop(g, []);
     frames.push({
@@ -1981,7 +1985,11 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (berserk && !berserk.disabled) {
     const hs = activeHeroes(g).filter((x) => !x.untargetable);
     const pick = [g.siege?.avenger, berserk.lastHitBy].find((c) => c && hs.some((x) => x.cls === c)) ?? [...hs].sort((a, b) => a.hp - b.hp)[0]?.cls;
-    if (pick) hordeHit(g, berserk, pick, Math.round(berserk.damage * (g.tuning.rampageMult - 1)), defense, off, frames, 'Rampage', { ignoreArmor: true });
+    if (pick)
+      hordeHit(g, berserk, pick, Math.round(berserk.damage * (g.tuning.rampageMult - 1)), defense, off, frames, 'Rampage', {
+        ignoreArmor: true,
+        sure: !!g.tuning.trollSure,
+      });
   } else if (berserk?.disabled) frames.push({ game: clone(g), text: `${berserk.name} is Disabled: no Rampage this turn.`, side: 'party', actor: berserk.id });
   // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
   const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';

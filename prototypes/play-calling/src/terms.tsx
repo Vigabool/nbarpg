@@ -21,7 +21,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   taunted: { name: 'Taunted', def: 'This enemy attacks the Warrior on the horde’s turn.' },
   quick: {
     name: 'Quick',
-    def: 'The first hit on this enemy each possession misses. A cheap hit first, a Slow, or a Sure hit gets past it. A hero made Quick (Spacing’s pass) dodges the first horde hit that turn: a stop. The horde’s Hex (Enervate in the Crypt) takes a hero’s Quick away.',
+    def: 'The first hit on this enemy each possession misses. A cheap hit first, a Slow, or a Sure hit gets past it. A hero made Quick (Spacing’s pass) dodges the first horde hit that turn: a stop (not the Troll’s toll or Rampage). The horde’s Hex (Enervate in the Crypt) takes a hero’s Quick away.',
   },
   barrier: {
     name: 'Barrier',
@@ -45,7 +45,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   toll: {
     name: 'The toll',
-    def: 'The Troll guards the Goblin Chieftain: every finisher that damages the Chieftain or the Troll is hit back once that possession (a horde hit: it scores, and it can take the hero down). Disable the Troll to skip it, Taunt it to send the hit to the Warrior, or take the Troll down first.',
+    def: 'The Troll guards the Goblin Chieftain: every finisher that damages the Chieftain or the Troll is hit back once that possession (a horde hit: it scores, and it can take the hero down). Quick can’t dodge it. Disable the Troll to skip it, Taunt it to send the hit to the Warrior, or take the Troll down first.',
   },
   rout: {
     name: 'The rout',
@@ -53,7 +53,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   berserk: {
     name: 'Berserk',
-    def: 'If the Chieftain falls while his Troll stands, it goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it.',
+    def: 'If the Chieftain falls while his Troll stands, it goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it, and Quick can’t dodge it.',
   },
   rally: {
     name: 'Rally',

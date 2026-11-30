@@ -751,7 +751,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Troll',
     icon: '🧌',
     mirrors: 'leading rebounder',
-    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
+    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once, and Quick can’t dodge it. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
   },
   chieftain: {
     name: 'Goblin Chieftain',

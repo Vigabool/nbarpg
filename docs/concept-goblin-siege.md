@@ -280,3 +280,10 @@ A Hard win 57–40, tied or within a few points through P7 (the horde led 40–3
 - **The rout sends the goblins running too** (`routGoblins`), unless the gate has fallen: inside the town they keep pillaging. After a rout before a breach, the berserk Troll (and any Champions still up) are all that's left, and beating them ends the game with the destroy-the-horde bonus.
 - Smart bot, 32 built rosters, before → after: Hold the Gate +15.5 / +6.7 → +15.4 / +6.7; Troll First +12.3 / +4.8 → +11.8 / +4.8; Behead the Horde +5.7 / −3.5 → +4.3 / −8.8 (its bots had been farming the stranded goblins for takedowns).
 
+### After the third and fourth playtests (Nov 30)
+
+Two Hard wins, 56–37 and 59–42, both hunting the horde's strikers and then beheading: the Chieftain fell at P5 and P6, the berserk Troll one or two possessions later, and the horde was destroyed after P7 and P8 (+10 and +8). Halftime was 40–37 and 43–36. The horde scored from hits (9, 12), the toll (6, 9), the Rampage (10, 6), the gate (12, 15). Spacing's Quick dodged the toll four times (12 points).
+
+- **Quick can't dodge the Troll** (`trollSure` 1): the toll and the Rampage are Sure. A Quick hero keeps Quick for the horde's next hit. `TUNING_VERSION` 23.
+- Smart bot, 32 built rosters, Normal / Hard, before → after: Hold the Gate +15.4 / +6.7 → +14.8 / +4.4; Troll First +11.8 / +4.8 → +12.3 / +3.3; Street Fight unchanged (+15.7 / −3.6); Behead (suggested book) +4.3 / −8.8 → +3.1 / −12.9; the user's playtest book on the Behead path +24.5 / +13.2 → +19.3 / +5.6 (it routs before halftime in 88–97% of games and destroys the horde around P8–P9); the user's book (`gh-user`) +19.6 / +5.9 → +18.9 / +4.4.
+- **Open:** the second half is empty after an early rout. Next: more pressure on the gate (see the handoff).
