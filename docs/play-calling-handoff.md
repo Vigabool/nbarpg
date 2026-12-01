@@ -86,8 +86,8 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update `plans` was at 17 and `ideas` at 21
-5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). The Nov 29 update left one old blob (`1fa6e839f1a7c2c9a93fea536003e6be`, the old plans.json) because the delete was refused; it's harmless.
+   - pin every write with `if_version`: each store write bumps it, and after the last update (Dec 1) `plans` was at 18 and `ideas` at 22
+5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). Two old blobs are left because their deletes were refused (`1fa6e839f1a7c2c9a93fea536003e6be` and `60a041e251d6b59dbbe46918c605a24c`, old plans.json files); they're harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
 
@@ -136,7 +136,6 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
   - Double Trouble books were far ahead (+19.3 on Hard); with the Chieftain fighting, +5.6.
   - The name on screen is still "Goblin Horde"; "Goblin Siege" is an open choice (keep the `goblin-horde` id).
   - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`).
-  - The Strategy tracker still shows the old goblin plans: `make.mjs` has the new rows, but the expert numbers (`plans.sh`) haven't been run.
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −0.2 / −16.2 with the new bots (Nov 29). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.

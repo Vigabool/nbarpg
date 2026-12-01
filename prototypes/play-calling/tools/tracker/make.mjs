@@ -44,7 +44,7 @@ const plans = [
   [
     'goblin-horde',
     'gh-user',
-    'Your book (holding the gate)',
+    'Your book, holding the gate',
     'The user’s Crypt book in the siege. Double Trouble’s Quick no longer dodges the Troll (Dec 1).',
     'critical-taunt,kick-out,twin-smite,double-trouble',
     'Reference',
