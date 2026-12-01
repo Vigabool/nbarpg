@@ -70,6 +70,8 @@ import {
   troll,
   siegeOn,
   charges,
+  riders,
+  wolfRaiding,
   siegeRally,
   chargeDamage,
   boltDamage,
@@ -153,7 +155,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 23;
+const TUNING_VERSION = 24;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -823,6 +825,14 @@ export function App() {
                         'The berserk Troll',
                         'If the Chieftain falls while the Troll stands, the army routs (the siege stops) but the Troll Rampages every turn, ignoring Armor, until it falls.',
                       ],
+                      ...(tuning.wolfRiders
+                        ? [
+                            [
+                              `Wolf Riders: +1 per ${tuning.ramPer} gate damage, then +${tuning.wolfRaid} each a turn`,
+                              `${tuning.wolfRiders} Wolf Riders ride in at halftime, even after a rout. Each torches the gate for ${tuning.wolfGate} a turn; once the gate falls or the army routs, each raids the town for ${tuning.wolfRaid} a turn until it falls.`,
+                            ],
+                          ]
+                        : []),
                     ]) as [string, string][]),
               ] as [string, string][]
             ).map(([k, v]) => (
@@ -1881,7 +1891,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Lightning Bolt. The horde scores 1 per ${g.tuning.ramPer} gate damage and +10 when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+                        {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Lightning Bolt${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +10 when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
                       </Rich>
                     </span>
                   </div>
@@ -1899,7 +1909,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        {`The Goblin Chieftain holds the army together. Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
                       </Rich>
                     </span>
                   </div>
@@ -2217,6 +2227,8 @@ function SiegeLine(props: { game: Game }) {
     const sh = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
     if (sh) out.push(sh.fuse === 1 ? '⚡ Lightning strikes next turn' : '⚡ Shaman charging');
   }
+  const coming = g.enemies.filter((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0).length;
+  if (coming) out.push(`🐺 ${coming} Wolf Riders at halftime`);
   if (g.siege?.routed) out.push(tr?.berserk ? '🏳 Routed · 🧌 the Troll is berserk' : '🏳 The army routed ✓');
   else if (chief) out.push(`👑 Chieftain ${chief.hp} HP${tr ? ' · 🧌 Troll guards him' : ' · unguarded'}`);
   return (
@@ -2468,6 +2480,8 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const blastLines = take((x) => /A charge blows/.test(x.t));
   const plantLines = take((x) => /plants a charge|no charge this turn/.test(x.t));
   const boltLines = take((x) => /Lightning Bolt (strikes|doesn’t charge)|charges a Lightning Bolt/.test(x.t));
+  // The Wolf Riders: they torch the gate (a gate line) or raid, so they're taken before the ram's lines.
+  const wolfLines = take((x) => /Wolf Riders?/.test(x.t));
   // The ram (or, once the gate is down, the pillage).
   const ramLines = take((x) => x.target === 'gate' || /pillage/i.test(x.t));
   const ramRow: CallRow = {
@@ -2556,6 +2570,38 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const objective = ritualDone ? [] : [ramRow];
   rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
   if (!crypt) rows.push(...siegeRows(g, horde, { blastLines, plantLines, boltLines }, take));
+  if (!crypt) {
+    const rs = riders(g);
+    const raid = wolfRaiding(g);
+    if (rs.length || wolfLines.length) {
+      const n = rs.length;
+      const value = horde ? pts(wolfLines) : raid ? n * g.tuning.wolfRaid : gatePoints(g, n * g.tuning.wolfGate);
+      rows.push({
+        key: 'wolves',
+        label: `🐺 ${n === 1 ? 'Wolf Rider' : `${n} Wolf Riders`} → ${raid ? 'raid' : 'Gate'}`,
+        value: `+${value}`,
+        detail: [
+          ...wolfLines.map((x) => x.t),
+          raid
+            ? `Each Wolf Rider standing raids the town for ${g.tuning.wolfRaid} a turn. They don’t flee at the rout: take them down to stop it.`
+            : `Each Wolf Rider standing torches the gate for ${g.tuning.wolfGate} a turn (the horde scores 1 per ${g.tuning.ramPer} gate damage). Once the gate falls or the army routs, they raid the town for ${g.tuning.wolfRaid} each instead.`,
+          'Quick: the first hit on each one every possession misses. A splash (Spacing) spends it, so the finisher after it lands. Your defense can’t stop them.',
+        ],
+      });
+    } else if (siegeOn(g) || g.siege) {
+      const coming = g.enemies.filter((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0).length;
+      if (coming)
+        rows.push({
+          key: 'wolves',
+          label: `🐺 ${coming} Wolf Riders → at halftime`,
+          value: '—',
+          effect: true,
+          detail: [
+            `${coming} Wolf Riders ride in at halftime, whatever happens to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands each torches it for ${g.tuning.wolfGate} a turn; once it falls or the army routs, each raids the town for ${g.tuning.wolfRaid}. Quick.`,
+          ],
+        });
+    }
+  }
 
   // The Shaman's cast and the Chieftain's call.
   const shaman = onField(g).find((e) => e.barrier);
@@ -2775,6 +2821,8 @@ function statusChips(g: Game, e: Enemy) {
     out.push(e.fuse === 1 ? { t: '⚡ Strikes this turn', c: 'cont' } : { t: '⚡ Charging', c: 'cont' });
   if (e.troll && !e.berserk && !e.disabled) out.push({ t: '🧌 Toll', c: 'cont' });
   if (e.berserk) out.push({ t: '💢 Berserk', c: 'cont' });
+  if (e.kind === 'wolf' && !e.disabled)
+    out.push({ t: wolfRaiding(g) ? `🐺 Raids +${g.tuning.wolfRaid}` : `🔥 Torches the gate (${g.tuning.wolfGate})`, c: 'cont' });
   if (e.kind === 'chieftain' && troll(g) && !troll(g)!.disabled) out.push({ t: '🧌 Guarded', c: 'cont' });
   if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
   if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
@@ -3929,7 +3977,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Goblin Siege',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together: take him down and it routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands.',
+      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together: take him down and it routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
     ],
     [
       'The Crypt',

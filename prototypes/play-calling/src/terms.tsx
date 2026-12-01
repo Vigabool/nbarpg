@@ -49,7 +49,11 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   rout: {
     name: 'The rout',
-    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the goblins, the Sappers and the Shaman flee, and no more come. If the gate has already fallen, the goblins in the town stay and keep pillaging. A berserk Troll is all that’s left: beat it (and any Champions still standing) to destroy the horde.',
+    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the goblins, the Sappers and the Shaman flee, and no more come (except the Wolf Riders, who still ride in at halftime and raid the town). If the gate has already fallen, the goblins in the town stay and keep pillaging. A berserk Troll is all that’s left: beat it (and any Champions still standing) to destroy the horde.',
+  },
+  wolf: {
+    name: 'Wolf Riders',
+    def: 'Three goblin outriders who ride in at halftime, whatever has happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn (it scores like the ram). Once the gate falls or the army routs, each raids the town for 1 a turn. Quick: the first hit on each one every possession misses, so a splash first (Spacing) opens them for the finisher. Your defense can’t stop them. Worth 2 each.',
   },
   berserk: {
     name: 'Berserk',
@@ -164,6 +168,8 @@ const FORMS: [string, string][] = [
   ['Call the Pack', 'callPack'],
   ['the toll', 'toll'],
   ['The toll', 'toll'],
+  ['Wolf Riders', 'wolf'],
+  ['Wolf Rider', 'wolf'],
   ['army routs', 'rout'],
   ['routs', 'rout'],
   ['berserk', 'berserk'],

@@ -287,3 +287,26 @@ Two Hard wins, 56–37 and 59–42, both hunting the horde's strikers and then b
 - **Quick can't dodge the Troll** (`trollSure` 1): the toll and the Rampage are Sure. A Quick hero keeps Quick for the horde's next hit. `TUNING_VERSION` 23.
 - Smart bot, 32 built rosters, Normal / Hard, before → after: Hold the Gate +15.4 / +6.7 → +14.8 / +4.4; Troll First +11.8 / +4.8 → +12.3 / +3.3; Street Fight unchanged (+15.7 / −3.6); Behead (suggested book) +4.3 / −8.8 → +3.1 / −12.9; the user's playtest book on the Behead path +24.5 / +13.2 → +19.3 / +5.6 (it routs before halftime in 88–97% of games and destroys the horde around P8–P9); the user's book (`gh-user`) +19.6 / +5.9 → +18.9 / +4.4.
 - **Open:** the second half is empty after an early rout. Next: more pressure on the gate (see the handoff).
+
+### The Wolf Riders (Dec 1)
+
+The user wanted more difficulty and a second half that matters. Gate levers alone (gate 50 HP, 1 point per 2 gate damage, Rally 2, stronger fuses, a 4th Sapper) cost Hold the Gate, Street Fight and Troll First 4–9 points on Hard and Behead at most 2: once the Chieftain falls the ram is abandoned, so the gate stops mattering. The fix had to arrive at halftime and survive the rout, like the Crypt's Death Knight.
+
+- **3 Wolf Riders** (`wolfRiders`) arrive in Q3 (`wolfQ`) on every path, 12 HP (`wolfHp`), Quick (`wolfQuick`), worth 2 (`wolfPoints`). The rout doesn't stop them coming or send them home, so the horde isn't destroyed before they fall.
+- While the gate stands and the army holds, each torches the gate for 1 a turn (`wolfGate`, scored like the ram); after a breach or a rout each raids the town for 1 a turn (`wolfRaid`). Sanctuary holds them back. Defense can't stop them.
+- The bots value a rider down as its next few turns of gate damage or raids (`siegeValue`). `TUNING_VERSION` 24.
+
+Smart bot, 32 built rosters, Normal / Hard (Hard games destroyed early, at which possession):
+
+| Plan | Before | Riders: 12 HP, gate 1 (default) | 9 HP, gate 1 | 9 HP, gate 2 | 12 HP, gate 3 |
+| --- | --- | --- | --- | --- | --- |
+| Hold the Gate | +14.8 / +4.4 (9%, P11.0) | +13.2 / +3.3 (0%) | +15.8 / +5.3 | +11.0 / +0.7 | +2.6 / −6.0 |
+| User's book, Behead path | +19.3 / +5.6 (81%, P9.1) | +6.9 / −9.3 (47%, P10.7) | +7.7 / −8.2 | +7.5 / −8.3 | +6.5 / −9.8 |
+| Street Fight | +15.7 / −3.6 | +11.4 / −8.6 | +11.9 / −7.0 | +7.4 / −13.1 | +6.4 / −15.3 |
+| Troll First | +12.3 / +3.3 | +7.9 / −1.0 | +9.1 / +0.5 | +4.8 / −3.1 | −3.4 / −9.4 |
+| `gh-user` (Double Trouble) | +18.9 / +4.4 | +10.0 / −3.4 | +10.7 / −2.4 | | |
+| Behead (suggested book) | +3.1 / −12.9 | +1.6 / −15.6 | | | |
+
+- With no gate torch at all (riders only raid), Hold the Gate gains (+18.1 / +9.1: more takedowns) and Behead still drops to −7.9: the raids and the lost early finish are what hit Behead; the torch is the dial for everyone else. Without Quick (9 HP, gate 2) Behead is −0.5 instead of −8.3: Quick is most of the riders' bite for books that don't splash first.
+- Sample week (Hold the Gate): 62–54 and 62–44, unchanged on Hard. Cold Wizard: 65–55 and 59–78 (was 63–37 and 54–75).
+- **Watch in playtests:** whether the riders and the berserk Troll together are too much after an early rout (the bots spend P8–P10 on the riders while the Rampage lands every turn), and whether Quick riders read clearly (the summary doesn't show a rider evading).

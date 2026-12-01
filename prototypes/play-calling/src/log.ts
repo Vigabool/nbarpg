@@ -109,6 +109,8 @@ function hordeLabel(b: LogBeat): string {
   if (/^The ram hits/.test(t)) return 'ram';
   if (/A charge blows/.test(t)) return 'charge';
   if (/Lightning Bolt strikes/.test(t)) return 'lightning';
+  if (/Wolf Riders? torch/.test(t)) return 'wolf riders on the gate';
+  if (/Wolf Riders? raid/.test(t)) return 'wolf rider raid';
   if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;
   if (/^The dead are loose/.test(t)) return 'loose dead';
   if (/pillage/i.test(t)) return 'pillage';
@@ -188,6 +190,7 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
       ['takedowns', stats.horde.takedowns],
       [crypt ? 'ritual' : 'ram', stats.horde.gate],
       [crypt ? 'loose dead' : 'pillage', stats.horde.pillage],
+      ['wolf riders (in the two above)', stats.horde.wolves ?? 0],
       ['turnovers', stats.horde.turnovers],
     ]),
   ];

@@ -243,6 +243,9 @@ export function hordeLabel(text: string): string {
   if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
   if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
   if ((x = m(/Lightning Bolt strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Lightning breaks the gate' : `Lightning Bolt (${x[1]})`;
+  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
+    return /The gate falls/.test(text) ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${x[1]})`;
+  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/))) return `Wolf Riders raid (${x[1] === 'A' ? 1 : x[1]})`;
   if (/plants a charge/.test(text)) return 'Sapper plants a charge';
   if (/charges a Lightning Bolt/.test(text)) return 'Shaman charges a bolt';
   if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
@@ -297,6 +300,13 @@ export function hordeRow(text: string, pts: number): Row {
       name: 'Lightning',
       boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
     };
+  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
+    return {
+      name: 'Wolf Riders',
+      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
+    };
+  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/)))
+    return { name: 'Wolf Riders', boxes: [{ v: x[1] === 'A' ? '1' : x[1], cap: 'Raiding', c: 'fx' }, ...P('Raid')] };
   if (/plants a charge/.test(text)) return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
   if (/charges a Lightning Bolt/.test(text)) return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
   if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2] === 'a goblin' ? 1 : x[2]}`, cap: 'Rally', c: 'fx' }] };

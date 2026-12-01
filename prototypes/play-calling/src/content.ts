@@ -713,7 +713,20 @@ export const suggestedPlaybook = (encounter?: string) => (encounter === 'crypt' 
 
 /** The Goblin Horde's playbook, in priority order. */
 export type EnemyKind =
-  'goblin' | 'shaman' | 'hexer' | 'sharpshooter' | 'cutthroat' | 'ogre' | 'chieftain' | 'wagon' | 'lich' | 'phylactery' | 'grave' | 'wraith' | 'charge';
+  | 'goblin'
+  | 'shaman'
+  | 'hexer'
+  | 'sharpshooter'
+  | 'cutthroat'
+  | 'ogre'
+  | 'chieftain'
+  | 'wagon'
+  | 'lich'
+  | 'phylactery'
+  | 'grave'
+  | 'wraith'
+  | 'charge'
+  | 'wolf';
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -758,6 +771,11 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     icon: '👑',
     mirrors: 'best opposing performance',
     job: 'The boss, on the floor from tip-off, and the one holding the army together. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. When no other Champion can strike, he strikes himself (+3). Take him down and the army routs. Armor 2.',
+  },
+  wolf: {
+    name: 'Wolf Rider',
+    icon: '🐺',
+    job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Quick: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
   },
   wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
   charge: {

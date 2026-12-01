@@ -106,6 +106,9 @@ for (const t of top) {
   let broke = 0;
   let breach = 0;
   let tk = 0;
+  // Hard games that end early with the horde destroyed, and the possession they end on.
+  let destroyed = 0;
+  let destroyedAt = 0;
   for (const w of weeks) {
     setWeek(w);
     const gn = playGame(t.b, 'normal');
@@ -119,12 +122,16 @@ for (const t of top) {
     // The Crypt: the ritual broken. The Goblin Siege: the army routed (and, separately, the gate breached).
     broke += (gn.siege ? +gn.siege.routed : gn.ritual?.phase === 'broken' ? 1 : 0) + (gh.siege ? +gh.siege.routed : gh.ritual?.phase === 'broken' ? 1 : 0);
     breach += +gn.gate.breached + +gh.gate.breached;
+    if (gh.mercy) {
+      destroyed += 1;
+      destroyedAt += gh.possession;
+    }
     close += (Math.abs(gn.score.party - gn.score.horde) <= 8 ? 1 : 0) + (Math.abs(gh.score.party - gh.score.horde) <= 8 ? 1 : 0);
     for (const [k, v] of Object.entries(gn.stats.horde)) horde[k] = (horde[k] ?? 0) + (v as number);
   }
   const per = (x: number) => (x / weeks.length).toFixed(1);
   console.log(
-    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}% | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} | heroes ${Object.entries(
+    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}% | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
       pts,
     )
       .map(([k, v]) => `${k.slice(0, 2)}:${per(v)}`)

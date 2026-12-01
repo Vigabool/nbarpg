@@ -123,6 +123,18 @@ export interface Tuning {
   chiefStrikes: number;
   /** What the Chieftain adds to his own strike. */
   chiefBonus: number;
+  /**
+   * The Wolf Riders: this many outriders arrive in quarter wolfQ (0 = none), with wolfHp HP, Quick, worth wolfPoints.
+   * The rout doesn't send them home. Each torches the gate for wolfGate a turn while it stands, then raids for wolfRaid.
+   */
+  wolfRiders: number;
+  wolfQ: number;
+  wolfHp: number;
+  wolfGate: number;
+  wolfRaid: number;
+  wolfPoints: number;
+  /** The Wolf Riders are Quick (1 = on). */
+  wolfQuick: number;
   /** At the rout, the goblins on the field flee too unless the gate has fallen (1 = on). */
   routGoblins: number;
   /** The berserk Troll can't be Taunted or Disabled (1 = on). */
@@ -208,6 +220,13 @@ export const DEFAULT_TUNING: Tuning = {
   chiefBonus: 3,
   berserkImmune: 1,
   routGoblins: 1,
+  wolfRiders: 3,
+  wolfQ: 3,
+  wolfHp: 12,
+  wolfGate: 1,
+  wolfRaid: 1,
+  wolfPoints: 2,
+  wolfQuick: 1,
   boltGate: 10,
   trollHp: 1.5,
   tollMult: 0.6,
@@ -344,7 +363,7 @@ export interface Stats {
   plays: Record<string, { calls: number; pts: number }>;
   party: { shots: number; takedowns: number; objectives: number; stops: number };
   /** gate: the objective's points (the ram on the gate, or the Crypt's Ritual). */
-  horde: { hits: number; takedowns: number; gate: number; pillage: number; turnovers: number; toll?: number; fuses?: number };
+  horde: { hits: number; takedowns: number; gate: number; pillage: number; turnovers: number; toll?: number; fuses?: number; wolves?: number };
 }
 
 export interface LogLine {
@@ -586,6 +605,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     points,
     undead: undefined,
   });
+  // The Goblin Siege's Wolf Riders: outriders at halftime, Quick.
+  if (siege)
+    for (let i = 0; i < tuning.wolfRiders; i++)
+      enemies.push({ ...object('wolf', tuning.wolfQ, tuning.wolfHp, 0, tuning.wolfPoints), damage: 3, quick: !!tuning.wolfQuick });
   if (crypt) {
     // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
     for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
@@ -1050,6 +1073,8 @@ function rout(g: Game, by: Cls): string {
   // Before a breach the goblins flee with the rest (routGoblins); inside the town they keep pillaging.
   const scatter = !g.gate.breached && !!g.tuning.routGoblins;
   for (const x of g.enemies) {
+    // The Wolf Riders answer to no one: the rout doesn't stop them coming, or send them home.
+    if (x.kind === 'wolf') continue;
     if (!x.arrived && x.hp > 0) x.quarter = 99;
     if (!x.arrived || x.hp <= 0) continue;
     x.onRam = false;
@@ -1077,7 +1102,7 @@ function rout(g: Game, by: Cls): string {
   ].filter(Boolean);
   const many = goblins + sappers + (shaman ? 1 : 0) > 1;
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
-  return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${t ? '. The Troll goes berserk' : ''}`;
+  return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
 }
 
 /** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
@@ -2052,6 +2077,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
     }
   }
 
+  wolfTurn(g, frames);
+
   // A stop starts a fast break: the next finisher gets Crit.
   if (g.stopsThisTurn) {
     g.fastBreak = true;
@@ -2061,6 +2088,38 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       side: 'party',
     });
   }
+}
+
+/** The Wolf Riders on the field and able to ride (not Disabled). */
+export const riders = (g: Game) => onField(g).filter((e) => e.kind === 'wolf' && !e.disabled);
+/** What the Wolf Riders do this enemy turn: torch the gate while it stands and the army holds, otherwise raid. */
+export const wolfRaiding = (g: Game) => g.gate.breached || !!g.siege?.routed;
+
+/**
+ * The Wolf Riders' turn: while the gate stands (and the army hasn't routed) each torches it for wolfGate; once the
+ * gate is down or the army routs, each raids the town for wolfRaid. Sanctuary holds them back.
+ */
+function wolfTurn(g: Game, frames: Frame[]) {
+  const rs = riders(g);
+  if (!rs.length) return;
+  const n = rs.length;
+  const who = n === 1 ? 'A Wolf Rider' : `${n} Wolf Riders`;
+  if (g.sanctuary > 0) {
+    frames.push({ game: clone(g), text: `Sanctuary holds: the Wolf Riders are held back this turn.`, side: 'party' });
+    return;
+  }
+  if (!wolfRaiding(g)) {
+    const before = g.stats.horde.gate;
+    hitGate(g, n * g.tuning.wolfGate, frames, `🐺 ${who} ${n === 1 ? 'torches' : 'torch'} the gate for {d}`);
+    g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + g.stats.horde.gate - before;
+    return;
+  }
+  const pts = n * g.tuning.wolfRaid;
+  if (!pts) return;
+  g.score.horde += pts;
+  g.stats.horde.pillage += pts;
+  g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + pts;
+  frames.push({ game: clone(g), text: `🐺 ${who} ${n === 1 ? 'raids' : 'raid'} the town: +${pts}.`, side: 'horde', pts });
 }
 
 /** The Goblin Siege: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
@@ -2607,6 +2666,8 @@ function siegeValue(g: Game, after: Game, path?: BotPath): number {
     if (tr && standing(after, tr.id)) v -= (hitPts + 1.5) * Math.min(6, left) * 0.5;
   }
   if (tr && chief && !standing(after, tr.id) && standing(after, chief.id)) v += 3;
+  // A Wolf Rider down: the gate damage or the raids it would have made, a few turns ahead.
+  for (const r of riders(g)) if (!standing(after, r.id)) v += (wolfRaiding(after) ? g.tuning.wolfRaid : gatePer(g.tuning.wolfGate)) * Math.min(4, left) * 0.6;
   const progress = (e: Enemy | undefined, w: number) => {
     if (!e) return 0;
     const hp = Math.max(0, after.enemies.find((x) => x.id === e.id)?.hp ?? 0);
