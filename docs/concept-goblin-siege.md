@@ -333,3 +333,4 @@ Smart bot, 32 built rosters, Normal / Hard (gate falls; Hard rout possession):
 
 - Sample week (Hold the Gate): 67–66 and 68–49. Cold Wizard: 63–85 and 65–78.
 - **Watch:** whether the Brute's Taunt reads clearly (the builder warns when it redirects your finisher), whether the Chieftain stepping in feels like a payoff, and Troll First (the bots never reach the rout on it).
+- **He never strikes from out of reach** (Dec 1, the user's call): in the first build, a play that took out the last hitter made the horde switch mid-turn, and the Chieftain struck with no warning. Now a mid-turn switch can't make an out-of-reach Chieftain the finisher: the horde has no play that turn and calls him at its end. Smart bot, Hard: Hold the Gate −3.6 → −3.4, Street Fight −4.3 → −2.4, Troll First −10.6 → −10.3, Behead −7.3 → −6.7, the user's Behead book −18.2 → −11.8 (it clears the last hitter in its own play most often). Sample week unchanged (67–66, 68–49).

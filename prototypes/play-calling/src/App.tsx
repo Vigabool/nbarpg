@@ -2555,7 +2555,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
             : [
                 call
                   ? 'Its players are out of the play: nothing happens.'
-                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.`,
+                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.${g.enemies.some((e) => e.aloof && e.hp > 0) ? ' The Chieftain won’t strike from out of reach: next turn the horde calls him as its finisher, and he comes into reach.' : ''}`,
               ]
           : [`${g.call.name}: ${g.call.text}.`]),
         ...(horde

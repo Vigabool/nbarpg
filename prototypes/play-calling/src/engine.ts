@@ -900,8 +900,8 @@ export function passHelps(from: Move, to: Move | undefined): boolean {
 // ---------- The horde's call ----------
 
 /** The first enemy on the floor of the kinds listed (in order of preference) who isn't already in the play. */
-function actorFor(g: Game, kinds: EnemyKind[], taken: Set<string>): Enemy | undefined {
-  const field = onField(g).filter((x) => !taken.has(x.id));
+function actorFor(g: Game, kinds: EnemyKind[], taken: Set<string>, skip?: (e: Enemy) => boolean): Enemy | undefined {
+  const field = onField(g).filter((x) => !taken.has(x.id) && !skip?.(x));
   for (const k of kinds) {
     const e = field.find((x) => x.kind === k);
     if (e) return e;
@@ -944,15 +944,21 @@ function callHorde(g: Game) {
   if (chief) chief.aloof = false;
 }
 
-export function chooseCall(g: Game): HordeCall | null {
+/**
+ * The horde's play. `midTurn`: a switch during the enemy turn (the party's play took out an actor), when a Chieftain
+ * still out of reach can't step in as the finisher: he's only called at the end of a turn, so Horde calls shows him
+ * a possession before he strikes.
+ */
+export function chooseCall(g: Game, midTurn = false): HordeCall | null {
+  // Who can't strike: the Chieftain with chiefStrikes off, or out of reach in a mid-turn switch.
+  const benched = (e: Enemy) => e.kind === 'chieftain' && (!g.tuning.chiefStrikes || (midTurn && !!e.aloof));
   for (const p of hordePlays(g.encounter)) {
     if (!triggered(g, p)) continue;
     // Each step takes the first actor on the floor who isn't already in the play.
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
       // The Goblin Siege's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
-      const kinds = s.kind === 'hit' && g.siege && !g.tuning.chiefStrikes ? s.actors.filter((k) => k !== 'chieftain') : s.actors;
-      const a = actorFor(g, kinds, taken);
+      const a = actorFor(g, s.actors, taken, s.kind === 'hit' && !!g.siege ? benched : undefined);
       if (a) taken.add(a.id);
       return a ?? null;
     });
@@ -960,9 +966,7 @@ export function chooseCall(g: Game): HordeCall | null {
     // Chieftain strikes himself when no other Champion can).
     p.steps.forEach((s, i) => {
       if (actors[i] || s.optional || !g.siege) return;
-      const j = p.steps.findIndex(
-        (o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !(actors[k]!.kind === 'chieftain' && !g.tuning.chiefStrikes),
-      );
+      const j = p.steps.findIndex((o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !benched(actors[k]!));
       if (j >= 0) {
         actors[i] = actors[j];
         actors[j] = null;
@@ -1938,7 +1942,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   let call = g.call;
   const alive = (id: string | null) => !!id && g.enemies.some((e) => e.id === id && e.hp > 0 && e.arrived);
   if (!call || call.actors.some((a) => a !== null && !alive(a))) {
-    const fresh = chooseCall(g);
+    const fresh = chooseCall(g, true);
     if (fresh && call) frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde', call: clone(fresh) });
     call = fresh;
   }
