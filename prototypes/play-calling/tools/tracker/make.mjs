@@ -9,18 +9,18 @@ const plans = [
     'goblin-horde',
     'gh-gate',
     'Hold the Gate',
-    'The Goblin Siege’s suggested playbook. Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, take the Chieftain late.',
+    'The Goblin Siege’s suggested playbook. Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the Wolf Riders before they torch the gate, take the Chieftain late. Below the +16 / +6 targets since the Wolf Riders (Dec 1): the user asked for a harder encounter.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Works',
+    'Thin on Hard',
     'gate',
   ],
   [
     'goblin-horde',
     'gh-behead',
     'Behead the Horde',
-    'Pay the Troll’s toll early for the rout (75% of games), then survive the berserk Troll. The bots chip the Chieftain and pay the toll too often.',
+    'Pay the Troll’s toll early for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid. With this book the bots chip the Chieftain and pay the toll too often; see the user’s Behead book below.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Thin on Hard',
+    'Not working',
     'behead',
   ],
   [
@@ -45,10 +45,19 @@ const plans = [
     'goblin-horde',
     'gh-user',
     'Your book (holding the gate)',
-    'The user’s Crypt book: Double Trouble’s Quick dodges the toll and the Rampage.',
+    'The user’s Crypt book in the siege. Double Trouble’s Quick no longer dodges the Troll (Dec 1).',
     'critical-taunt,kick-out,twin-smite,double-trouble',
     'Reference',
     'gate',
+  ],
+  [
+    'goblin-horde',
+    'gh-user-behead',
+    'Your playtest book, beheading',
+    'The user’s two Hard Behead wins (56–37, 59–42, Nov 30), with Spread the Floor standing in for their Quick Clear and Stab. Before the Troll change and the Wolf Riders it was +24.5 / +13.2 and destroyed the horde around P9 in 81% of Hard games; now 47%, around P10.7.',
+    'critical-taunt,kick-out,double-trouble,spread-the-floor',
+    'Reference',
+    'behead',
   ],
   [
     'crypt',
@@ -163,11 +172,29 @@ const meta = [
   {
     label: 'Bot paths',
     value:
-      'In the Crypt, each plan’s bots follow its path (BOTPATH=lich, break, moon or takedown). Since Nov 29 the bots also see the horde’s turn (BOT in the engine).',
+      'Each plan’s bots follow its path (Crypt: lich, break, moon or takedown; Goblin Siege: gate, behead, troll or street). Since Nov 29 the bots also see the horde’s turn (BOT in the engine).',
   },
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'The Wolf Riders (Dec 1)',
+    'The user’s idea for a harder siege and a second half that matters. Three Quick outriders (12 HP, worth 2) arrive at halftime on every path and survive the rout: each torches the gate for 1 a turn until a breach or a rout, then raids for 1 a turn. Gate levers alone (gate 50 HP, 1 point per 2 damage, Rally 2, stronger fuses, a 4th Sapper) cost the gate plans 4–9 on Hard and Behead at most 2. Hold the Gate +14.8 / +4.4 → +13.2 / +3.3; the user’s Behead book +19.3 / +5.6 → +6.9 / −9.3. Watch whether the riders plus the berserk Troll are too much after an early rout.',
+    'Behead the Horde',
+    'Testing',
+  ],
+  [
+    'Quick can’t dodge the Troll (Dec 1)',
+    'Two Hard Behead wins ended after P7 and P8; Spacing’s Quick had dodged the toll four times (12 points). The toll and the Rampage are now Sure. The user’s Behead book +24.5 / +13.2 → +19.3 / +5.6; Hold the Gate +15.4 / +6.7 → +14.8 / +4.4.',
+    'Behead the Horde',
+    'Testing',
+  ],
+  [
+    'Horde calls follow a switch (Dec 1)',
+    'A playtest timeout came from a Fireball that took out the Hexer: Horde calls still showed the old call, and the switched play (the Chieftain’s strike) took down the Wizard. Horde calls, the builder’s call line and the badges now show the play the horde would switch to.',
+    '',
+    'Answered',
+  ],
   [
     'The loose dead up to 4, and the graves sink at halftime (Nov 29)',
     'From playtests where ignoring the skeletons cost only 12 points (24 standing, capped at 2 a turn) and the open graves paid +6 to +9 late. Now each skeleton beyond the first 3 scores 1 a turn, up to 4 (raised to 8 later on Nov 29, after two blowouts ignoring the skeletons: 68–50 and 85–48), and the open graves sink at halftime, so closing them only scores in the first half. Replaying two of those games by hand: 73–56 becomes 64–68, 70–52 becomes 64–64. The bots clear skeletons, so their plans barely move, except the Takedown race (−4.3 / −16.2).',
