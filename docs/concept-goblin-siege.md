@@ -310,3 +310,26 @@ Smart bot, 32 built rosters, Normal / Hard (Hard games destroyed early, at which
 - With no gate torch at all (riders only raid), Hold the Gate gains (+18.1 / +9.1: more takedowns) and Behead still drops to −7.9: the raids and the lost early finish are what hit Behead; the torch is the dial for everyone else. Without Quick (9 HP, gate 2) Behead is −0.5 instead of −8.3: Quick is most of the riders' bite for books that don't splash first.
 - Sample week (Hold the Gate): 62–54 and 62–44, unchanged on Hard. Cold Wizard: 65–55 and 59–78 (was 63–37 and 54–75).
 - **Watch in playtests:** whether the riders and the berserk Troll together are too much after an early rout (the bots spend P8–P10 on the riders while the Rampage lands every turn), and whether Quick riders read clearly (the summary doesn't show a rider evading).
+
+### The Chieftain out of reach, the Bugbear Brute and a smaller breach (Dec 1)
+
+Three Hard playtests (58–43, 70–53, 64–38) all ended early: the Chieftain fell to two Taunted Backstabs at P5, P7 and P5, then the berserk Troll and the Wolf Riders were mopped up (the riders raided 1–4 and gave up 6 in takedowns each game). The halves were close at halftime every time (36–33, 34–40, 42–36). The user's diagnosis: the boss is too easy to reach; keep the pressure on the gate longer, and let the gate fall more often as a change of phase, not a loss.
+
+- **Out of reach** (`chiefAloof`): the Chieftain still Rallies and Commands from tip-off but nothing touches him until the horde calls him as its finisher (no other Champion can strike), shown in Horde calls a possession before he strikes; he stays in reach after that.
+- **The Bugbear Brute** (`brute`): a Q2 hitter with Taunt and Armor 1, 0.8× the average Hexer/Sharpshooter/Shaman HP (`bruteHp`, `bruteArmor`, `bruteQ`). The game's only enemy Taunt since the Ogre left; it shields whoever's left, Sappers and the Shaman included.
+- **The breach scores +5** (`breachBonus`, was 10). `TUNING_VERSION` 25.
+- **Bots:** with the Chieftain out of reach, the Behead and Troll First paths value each striker down as a step toward him (8 × the share of strikers down); the other paths don't (at 3–5 the gate-path bots chased the Quick Sharpshooter and lost the gate).
+- The rout line no longer reads "The army routs: and no more goblins…" when nothing is left to flee.
+
+Smart bot, 32 built rosters, Normal / Hard (gate falls; Hard rout possession):
+
+| Plan | Before | Out of reach | + breach 5 | + Brute (0.8 HP, Armor 1), breach 5 (default) | Brute at 1.2 HP, Armor 2, breach 5 |
+| --- | --- | --- | --- | --- | --- |
+| Hold the Gate | +13.2 / +3.3 (14%) | +14.0 / +3.8 (14%) | +14.3 / +4.9 | +11.0 / −3.6 (45%) | +0.7 / −7.0 (61%) |
+| User's book, Behead path | +6.9 / −9.3 (rout P6.5, 47% destroyed early) | +7.8 / −9.8 (rout P9.0, 16%) | +8.6 / −8.8 | −3.5 / −18.2 (rout P10.3, 0%) | −7.8 / −19.7 |
+| Behead (suggested book) | +1.6 / −15.6 | +5.9 / −2.9 | +8.3 / −0.9 | +5.5 / −7.3 | −3.6 / −15.4 |
+| Street Fight | +11.4 / −8.6 | +11.3 / −9.0 | +12.7 / −6.7 | +10.8 / −4.3 | −0.3 / −11.7 |
+| Troll First | +7.9 / −1.0 | +2.7 / −7.2 | +4.9 / −5.0 | +2.5 / −10.6 | −6.2 / −18.5 |
+
+- Sample week (Hold the Gate): 67–66 and 68–49. Cold Wizard: 63–85 and 65–78.
+- **Watch:** whether the Brute's Taunt reads clearly (the builder warns when it redirects your finisher), whether the Chieftain stepping in feels like a payoff, and Troll First (the bots never reach the rout on it).

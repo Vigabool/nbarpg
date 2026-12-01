@@ -133,6 +133,18 @@ export interface Tuning {
   wolfGate: number;
   wolfRaid: number;
   wolfPoints: number;
+  /**
+   * The Chieftain leads from behind the lines (1 = on): out of reach (no hit, splash or pick touches him) until the
+   * horde calls him as its finisher, which shows in Horde calls a possession before he strikes. He still Rallies and Commands.
+   */
+  chiefAloof: number;
+  /** What the gate falling scores. */
+  breachBonus: number;
+  /** The Bugbear Brute (1 = on): arrives in quarter bruteQ with Taunt and bruteArmor, bruteHp × the average Champion's HP. */
+  brute: number;
+  bruteQ: number;
+  bruteArmor: number;
+  bruteHp: number;
   /** The Wolf Riders are Quick (1 = on). */
   wolfQuick: number;
   /** At the rout, the goblins on the field flee too unless the gate has fallen (1 = on). */
@@ -227,6 +239,12 @@ export const DEFAULT_TUNING: Tuning = {
   wolfRaid: 1,
   wolfPoints: 2,
   wolfQuick: 1,
+  chiefAloof: 1,
+  breachBonus: 5,
+  brute: 1,
+  bruteQ: 2,
+  bruteArmor: 1,
+  bruteHp: 0.8,
   boltGate: 10,
   trollHp: 1.5,
   tollMult: 0.6,
@@ -333,6 +351,8 @@ export interface Enemy {
   /** The Troll: guards the Chieftain with its toll; berserk once he falls. */
   troll?: boolean;
   berserk?: boolean;
+  /** The Goblin Siege's Chieftain, leading from behind the lines: out of reach until he's called as the finisher. */
+  aloof?: boolean;
   /** A charge's damage to the gate. */
   gateDmg?: number;
   /** The last hero who damaged it (the berserk Troll goes after them). */
@@ -605,6 +625,37 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     points,
     undead: undefined,
   });
+  // The Goblin Siege's Chieftain leads from behind the lines until he's needed as a finisher.
+  if (siege && tuning.chiefAloof) for (const e of champs) if (e.kind === 'chieftain') e.aloof = true;
+  // The Goblin Siege's Bugbear Brute: a Q2 shield with Taunt and Armor, sized from the week's other strikers.
+  if (siege && tuning.brute) {
+    const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
+    if (base.length) {
+      const avg = (f: (e: Enemy) => number) => base.reduce((s, e) => s + f(e), 0) / base.length;
+      const tierOf = [...base].sort((a, b) => tierIndex(a.tier ?? 'cold') - tierIndex(b.tier ?? 'cold'))[Math.floor(base.length / 2)].tier;
+      const hp = Math.round(avg((e) => e.maxHp) * tuning.bruteHp);
+      enemies.push({
+        ...base[0],
+        id: `e${id++}`,
+        kind: 'brute',
+        name: enemyInfo('brute', enc).name,
+        player: undefined,
+        team: undefined,
+        tier: tierOf,
+        maxHp: hp,
+        hp,
+        damage: Math.round(avg((e) => e.damage)),
+        armor: tuning.bruteArmor,
+        points: tuning.championPoints + (tierOf === 'elite' ? 2 : 0),
+        quarter: tuning.bruteQ,
+        taunts: true,
+        quick: false,
+        fuse: undefined,
+        wight: undefined,
+        necro: undefined,
+      });
+    }
+  }
   // The Goblin Siege's Wolf Riders: outriders at halftime, Quick.
   if (siege)
     for (let i = 0; i < tuning.wolfRiders; i++)
@@ -653,7 +704,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     ...(siege ? { siege: { routed: false, tolled: [] } } : {}),
   };
   arrive(g);
-  g.call = chooseCall(g);
+  callHorde(g);
   return g;
 }
 
@@ -770,10 +821,10 @@ export const siegeOn = (g: Game) => g.encounter !== 'crypt' && !g.gate.breached 
 /** What a charge or the Shaman's Lightning Bolt would deal to the gate. */
 export const chargeDamage = (g: Game, sapper: Enemy) => Math.round(g.tuning.chargeGate * tm(sapper.tier ?? 'average'));
 export const boltDamage = (g: Game, shaman: Enemy) => Math.round(g.tuning.boltGate * tm(shaman.tier ?? 'average'));
-/** The points a hit on the gate scores: 1 per ramPer of damage (counting what's already been dealt), +10 if it falls. */
+/** The points a hit on the gate scores: 1 per ramPer of damage (counting what's already been dealt), +breachBonus if it falls. */
 export const gatePoints = (g: Game, d: number) => {
   const dd = Math.min(d, g.gate.hp);
-  return Math.floor((g.gate.dmg + dd) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + (dd >= g.gate.hp && dd > 0 ? 10 : 0);
+  return Math.floor((g.gate.dmg + dd) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + (dd >= g.gate.hp && dd > 0 ? g.tuning.breachBonus : 0);
 };
 export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0);
@@ -885,6 +936,14 @@ function triggered(g: Game, p: HordePlay): boolean {
   }
 }
 
+/** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
+function callHorde(g: Game) {
+  g.call = chooseCall(g);
+  const fin = [...(g.call?.actors ?? [])].reverse().find((a): a is string => !!a);
+  const chief = g.enemies.find((e) => e.id === fin && e.aloof);
+  if (chief) chief.aloof = false;
+}
+
 export function chooseCall(g: Game): HordeCall | null {
   for (const p of hordePlays(g.encounter)) {
     if (!triggered(g, p)) continue;
@@ -950,7 +1009,7 @@ function addBuff(c0: Carry, e: Enabler | undefined, mult: number, from: Cls): Ca
 
 function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
   const others = onField(g)
-    .filter((e) => e.id !== primary.id && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery' && !(e.necro && warded(g)))
+    .filter((e) => e.id !== primary.id && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery' && !(e.necro && warded(g)) && !e.aloof)
     .sort((a, b) => Number(b.onRam) - Number(a.onRam) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
@@ -1102,7 +1161,8 @@ function rout(g: Game, by: Cls): string {
   ].filter(Boolean);
   const many = goblins + sappers + (shaman ? 1 : 0) > 1;
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
-  return `. The army routs: ${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}and no more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
+  const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
+  return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
 }
 
 /** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
@@ -1310,6 +1370,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     /** One hit. Returns the damage dealt, or -1 if it was cancelled or evaded. */
     const hit = (e: Enemy, base: number): number => {
       if (e.hp <= 0) return 0;
+      if (e.aloof) {
+        note(`the ${short(e)} is out of reach`);
+        return -1;
+      }
       if (crypt) {
         if (e.kind === 'grave' && !holy) {
           note('only holy damage consecrates a grave');
@@ -2125,7 +2189,7 @@ function wolfTurn(g: Game, frames: Frame[]) {
 /** The Goblin Siege: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
 export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
 
-/** Damage to the gate: scores 1 per ramPer and +10 if it falls (then the goblins pour in). Returns the points. */
+/** Damage to the gate: scores 1 per ramPer and +breachBonus if it falls (then the goblins pour in). Returns the points. */
 function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, fuse = false): number {
   d = Math.min(d, g.gate.hp);
   if (d <= 0 || g.gate.breached) return 0;
@@ -2135,7 +2199,7 @@ function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, f
   let t = text.replace('{d}', String(d));
   if (g.gate.hp <= 0) {
     g.gate.breached = true;
-    t += '. The gate falls: +10, and the goblins pour into the city';
+    t += `. The gate falls: +${g.tuning.breachBonus}, and the goblins pour into the city`;
     for (const e of onField(g)) e.onRam = false;
     // The siege is over: unexploded charges no longer matter.
     for (const c of charges(g)) {
@@ -2399,7 +2463,7 @@ function endPossession(g: Game, frames: Frame[]) {
   else if (g.possession === 6) g.phase = 'halftime';
   else {
     arrive(g);
-    g.call = chooseCall(g);
+    callHorde(g);
   }
   frames.push({
     game: clone(g),
@@ -2503,7 +2567,7 @@ export function startSecondHalf(g0: Game, adjustment: Adjustment): Game {
   }
   g.phase = 'party';
   arrive(g);
-  g.call = chooseCall(g);
+  callHorde(g);
   return g;
 }
 
@@ -2666,6 +2730,13 @@ function siegeValue(g: Game, after: Game, path?: BotPath): number {
     if (tr && standing(after, tr.id)) v -= (hitPts + 1.5) * Math.min(6, left) * 0.5;
   }
   if (tr && chief && !standing(after, tr.id) && standing(after, chief.id)) v += 3;
+  // An out-of-reach Chieftain comes in when no one else can strike: each striker down is a step toward him
+  // (worth most to the plans that want the rout).
+  if (chief?.aloof) {
+    const strikers = onField(g).filter((e) => e.kind === 'sharpshooter' || e.kind === 'hexer' || e.kind === 'brute');
+    const down = strikers.filter((e) => !standing(after, e.id)).length;
+    if (down) v += (down / strikers.length) * (path === 'behead' || path === 'troll' ? 8 : 0);
+  }
   // A Wolf Rider down: the gate damage or the raids it would have made, a few turns ahead.
   for (const r of riders(g)) if (!standing(after, r.id)) v += (wolfRaiding(after) ? g.tuning.wolfRaid : gatePer(g.tuning.wolfGate)) * Math.min(4, left) * 0.6;
   const progress = (e: Enemy | undefined, w: number) => {

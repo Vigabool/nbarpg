@@ -49,7 +49,15 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   rout: {
     name: 'The rout',
-    def: 'Take down the Goblin Chieftain and the army routs: the ram is abandoned, the goblins, the Sappers and the Shaman flee, and no more come (except the Wolf Riders, who still ride in at halftime and raid the town). If the gate has already fallen, the goblins in the town stay and keep pillaging. A berserk Troll is all that’s left: beat it (and any Champions still standing) to destroy the horde.',
+    def: 'Take down the Goblin Chieftain (once he’s in reach) and the army routs: the ram is abandoned, the goblins, the Sappers and the Shaman flee, and no more come (except the Wolf Riders, who still ride in at halftime and raid the town). If the gate has already fallen, the goblins in the town stay and keep pillaging. A berserk Troll is all that’s left: beat it (and any Champions still standing) to destroy the horde.',
+  },
+  reach: {
+    name: 'Out of reach',
+    def: 'The Goblin Chieftain leads from behind the lines: nothing you do can touch him (no hit, splash, Split or pick), though he still Rallies and Commands. He comes into reach when the horde calls him as its finisher, which happens once no other Champion can strike (the Hexer, the Sharpshooter and the Bugbear Brute). Horde calls shows it a possession before he strikes, and he stays in reach from then on.',
+  },
+  brute: {
+    name: 'Bugbear Brute',
+    def: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, and a wider one must include it) and Armor 1. It strikes in the horde’s plays. Get past it with a Guided finisher, Disable it (Strip), or take it down; with it gone, the Chieftain is one step closer to having to fight.',
   },
   wolf: {
     name: 'Wolf Riders',
@@ -168,6 +176,9 @@ const FORMS: [string, string][] = [
   ['Call the Pack', 'callPack'],
   ['the toll', 'toll'],
   ['The toll', 'toll'],
+  ['out of reach', 'reach'],
+  ['Out of reach', 'reach'],
+  ['Bugbear Brute', 'brute'],
   ['Wolf Riders', 'wolf'],
   ['Wolf Rider', 'wolf'],
   ['army routs', 'rout'],

@@ -616,8 +616,8 @@ export function EncounterScreen(props: {
                     ) : (
                       <Rich>
                         The ram, the Sappers’ charges and the Shaman’s lightning all hit the gate; your offense stops them, your defense stops the horde’s
-                        plays. If the gate falls, the goblins pillage. The Troll hits back every finisher on the Chieftain; take the Chieftain down and the army
-                        routs, but the Troll goes berserk. At halftime, Wolf Riders ride in whatever happened.
+                        plays. If the gate falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every
+                        finisher on him. Take him down and the army routs, but the Troll goes berserk. At halftime, Wolf Riders ride in whatever happened.
                       </Rich>
                     )}
                   </span>

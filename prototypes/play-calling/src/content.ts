@@ -726,7 +726,8 @@ export type EnemyKind =
   | 'grave'
   | 'wraith'
   | 'charge'
-  | 'wolf';
+  | 'wolf'
+  | 'brute';
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -770,7 +771,12 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Goblin Chieftain',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss, on the floor from tip-off, and the one holding the army together. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. When no other Champion can strike, he strikes himself (+3). Take him down and the army routs. Armor 2.',
+    job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike: then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
+  },
+  brute: {
+    name: 'Bugbear Brute',
+    icon: '🐻',
+    job: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, unless Guided; a wider one must include it) and Armor 2. A hitter in the horde’s plays. Disable it to drop the Taunt.',
   },
   wolf: {
     name: 'Wolf Rider',
@@ -883,7 +889,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'disruptor',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
+      { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
   {
@@ -894,7 +900,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'cleric',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
-      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
+      { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
   {
@@ -905,7 +911,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'lowest',
     steps: [
       { actors: ['chieftain'], kind: 'command', optional: true },
-      { actors: ['sharpshooter', 'hexer', 'chieftain'], kind: 'hit' },
+      { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
 ];

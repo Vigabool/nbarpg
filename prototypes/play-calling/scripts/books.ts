@@ -30,9 +30,13 @@ import { setWeek, FIXED_WEEK, type WeekData } from '../src/week';
 const ENC = process.env.ENC ?? 'goblin-horde';
 const full = loadSeasonFile('2025-26');
 
+/** The possession each game's army routed on (the Goblin Siege), for the report. */
+const routAt = new WeakMap<Game, number>();
 function playGame(book: Play[], difficulty: Difficulty): Game {
   let g = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty);
+  let routedOn = 0;
   while (g.phase !== 'final') {
+    if (!routedOn && g.siege?.routed) routedOn = g.possession;
     if (g.phase === 'halftime') {
       g = startSecondHalf(g, halftimeAdjustment(g, book));
       continue;
@@ -50,6 +54,8 @@ function playGame(book: Play[], difficulty: Difficulty): Game {
     const play = pool.find((p) => p.id === best.playId)!;
     g = runPossession(g, play, best.targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls)))).game;
   }
+  if (!routedOn && g.siege?.routed) routedOn = g.possession;
+  if (routedOn) routAt.set(g, routedOn);
   return g;
 }
 
@@ -109,6 +115,9 @@ for (const t of top) {
   // Hard games that end early with the horde destroyed, and the possession they end on.
   let destroyed = 0;
   let destroyedAt = 0;
+  // Hard games where the army routed, and the possession it routed on.
+  let routs = 0;
+  let routsAt = 0;
   for (const w of weeks) {
     setWeek(w);
     const gn = playGame(t.b, 'normal');
@@ -122,6 +131,10 @@ for (const t of top) {
     // The Crypt: the ritual broken. The Goblin Siege: the army routed (and, separately, the gate breached).
     broke += (gn.siege ? +gn.siege.routed : gn.ritual?.phase === 'broken' ? 1 : 0) + (gh.siege ? +gh.siege.routed : gh.ritual?.phase === 'broken' ? 1 : 0);
     breach += +gn.gate.breached + +gh.gate.breached;
+    if (routAt.has(gh)) {
+      routs += 1;
+      routsAt += routAt.get(gh)!;
+    }
     if (gh.mercy) {
       destroyed += 1;
       destroyedAt += gh.possession;
@@ -131,7 +144,7 @@ for (const t of top) {
   }
   const per = (x: number) => (x / weeks.length).toFixed(1);
   console.log(
-    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}% | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
+    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}% | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
       pts,
     )
       .map(([k, v]) => `${k.slice(0, 2)}:${per(v)}`)
