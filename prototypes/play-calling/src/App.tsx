@@ -72,6 +72,7 @@ import {
   charges,
   riders,
   wolfRaiding,
+  huntStarOf,
   siegeRally,
   chargeDamage,
   boltDamage,
@@ -155,7 +156,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 25;
+const TUNING_VERSION = 26;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -2545,6 +2546,11 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       value: val(ls),
       badge: horde && stop > 0 ? `${Math.round(stop * 100)}% stop` : undefined,
       detail: [
+        ...(call?.playId === 'pound' && huntStarOf(g) === call.target
+          ? [
+              `Second half: the horde hunts your top scorer, the ${CLASS_INFO[call.target!].name} (${g.stats.heroes[call.target!].pts} points). A hit on them scores +${g.tuning.huntBonus} more. Spread your scoring around to move the hunt.`,
+            ]
+          : []),
         ...(g.siege && call && g.enemies.find((e) => e.id === [...call.actors].reverse().find((x) => !!x))?.kind === 'chieftain'
           ? ['No other Champion can strike, so the Chieftain comes in himself: he’s in reach from now on.']
           : []),
@@ -3889,6 +3895,13 @@ function Menu(props: {
     { k: 'tollEnablers', label: 'Enablers pay the toll (1 = on)', step: 1 },
     { k: 'rampageMult', label: 'Berserk Rampage × its hit', step: 0.1 },
     { k: 'trollSure', label: 'Quick can’t dodge the Troll (1 = on)', step: 1 },
+    { k: 'chiefAloof', label: 'Chieftain out of reach until called (1 = on)', step: 1 },
+    { k: 'brute', label: 'Bugbear Brute in Q2 (1 = on)', step: 1 },
+    { k: 'bruteEarly', label: 'Brute comes when the hitters fall (1 = on)', step: 1 },
+    { k: 'huntStar', label: 'Second half: hunt your top scorer (1 = on)', step: 1 },
+    { k: 'huntBonus', label: 'Hit on the top scorer: extra points', step: 1 },
+    { k: 'breachBonus', label: 'Gate falls: points', step: 1 },
+    { k: 'wolfRiders', label: 'Wolf Riders at halftime', step: 1 },
     { k: 'hordeHitPoints', label: 'Horde bucket points', step: 1 },
     { k: 'stopBase', label: 'Stop chance per defender', step: 0.01 },
     { k: 'stopCap', label: 'Stop chance cap', step: 0.05 },
@@ -3990,7 +4003,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Goblin Siege',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
+      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
     ],
     [
       'The Crypt',

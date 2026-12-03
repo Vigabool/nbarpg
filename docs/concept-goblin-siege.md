@@ -342,3 +342,18 @@ Smart bot, 32 built rosters, Normal / Hard (gate falls; Hard rout possession):
 - **The Chieftain isn't called while a hitter is still due** (the user's three threats): the Brute has to arrive and fall too. By hand it moves the first two games' Chieftain from P3 to P5. Bots: Hold the Gate +11.2 / −3.4, the user's Behead book +2.1 / −11.4, Street Fight +11.0 / −2.4, Troll First +2.7 / −10.3 (unchanged within 0.4: the bots rarely clear the hitters before Q2).
 - **Not done:** keeping the ram going after the rout (the user: the Chieftain holding the army together is the design), and halving Split on single-target finishers (Split Crit Shot costs the Ranger touches; the user ran out in two games).
 - **Off nights, sample week, Hold the Gate, Hard:** normal 68–49; cold Ranger 65–53; cold Wizard 65–78. The user's Behead book: 67–72, cold Ranger 67–56, cold Wizard 65–80.
+
+### Difficulty that spares an off night (Dec 3)
+
+The user wants more difficulty without making an average night for one hero unrecoverable. The rule we used: flat pressure, or pressure that scales with your best hero, not your worst. Off-night check: the sample week with one hero Cold (60% of the usage), single games, smart bot, Hard.
+
+| Setting | Built rosters, Hard: Hold the Gate · Behead (user's book) · Street Fight · Troll First | Sample week: normal · cold Ranger · cold Wizard (Hold the Gate) | Same, user's Behead book |
+| --- | --- | --- | --- |
+| Neither | −3.4 · −11.4 · −2.4 · −10.3 | 68–49 · 65–53 · 65–78 | 67–72 · 67–56 · 65–80 |
+| The Brute comes when the hitters fall (`bruteEarly`) | −2.2 · −12.9 · −13.0 · −9.7 | 68–54 · 64–72 · 64–63 | 73–75 · 67–71 · 65–80 |
+| Hunt the top scorer, no bounty | +0.3 · −4.2 · −2.7 · −4.8 | | |
+| **Hunt the top scorer, +3 a hit (on)** | −4.5 · −7.3 · −6.1 · −10.9 | 68–52 · 64–56 · 65–78 | 69–74 · 67–59 · 65–77 |
+| Both, +3 | −5.5 · −6.3 · −16.6 · −13.3 | 68–57 · 62–64 · 67–59 | 78–73 · 67–74 · 65–77 |
+
+- Hunting the top scorer alone eases every plan: the horde used to hit the most hurt hero and take them down (+4); the bounty turns it into pressure. Close games rise for Hold the Gate (28% → 38%) and Street Fight (30% → 36%).
+- The early Brute hits the cold-Ranger night hardest and Street Fight by 10: left off (`bruteEarly` in the drawer). The free window it was meant to close (no horde play between the hitters falling and the Brute arriving in Q2) only opens for a player who clears both hitters by P2.

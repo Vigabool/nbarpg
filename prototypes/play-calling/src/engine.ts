@@ -145,6 +145,15 @@ export interface Tuning {
   bruteQ: number;
   bruteArmor: number;
   bruteHp: number;
+  /** The Brute answers the call (1 = on): it arrives the turn after the last hitter falls, if that's before bruteQ. */
+  bruteEarly: number;
+  /**
+   * The horde hunts your top scorer (1 = on): in the second half, Storm the Walls aims at the hero who has scored the
+   * most (lowest HP breaks a tie) instead of the one with the least HP left.
+   */
+  huntStar: number;
+  /** A called strike that lands on the hunted top scorer scores this much more. */
+  huntBonus: number;
   /** The Wolf Riders are Quick (1 = on). */
   wolfQuick: number;
   /** At the rout, the goblins on the field flee too unless the gate has fallen (1 = on). */
@@ -245,6 +254,9 @@ export const DEFAULT_TUNING: Tuning = {
   bruteQ: 2,
   bruteArmor: 1,
   bruteHp: 0.8,
+  bruteEarly: 0,
+  huntStar: 1,
+  huntBonus: 3,
   boltGate: 10,
   trollHp: 1.5,
   tollMult: 0.6,
@@ -744,6 +756,9 @@ function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'g
 /** Bring in this quarter's arrivals; goblins fill the ram to 4 first. */
 function arrive(g: Game) {
   const q = quarterOf(g.possession);
+  // The Goblin Siege's Bugbear Brute answers the call: with no hitter left on the field, it comes now.
+  if (g.siege && g.tuning.bruteEarly && !g.siege.routed && !onField(g).some((e) => HITTERS.includes(e.kind)))
+    for (const e of g.enemies) if (e.kind === 'brute' && !e.arrived && e.hp > 0 && e.quarter > q && e.quarter <= 4) e.quarter = q;
   const came: Enemy[] = [];
   for (const e of g.enemies)
     if (!e.arrived && e.quarter <= q && e.hp > 0) {
@@ -909,6 +924,14 @@ function actorFor(g: Game, kinds: EnemyKind[], taken: Set<string>, skip?: (e: En
   return undefined;
 }
 
+/** The hero the horde hunts in the second half (huntStar): your top scorer, if they've scored; lowest HP breaks a tie. */
+export function huntStarOf(g: Game): Cls | null {
+  if (!g.siege || !g.tuning.huntStar || quarterOf(g.possession) < 3) return null;
+  const hs = activeHeroes(g).filter((h) => !h.untargetable && g.stats.heroes[h.cls].pts > 0);
+  if (!hs.length) return null;
+  return [...hs].sort((a, b) => g.stats.heroes[b.cls].pts - g.stats.heroes[a.cls].pts || a.hp - b.hp)[0].cls;
+}
+
 function heroTarget(g: Game, rule: HordePlay['target']): Cls | null {
   const hs = activeHeroes(g).filter((h) => !h.untargetable);
   if (!hs.length) return null;
@@ -919,6 +942,9 @@ function heroTarget(g: Game, rule: HordePlay['target']): Cls | null {
     return d ? d[0] : lowest;
   }
   if (rule === 'wounded') return lowest;
+  // The Goblin Siege, second half: Storm the Walls goes after the hero who has scored the most.
+  const star = huntStarOf(g);
+  if (rule === 'lowest' && star) return star;
   // 'lowest': the hero with the least HP left.
   return [...hs].sort((a, b) => a.hp - b.hp)[0].cls;
 }
@@ -1848,8 +1874,11 @@ function hordeHit(
   let pts = 0;
   if (d > 0) {
     const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
-    pts += hitPts;
-    g.stats.horde.hits += hitPts;
+    // The hunted top scorer: a called strike on them is worth more.
+    const bounty = label === 'strike' && g.tuning.huntBonus && huntStarOf(g) === cls ? g.tuning.huntBonus : 0;
+    if (bounty) notes.push(`top scorer +${bounty}`);
+    pts += hitPts + bounty;
+    g.stats.horde.hits += hitPts + bounty;
   } else {
     notes.push('no bucket: a stop');
     recordStop(g, []);
