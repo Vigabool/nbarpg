@@ -334,3 +334,11 @@ Smart bot, 32 built rosters, Normal / Hard (gate falls; Hard rout possession):
 - Sample week (Hold the Gate): 67–66 and 68–49. Cold Wizard: 63–85 and 65–78.
 - **Watch:** whether the Brute's Taunt reads clearly (the builder warns when it redirects your finisher), whether the Chieftain stepping in feels like a payoff, and Troll First (the bots never reach the rout on it).
 - **He never strikes from out of reach** (Dec 1, the user's call): in the first build, a play that took out the last hitter made the horde switch mid-turn, and the Chieftain struck with no warning. Now a mid-turn switch can't make an out-of-reach Chieftain the finisher: the horde has no play that turn and calls him at its end. Smart bot, Hard: Hold the Gate −3.6 → −3.4, Street Fight −4.3 → −2.4, Troll First −10.6 → −10.3, Behead −7.3 → −6.7, the user's Behead book −18.2 → −11.8 (it clears the last hitter in its own play most often). Sample week unchanged (67–66, 68–49).
+
+### Three more Hard playtests (Dec 3)
+
+68–40, 80–72 and 71–46. Spacing → Empower → Aimed Shot with Split (the user's "Split Crit Shot") took out two Champions a possession six times; the Hexer and Sharpshooter were down by P2 in two games, so the Chieftain was called at P3, before the Brute (Q2) arrived, and stayed in reach. The 80–72 game was the first pillage: the gate fell at P6, before the rout at P7, so the pillagers stayed and the score was within a point from P8 to P10. The other two routed first (P5, P7) and the second halves went 22–2 and 30–12. Possessions averaged 39–51 seconds.
+
+- **The Chieftain isn't called while a hitter is still due** (the user's three threats): the Brute has to arrive and fall too. By hand it moves the first two games' Chieftain from P3 to P5. Bots: Hold the Gate +11.2 / −3.4, the user's Behead book +2.1 / −11.4, Street Fight +11.0 / −2.4, Troll First +2.7 / −10.3 (unchanged within 0.4: the bots rarely clear the hitters before Q2).
+- **Not done:** keeping the ram going after the rout (the user: the Chieftain holding the army together is the design), and halving Split on single-target finishers (Split Crit Shot costs the Ranger touches; the user ran out in two games).
+- **Off nights, sample week, Hold the Gate, Hard:** normal 68–49; cold Ranger 65–53; cold Wizard 65–78. The user's Behead book: 67–72, cold Ranger 67–56, cold Wizard 65–80.

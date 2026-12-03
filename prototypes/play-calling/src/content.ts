@@ -771,7 +771,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Goblin Chieftain',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike: then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
+    job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike or is still to come (the Bugbear Brute arrives in Q2): then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
   },
   brute: {
     name: 'Bugbear Brute',

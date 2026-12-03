@@ -53,7 +53,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   reach: {
     name: 'Out of reach',
-    def: 'The Goblin Chieftain leads from behind the lines: nothing you do can touch him (no hit, splash, Split or pick), though he still Rallies and Commands. He comes into reach when the horde calls him as its finisher, which happens once no other Champion can strike (the Hexer, the Sharpshooter and the Bugbear Brute). Horde calls shows it a possession before he strikes, and he stays in reach from then on. He never steps in mid-turn: if your play takes out the last hitter, the horde has no play that turn, and calls him next.',
+    def: 'The Goblin Chieftain leads from behind the lines: nothing you do can touch him (no hit, splash, Split or pick), though he still Rallies and Commands. He comes into reach when the horde calls him as its finisher, which happens once no other Champion can strike and none is still to come: the Hexer, the Sharpshooter and the Q2 Bugbear Brute all have to fall first. Horde calls shows it a possession before he strikes, and he stays in reach from then on. He never steps in mid-turn: if your play takes out the last hitter, the horde has no play that turn, and calls him next.',
   },
   brute: {
     name: 'Bugbear Brute',

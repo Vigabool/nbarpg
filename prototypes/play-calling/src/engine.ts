@@ -936,6 +936,9 @@ function triggered(g: Game, p: HordePlay): boolean {
   }
 }
 
+/** The horde's hitters: the Champions who strike in its plays before the Chieftain has to. */
+const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];
+
 /** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
 function callHorde(g: Game) {
   g.call = chooseCall(g);
@@ -950,8 +953,10 @@ function callHorde(g: Game) {
  * a possession before he strikes.
  */
 export function chooseCall(g: Game, midTurn = false): HordeCall | null {
-  // Who can't strike: the Chieftain with chiefStrikes off, or out of reach in a mid-turn switch.
-  const benched = (e: Enemy) => e.kind === 'chieftain' && (!g.tuning.chiefStrikes || (midTurn && !!e.aloof));
+  // Who can't strike: the Chieftain with chiefStrikes off; out of reach, in a mid-turn switch or while a hitter is
+  // still to arrive (the Bugbear Brute in Q2): every hitter has to come and fall before he's called.
+  const hitterDue = g.enemies.some((e) => !e.arrived && e.hp > 0 && e.quarter <= 4 && HITTERS.includes(e.kind));
+  const benched = (e: Enemy) => e.kind === 'chieftain' && (!g.tuning.chiefStrikes || (!!e.aloof && (midTurn || hitterDue)));
   for (const p of hordePlays(g.encounter)) {
     if (!triggered(g, p)) continue;
     // Each step takes the first actor on the floor who isn't already in the play.
