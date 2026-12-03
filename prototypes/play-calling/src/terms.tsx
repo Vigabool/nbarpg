@@ -55,6 +55,14 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Out of reach',
     def: 'The Goblin Chieftain leads from behind the lines: nothing you do can touch him (no hit, splash, Split or pick), though he still Rallies and Commands. He comes into reach when the horde calls him as its finisher, which happens once no other Champion can strike and none is still to come: the Hexer, the Sharpshooter and the Q2 Bugbear Brute all have to fall first. Horde calls shows it a possession before he strikes, and he stays in reach from then on. He never steps in mid-turn: if your play takes out the last hitter, the horde has no play that turn, and calls him next.',
   },
+  firepot: {
+    name: 'Firepot',
+    def: 'The Goblin Firebomber’s setup in the horde’s play: 3 damage to every hero before the strike lands. Armor counts (Screen’s Armor +2 for everyone nearly cancels it); Quick doesn’t dodge it. It scores nothing unless it takes a hero down, but a firepot plus a strike often does. A stop cancels it with the rest of the play; a Disabled Firebomber drops out.',
+  },
+  firebomber: {
+    name: 'Goblin Firebomber',
+    def: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. It throws a Firepot (3 to every hero) before the horde’s strike. Low HP: Spacing and Fireball reach it past the Taunt, or a Guided finisher.',
+  },
   hunt: {
     name: 'The hunt',
     def: 'In the Goblin Siege’s second half, the horde’s default play (Storm the Walls) goes after your top scorer instead of your most hurt hero, and a hit on them scores 3 more. Horde calls shows who. Spreading your scoring around moves the hunt; a quiet hero is left alone.',
@@ -181,6 +189,9 @@ const FORMS: [string, string][] = [
   ['the toll', 'toll'],
   ['The toll', 'toll'],
   ['top scorer', 'hunt'],
+  ['Goblin Firebomber', 'firebomber'],
+  ['Firebomber', 'firebomber'],
+  ['Firepot', 'firepot'],
   ['out of reach', 'reach'],
   ['Out of reach', 'reach'],
   ['Bugbear Brute', 'brute'],

@@ -727,7 +727,8 @@ export type EnemyKind =
   | 'wraith'
   | 'charge'
   | 'wolf'
-  | 'brute';
+  | 'brute'
+  | 'firebomber';
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -772,6 +773,11 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     icon: '👑',
     mirrors: 'best opposing performance',
     job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike or is still to come (the Bugbear Brute arrives in Q2): then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
+  },
+  firebomber: {
+    name: 'Goblin Firebomber',
+    icon: '🔥',
+    job: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. Firepot: in the horde’s play, before the strike, 3 damage to every hero (Armor counts; Quick doesn’t dodge it). It scores nothing unless it takes a hero down, but it turns strikes into takedowns. A stop cancels it with the rest of the play.',
   },
   brute: {
     name: 'Bugbear Brute',
@@ -867,7 +873,7 @@ export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'
 
 export interface HordeStep {
   actors: EnemyKind[];
-  kind: 'callPack' | 'warDrum' | 'command' | 'hex' | 'enervate' | 'hit' | 'toss';
+  kind: 'callPack' | 'warDrum' | 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'toss';
   /** A pass the play can do without: with no one to make it, the finisher acts alone. */
   optional?: boolean;
 }
@@ -889,6 +895,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'disruptor',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
+      { actors: ['firebomber'], kind: 'firepot', optional: true },
       { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
@@ -900,6 +907,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'cleric',
     steps: [
       { actors: ['hexer'], kind: 'hex' },
+      { actors: ['firebomber'], kind: 'firepot', optional: true },
       { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },
@@ -911,6 +919,7 @@ export const HORDE_PLAYS: HordePlay[] = [
     target: 'lowest',
     steps: [
       { actors: ['chieftain'], kind: 'command', optional: true },
+      { actors: ['firebomber'], kind: 'firepot', optional: true },
       { actors: ['sharpshooter', 'brute', 'hexer', 'chieftain'], kind: 'hit' },
     ],
   },

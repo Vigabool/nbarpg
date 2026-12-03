@@ -357,3 +357,17 @@ The user wants more difficulty without making an average night for one hero unre
 
 - Hunting the top scorer alone eases every plan: the horde used to hit the most hurt hero and take them down (+4); the bounty turns it into pressure. Close games rise for Hold the Gate (28% → 38%) and Street Fight (30% → 36%).
 - The early Brute hits the cold-Ranger night hardest and Street Fight by 10: left off (`bruteEarly` in the drawer). The free window it was meant to close (no horde play between the hitters falling and the Brute arriving in Q2) only opens for a player who clears both hitters by P2.
+
+### The Goblin Firebomber (Dec 3)
+
+The user's idea: a splash enemy, the horde's Spacing, arriving with the Brute to hide behind its Taunt and add takedown pressure. Its Firepot is a setup step in the horde's play (a stop cancels it): 3 to every hero before the strike, scoring only the takedowns it causes. It has 0.7× the average Champion HP and is worth a Champion's points.
+
+| Setting | Built rosters, Hard: Hold the Gate · Behead (user's book) · Street Fight · Troll First | Sample week: normal · cold Ranger · cold Wizard (Hold the Gate) | Same, user's Behead book |
+| --- | --- | --- | --- |
+| No Firebomber | −4.5 · −7.3 · −6.1 · −10.9 | 68–52 · 64–56 · 65–78 | 69–74 · 67–59 · 65–77 |
+| Firepot 2 | −4.5 · −6.3 · −10.2 · −11.6 | 72–54 · 64–56 · 70–77 | 73–73 · 73–68 · 71–73 |
+| **Firepot 3 (on)** | −6.8 · −7.2 · −11.8 · −12.1 | 72–54 · 64–56 · 70–77 | 73–73 · 73–68 · 71–73 |
+
+- The sample week is the same at 2 and 3 (single games; no takedown changed hands) and the party gains the Firebomber's takedown points. Off nights don't get worse.
+- Street Fight takes the most (−6 on Hard): its book leaves the Firebomber standing longest.
+- **Watch:** whether firepot plus strike makes the Wizard (22 HP) a takedown every landed play, and whether Screen (Armor +2 to all) starts earning a slot.

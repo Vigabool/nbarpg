@@ -152,6 +152,10 @@ export interface Tuning {
    * most (lowest HP breaks a tie) instead of the one with the least HP left.
    */
   huntStar: number;
+  /** The Goblin Firebomber (1 = on): arrives with the Brute (bruteQ), fbHp × the average Champion's HP; its Firepot hits every hero for fbSplash. */
+  firebomber: number;
+  fbHp: number;
+  fbSplash: number;
   /** A called strike that lands on the hunted top scorer scores this much more. */
   huntBonus: number;
   /** The Wolf Riders are Quick (1 = on). */
@@ -256,6 +260,9 @@ export const DEFAULT_TUNING: Tuning = {
   bruteHp: 0.8,
   bruteEarly: 0,
   huntStar: 1,
+  firebomber: 1,
+  fbHp: 0.7,
+  fbSplash: 3,
   huntBonus: 3,
   boltGate: 10,
   trollHp: 1.5,
@@ -661,6 +668,34 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
         points: tuning.championPoints + (tierOf === 'elite' ? 2 : 0),
         quarter: tuning.bruteQ,
         taunts: true,
+        quick: false,
+        fuse: undefined,
+        wight: undefined,
+        necro: undefined,
+      });
+    }
+  }
+  // The Goblin Siege's Goblin Firebomber: arrives with the Brute, a splash setup for the horde's strike.
+  if (siege && tuning.firebomber) {
+    const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
+    if (base.length) {
+      const hp = Math.round((base.reduce((s, e) => s + e.maxHp, 0) / base.length) * tuning.fbHp);
+      const tierOf = [...base].sort((a, b) => tierIndex(a.tier ?? 'cold') - tierIndex(b.tier ?? 'cold'))[Math.floor(base.length / 2)].tier;
+      enemies.push({
+        ...base[0],
+        id: `e${id++}`,
+        kind: 'firebomber',
+        name: enemyInfo('firebomber', enc).name,
+        player: undefined,
+        team: undefined,
+        tier: tierOf,
+        maxHp: hp,
+        hp,
+        damage: tuning.fbSplash,
+        armor: 0,
+        points: tuning.championPoints + (tierOf === 'elite' ? 2 : 0),
+        quarter: tuning.bruteQ,
+        taunts: false,
         quick: false,
         fuse: undefined,
         wight: undefined,
@@ -1904,6 +1939,38 @@ function hordeHit(
   });
 }
 
+/**
+ * The Goblin Firebomber's Firepot: fbSplash to every hero on the floor (Armor counts; Quick doesn't dodge it, and it
+ * doesn't spend Quick). It scores nothing unless it takes a hero down (+4), like Spacing's damage for the party.
+ */
+function firepot(g: Game, actor: Enemy, frames: Frame[]) {
+  const downs: Cls[] = [];
+  let pts = 0;
+  for (const h of activeHeroes(g)) {
+    if (h.untargetable) continue;
+    const d = Math.max(0, g.tuning.fbSplash - h.armor);
+    h.hp -= d;
+    if (h.hp <= 0) {
+      if (h.lastStand) h.hp = 1;
+      else {
+        h.hp = 0;
+        h.benched = 3;
+        pts += 4;
+        g.stats.horde.takedowns += 4;
+        downs.push(h.cls);
+      }
+    }
+  }
+  g.score.horde += pts;
+  frames.push({
+    game: clone(g),
+    text: `${actor.name} · Firepot: ${g.tuning.fbSplash} to every hero${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}${pts ? `: +${pts}` : ''}`,
+    side: 'horde',
+    actor: actor.id,
+    pts: pts || undefined,
+  });
+}
+
 function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
   const who = by.name;
   for (let i = 0; i < n; i++) {
@@ -2059,6 +2126,10 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             actor: actor.id,
             target: t?.cls,
           });
+          break;
+        }
+        case 'firepot': {
+          firepot(g, actor, frames);
           break;
         }
         case 'hex': {

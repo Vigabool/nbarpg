@@ -156,7 +156,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 26;
+const TUNING_VERSION = 27;
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -1913,7 +1913,7 @@ function PlanScreen(props: {
                   <div className="panel detail small">
                     <span>
                       <Rich>
-                        {`The Goblin Chieftain holds the army together from behind the lines${g.tuning.chiefAloof ? ', out of reach: he comes into reach only when the horde has no one else to strike, and calls him as its finisher (Horde calls shows it a possession ahead)' : ''}. ${g.tuning.brute ? 'A Bugbear Brute arrives in Q2 to shield the horde with Taunt and Armor. ' : ''}Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        {`${g.tuning.firebomber ? `A Goblin Firebomber arrives with the Brute: its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike. ` : ''}The Goblin Chieftain holds the army together from behind the lines${g.tuning.chiefAloof ? ', out of reach: he comes into reach only when the horde has no one else to strike, and calls him as its finisher (Horde calls shows it a possession ahead)' : ''}. ${g.tuning.brute ? 'A Bugbear Brute arrives in Q2 to shield the horde with Taunt and Armor. ' : ''}Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
                       </Rich>
                     </span>
                   </div>
@@ -2327,6 +2327,7 @@ interface CallRow {
 /** What a horde helper's step adds to the attack that follows. */
 const HORDE_BUFF: Partial<Record<string, string>> = {
   hex: 'Hex +3',
+  firepot: 'Firepot',
   enervate: 'Enervate +2',
   command: 'Command +3',
   warDrum: 'War Drum +2',
@@ -3056,7 +3057,13 @@ function Board(props: {
                         ? `Blows next turn · ${e.gateDmg ?? 0} to the gate`
                         : e.sapper
                           ? `Sapper · ${tierLabel(e.tier!)}`
-                          : 'Treasure'}
+                          : e.kind === 'brute'
+                            ? `Taunt · ${tierLabel(e.tier!)}`
+                            : e.kind === 'firebomber'
+                              ? `Firepot ${g.tuning.fbSplash} to all · ${tierLabel(e.tier!)}`
+                              : e.kind === 'wolf'
+                                ? 'Outrider · Quick'
+                                : 'Treasure'}
               </span>
               <div className={`bar ${e.kind === 'wagon' ? 'gate' : 'horde'}`}>
                 <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
@@ -3899,6 +3906,8 @@ function Menu(props: {
     { k: 'brute', label: 'Bugbear Brute in Q2 (1 = on)', step: 1 },
     { k: 'bruteEarly', label: 'Brute comes when the hitters fall (1 = on)', step: 1 },
     { k: 'huntStar', label: 'Second half: hunt your top scorer (1 = on)', step: 1 },
+    { k: 'firebomber', label: 'Goblin Firebomber in Q2 (1 = on)', step: 1 },
+    { k: 'fbSplash', label: 'Firepot damage to every hero', step: 1 },
     { k: 'huntBonus', label: 'Hit on the top scorer: extra points', step: 1 },
     { k: 'breachBonus', label: 'Gate falls: points', step: 1 },
     { k: 'wolfRiders', label: 'Wolf Riders at halftime', step: 1 },
@@ -4003,7 +4012,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Goblin Siege',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
+      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
     ],
     [
       'The Crypt',

@@ -365,6 +365,23 @@ function Defense(props: { r: SummaryReplay }) {
   }
   for (const { f, k } of horde) {
     if (f.stop || isFastBreak(f) || /^The defense contests/.test(f.text)) continue;
+    // The Goblin Firebomber's Firepot reaches every hero: one card, a row per hero it hit.
+    if (/ · Firepot:/.test(f.text)) {
+      const pre = snapBefore(r, k).heroes;
+      const rows: Row[] = [];
+      for (const c of CLASSES) {
+        const lost = Math.max(0, pre[c].hp - f.game.heroes[c].hp);
+        const ko = f.game.heroes[c].benched > 0 && pre[c].benched === 0;
+        if (!lost && !ko) continue;
+        const boxes: Box[] = [
+          ko ? { v: `${lost}`, cap: 'Down', c: 'hitko' } : { v: `${lost}`, cap: `${f.game.heroes[c].hp}/${f.game.heroes[c].maxHp} HP`, c: 'hit' },
+        ];
+        if (ko) boxes.push({ v: '+4', cap: 'Takedown', c: 'pts' });
+        rows.push({ name: `${CLASS_INFO[c].icon} ${CLASS_INFO[c].name}`, boxes });
+      }
+      if (rows.length) cards.push({ who: 'Firebomber', how: 'Firepot', pts: f.pts ?? 0, rows });
+      continue;
+    }
     if (!isHero(f.target)) {
       other.push(hordeRow(f.text, f.side === 'horde' ? (f.pts ?? 0) : 0));
       if (f.side === 'horde') otherPts += f.pts ?? 0;
