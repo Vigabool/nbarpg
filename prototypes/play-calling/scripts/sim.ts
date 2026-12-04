@@ -106,6 +106,8 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert', seed: n
     possessions: g.possession,
     stats: g.stats,
     ritual: g.ritual,
+    lair: g.lair,
+    gold: g.gold,
   };
 }
 
@@ -203,6 +205,7 @@ for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
     `${difficulty} smart: ${smart.party}-${smart.horde} breach@${smart.breachAt} possessions ${smart.possessions} best-play change rate ${(smart.changes * 100).toFixed(0)}% avg gap ${smart.gap.toFixed(1)}`,
   );
   console.log('  party', JSON.stringify(smart.stats.party), 'horde', JSON.stringify(smart.stats.horde));
+  if (smart.lair) console.log('  lair', JSON.stringify(smart.lair), 'gold', smart.gold, '| expert lair', JSON.stringify(expert.lair));
   console.log('  heroes', JSON.stringify(Object.fromEntries(Object.entries(smart.stats.heroes).map(([k, v]) => [k, `${v.pts}p ${v.touches}t ${v.stops}s`]))));
   const naive = Array.from({ length: 40 }, (_, i) => play(difficulty, 'naive', i + 7));
   const wins = naive.filter((r) => r.party > r.horde).length;

@@ -13,6 +13,7 @@ import {
   type Cls,
   type Enabler,
   type Encounter,
+  FIRE_MOVES,
   type EnemyKind,
   type HordePlay,
   type Move,
@@ -184,6 +185,51 @@ export interface Tuning {
   rallyGoblins: number;
   /** Pillage scores at most this much a turn (0 = no cap). */
   pillageCap: number;
+  /** The Dragon's Lair: the kobolds' HP. */
+  koboldHp: number;
+  /** The sleep meter: the dragon wakes when the noise reaches this. */
+  sleepMax: number;
+  /** Noise: a chest opened, a kobold taken down, a Champion taken down, an area move (Spacing, Chain Lightning, Volley, Meteor). */
+  noiseChest: number;
+  noiseKobold: number;
+  noiseChampion: number;
+  noiseArea: number;
+  /** The sleeping breath: snoreBase a turn, +1 for every snoreStep noise on the meter. */
+  snoreBase: number;
+  snoreStep: number;
+  /** Treasure chests: how many (two in Q1, then one in Q2 and one in Q3), their HP, points and gold. One is a Mimic. */
+  chests: number;
+  chestHp: number;
+  chestPoints: number;
+  chestGold: number;
+  /** The Mimic, once revealed: HP, hit and takedown points. */
+  mimicHp: number;
+  mimicDamage: number;
+  /** The Scale Priest's chant: completes every chantCharge enemy turns for chantNoise on the meter (awake: heals the dragon chantHeal × its tier). */
+  chantCharge: number;
+  chantNoise: number;
+  chantHeal: number;
+  /** The Kobold Trapper's snares: one every snareEvery turns, hitting for snareDamage × its tier; a snare's HP. */
+  snareEvery: number;
+  snareDamage: number;
+  snareHp: number;
+  /** The fixed fire vents: how many, HP, damage, and how often each erupts. */
+  vents: number;
+  ventHp: number;
+  ventDamage: number;
+  ventEvery: number;
+  /** The Wyrmling snatches up to this much gold a turn. */
+  stealGold: number;
+  /** The dragon: HP × (over the boss's), the ambush's damage ×, its takedown points. */
+  dragonHp: number;
+  ambushMult: number;
+  dragonPoints: number;
+  /** Fire Breath, awake: this × the dragon's hit to every hero (Armor counts), +1 for every furyPer gold held when it woke; it scores breathPoints. */
+  breathMult: number;
+  breathPoints: number;
+  furyPer: number;
+  /** Slaying the dragon opens the hoard: this much gold. */
+  hoardGold: number;
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
@@ -273,6 +319,38 @@ export const DEFAULT_TUNING: Tuning = {
   trollSure: 1,
   rallyGoblins: 1,
   pillageCap: 4,
+  koboldHp: 8,
+  sleepMax: 30,
+  noiseChest: 3,
+  noiseKobold: 1,
+  noiseChampion: 2,
+  noiseArea: 2,
+  snoreBase: 1,
+  snoreStep: 8,
+  chests: 4,
+  chestHp: 12,
+  chestPoints: 2,
+  chestGold: 15,
+  mimicHp: 24,
+  mimicDamage: 8,
+  chantCharge: 2,
+  chantNoise: 4,
+  chantHeal: 10,
+  snareEvery: 2,
+  snareDamage: 6,
+  snareHp: 5,
+  vents: 2,
+  ventHp: 10,
+  ventDamage: 6,
+  ventEvery: 3,
+  stealGold: 15,
+  dragonHp: 2.5,
+  ambushMult: 1.5,
+  dragonPoints: 20,
+  breathMult: 0.5,
+  breathPoints: 3,
+  furyPer: 20,
+  hoardGold: 100,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -376,6 +454,16 @@ export interface Enemy {
   gateDmg?: number;
   /** The last hero who damaged it (the berserk Troll goes after them). */
   lastHitBy?: Cls;
+  /** The Dragon's Lair: the chest this kobold guards. */
+  guardOf?: string;
+  /** A chest that's really a Mimic (it looks like any other chest until it's hit). */
+  mimic?: boolean;
+  /** The dragon, asleep on its hoard. */
+  asleep?: boolean;
+  /** The Wyrmling's stolen gold, on its way to the hoard. */
+  carrying?: number;
+  /** A snare's or a fire vent's hit. */
+  trapDmg?: number;
 }
 
 export interface HordeCall {
@@ -402,7 +490,19 @@ export interface Stats {
   plays: Record<string, { calls: number; pts: number }>;
   party: { shots: number; takedowns: number; objectives: number; stops: number };
   /** gate: the objective's points (the ram on the gate, or the Crypt's Ritual). */
-  horde: { hits: number; takedowns: number; gate: number; pillage: number; turnovers: number; toll?: number; fuses?: number; wolves?: number };
+  horde: {
+    hits: number;
+    takedowns: number;
+    gate: number;
+    pillage: number;
+    turnovers: number;
+    toll?: number;
+    fuses?: number;
+    wolves?: number;
+    /** The Dragon's Lair: Fire Breath, and snares and vents. */
+    breath?: number;
+    traps?: number;
+  };
 }
 
 export interface LogLine {
@@ -472,6 +572,32 @@ export interface Game {
    * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
    */
   siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
+  /** The Dragon's Lair: the heist (see LairState). */
+  lair?: LairState;
+}
+
+/**
+ * The Dragon's Lair's heist. meter: the noise so far (the dragon wakes at sleepMax). loot: gold the party holds (kept
+ * only by winning or slaying the dragon); stolen: gold the Wyrmling got back to the hoard; fury: Fire Breath's bonus
+ * from the gold held when the dragon woke. finisher: the hero who finished the last play (snares and vents spring on
+ * them). bite: a Mimic revealed this step bites back.
+ */
+export interface LairState {
+  meter: number;
+  max: number;
+  awake: boolean;
+  /** The possession the dragon woke on (undefined while it sleeps). */
+  wokeAt?: number;
+  ambushed: boolean;
+  loot: number;
+  stolen: number;
+  opened: number;
+  fury: number;
+  slain: boolean;
+  finisher?: Cls;
+  bite?: Cls;
+  /** Gold kept at the final buzzer (set when the game ends). */
+  kept?: number;
 }
 
 export interface Frame {
@@ -512,6 +638,7 @@ export const ROLE_OF: Record<string, EnemyKind> = {
   shaman: 'shaman',
   chieftain: 'chieftain',
   lich: 'lich',
+  dragon: 'dragon',
 };
 
 export function ramDamageFromFg(pct: number): number {
@@ -532,8 +659,10 @@ export const opponentsFg = () => {
  */
 export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
-  const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : 'goblin-horde';
+  const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : week.encounter === 'dragon-lair' ? 'dragon-lair' : 'goblin-horde';
   const crypt = enc === 'crypt';
+  const lair = enc === 'dragon-lair';
+  const seed = ((week.week.index * 7919 + (crypt ? 104729 : lair ? 130363 : 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;
   for (const h of week.heroes) {
     const cls = h.cls as Cls;
@@ -566,12 +695,19 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   }
   const mult = difficulty === 'normal' ? 1 : tuning.hardMult;
   let id = 1;
-  const siege = !crypt;
+  const siege = !crypt && !lair;
   const champs = week.champions.map((c) => {
     const kind = ROLE_OF[c.kind];
     const elite = c.tier === 'elite';
     // The Goblin Siege: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
-    const hp = siege && kind === 'ogre' ? c.hp * tuning.trollHp : siege && kind === 'cutthroat' ? tuning.sapperHp / tuning.championHp / mult : c.hp;
+    const hp =
+      siege && kind === 'ogre'
+        ? c.hp * tuning.trollHp
+        : siege && kind === 'cutthroat'
+          ? tuning.sapperHp / tuning.championHp / mult
+          : lair && kind === 'dragon'
+            ? c.hp * tuning.dragonHp
+            : c.hp;
     return {
       id: `e${id++}`,
       kind,
@@ -583,8 +719,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       hp: Math.round(hp * mult * tuning.championHp),
       // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
       damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
-      armor: kind === 'chieftain' ? 2 : 0,
-      points: c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
+      armor: kind === 'chieftain' ? 2 : lair && kind === 'ogre' ? 1 : 0,
+      points: lair && c.boss ? tuning.dragonPoints : c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
       onRam: false,
@@ -596,7 +732,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       stripped: false,
       slowed: false,
       taunts: false,
-      quick: kind === 'sharpshooter' && !crypt,
+      quick: (kind === 'sharpshooter' && siege) || (lair && kind === 'cutthroat'),
       quickUsed: false,
       barrier: false,
       block: false,
@@ -608,6 +744,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       ...(siege && kind === 'ogre' ? { troll: true } : {}),
       ...(siege && kind === 'cutthroat' ? { sapper: true, fuse: 1 } : {}),
       ...(siege && kind === 'shaman' ? { fuse: tuning.boltCharge } : {}),
+      // The Dragon's Lair: the Scale Priest's chant, the Trapper's snares, and the dragon asleep on its hoard.
+      ...(lair && kind === 'shaman' ? { fuse: tuning.chantCharge } : {}),
+      ...(lair && kind === 'sharpshooter' ? { fuse: 1 } : {}),
+      ...(lair && kind === 'dragon' ? { asleep: true } : {}),
     } as Enemy;
   });
   // The Goblin Siege: more Sappers, one a quarter (the steals leader's is the first).
@@ -621,6 +761,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
   // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
   if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
+  // The Dragon's Lair: the guardians are home from tip-off; the Kobold Trapper comes in Q2 to set its snares.
+  else if (lair) rest.forEach((e) => (e.quarter = e.kind === 'sharpshooter' ? 2 : 1));
   // The Goblin Siege: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
   else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
@@ -633,6 +775,44 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const enemies: Enemy[] = [...champs];
   // The Crypt's skeletons all stand guard from the start; the open graves add more each turn.
   for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, crypt ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
+  // The Dragon's Lair's chests: two in Q1, then one a quarter; one of them is a Mimic. Each quarter's kobolds guard its chests.
+  if (lair) {
+    const mimicAt = seed % Math.max(1, tuning.chests);
+    const chests: Enemy[] = [];
+    for (let i = 0; i < tuning.chests; i++) {
+      const c = goblin(`e${id++}`, tuning, i < 2 ? 1 : i === 2 ? 2 : 3, enc);
+      chests.push({
+        ...c,
+        kind: 'chest',
+        name: enemyInfo('chest', enc).name,
+        maxHp: tuning.chestHp,
+        hp: tuning.chestHp,
+        damage: 0,
+        points: tuning.chestPoints,
+        ...(i === mimicAt ? { mimic: true } : {}),
+      });
+    }
+    const kobolds = enemies.filter((e) => e.kind === 'goblin');
+    for (const q of [1, 2, 3]) {
+      const cs = chests.filter((c) => c.quarter === q);
+      if (!cs.length) continue;
+      kobolds.filter((k) => k.quarter === q).forEach((k, i) => (k.guardOf = cs[i % cs.length].id));
+    }
+    enemies.push(...chests);
+    // The fire vents: built into the lair, each erupting every ventEvery turns, staggered.
+    for (let i = 0; i < tuning.vents; i++)
+      enemies.push({
+        ...goblin(`e${id++}`, tuning, 1, enc),
+        kind: 'vent',
+        name: enemyInfo('vent', enc).name,
+        maxHp: tuning.ventHp,
+        hp: tuning.ventHp,
+        damage: 0,
+        points: 1,
+        fuse: Math.min(tuning.ventEvery, 2 + i),
+        trapDmg: tuning.ventDamage,
+      });
+  }
   const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
     ...goblin(`e${id++}`, tuning, quarter, enc),
     kind,
@@ -746,9 +926,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     barrierUp: false,
     encounter: enc,
     ritual: { phase: 'ritual', scored: 0 },
-    seed: ((week.week.index * 7919 + (crypt ? 104729 : 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0,
+    seed,
     sanctuary: 0,
     ...(siege ? { siege: { routed: false, tolled: [] } } : {}),
+    ...(lair ? { lair: { meter: 0, max: tuning.sleepMax, awake: false, ambushed: false, loot: 0, stolen: 0, opened: 0, fury: 0, slain: false } } : {}),
   };
   arrive(g);
   callHorde(g);
@@ -756,7 +937,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
 }
 
 /** Each minion type's HP: goblins in the Goblin Horde, skeletons in the Crypt. */
-export const minionHp = (t: Tuning, enc: Encounter) => (enc === 'crypt' ? t.skeletonHp : t.goblinHp);
+export const minionHp = (t: Tuning, enc: Encounter) => (enc === 'crypt' ? t.skeletonHp : enc === 'dragon-lair' ? t.koboldHp : t.goblinHp);
 
 function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'goblin-horde'): Enemy {
   return {
@@ -799,7 +980,7 @@ function arrive(g: Game) {
     if (!e.arrived && e.quarter <= q && e.hp > 0) {
       e.arrived = true;
       came.push(e);
-      if (e.kind === 'goblin' && (g.encounter === 'crypt' || (!g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap)))) e.onRam = true;
+      if (e.kind === 'goblin' && (g.encounter === 'crypt' || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap)))) e.onRam = true;
     }
   g.wave = null;
   if (came.length && g.possession > 0) {
@@ -864,10 +1045,53 @@ export function graveForecast(g: Game): { graves: number } | null {
 }
 /** The Goblin Siege's Troll, standing. */
 export const troll = (g: Game) => onField(g).find((e) => e.troll);
+
+// ---------- The Dragon's Lair ----------
+
+/** The dragon (asleep or awake), standing. */
+export const dragon = (g: Game) => onField(g).find((e) => e.kind === 'dragon');
+/** The kobolds still guarding a chest: it can't be touched until they're down. */
+export const guardsOf = (g: Game, chest: Enemy) => onField(g).filter((e) => e.kind === 'goblin' && e.guardOf === chest.id);
+/** Whether a chest (or a Mimic still posing as one) is locked by its guards. */
+export const chestLocked = (g: Game, e: Enemy) => e.kind === 'chest' && guardsOf(g, e).length > 0;
+/** Dragonkin take half damage from fire (Dragonscale): the dragon, the Magma Drake and the Wyrmling. */
+export const isDragonkin = (g: Game, e: Enemy) => !!g.lair && (e.kind === 'dragon' || e.kind === 'ogre' || e.kind === 'cutthroat');
+/** What the sleeping breath scores this enemy turn: snoreBase, +1 for every snoreStep of noise on the meter. */
+export const snorePoints = (g: Game) => (g.lair && !g.lair.awake && dragon(g) ? g.tuning.snoreBase + Math.floor(g.lair.meter / g.tuning.snoreStep) : 0);
+/** Fire Breath's damage to every hero: breathMult × the dragon's hit, + its fury. */
+export const breathDamage = (g: Game) => {
+  const d = dragon(g);
+  return d && g.lair ? Math.round(d.damage * g.tuning.breathMult) + g.lair.fury : 0;
+};
+/** The fury the dragon would wake with now: +1 to Fire Breath for every furyPer gold the party holds (the Wyrmling's haul too). */
+export const furyNow = (g: Game) => {
+  if (!g.lair) return 0;
+  const held = g.lair.loot + onField(g).reduce((s, e) => s + (e.carrying ?? 0), 0);
+  return Math.floor(held / g.tuning.furyPer);
+};
+/** The dragon will wake on this enemy turn: the meter is full, or a hit has stirred it. */
+export const wakesNow = (g: Game) => !!g.lair && !g.lair.awake && !!dragon(g) && (g.lair.ambushed || g.lair.meter >= g.lair.max);
+/** Noise on the meter (the dragon wakes when it fills). */
+function makeNoise(g: Game, n: number) {
+  if (!g.lair || g.lair.awake || n <= 0) return;
+  g.lair.meter = Math.min(g.lair.max, g.lair.meter + n);
+}
+/** The snares and fire vents on the floor. */
+export const traps = (g: Game) => onField(g).filter((e) => e.kind === 'trap' || e.kind === 'vent');
+/** The hero a snare or a vent springs on: the one who finished the last play, else the one with the least HP. */
+export function trapTarget(g: Game): Cls | null {
+  const hs = activeHeroes(g).filter((h) => !h.untargetable);
+  if (!hs.length) return null;
+  const f = g.lair?.finisher;
+  if (f && hs.some((h) => h.cls === f)) return f;
+  return [...hs].sort((a, b) => a.hp - b.hp)[0].cls;
+}
+/** The gold the party would keep if the game ended now with a win. */
+export const lootHeld = (g: Game) => g.lair?.loot ?? 0;
 /** The charges planted at the gate (each blows on the next enemy turn). */
 export const charges = (g: Game) => onField(g).filter((e) => e.kind === 'charge');
 /** The siege's fuses still matter: the gate stands and the army hasn't routed. */
-export const siegeOn = (g: Game) => g.encounter !== 'crypt' && !g.gate.breached && !g.siege?.routed;
+export const siegeOn = (g: Game) => !!g.siege && !g.gate.breached && !g.siege.routed;
 /** What a charge or the Shaman's Lightning Bolt would deal to the gate. */
 export const chargeDamage = (g: Game, sapper: Enemy) => Math.round(g.tuning.chargeGate * tm(sapper.tier ?? 'average'));
 export const boltDamage = (g: Game, shaman: Enemy) => Math.round(g.tuning.boltGate * tm(shaman.tier ?? 'average'));
@@ -878,7 +1102,7 @@ export const gatePoints = (g: Game, d: number) => {
 };
 export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0);
-const isChampion = (e: Enemy) => e.kind !== 'goblin' && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery' && e.kind !== 'charge';
+const isChampion = (e: Enemy) => e.kind !== 'goblin' && !isObject(e);
 
 const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);
 
@@ -1031,7 +1255,7 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Siege's
     // Chieftain strikes himself when no other Champion can).
     p.steps.forEach((s, i) => {
-      if (actors[i] || s.optional || !g.siege) return;
+      if (actors[i] || s.optional || (!g.siege && !g.lair)) return;
       const j = p.steps.findIndex((o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !benched(actors[k]!));
       if (j >= 0) {
         actors[i] = actors[j];
@@ -1079,7 +1303,15 @@ function addBuff(c0: Carry, e: Enabler | undefined, mult: number, from: Cls): Ca
 
 function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
   const others = onField(g)
-    .filter((e) => e.id !== primary.id && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery' && !(e.necro && warded(g)) && !e.aloof)
+    .filter(
+      (e) =>
+        e.id !== primary.id &&
+        !['wagon', 'grave', 'phylactery', 'chest'].includes(e.kind) &&
+        !(e.necro && warded(g)) &&
+        !e.aloof &&
+        // The Dragon's Lair: a sleeping dragon is only hit on purpose.
+        !e.asleep,
+    )
     .sort((a, b) => Number(b.onRam) - Number(a.onRam) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
@@ -1113,6 +1345,20 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   } else if (e.kind === 'charge') {
     g.stats.party.objectives += pts;
     text = `The charge is defused: +${pts}`;
+  } else if (e.kind === 'chest' && g.lair) {
+    g.stats.party.objectives += pts;
+    g.lair.loot += g.tuning.chestGold;
+    g.lair.opened += 1;
+    makeNoise(g, g.tuning.noiseChest);
+    g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 2;
+    text = `The chest bursts open: +${pts} and ${g.tuning.chestGold} gold (loud: noise +${g.tuning.noiseChest})`;
+  } else if (e.kind === 'trap' || e.kind === 'vent') {
+    g.stats.party.objectives += pts;
+    text = e.kind === 'trap' ? `The snare is disarmed: +${pts}` : `The fire vent is blocked for good: +${pts}`;
+  } else if (e.kind === 'dragon' && g.lair) {
+    g.stats.party.takedowns += pts;
+    g.lair.slain = true;
+    text = `The Dragon is slain: +${pts}. The hoard is yours, and the heroes win`;
   } else if (e.kind === 'phylactery') {
     g.stats.party.objectives += pts;
     const wr = g.enemies.find((x) => x.kind === 'wraith');
@@ -1186,6 +1432,16 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   }
   // Crew takedowns (and Sappers and charges in the Goblin Siege) provoke the horde's Hunt.
   if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+  // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
+  if (g.lair && !isObject(e) && e.kind !== 'dragon') {
+    makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion);
+    if (e.kind === 'goblin' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+    if (e.carrying) {
+      g.lair.loot += e.carrying;
+      text += ` and drops the ${e.carrying} gold it was carrying`;
+      e.carrying = 0;
+    }
+  }
   award(g, by, pts, playId);
   if (rec) frames.push({ game: clone(g), text, side: 'party', actor: by, target: e.id, pts, kind: 'ko' });
 }
@@ -1233,6 +1489,30 @@ function rout(g: Game, by: Cls): string {
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
   const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
   return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
+}
+
+/** A chest that's really a Mimic: it turns into a guardian with its own HP, and bites the hero who struck it after the step. */
+function revealMimic(g: Game, e: Enemy, by: Cls, note: (s: string) => void) {
+  const mult = g.difficulty === 'normal' ? 1 : g.tuning.hardMult;
+  e.kind = 'mimic';
+  e.name = enemyInfo('mimic', g.encounter).name;
+  e.maxHp = Math.round(g.tuning.mimicHp * mult);
+  e.hp = e.maxHp;
+  e.damage = Math.round(g.tuning.mimicDamage * mult);
+  e.points = g.tuning.championPoints;
+  e.tier = 'average';
+  if (g.lair) g.lair.bite = by;
+  note('it’s a Mimic');
+}
+
+/** The Mimic's bite on the hero who opened it (Quick can't dodge it). */
+function mimicBite(g: Game, frames: Frame[]) {
+  const by = g.lair?.bite;
+  if (!g.lair || !by) return;
+  g.lair.bite = undefined;
+  const m = onField(g).find((e) => e.kind === 'mimic');
+  if (!m) return;
+  hordeHit(g, m, by, 0, {}, new Set(), frames, 'bite', { sure: true });
 }
 
 /** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
@@ -1397,7 +1677,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     const short = (e: Enemy) => e.name.replace('Goblin ', '');
     // The Crypt: fire (Fireball, Meteor) and holy damage (a Cleric hit, or a Blessed finisher: Guide passed to it) destroy the dead for good.
     const crypt = g.encounter === 'crypt';
-    const fire = m.id === 'fireball' || m.id === 'meteor';
+    const fire = FIRE_MOVES.includes(m.id);
     // Holy: a Cleric hit, or a finisher Guide passed to (Guided, and in the Crypt, Blessed).
     const holy = crypt && deals && (h.cls === 'cleric' || (fin && buff.guided));
     const spell = h.cls === 'wizard';
@@ -1414,7 +1694,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     let targets: Enemy[] = [];
     const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
     const n = maxPicks(m, buff);
-    if (m.targets === 'all') targets = onField(g);
+    if (m.targets === 'all') targets = onField(g).filter((e) => !e.asleep && !chestLocked(g, e));
     else if (picked.length && n > 1) {
       // The player's own picks; a Taunting big must be one of them.
       targets = picked.slice(0, n);
@@ -1442,6 +1722,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (e.hp <= 0) return 0;
       if (e.aloof) {
         note(`the ${short(e)} is out of reach`);
+        return -1;
+      }
+      if (chestLocked(g, e)) {
+        const n = guardsOf(g, e).length;
+        note(`the chest is guarded by ${n} kobold${n > 1 ? 's' : ''}`);
         return -1;
       }
       if (crypt) {
@@ -1489,6 +1774,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         }
       }
       e.quickUsed = true;
+      // The Dragon's Lair: a chest that's really a Mimic shows its teeth (and bites back after this step).
+      if (e.mimic && e.kind === 'chest') revealMimic(g, e, h.cls, note);
       let d = base * mult;
       // The Crypt: holy damage is ×1.5 against the dead.
       if (crypt && holy && isDead(g, e)) d *= 1.5;
@@ -1501,10 +1788,28 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         d = d / 2;
         note(`the phylactery shields the ${e.name}: half damage`);
       }
+      // The Dragon's Lair: Dragonscale halves fire; a hit on the sleeping dragon is an ambush, and it wakes.
+      if (g.lair) {
+        if (fire && isDragonkin(g, e)) {
+          d = d / 2;
+          note(`Dragonscale: the ${short(e)} takes half from fire`);
+        }
+        if (e.asleep) {
+          d *= g.tuning.ambushMult;
+          g.lair.ambushed = true;
+          note(`an ambush on the sleeping Dragon (×${g.tuning.ambushMult}): it wakes after your play`);
+        }
+      }
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
       if (crypt) e.pureHit = fire || holy;
-      if (!crypt && dealt > 0) {
+      // The Scale Priest: any damage breaks its chant, and it starts over.
+      if (g.lair && dealt > 0 && e.kind === 'shaman' && e.hp > 0 && (e.fuse ?? 0) <= 1 && e.fuse !== undefined) {
+        e.fuse = g.tuning.chantCharge;
+        note(`the ${short(e)}’s chant breaks`);
+        g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
+      }
+      if (g.siege && dealt > 0) {
         e.lastHitBy = h.cls;
         // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
         if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g) && dealt < g.tuning.boltBreak)
@@ -1644,8 +1949,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       roles: Object.keys(roles).length ? roles : undefined,
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
+    // The Dragon's Lair: an area move is loud.
+    if (g.lair && deals && m.targets === 'all') makeNoise(g, g.tuning.noiseArea);
     sweep(g, h.cls, frames, rec, ctx.playId);
     if (tolled && (fin || g.tuning.tollEnablers)) payToll(g, h.cls, frames);
+    if (g.lair?.bite) mimicBite(g, frames);
   } else {
     frames.push({
       game: snap(),
@@ -1657,6 +1965,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     });
   }
 
+  // The Dragon's Lair: snares and vents spring on the hero who finished the play.
+  if (fin && g.lair) g.lair.finisher = h.cls;
   // Pass on.
   ctx.carry = fin ? emptyCarry() : addBuff(carry, m.enabler, mult, h.cls);
   void scouted;
@@ -1996,6 +2306,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   g.blocked = false;
   g.fastBreak = false;
   g.stopsThisTurn = 0;
+  // The Dragon's Lair: a slain dragon ends the game before the horde can answer.
+  if (g.lair?.slain) return;
   // Sanctuary: every hero has Armor +3 while it holds.
   if (g.sanctuary > 0) for (const h of activeHeroes(g)) h.armor += 3;
   // The Shaman casts: Call the Pack when the ram is short of crew, otherwise the Barrier.
@@ -2037,6 +2349,12 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         actor: w.id,
       });
     }
+  }
+
+  // The Dragon's Lair: the Scale Priest's chant, then the dragon wakes if the meter is full or a hit stirred it.
+  if (g.lair) {
+    chantTurn(g, frames);
+    if (wakesNow(g)) wake(g, frames);
   }
 
   // The called play, or a new one if its actors are gone.
@@ -2140,7 +2458,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · Hex: the ${t ? CLASS_INFO[t.cls].name : 'party'} is Exposed${unquick ? ' and loses Quick' : ''}.`,
+            text: `${actor.name} · ${g.lair ? 'Scorch' : 'Hex'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} is Exposed${unquick ? ' and loses Quick' : ''}.`,
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
@@ -2218,8 +2536,10 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   }
   // The Crypt's Shambling Mass absorbs a standing skeleton (unless Disabled): its hit grows, and the guard thins.
   massTurn(g, frames);
+  // The Dragon's Lair: snares and vents, the Wyrmling, and the dragon's breath.
+  if (g.lair) lairTurn(g, frames);
   // Sanctuary freezes the horde's objective: no ram, no pillage, no Ritual (in the Crypt after the ritual, see above).
-  if (g.sanctuary > 0 && !(g.encounter === 'crypt' && g.ritual.phase !== 'ritual'))
+  else if (g.sanctuary > 0 && !(g.encounter === 'crypt' && g.ritual.phase !== 'ritual'))
     frames.push({
       game: clone(g),
       text: `Sanctuary holds: ${g.encounter === 'crypt' ? 'the Ritual is' : g.gate.breached ? 'the pillage is' : 'the ram is'} frozen this turn.`,
@@ -2261,6 +2581,198 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       side: 'party',
     });
   }
+}
+
+/** The Scale Priest chants: a turn to begin, then the chant fills the sleep meter (awake, it heals the dragon instead). */
+function chantTurn(g: Game, frames: Frame[]) {
+  const p = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
+  if (!p || !g.lair) return;
+  if (p.disabled) {
+    frames.push({ game: clone(g), text: `${p.name} is Disabled: no chant this turn.`, side: 'party', actor: p.id });
+    return;
+  }
+  const d = dragon(g);
+  if (!d) return;
+  if ((p.fuse ?? 1) > 1) {
+    p.fuse = (p.fuse ?? 1) - 1;
+    frames.push({
+      game: clone(g),
+      text: g.lair.awake
+        ? `${p.name} begins a chant: it heals the Dragon next turn unless a hit breaks it.`
+        : `${p.name} begins a chant: it stirs the Dragon next turn (noise +${g.tuning.chantNoise}) unless a hit breaks it.`,
+      side: 'horde',
+      actor: p.id,
+    });
+    return;
+  }
+  p.fuse = g.tuning.chantCharge;
+  if (g.lair.awake) {
+    const heal = Math.min(d.maxHp - d.hp, Math.round(g.tuning.chantHeal * tm(p.tier ?? 'average')));
+    d.hp += heal;
+    frames.push({ game: clone(g), text: `${p.name}’s chant heals the Dragon ${heal}.`, side: 'horde', actor: p.id, target: d.id });
+    return;
+  }
+  makeNoise(g, g.tuning.chantNoise);
+  frames.push({
+    game: clone(g),
+    text: `${p.name}’s chant stirs the Dragon: noise +${g.tuning.chantNoise} (${g.lair.meter}/${g.lair.max}).`,
+    side: 'horde',
+    actor: p.id,
+  });
+}
+
+/** The dragon wakes: its fury is set by the gold the party holds, and it breathes fire from this turn on. */
+function wake(g: Game, frames: Frame[]) {
+  const d = dragon(g);
+  if (!g.lair || !d) return;
+  g.lair.awake = true;
+  g.lair.wokeAt = g.possession;
+  g.lair.fury = furyNow(g);
+  g.lair.meter = g.lair.max;
+  d.asleep = false;
+  const why = g.lair.ambushed ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
+  g.lair.ambushed = false;
+  frames.push({
+    game: clone(g),
+    text: `${why}!${g.lair.fury ? ` It smells its stolen gold: Fire Breath +${g.lair.fury}.` : ''}`,
+    side: 'horde',
+    actor: d.id,
+  });
+}
+
+/**
+ * The Dragon's Lair's turn after the horde's play: snares and vents spring on the hero who finished your play, the
+ * Trapper sets a new snare, the Wyrmling runs off with gold or snatches more, and the dragon breathes: the sleeping
+ * breath (by the meter) while it sleeps, Fire Breath on every hero once it's awake. Sanctuary holds back the snore.
+ */
+function lairTurn(g: Game, frames: Frame[]) {
+  const lair = g.lair!;
+  // Snares spring; vents count down and erupt.
+  for (const t of traps(g)) {
+    if (t.kind === 'vent' && (t.fuse ?? 1) > 1) {
+      t.fuse = (t.fuse ?? 1) - 1;
+      continue;
+    }
+    const who = trapTarget(g);
+    if (t.kind === 'trap') {
+      t.hp = 0;
+      t.down = true;
+    } else t.fuse = g.tuning.ventEvery;
+    if (!who) continue;
+    const before = g.score.horde;
+    hordeHit(g, { ...t, damage: t.trapDmg ?? 0, taunted: false, slowed: false }, who, 0, {}, new Set(), frames, t.kind === 'trap' ? 'springs' : 'erupts', {
+      sure: true,
+    });
+    g.stats.horde.traps = (g.stats.horde.traps ?? 0) + (g.score.horde - before);
+    // hordeHit counted it as a hit; keep the hit count for the called plays.
+    g.stats.horde.hits -= Math.min(g.stats.horde.hits, g.score.horde - before);
+  }
+  // The Kobold Trapper sets a snare every snareEvery turns.
+  for (const tr of onField(g).filter((e) => e.kind === 'sharpshooter' && e.fuse !== undefined)) {
+    if (tr.disabled) {
+      frames.push({ game: clone(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id });
+      continue;
+    }
+    if ((tr.fuse ?? 1) > 1) {
+      tr.fuse = (tr.fuse ?? 1) - 1;
+      continue;
+    }
+    tr.fuse = g.tuning.snareEvery;
+    const dmg = Math.round(g.tuning.snareDamage * tm(tr.tier ?? 'average'));
+    g.enemies.push({
+      ...goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter),
+      kind: 'trap',
+      name: enemyInfo('trap', g.encounter).name,
+      maxHp: g.tuning.snareHp,
+      hp: g.tuning.snareHp,
+      damage: 0,
+      points: 1,
+      arrived: true,
+      summonedThisTurn: true,
+      trapDmg: dmg,
+    });
+    frames.push({
+      game: clone(g),
+      text: `${tr.name} sets a snare: it springs next turn on the hero who finishes your play (${dmg}) unless a hit disarms it.`,
+      side: 'horde',
+      actor: tr.id,
+    });
+  }
+  // The Wyrmling: last turn's haul reaches the hoard, then it snatches more.
+  for (const w of onField(g).filter((e) => e.kind === 'cutthroat')) {
+    if (w.carrying) {
+      lair.stolen += w.carrying;
+      frames.push({ game: clone(g), text: `${w.name} drops ${w.carrying} gold on the hoard: it’s gone.`, side: 'horde', actor: w.id });
+      w.carrying = 0;
+    } else if (w.disabled) {
+      if (lair.loot > 0) frames.push({ game: clone(g), text: `${w.name} is Disabled: it can’t steal this turn.`, side: 'party', actor: w.id });
+    } else if (lair.loot > 0) {
+      const take = Math.min(lair.loot, g.tuning.stealGold);
+      lair.loot -= take;
+      w.carrying = take;
+      frames.push({
+        game: clone(g),
+        text: `${w.name} snatches ${take} gold and runs for the hoard: take it down before the next enemy turn to get it back.`,
+        side: 'horde',
+        actor: w.id,
+      });
+    }
+  }
+  const d = dragon(g);
+  if (!d) return;
+  if (!lair.awake) {
+    if (g.sanctuary > 0) {
+      frames.push({ game: clone(g), text: 'Sanctuary holds: the sleeping breath is held back this turn.', side: 'party', target: 'gate' });
+      return;
+    }
+    const pts = snorePoints(g);
+    g.score.horde += pts;
+    g.stats.horde.gate += pts;
+    frames.push({
+      game: clone(g),
+      text: `The Dragon snores: its sleeping breath scorches the floor: +${pts} (noise ${lair.meter}/${lair.max}).`,
+      side: 'horde',
+      target: 'gate',
+      pts,
+    });
+    return;
+  }
+  // Fire Breath: every hero takes it (Armor counts; Quick doesn't dodge it). It scores breathPoints, and takedowns.
+  const splash = breathDamage(g);
+  const downs: Cls[] = [];
+  let pts = g.tuning.breathPoints;
+  for (const h of activeHeroes(g)) {
+    if (h.untargetable) continue;
+    h.hp -= Math.max(0, splash - h.armor);
+    if (h.hp <= 0) {
+      if (h.lastStand) h.hp = 1;
+      else {
+        h.hp = 0;
+        h.benched = 3;
+        pts += 4;
+        g.stats.horde.takedowns += 4;
+        downs.push(h.cls);
+      }
+    }
+  }
+  g.score.horde += pts;
+  g.stats.horde.breath = (g.stats.horde.breath ?? 0) + pts - 4 * downs.length;
+  frames.push({
+    game: clone(g),
+    text: `${d.name} · Fire Breath: ${splash} to every hero${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
+    side: 'horde',
+    actor: d.id,
+    pts,
+  });
+}
+
+/** The gold kept at the final buzzer: all of it with a win (and the hoard if the dragon was slain), none with a loss. */
+function settleLoot(g: Game) {
+  if (!g.lair || g.lair.kept !== undefined) return;
+  const won = g.lair.slain || g.score.party > g.score.horde;
+  const back = onField(g).reduce((s, e) => s + (e.carrying ?? 0), 0);
+  g.lair.kept = won ? g.lair.loot + back + (g.lair.slain ? g.tuning.hoardGold : 0) : 0;
+  g.gold = g.lair.kept;
 }
 
 /** The Wolf Riders on the field and able to ride (not Disabled). */
@@ -2559,7 +3071,16 @@ function endPossession(g: Game, frames: Frame[]) {
     }
   }
   let mercy = false;
-  if (boardClear(g)) {
+  let slain = false;
+  if (g.lair?.slain) {
+    // Slaying the dragon wins: the game ends here, with the destroy-the-horde bonus or enough to win, whichever is more.
+    const bonus = Math.max(destroyBonus(g), g.score.horde - g.score.party + 1);
+    g.phase = 'final';
+    g.clearBonus = bonus;
+    g.score.party += bonus;
+    g.stats.party.objectives += bonus;
+    slain = true;
+  } else if (boardClear(g)) {
     // The horde is destroyed: the heroes cleared the board and nothing more is coming. The game ends here, with a bonus.
     const bonus = destroyBonus(g);
     g.phase = 'final';
@@ -2574,17 +3095,20 @@ function endPossession(g: Game, frames: Frame[]) {
     arrive(g);
     callHorde(g);
   }
+  if (g.phase === 'final') settleLoot(g);
   frames.push({
     game: clone(g),
-    text: mercy
+    text: slain
+      ? `Dragonslayers: the lair is yours: +${g.clearBonus}. Final.`
+      : mercy
       ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
       : g.phase === 'halftime'
         ? 'Halftime.'
         : g.phase === 'final'
           ? 'Final buzzer.'
           : `Possession ${g.possession + 1}.`,
-    side: mercy ? 'party' : 'info',
-    pts: mercy ? g.clearBonus : undefined,
+    side: mercy || slain ? 'party' : 'info',
+    pts: mercy || slain ? g.clearBonus : undefined,
   });
 }
 
@@ -2607,7 +3131,9 @@ export function enemiesLeft(g: Game): number {
 }
 
 /** The objects on the field (graves, the phylactery, the loot wagon): not enemies when destroying the horde. */
-const isObject = (e: Enemy) => e.kind === 'grave' || e.kind === 'phylactery' || e.kind === 'wagon' || e.kind === 'charge';
+function isObject(e: Enemy) {
+  return ['grave', 'phylactery', 'wagon', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
+}
 /**
  * Destroying the horde: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
  * re-form) and no bone pile waiting to rise. The Lich only comes from a standing Necromancer, so it doesn't count.
@@ -2628,7 +3154,7 @@ export function halftimeAdjustment(g: Game, playbook: Play[]): Adjustment {
       name: 'Protect the lead',
       text: `Every Champion gains Armor +1${mild ? ' in the third quarter' : ''}.`,
     };
-  if (g.encounter !== 'crypt' && !g.gate.breached && g.gate.hp > g.gate.max / 2)
+  if (g.siege && !g.gate.breached && g.gate.hp > g.gate.max / 2)
     return { id: 'allHands', name: 'All hands on the ram', text: `The second half's goblins push harder: the ram hits for +${mild ? 1 : 2}.` };
   // Otherwise they dig in. (Halftime adjustments are an open question: see the backlog.)
   void playbook;
@@ -2751,7 +3277,8 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   let objective = crewBroken * 4;
   // The fuses are one turn ahead: a charge that would blow, or a Lightning Bolt about to strike, counts in full.
   const fuseGiven = BOT.seeHorde ? (game.stats.horde.fuses ?? 0) - (g.stats.horde.fuses ?? 0) : 0;
-  if (g.encounter !== 'crypt') objective += siegeValue(g, partyGame, path) - fuseGiven;
+  if (g.siege) objective += siegeValue(g, partyGame, path) - fuseGiven;
+  if (g.lair) objective = lairValue(g, partyGame, path);
   if (g.encounter === 'crypt') {
     const game = partyGame;
     // The Crypt: the ritual's clock until halftime. Skeletons destroyed for good open the ward on the Necromancer,
@@ -2855,6 +3382,54 @@ function siegeValue(g: Game, after: Game, path?: BotPath): number {
   };
   if (path === 'behead') v += progress(chief, 6);
   if (path === 'troll') v += progress(tr, 6) + (tr ? 0 : progress(chief, 4));
+  return v;
+}
+
+/**
+ * The Dragon's Lair's multi-turn terms for the bots: noise costs the snore's rise for the turns left (and waking costs
+ * Fire Breath, unless the plan is to slay); gold counts on the heist; the Priest's chant broken saves its noise; a
+ * Wyrmling down saves the gold it carries; a vent blocked saves its eruptions; and on the slayer's path every point of
+ * damage on the dragon is progress. The paths: 'heist' (quiet, gold), 'grab' (takedowns, noise matters less), 'slayer'.
+ */
+function lairValue(g: Game, after: Game, path?: BotPath): number {
+  const lair = g.lair!;
+  const la = after.lair!;
+  const left = Math.max(1, 12 - g.possession);
+  const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
+  const standing = (x: Game, id: string) => (x.enemies.find((e) => e.id === id)?.hp ?? 0) > 0;
+  let v = 0;
+  const d = dragon(g);
+  const slayer = path === 'slayer';
+  if (d && !lair.awake && !slayer) {
+    // Each point of noise raises the snore by 1/snoreStep for the rest of the game; filling the meter wakes the dragon.
+    const noise = la.meter - lair.meter;
+    v -= (noise * left * (path === 'grab' ? 0.5 : 1)) / g.tuning.snoreStep;
+    if ((la.meter >= la.max || la.ambushed) && !(lair.meter >= lair.max)) v -= (g.tuning.breathPoints + 1.5 - snorePoints(g)) * left * (path === 'grab' ? 0.4 : 0.8);
+    // The Priest's chant about to finish: breaking it saves its noise.
+    const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
+    const prAfter = pr && after.enemies.find((e) => e.id === pr.id);
+    if (pr && prAfter && (prAfter.hp <= 0 || prAfter.fuse !== 1)) v += (g.tuning.chantNoise * left * (path === 'grab' ? 0.5 : 1)) / g.tuning.snoreStep;
+  }
+  // Gold: worth most on the heist (it's the point), a little otherwise. The Wyrmling's haul counts as gold.
+  const goldW = path === 'heist' ? 0.12 : 0.04;
+  const held = (x: Game) => x.lair!.loot + onField(x).reduce((s2, e) => s2 + (e.carrying ?? 0), 0) * 0.3 + x.enemies.reduce((s2, e) => s2 + (e.hp <= 0 ? (e.carrying ?? 0) : 0), 0);
+  v += (held(after) - held(g)) * goldW;
+  // A fire vent blocked: its eruptions for the rest of the game.
+  for (const t of onField(g).filter((e) => e.kind === 'vent')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.ventEvery) * 0.6;
+  // The Trapper down: no more snares.
+  for (const t of onField(g).filter((e) => e.kind === 'sharpshooter')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.snareEvery) * 0.5;
+  // The Priest down while the dragon is awake: no more healing.
+  if (d && lair.awake && slayer) for (const p of onField(g).filter((e) => e.kind === 'shaman')) if (!standing(after, p.id)) v += 4;
+  // The slayer's path: every point of damage on the dragon is progress toward the win.
+  if (d && slayer) {
+    const hp = Math.max(0, after.enemies.find((e) => e.id === d.id)?.hp ?? 0);
+    v += ((d.hp - hp) * 30) / d.maxHp;
+  }
+  // Awake: Fire Breath every turn, so a quicker kill is worth something to any path once it's low.
+  if (d && lair.awake && !slayer) {
+    const hp = Math.max(0, after.enemies.find((e) => e.id === d.id)?.hp ?? 0);
+    v += ((d.hp - hp) * 8) / d.maxHp;
+  }
   return v;
 }
 
