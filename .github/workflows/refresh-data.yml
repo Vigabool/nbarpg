@@ -36,8 +36,13 @@ jobs:
       - name: Fetch finished games
         id: fetch
         run: npx tsx scripts/fetch-cdn.ts --refresh-days 7
-      - name: Check the data builds
-        run: npm run data:build
+      # The game bundles the newest season, so build it too: a week that breaks the game fails here,
+      # not in the Monday republish of the game's artifact.
+      - name: Check the data and the game build
+        run: |
+          npm run data:build
+          npx tsc -p prototypes/play-calling/tsconfig.json
+          node prototypes/play-calling/build.mjs
       - name: Commit
         run: |
           git add data/raw

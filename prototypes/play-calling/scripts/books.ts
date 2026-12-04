@@ -2,6 +2,7 @@
  * Searches four-play playbooks: every combination of the templates, played by the smart bot (its four plays,
  * auto defense, an Iso when the book runs dry) on the sample week, then the best on built rosters.
  * Run: ENC=crypt npx tsx prototypes/play-calling/scripts/books.ts   (TOP=30 books go on to the rosters; ROSTERS=8 weeks)
+ * SEASON=2026-27 builds the rosters from that season's weeks (the live one); the sample week is always 2025-26.
  * Prints each book's margins and where its points come from, to find distinct plans that work.
  */
 import { CLASSES, REFERENCE_PLAYS, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
@@ -28,7 +29,9 @@ import { sampleWeek, buildWeek } from '../src/setup/buildWeek';
 import { setWeek, FIXED_WEEK, type WeekData } from '../src/week';
 
 const ENC = process.env.ENC ?? 'goblin-horde';
-const full = loadSeasonFile('2025-26');
+const sampleSeason = loadSeasonFile('2025-26');
+// The built rosters' season. The tuning targets were set on 2025-26; read other seasons' margins as a check, not a target.
+const full = process.env.SEASON ? loadSeasonFile(process.env.SEASON) : sampleSeason;
 
 /** The possession each game's army routed on (the Goblin Siege), for the report. */
 const routAt = new WeakMap<Game, number>();
@@ -65,7 +68,7 @@ function combos<T>(xs: T[], k: number): T[][] {
 }
 
 const byId = (id: string) => planPlay(id)!;
-const sample = ENC === 'goblin-horde' ? FIXED_WEEK : sampleWeek(full, ENC);
+const sample = ENC === 'goblin-horde' ? FIXED_WEEK : sampleWeek(sampleSeason, ENC);
 setWeek(sample);
 // EXCLUDE=critical-taunt leaves plays out; BENCH=warrior,rogue keeps those heroes off the ball (they only defend).
 const exclude = (process.env.EXCLUDE ?? '').split(',');

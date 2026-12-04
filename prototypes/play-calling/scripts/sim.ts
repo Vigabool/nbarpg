@@ -3,6 +3,7 @@
  * Run: npx tsx prototypes/play-calling/scripts/sim.ts
  * A cold night for one hero on the sample week: OFFNIGHT=wizard (with or without ENC=crypt).
  * Rosters a player might build (auto-draft, suggested heroes, Smart pick) for the first N weeks: ROSTERS=6 npx tsx …/sim.ts
+ * (SEASON=2026-27 for that season's weeks; 2025-26 by default)
  */
 import { PLANS, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
@@ -125,7 +126,8 @@ if (process.env.ROSTERS) {
   const mainPicks = process.env.PICKS === 'main';
   const modes = (process.env.MODES ?? 'balance').split(',') as ('offense' | 'defense' | 'balance' | 'flexibility')[];
   const { setWeek } = await import('../src/week');
-  const full = loadSeasonFile('2025-26');
+  const season = process.env.SEASON ?? '2025-26';
+  const full = loadSeasonFile(season);
   const weeks = full.weeks.filter((w) => w.gameIds.length > 0).slice(0, Number(process.env.ROSTERS) || 6);
   const rows: string[] = [];
   const totals = { normal: [0, 0, 0], hard: [0, 0, 0] } as Record<Difficulty, number[]>;
@@ -137,7 +139,7 @@ if (process.env.ROSTERS) {
       const d = autoDraft(view, w, mode);
       if (!d) continue;
       games++;
-      const save = { ...newSave('2025-26', w.index), roster: [...Object.values(d.slots), ...d.reserves], encounter: process.env.ENC ?? 'goblin-horde' };
+      const save = { ...newSave(season, w.index), roster: [...Object.values(d.slots), ...d.reserves], encounter: process.env.ENC ?? 'goblin-horde' };
       save.assignments = mainPicks ? autoAssign(save, view) : suggestHeroes(view, full, w.index, save.roster, pw);
       save.gamePicks = mainPicks ? smartGames(save, view) : smartPicks(full, w.index, save.assignments, pw, process.env.ENC ?? 'goblin-horde');
       const week = buildWeek(full, w.index, save.assignments, save.gamePicks, process.env.ENC ?? 'goblin-horde');

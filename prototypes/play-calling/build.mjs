@@ -1,11 +1,13 @@
 /**
  * Builds the prototype into one self-contained page for publishing as its own artifact.
  * Run from the repo root: node prototypes/play-calling/build.mjs
+ * It builds the season data first (public/data, from data/raw), so the page has the latest week.
  */
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const dir = 'prototypes/play-calling';
+execSync('npm run --silent data:build', { stdio: 'inherit' });
 execSync(`npx vite build --config ${dir}/vite.config.ts`, { stdio: 'inherit' });
 const js = readFileSync(`${dir}/dist/app.js`, 'utf8');
 const css = readFileSync(`${dir}/dist/index.css`, 'utf8');

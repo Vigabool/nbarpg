@@ -97,7 +97,19 @@ import { Rich, TermLayer } from './terms';
 import { BoxView, PossessionSummary, Rows, moveRows } from './summary';
 import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
-import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, emptySetup, seasonData, type SetupState } from './setup/Setup';
+import {
+  AssignScreen,
+  CURRENT_SEASON,
+  EncounterScreen,
+  GamesScreen,
+  RosterScreen,
+  SAMPLE_SEASON,
+  liveNote,
+  restoreSetup,
+  seasonData,
+  seasonLabel,
+  type SetupState,
+} from './setup/Setup';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
 
 type Screen = 'intro' | 'roster' | 'encounter' | 'assign' | 'games' | 'plan' | 'game' | 'halftime' | 'final';
@@ -150,7 +162,7 @@ interface Saved {
   /** Which defaults the saved tuning was made with; older tuning is dropped so new defaults apply. */
   tuningVersion?: number;
   /** The setup flow's choices: roster, encounter, heroes and games. */
-  setup?: SetupState;
+  setup?: Partial<SetupState>;
   /** The encounter the sample week is played as. */
   sampleEncounter?: string;
 }
@@ -274,7 +286,7 @@ export function App() {
   const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
   const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
   const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? 'goblin-horde');
-  const [setup, setSetup] = useState<SetupState>(saved.setup ?? emptySetup(FIXED_WEEK.week.index));
+  const [setup, setSetup] = useState<SetupState>(() => restoreSetup(saved.setup));
   const frames = replay?.frames ?? null;
   const [modal, setModal] = useState<Modal | null>(null);
   const [adjustment, setAdjustment] = useState<Adjustment | null>(null);
@@ -482,7 +494,7 @@ export function App() {
           sampleEncounter={sampleEncounter}
           setSampleEncounter={setSampleEncounter}
           onSample={() => {
-            setWeek(sampleWeek(seasonData(), sampleEncounter));
+            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter));
             startGame();
           }}
           onGuide={() => setModal({ kind: 'guide' })}
@@ -511,7 +523,7 @@ export function App() {
           onGo={setScreen}
           onBack={() => setScreen('assign')}
           onNext={() => {
-            setWeek(buildWeek(seasonData(), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
+            setWeek(buildWeek(seasonData(setup.season), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
             startGame();
           }}
         />
@@ -894,9 +906,10 @@ function Intro(props: {
           one big finish, and outscore them.
         </p>
         <p className="muted small">
-          Build a roster from the 2025–26 season, pick the week’s games, and play the horde they bring. Or jump straight in with the sample week (
-          {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')}).
+          Build a roster from the {seasonLabel(CURRENT_SEASON)} season, pick the week’s games, and play the horde they bring. Or jump straight in with the
+          sample week ({FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')}, from {seasonLabel(SAMPLE_SEASON)}).
         </p>
+        {liveNote(CURRENT_SEASON) && <p className="muted small">{liveNote(CURRENT_SEASON)}</p>}
       </div>
       <div className="panel">
         <span className="eyebrow">Difficulty</span>

@@ -5,7 +5,7 @@
  * defense, the Champions and goblins the horde gets).
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import seasonRaw from '../../../../public/data/2025-26.json?raw';
+import { CURRENT_SEASON, SAMPLE_SEASON, SEASONS } from 'virtual:seasons';
 import { decodeSeason, type CompactSeason } from '../../../../src/data/format';
 import { formView } from '../../../../src/data/form';
 import type { SeasonData, StatLine } from '../../../../src/data/types';
@@ -24,23 +24,57 @@ import { mostTouches, smartPicks, suggestHeroes } from './picks';
 import { PICK_WEIGHTS } from './picks';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
-export const SEASON = '2025-26';
-let seasonCache: SeasonData | null = null;
-/** The season's games, decoded on first use. */
-export function seasonData(): SeasonData {
-  return (seasonCache ??= decodeSeason(JSON.parse(seasonRaw) as CompactSeason));
+export { CURRENT_SEASON, SAMPLE_SEASON };
+/** The seasons a roster can be built in, newest first: the live season, then replays. */
+export const SEASON_INFO = SEASONS.map(({ raw: _raw, ...info }) => info);
+const seasonCache = new Map<string, SeasonData>();
+/** A bundled season's games, decoded on first use. */
+export function seasonData(season: string): SeasonData {
+  let data = seasonCache.get(season);
+  if (!data) {
+    const s = SEASONS.find((x) => x.season === season);
+    if (!s) throw new Error(`Season ${season} isn't bundled`);
+    data = decodeSeason(JSON.parse(s.raw) as CompactSeason);
+    seasonCache.set(season, data);
+  }
+  return data;
+}
+/** Where a new run starts: a live season's newest finished week, a replay's first week. */
+export function startWeek(season: string): number {
+  const weeks = seasonData(season).weeks.filter((w) => w.gameIds.length > 0);
+  const live = SEASONS.find((s) => s.season === season)?.live;
+  return (live ? weeks[weeks.length - 1] : weeks[0])?.index ?? 1;
 }
 
 export type SetupStep = 'roster' | 'encounter' | 'assign' | 'games';
 /** The player's choices. The five hero slots are also the week's assignments; the rest of the roster are reserves. */
 export interface SetupState {
+  season: string;
   weekIndex: number;
   slots: Partial<Record<HeroClass, number>>;
   reserves: number[];
   encounter: string;
   gamePicks: Partial<Record<HeroClass, string>>;
 }
-export const emptySetup = (weekIndex: number): SetupState => ({ weekIndex, slots: {}, reserves: [], encounter: ENCOUNTER, gamePicks: {} });
+export const emptySetup = (season = CURRENT_SEASON, weekIndex = startWeek(season)): SetupState => ({
+  season,
+  weekIndex,
+  slots: {},
+  reserves: [],
+  encounter: ENCOUNTER,
+  gamePicks: {},
+});
+/**
+ * A saved setup, made current: saves from before seasons were added are 2025-26 runs, and a run
+ * in a season the page no longer bundles (or a week it doesn't have) starts over in the newest season.
+ */
+export function restoreSetup(saved: Partial<SetupState> | undefined): SetupState {
+  if (!saved || saved.weekIndex === undefined) return emptySetup();
+  const season = saved.season ?? SAMPLE_SEASON;
+  if (!SEASONS.some((s) => s.season === season)) return emptySetup();
+  if (!seasonData(season).weeks.some((w) => w.index === saved.weekIndex && w.gameIds.length > 0)) return emptySetup();
+  return { ...emptySetup(season, saved.weekIndex), ...saved, season };
+}
 
 const RESERVES = rules.salary.rosterSize - rules.salary.heroSlots;
 const CAP = rules.salary.cap;
@@ -58,6 +92,14 @@ function TierChip(props: { t: string; prefix?: string }) {
 const statText = (l: StatLine) =>
   `${l.pts} PTS · ${l.reb} REB · ${l.ast} AST${l.stl ? ` · ${l.stl} STL` : ''}${l.blk ? ` · ${l.blk} BLK` : ''}${l.fg3m ? ` · ${l.fg3m} 3PM` : ''} · ${l.min} MIN`;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+/** "2026-27" → "2026–27". */
+export const seasonLabel = (season: string) => season.replace('-', '–');
+/** For a live season: how fresh its games are, and when the next week arrives. */
+export function liveNote(season: string): string | null {
+  const s = SEASON_INFO.find((x) => x.season === season);
+  if (!s?.live || !s.throughDate) return null;
+  return `Live season: real games through ${shortDate(s.throughDate)}. A new week arrives each Monday once it’s been played.`;
+}
 const weekRange = (w: { start: string; end: string }) =>
   `${new Date(`${w.start}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${new Date(`${w.end}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
@@ -112,7 +154,7 @@ function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
 
 /** Every hero has a player, and every one of them plays this week: the Heroes screen has nothing to add. */
 export function skipsAssign(state: SetupState): boolean {
-  const full = seasonData();
+  const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex);
   if (!week) return false;
   return SETUP_CLASSES.every((c) => {
@@ -123,7 +165,7 @@ export function skipsAssign(state: SetupState): boolean {
 
 /** Fills in a Smart pick for every hero who plays but has no game picked, so Pick games opens ready. Picks already made stay. */
 export function withSmartPicks(state: SetupState): SetupState {
-  const full = seasonData();
+  const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex);
   if (!week) return state;
   const missing = SETUP_CLASSES.filter((c) => {
@@ -161,7 +203,7 @@ export function RosterScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
-  const full = seasonData();
+  const full = seasonData(state.season);
   const data = formView(full, state.weekIndex);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
   const [query, setQuery] = useState('');
@@ -309,6 +351,26 @@ export function RosterScreen(props: {
           player has no game.
         </p>
       </details>
+      {SEASON_INFO.length > 1 && (
+        <label className="row small">
+          <span className="eyebrow">Season</span>
+          <select
+            className="input"
+            value={state.season}
+            onChange={(e) => props.onChange({ ...emptySetup(e.target.value), encounter: state.encounter })}
+            aria-label="Season"
+          >
+            {SEASON_INFO.map((s) => (
+              <option key={s.season} value={s.season}>
+                {seasonLabel(s.season)}
+                {s.live ? ' · live' : ' · replay'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
+      {ros.length > 0 && SEASON_INFO.length > 1 && <p className="small muted">Changing the season clears your roster.</p>}
       <label className="row small">
         <span className="eyebrow">Week</span>
         <select
@@ -655,7 +717,7 @@ export function AssignScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
-  const full = seasonData();
+  const full = seasonData(state.season);
   const data = formView(full, state.weekIndex);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
   const games = (id: number) => playerGamesInWeek(full, week, id).length;
@@ -787,7 +849,7 @@ export function GamesScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
-  const full = seasonData();
+  const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
   const heroes = SETUP_CLASSES.filter((c) => state.slots[c] !== undefined);
   const gamesOf = (c: HeroClass) => playerGamesInWeek(full, week, state.slots[c]!);
