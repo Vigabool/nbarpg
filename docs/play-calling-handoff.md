@@ -64,6 +64,8 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
   - `BOOKS="a,b,c,d;e,f,g,h"` scores given books (ids from the library or `REFERENCE_PLAYS`)
   - otherwise it searches every four-play book that uses all five heroes (`TOP=60`, `EXCLUDE=critical-taunt`, `BENCH=warrior,rogue`)
   - `TUNE='{"key":value}'` overrides tuning
+- `prototypes/play-calling/scripts/trace.ts`: one sample-week game, possession by possession (the smart bot's call and the floor after). `ENC`, `STRATEGY`, `HARD=1`, `TUNE`.
+- In the Dragon's Lair, `books.ts` also reports how often the dragon woke (and by ambush), was slain (and when), chests opened and gold kept; `BOTPATH=heist|grab|slayer`.
 - `prototypes/play-calling/scripts/sim.ts`: the sample week, both bots.
   - `ENC=crypt`
   - `STRATEGY=<plan id>` (from `PLANS` in `content.ts`), or `PLAYBOOK=a,b,c,d`
@@ -120,7 +122,13 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - Gone: the Barrier, War Drum, Call the Pack, Block, the Ogre and Goblin Toss, the Shaman bounty, the loot wagon. (Taunt is back, on the Bugbear Brute.)
 - **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
 
-**The Dragon's Lair (in design, Dec 4)** is a heist: rob a sleeping dragon's hoard. Noise fills its sleep meter; chests pay points and gold (a tally kept only by winning or slaying the dragon); slaying it ends the game. Design and open questions in [`concept-dragons-lair.md`](concept-dragons-lair.md), on branch `claude/tender-turing-od928j`.
+**The Dragon's Lair** (built Dec 4 on branch `claude/tender-turing-od928j` from [`concept-dragons-lair.md`](concept-dragons-lair.md); its "As built" section has the rules and numbers) is a heist: rob a sleeping dragon's hoard.
+- **Noise** fills the sleep meter (30): a chest opened 3, a kobold 1, a guardian 2, an area move 2, the Scale Priest's chant 4. The **sleeping breath** scores 1 a turn, +1 per 8 noise (+1 on Hard, `hardSnore`); it can't be stopped. When the meter fills, or the party hits the sleeping dragon (an **ambush**, ×1.5), it wakes: **Fire Breath** hits every hero every turn (0.35 × its hit, +1 per 20 gold held when it woke).
+- **Chests** (4: two at tip-off, one in Q2, one in Q3) are locked while their kobold guards stand (2 each, `chestGuards`; a finisher on a locked chest is a turnover). Open one for 2 points and 15 gold. One is a **Mimic** (no tell): the first real hit reveals it, it bites, and it joins the horde's hitters.
+- **The getaway:** gold is a tally (the final screen and the log show it), kept only on a win or a slain dragon (then +100, the hoard). Nothing spends it yet.
+- **Guardians:** the Kobold Firecaller (top scorer) leads the horde's three called plays; the Magma Drake (rebounder, Armor 1); the Scale Priest (assists; its chant, broken by any damage on the turn it would finish; awake, it heals the dragon); the Kobold Trapper (second scorer, Q2; a snare every 2 turns on the hero who finished the last play, disarmed by a hit); the Wyrmling (steals, Quick; **Shiny Thief** takes 15 gold, and any hit before the next enemy turn makes it drop it). Two **fire vents** erupt every 3 turns on the last finisher until blocked. Dragonkin take half from fire.
+- **Slaying the dragon** (2.25× the boss's HP, worth 20) ends the game and always wins: +max(destroy bonus, enough to win).
+- **Suggested plays** (`LAIR_PLAYBOOK`): Critical Taunt, Marked Man, Shut It Down, Twin Smite. On the 32 built rosters, no path: **+15.8 / +3.5**, 45% close (Dec 4).
 
 **The Crypt** is the Necromancer's transformation:
 - **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
@@ -139,6 +147,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
 - Goblin Siege (Dec 4: Wolf Riders, out-of-reach Chieftain, Brute, +5 breach, the hunt, the Firebomber), each on its own bot path: Hold the Gate (`gate`, suggested) +5.4 / −6.8, Behead the Horde (`behead`) +1.8 / −8.3, Street Fight (`street`) +6.2 / −11.8, Troll First (`troll`) −1.8 / −12.1, the user's book (`gh-user`) −0.2 / −8.3, and the user's playtest book on the Behead path (Critical Taunt, Kick Out, Double Trouble, Spread the Floor standing in for their Quick Clear and Stab) +3.8 / −7.2. Smart bot, 32 built rosters; the tracker has these (Dec 4). Every plan is below the +16 / +6 targets on purpose: the user asked for a harder siege and beats the bots by 15–25 on Hard. The bots never get Troll First's rout: they don't plan the Troll, then the hitters, then the Chieftain.
+- Dragon's Lair (Dec 4, first pass), smart bot, 32 built rosters: Clean heist (`dl-heist`, path `heist`) +15.6 / −0.6, 1.8 chests, 22 gold kept; Smash and grab (`dl-grab`, `grab`) +20.4 / +7.2, 2.1 chests; Dragonslayer (`dl-slayer`, `slayer`) −14.3 / −15.1 but wins 22 of 32 on Normal: it slays the dragon in 69% of games (about P10) and loses big otherwise. Read the slayer's margin with its win rate: a slay wins by as little as 1.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
 ## Unresolved, and decisions still to make
@@ -167,6 +176,13 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Possession time:** Crypt playtests ran 42–76 seconds a possession on Nov 29, then 26 in the last game (after stacked minions, play chips and the tuckable plan bar). The user isn't sure 20 is the right goal; keep cutting UI steps and things to track (backlog item 7).
 - **Possession time, Goblin Siege:** 104–140 seconds in the first siege games, 39–51 by Dec 3.
 - **The Crypt is called good pending more testing** (Nov 30). The last playtest, a strong Face the Lich line that left skeletons standing, lost 73–75: the horde scored 31 from the ritual, 12 from hits and 32 from the loose dead (8 a turn for four turns, from 22 standing), and the user spent a lot of touches. Watch whether 8 a turn is too punishing for casual players, and whether Q4 needs a hitter (backlog item 13).
+
+- **The Dragon's Lair, first pass (Dec 4), not yet playtested:**
+  - The bots open few chests (1–2 of 4): they clear the Champions first, then the chests, because a chest doesn't score against them. The heist path weighs gold at 0.3 a gold (`BOT.heistGold`) and gives partial credit for guards down and chest damage (`BOT.guardShare`). A player who wants gold will open more; watch how much it costs them.
+  - The bots ambush the dragon in their last possession or two (the wake rarely comes from noise: 61 of 64 wakes on the suggested book were ambushes). Harmless to the score, but it means the noise meter rarely fills for them.
+  - The Mimic has no tell (the user's choice); add one if it feels unfair.
+  - The fixed vents are an experiment (the user's call): adjust or remove them if they don't work.
+  - Smart pick's threat weights know nothing of the Lair's roles.
 
 ## How the Crypt was tuned (a template for the Goblin Horde)
 
