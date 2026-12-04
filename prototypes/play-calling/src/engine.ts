@@ -197,9 +197,13 @@ export interface Tuning {
   /** The sleeping breath: snoreBase a turn, +1 for every snoreStep noise on the meter. */
   snoreBase: number;
   snoreStep: number;
+  /** Hard: the sleeping breath scores this much more each turn. */
+  hardSnore: number;
   /** Treasure chests: how many (two in Q1, then one in Q2 and one in Q3), their HP, points and gold. One is a Mimic. */
   chests: number;
   chestHp: number;
+  /** At most this many kobolds guard each chest (the rest are loose). */
+  chestGuards: number;
   chestPoints: number;
   chestGold: number;
   /** The Mimic, once revealed: HP, hit and takedown points. */
@@ -327,8 +331,10 @@ export const DEFAULT_TUNING: Tuning = {
   noiseArea: 2,
   snoreBase: 1,
   snoreStep: 8,
+  hardSnore: 1,
   chests: 4,
   chestHp: 12,
+  chestGuards: 2,
   chestPoints: 2,
   chestGold: 15,
   mimicHp: 24,
@@ -344,10 +350,10 @@ export const DEFAULT_TUNING: Tuning = {
   ventDamage: 6,
   ventEvery: 3,
   stealGold: 15,
-  dragonHp: 2.5,
+  dragonHp: 2.25,
   ambushMult: 1.5,
   dragonPoints: 20,
-  breathMult: 0.5,
+  breathMult: 0.35,
   breathPoints: 3,
   furyPer: 20,
   hoardGold: 100,
@@ -598,6 +604,8 @@ export interface LairState {
   bite?: Cls;
   /** Gold kept at the final buzzer (set when the game ends). */
   kept?: number;
+  /** What woke the dragon: a hit while it slept, or the meter filling. */
+  wokeBy?: 'ambush' | 'noise';
 }
 
 export interface Frame {
@@ -803,7 +811,11 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     for (const q of [1, 2, 3]) {
       const cs = chests.filter((c) => c.quarter === q);
       if (!cs.length) continue;
-      kobolds.filter((k) => k.quarter === q).forEach((k, i) => (k.guardOf = cs[i % cs.length].id));
+      // At most chestGuards per chest; the rest are loose on the floor.
+      kobolds
+        .filter((k) => k.quarter === q)
+        .slice(0, cs.length * tuning.chestGuards)
+        .forEach((k, i) => (k.guardOf = cs[i % cs.length].id));
     }
     enemies.push(...chests);
     // The fire vents: built into the lair, each erupting every ventEvery turns, staggered.
@@ -1064,7 +1076,10 @@ export const chestLocked = (g: Game, e: Enemy) => e.kind === 'chest' && guardsOf
 /** Dragonkin take half damage from fire (Dragonscale): the dragon, the Magma Drake and the Wyrmling. */
 export const isDragonkin = (g: Game, e: Enemy) => !!g.lair && (e.kind === 'dragon' || e.kind === 'ogre' || e.kind === 'cutthroat');
 /** What the sleeping breath scores this enemy turn: snoreBase, +1 for every snoreStep of noise on the meter. */
-export const snorePoints = (g: Game) => (g.lair && !g.lair.awake && dragon(g) ? g.tuning.snoreBase + Math.floor(g.lair.meter / g.tuning.snoreStep) : 0);
+export const snorePoints = (g: Game) =>
+  g.lair && !g.lair.awake && dragon(g)
+    ? g.tuning.snoreBase + (g.difficulty === 'hard' ? g.tuning.hardSnore : 0) + Math.floor(g.lair.meter / g.tuning.snoreStep)
+    : 0;
 /** Fire Breath's damage to every hero: breathMult × the dragon's hit, + its fury. */
 export const breathDamage = (g: Game) => {
   const d = dragon(g);
@@ -1815,6 +1830,13 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (g.lair && dealt > 0 && e.kind === 'shaman' && e.hp > 0 && (e.fuse ?? 0) <= 1 && e.fuse !== undefined) {
         e.fuse = g.tuning.chantCharge;
         note(`the ${short(e)}’s chant breaks`);
+        g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
+      }
+      // The Wyrmling: any damage makes it drop the gold it's running off with.
+      if (g.lair && dealt > 0 && e.kind === 'cutthroat' && e.hp > 0 && e.carrying) {
+        g.lair.loot += e.carrying;
+        note(`the ${short(e)} drops the ${e.carrying} gold it was carrying`);
+        e.carrying = 0;
         g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
       }
       if (g.siege && dealt > 0) {
@@ -2638,6 +2660,7 @@ function wake(g: Game, frames: Frame[]) {
   g.lair.fury = furyNow(g);
   g.lair.meter = g.lair.max;
   d.asleep = false;
+  g.lair.wokeBy = g.lair.ambushed ? 'ambush' : 'noise';
   const why = g.lair.ambushed ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
   g.lair.ambushed = false;
   frames.push({
@@ -2720,7 +2743,7 @@ function lairTurn(g: Game, frames: Frame[]) {
       w.carrying = take;
       frames.push({
         game: clone(g),
-        text: `${w.name} snatches ${take} gold and runs for the hoard: take it down before the next enemy turn to get it back.`,
+        text: `${w.name} snatches ${take} gold and runs for the hoard: hit it before the next enemy turn to get it back.`,
         side: 'horde',
         actor: w.id,
       });
@@ -3240,7 +3263,7 @@ export interface Projection {
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
  * the skeletons it would have eaten. Scripts can turn each off with BOT='{"seeHorde":false}'.
  */
-export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5 };
+export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.3, guardShare: 0.3 };
 
 export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
   const { game: partyGame } = runPossession(g, play, targetId, {}, { preview: true });
@@ -3420,10 +3443,20 @@ function lairValue(g: Game, after: Game, path?: BotPath): number {
     if (pr && prAfter && (prAfter.hp <= 0 || prAfter.fuse !== 1)) v += (g.tuning.chantNoise * left * (path === 'grab' ? 0.5 : 1)) / g.tuning.snoreStep;
   }
   // Gold: worth most on the heist (it's the point), a little otherwise. The Wyrmling's haul counts as gold.
-  const goldW = path === 'heist' ? 0.12 : 0.04;
+  const goldW = path === 'heist' ? BOT.heistGold : 0.04;
   const held = (x: Game) =>
     x.lair!.loot + onField(x).reduce((s2, e) => s2 + (e.carrying ?? 0), 0) * 0.3 + x.enemies.reduce((s2, e) => s2 + (e.hp <= 0 ? (e.carrying ?? 0) : 0), 0);
   v += (held(after) - held(g)) * goldW;
+  // Progress toward a chest (one-turn lookahead can't see it otherwise): each of its guards down, and damage on an
+  // unlocked chest, count toward what opening it is worth.
+  for (const c of onField(g).filter((e) => e.kind === 'chest')) {
+    const worth = c.points + g.tuning.chestGold * goldW;
+    const ca = after.enemies.find((e) => e.id === c.id);
+    if (!ca || ca.hp <= 0) continue;
+    const down = guardsOf(g, c).filter((k) => !standing(after, k.id)).length;
+    v += down * worth * BOT.guardShare;
+    if (!chestLocked(g, c)) v += ((c.hp - ca.hp) / c.maxHp) * worth * 0.5;
+  }
   // A fire vent blocked: its eruptions for the rest of the game.
   for (const t of onField(g).filter((e) => e.kind === 'vent')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.ventEvery) * 0.6;
   // The Trapper down: no more snares.

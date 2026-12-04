@@ -121,6 +121,15 @@ for (const t of top) {
   // Hard games where the army routed, and the possession it routed on.
   let routs = 0;
   let routsAt = 0;
+  // The Dragon's Lair (both difficulties): woke, when, slain, chests opened, gold kept.
+  let woke = 0;
+  let ambush = 0;
+  let slainAt = 0;
+  let slainHard = 0;
+  let wokeAt = 0;
+  let slain = 0;
+  let opened = 0;
+  let kept = 0;
   for (const w of weeks) {
     setWeek(w);
     const gn = playGame(t.b, 'normal');
@@ -138,6 +147,19 @@ for (const t of top) {
       routs += 1;
       routsAt += routAt.get(gh)!;
     }
+    for (const x of [gn, gh])
+      if (x.lair) {
+        if (x.lair.awake) {
+          woke += 1;
+          wokeAt += (x.lair.wokeAt ?? 0) + 1;
+          ambush += +(x.lair.wokeBy === 'ambush');
+        }
+        slain += +!!x.lair.slain;
+        if (x.lair.slain) slainAt += x.possession;
+        if (x.lair.slain && x === gh) slainHard += 1;
+        opened += x.lair.opened;
+        kept += x.lair.kept ?? 0;
+      }
     if (gh.mercy) {
       destroyed += 1;
       destroyedAt += gh.possession;
@@ -146,8 +168,13 @@ for (const t of top) {
     for (const [k, v] of Object.entries(gn.stats.horde)) horde[k] = (horde[k] ?? 0) + (v as number);
   }
   const per = (x: number) => (x / weeks.length).toFixed(1);
+  const both = (x: number) => (x / (2 * weeks.length)).toFixed(1);
+  const lairLine =
+    ENC === 'dragon-lair'
+      ? ` | woke ${Math.round((woke / (2 * weeks.length)) * 100)}%${woke ? ` at P${(wokeAt / woke).toFixed(1)}, ${ambush} by ambush` : ''} slain ${Math.round((slain / (2 * weeks.length)) * 100)}%${slain ? ` (hard ${Math.round((slainHard / weeks.length) * 100)}%) at P${(slainAt / slain).toFixed(1)}` : ''} chests ${both(opened)} gold kept ${both(kept)}`
+      : '';
   console.log(
-    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}% | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
+    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}%${lairLine} | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
       pts,
     )
       .map(([k, v]) => `${k.slice(0, 2)}:${per(v)}`)

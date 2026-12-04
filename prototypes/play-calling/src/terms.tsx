@@ -212,7 +212,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   shinyThief: {
     name: 'Shiny Thief',
-    def: 'The Wyrmling snatches up to 15 of your gold and runs for the hoard. Take it down before the next enemy turn and the gold comes back; otherwise it’s gone.',
+    def: 'The Wyrmling snatches up to 15 of your gold and runs for the hoard. Hit it before the next enemy turn (any damage; it’s Quick, so the first hit misses) and it drops the gold; otherwise it’s gone.',
   },
   chant: {
     name: 'The chant',

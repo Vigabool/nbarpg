@@ -1176,7 +1176,8 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
         t: `Opens ${la.opened - g.lair.opened > 1 ? 'two chests' : 'a chest'}: +${g.tuning.chestGold * (la.opened - g.lair.opened)} gold (kept only if you win).`,
         ok: true,
       });
-    for (const w of onField(g).filter((e) => e.carrying && gone(e))) notes.push({ t: `Takes down the Wyrmling: its ${w.carrying} gold comes back.`, ok: true });
+    const hurt = (e: Enemy) => (l.ctx.g.enemies.find((x) => x.id === e.id)?.carrying ?? 0) === 0;
+    for (const w of onField(g).filter((e) => e.carrying && hurt(e))) notes.push({ t: `Hits the Wyrmling: its ${w.carrying} gold comes back.`, ok: true });
     void gold;
     const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
     const pr2 = pr && l.ctx.g.enemies.find((x) => x.id === pr.id);
@@ -2647,7 +2648,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
   const d = dragon(g);
   const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (pr && d && (chant.length || !horde)) {
-    const done = horde ? chant.some((x) => /stirs the Dragon|heals the Dragon/.test(x.t)) : pr.fuse === 1;
+    const done = horde ? chant.some((x) => /’s chant (stirs|heals) the Dragon/.test(x.t)) : pr.fuse === 1;
     rows.push({
       key: 'chant',
       label: `🛐 Priest → ${done ? (lair.awake ? 'heals the Dragon' : 'chant stirs the Dragon') : pr.disabled ? 'Disabled' : 'begins a chant'}`,
@@ -2731,8 +2732,8 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       detail: [
         ...wyrm.map((x) => x.t),
         w?.carrying
-          ? `The Wyrmling is running off with ${w.carrying} gold: take it down this possession and the gold comes back; otherwise it’s gone on the next enemy turn.`
-          : `Shiny Thief: the Wyrmling snatches up to ${g.tuning.stealGold} of your gold and runs for the hoard. Take it down before the next enemy turn to get it back. Quick: the first hit on it each possession misses.`,
+          ? `The Wyrmling is running off with ${w.carrying} gold: hit it this possession (any damage) and it drops the gold; otherwise it’s gone on the next enemy turn.`
+          : `Shiny Thief: the Wyrmling snatches up to ${g.tuning.stealGold} of your gold and runs for the hoard. Hit it before the next enemy turn and it drops the gold. Quick: the first hit on it each possession misses.`,
       ],
     });
   return rows;
@@ -3131,7 +3132,8 @@ function statusChips(g: Game, e: Enemy) {
   if (g.lair) {
     if (e.kind === 'dragon')
       out.push(e.asleep ? { t: `💤 Asleep · ambush ×${g.tuning.ambushMult}`, c: 'cont' } : { t: `🔥 Fire Breath ${breathDamage(g)}`, c: 'cont' });
-    if (e.kind === 'chest') out.push(chestLocked(g, e) ? { t: `🔒 ${guardsOf(g, e).length} guards`, c: 'cont' } : { t: '🔓 Open', c: 'ball' });
+    if (e.kind === 'chest')
+      out.push(chestLocked(g, e) ? { t: `🔒 ${guardsOf(g, e).length} guard${guardsOf(g, e).length > 1 ? 's' : ''}`, c: 'cont' } : { t: '🔓 Open', c: 'ball' });
     if (e.kind === 'shaman' && e.fuse !== undefined && !e.disabled)
       out.push(e.fuse === 1 ? { t: '🛐 Chant ends this turn', c: 'cont' } : { t: '🛐 Begins a chant', c: 'cont' });
     if (e.kind === 'sharpshooter' && e.fuse !== undefined && !e.disabled)
