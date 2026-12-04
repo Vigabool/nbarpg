@@ -72,6 +72,8 @@ export interface Move {
   note?: string;
   /** The action in the Crypt, where it does more (holy or fire against the dead). */
   cryptAction?: string;
+  /** The Dragon's Lair's wording, where the move works differently there. */
+  lairAction?: string;
   /** The pass in the Crypt, when it differs. */
   cryptEnabler?: string;
 }
@@ -209,6 +211,8 @@ export const MOVES: Move[] = [
     action: '8 damage; for this and the next enemy turn the horde’s objective is frozen and every hero has Armor +3',
     cryptAction:
       '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail, and the loose dead',
+    lairAction:
+      '8 damage; for this and the next enemy turn every hero has Armor +3 and the Dragon’s sleeping breath is held back. Once it’s awake, Fire Breath still comes, less the Armor',
     note: 'Two possessions to go all in on offense: put your defenders in the play.',
   }),
   M({
@@ -724,7 +728,9 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
 export const FIRE_MOVES = ['fireball', 'meteor'];
 /** A move's action as this encounter plays it (the Crypt adds holy and fire; the Lair's dragonkin shrug off fire). */
 export const moveAction = (m: Move, encounter?: string) =>
-  (encounter === 'crypt' && m.cryptAction) || (encounter === 'dragon-lair' && FIRE_MOVES.includes(m.id) ? `${m.action} (half against dragonkin)` : m.action);
+  (encounter === 'crypt' && m.cryptAction) ||
+  (encounter === 'dragon-lair' && m.lairAction) ||
+  (encounter === 'dragon-lair' && FIRE_MOVES.includes(m.id) ? `${m.action} (half against dragonkin)` : m.action);
 /** A move's pass as this encounter plays it. */
 export const moveEnabler = (m: Move, encounter?: string) => (encounter === 'crypt' && m.cryptEnabler) || m.enablerText;
 /** A pass in a word or two, for move cards: Split + Quick for Spacing, Guided + Blessed in the Crypt. */

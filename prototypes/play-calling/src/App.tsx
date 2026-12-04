@@ -86,6 +86,7 @@ import {
   chestLocked,
   isDragonkin,
   snorePoints,
+  noiseParts,
   breathDamage,
   furyNow,
   wakesNow,
@@ -1167,7 +1168,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
       });
     else if (!g.lair.awake && la.meter > g.lair.meter)
       notes.push({
-        t: `Noise +${la.meter - g.lair.meter}: the sleep meter goes to ${la.meter}/${la.max}${la.meter >= la.max ? ': the Dragon wakes' : ''}.`,
+        t: `Noise +${la.meter - g.lair.meter}${la.noiseTurn && Object.keys(la.noiseTurn).length ? ` (${noiseParts(la.noiseTurn).join(', ')})` : ''}: the sleep meter goes to ${la.meter}/${la.max}${la.meter >= la.max ? ': the Dragon wakes' : ''}.`,
         ok: la.meter < la.max,
       });
     const gold = la.loot - g.lair.loot;
@@ -2151,7 +2152,7 @@ function LairPlan(props: { game: Game; open: string | null; toggle: (id: string)
     noise: `The Dragon sleeps on its hoard. Every loud thing you do fills its sleep meter (${t.sleepMax}): opening a chest ${t.noiseChest}, a kobold taken down ${t.noiseKobold}, a guardian ${t.noiseChampion}, an area move (Spacing, Chain Lightning, Volley, Meteor) ${t.noiseArea}, and the Scale Priest’s chant ${t.chantNoise}. While it sleeps its breath scorches the floor every turn: ${t.snoreBase}, +1 for every ${t.snoreStep} noise. When the meter fills, it wakes.`,
     chests: `${t.chests} treasure chests: two at tip-off, one in Q2 and one in Q3. Each is locked until its kobold guards are down. Breaking one open scores ${t.chestPoints} and ${t.chestGold} gold, and it’s loud. One of them is a Mimic: it bites the hero who opens it and fights with the horde. The getaway: you keep your gold only if you win (or slay the Dragon). Lose and it’s all gone. The Wyrmling steals from you, too.`,
     traps: `Fire vents are built into the lair: each erupts every ${t.ventEvery} turns on the hero who finished your play. From Q2 the Kobold Trapper sets a snare every ${t.snareEvery} turns that springs the turn after, on the same hero. Quick can’t dodge them and your defense can’t stop them; a real hit disarms a snare or blocks a vent for good (+1).`,
-    dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (half its hit, +1 for every ${t.furyPer} gold you hold when it wakes), and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
+    dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (about a third of its hit, less Armor, +1 for every ${t.furyPer} gold you hold when it wakes), strikes in the horde’s plays, and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
   };
   return (
     <section className="stack">
@@ -2382,9 +2383,10 @@ function LairObjectives(props: { game: Game }) {
   const chests = onField(g).filter((e) => e.kind === 'chest');
   const locked = chests.filter((e) => chestLocked(g, e)).length;
   const carried = onField(g).reduce((s2, e) => s2 + (e.carrying ?? 0), 0);
+  const [why, setWhy] = useState(false);
   return (
     <div className="panel objectives">
-      <div className="gate">
+      <button className="gate gatebtn" onClick={() => setWhy(true)} aria-label="What wakes the Dragon">
         <span title="The noise so far: the Dragon wakes when it fills">{lair.awake ? '🐉 Awake' : '💤 Sleep'}</span>
         <div
           className="bar noise"
@@ -2396,8 +2398,9 @@ function LairObjectives(props: { game: Game }) {
         >
           <i style={{ width: `${(lair.meter / lair.max) * 100}%` }} />
         </div>
-        <span className="num small">{lair.slain ? 'slain ✓' : lair.awake ? `Fire Breath ${breathDamage(g)}` : `noise ${lair.meter}/${lair.max}`}</span>
-      </div>
+        <span className="num small">{lair.slain ? 'slain ✓' : lair.awake ? `Fire Breath ${breathDamage(g)}` : `noise ${lair.meter}/${lair.max}`} ⓘ</span>
+      </button>
+      {why && <WakeExplainer game={g} onClose={() => setWhy(false)} />}
       <div className="objline">
         <span>
           <Rich>{`💰 Gold ${lair.loot}${carried ? ` (+${carried} the Wyrmling is running off with)` : ''}: kept only if you win`}</Rich>
@@ -2412,6 +2415,56 @@ function LairObjectives(props: { game: Game }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** What wakes the Dragon: the noise rules, this game's noise by source, and what waking costs. */
+function WakeExplainer(props: { game: Game; onClose: () => void }) {
+  const g = props.game;
+  const t = g.tuning;
+  const lair = g.lair!;
+  const by = Object.entries(lair.noiseBy ?? {}).sort((a, b) => b[1] - a[1]);
+  const rules: [string, string][] = [
+    ['Opening a chest', `+${t.noiseChest}`],
+    ['A guardian taken down (a Champion, the Mimic)', `+${t.noiseChampion}`],
+    ['A kobold taken down', `+${t.noiseKobold}`],
+    ['An area move that deals damage (Spacing, Chain Lightning, Meteor, Volley)', `+${t.noiseArea}`],
+    ['The Scale Priest’s chant, when it finishes', `+${t.chantNoise}`],
+    ['A hit on the sleeping Dragon (an ambush)', 'wakes it at once'],
+    ['Single-target hits, heals, buffs, splash on one target', 'quiet'],
+  ];
+  return (
+    <ModalShell title="What wakes the Dragon" onClose={props.onClose}>
+      <p className="small">
+        <Rich>{`The Dragon sleeps until the sleep meter reaches ${lair.max}. ${lair.awake ? `It woke at possession ${(lair.wokeAt ?? 0) + 1}${lair.wokeBy === 'ambush' ? ', from an ambush' : ', from the noise'}.` : `It’s at ${lair.meter} now.`}`}</Rich>
+      </p>
+      <div className="list">
+        {rules.map(([k, v]) => (
+          <div className="li" key={k}>
+            <span className="small">{k}</span>
+            <strong className="small num">{v}</strong>
+          </div>
+        ))}
+      </div>
+      <span className="eyebrow">This game’s noise</span>
+      {by.length ? (
+        <div className="list">
+          {by.map(([k, v]) => (
+            <div className="li" key={k}>
+              <span className="small">
+                {k === 'kobold' ? 'Kobolds' : k === 'guardian' ? 'Guardians' : k === 'chest' ? 'Chests' : k === 'chant' ? 'The chant' : k}
+              </span>
+              <strong className="small num">+{v}</strong>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="small muted">Not a sound yet.</p>
+      )}
+      <p className="small muted">
+        <Rich>{`While it sleeps, its sleeping breath scores ${t.snoreBase}${g.difficulty === 'hard' && t.hardSnore ? ` (+${t.hardSnore} on Hard)` : ''} a turn, +1 for every ${t.snoreStep} noise. Awake, its Fire Breath hits every hero every turn, it strikes in the horde’s plays, and the chant heals it instead.`}</Rich>
+      </p>
+    </ModalShell>
   );
 }
 
@@ -2638,14 +2691,26 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
   const rows: CallRow[] = [];
   const lair = g.lair!;
   const pts = (xs: HordeLine[]) => xs.reduce((s2, x) => s2 + (x.pts ?? 0), 0);
+  const noise = take((x) => /^Noise \+\d+/.test(x.t));
   const chant = take((x) => /chant/.test(x.t));
-  const woke = take((x) => /wakes the Dragon/.test(x.t));
+  const woke = take((x) => /wakes the Dragon|^The Dragon joins/.test(x.t));
+  const roam = take((x) => /moves to guard a chest/.test(x.t));
   const snore = take((x) => /snores|sleeping breath is held back/.test(x.t));
   const breath = take((x) => /Fire Breath:/.test(x.t));
   const springs = take((x) => / · (springs|erupts):/.test(x.t));
   const sets = take((x) => /sets a snare|no snare this turn/.test(x.t));
   const wyrm = take((x) => /snatches|on the hoard: it’s gone|can’t steal/.test(x.t));
   const d = dragon(g);
+  if (noise.length && d && !lair.awake) {
+    const m = noise[0].t.match(/^Noise \+(\d+)/);
+    rows.push({
+      key: 'noise',
+      label: '🔔 Your play’s noise',
+      value: `+${m?.[1] ?? '?'} NOISE`,
+      effect: true,
+      detail: [...noise.map((x) => x.t), 'Tap the sleep meter in the objectives for what makes noise and this game’s tally.'],
+    });
+  }
   const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (pr && d && (chant.length || !horde)) {
     const done = horde ? chant.some((x) => /’s chant (stirs|heals) the Dragon/.test(x.t)) : pr.fuse === 1;
@@ -2670,7 +2735,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       effect: true,
       detail: [
         ...woke.map((x) => x.t),
-        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn (Armor counts; Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold when it wakes. Slay it to win, or outlast it.`,
+        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn, less each hero’s Armor (Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold when it wakes. It also strikes in the horde’s plays. Slay it to win, or outlast it.`,
       ],
     });
   if (d && !lair.awake && !woke.length && (snore.length || !horde))
@@ -2723,6 +2788,17 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       ],
     });
   const w = onField(g).find((e) => e.kind === 'cutthroat');
+  if (roam.length)
+    rows.push({
+      key: 'roam',
+      label: `🦎 Kobolds → ${roam.length > 1 ? `${roam.length} chests` : 'a chest'}`,
+      value: roam.some((x) => /locked again/.test(x.t)) ? '🔒 RELOCK' : '🔒',
+      effect: true,
+      detail: [
+        ...roam.map((x) => x.t),
+        `One loose kobold moves to guard a chest short of guards each enemy turn (up to ${g.tuning.chestGuards} a chest). A chest you’d unlocked locks again until they’re down.`,
+      ],
+    });
   if (wyrm.length || (!horde && w && (w.carrying || lair.loot > 0)))
     rows.push({
       key: 'wyrm',
@@ -3397,7 +3473,7 @@ function Board(props: {
         <div className="panel goblins">
           <div className="gob-head">
             <strong>🦎 Kobolds</strong>
-            <span className="small muted">each guards a chest: it stays locked until they’re down</span>
+            <span className="small muted">guard the chests: a chest stays locked until its guards are down, and a loose kobold moves in each turn</span>
           </div>
           {(() => {
             const chests = field.filter((e) => e.kind === 'chest');
@@ -4419,7 +4495,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Dragon’s Lair',
-      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards, then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. When the meter fills, the Dragon wakes, and its Fire Breath hits every hero each turn, harder the more gold you hold. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire.',
+      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

@@ -204,6 +204,8 @@ export interface Tuning {
   chestHp: number;
   /** At most this many kobolds guard each chest (the rest are loose). */
   chestGuards: number;
+  /** Each enemy turn, up to this many loose kobolds move to guard chests short of guards (one per chest; 0 = off). */
+  koboldRoam: number;
   chestPoints: number;
   chestGold: number;
   /** The Mimic, once revealed: HP, hit and takedown points. */
@@ -231,6 +233,8 @@ export interface Tuning {
   /** Fire Breath, awake: this × the dragon's hit to every hero (Armor counts), +1 for every furyPer gold held when it woke; it scores breathPoints. */
   breathMult: number;
   breathPoints: number;
+  /** Awake, the dragon strikes in the horde's called plays: 0 off, 1 after the other hitters, 2 first. */
+  dragonCalls: number;
   furyPer: number;
   /** Slaying the dragon opens the hoard: this much gold. */
   hoardGold: number;
@@ -335,6 +339,7 @@ export const DEFAULT_TUNING: Tuning = {
   chests: 4,
   chestHp: 12,
   chestGuards: 2,
+  koboldRoam: 1,
   chestPoints: 2,
   chestGold: 15,
   mimicHp: 24,
@@ -355,6 +360,7 @@ export const DEFAULT_TUNING: Tuning = {
   dragonPoints: 20,
   breathMult: 0.35,
   breathPoints: 3,
+  dragonCalls: 2,
   furyPer: 20,
   hoardGold: 100,
 };
@@ -606,6 +612,10 @@ export interface LairState {
   kept?: number;
   /** What woke the dragon: a hit while it slept, or the meter filling. */
   wokeBy?: 'ambush' | 'noise';
+  /** This possession's noise by source (shown after the party's play, then cleared). */
+  noiseTurn?: Record<string, { n: number; pts: number }>;
+  /** The game's noise by source. */
+  noiseBy?: Record<string, number>;
 }
 
 export interface Frame {
@@ -1094,9 +1104,55 @@ export const furyNow = (g: Game) => {
 /** The dragon will wake on this enemy turn: the meter is full, or a hit has stirred it. */
 export const wakesNow = (g: Game) => !!g.lair && !g.lair.awake && !!dragon(g) && (g.lair.ambushed || g.lair.meter >= g.lair.max);
 /** Noise on the meter (the dragon wakes when it fills). */
-function makeNoise(g: Game, n: number) {
+function makeNoise(g: Game, n: number, source: string) {
   if (!g.lair || g.lair.awake || n <= 0) return;
+  const before = g.lair.meter;
   g.lair.meter = Math.min(g.lair.max, g.lair.meter + n);
+  const added = g.lair.meter - before;
+  if (!added) return;
+  // The chant has its own line in the horde's turn; everything else is the party's play.
+  const t = source === 'chant' ? {} : (g.lair.noiseTurn ??= {});
+  t[source] = { n: (t[source]?.n ?? 0) + 1, pts: (t[source]?.pts ?? 0) + added };
+  const by = (g.lair.noiseBy ??= {});
+  by[source] = (by[source] ?? 0) + added;
+}
+/** How a noise source reads: "Spacing 2", "3 kobolds 3", "a guardian 2", "a chest 3". */
+export function noiseParts(t: Record<string, { n: number; pts: number }>): string[] {
+  return Object.entries(t).map(([k, v]) => {
+    const many = v.n > 1;
+    const name =
+      k === 'kobold'
+        ? many
+          ? `${v.n} kobolds`
+          : 'a kobold'
+        : k === 'guardian'
+          ? many
+            ? `${v.n} guardians`
+            : 'a guardian'
+          : k === 'chest'
+            ? many
+              ? `${v.n} chests`
+              : 'a chest'
+            : k === 'chant'
+              ? 'the chant'
+              : many
+                ? `${k} ×${v.n}`
+                : k;
+    return `${name} ${v.pts}`;
+  });
+}
+/** After the party's play: what it added to the sleep meter, and from what (then it starts over). */
+function noiseFrame(g: Game, frames: Frame[]) {
+  const t = g.lair?.noiseTurn;
+  if (!g.lair || !t || !Object.keys(t).length) return;
+  const total = Object.values(t).reduce((a, v) => a + v.pts, 0);
+  frames.push({
+    game: clone(g),
+    text: `Noise +${total} (${noiseParts(t).join(', ')}): the sleep meter is at ${g.lair.meter}/${g.lair.max}${g.lair.meter >= g.lair.max ? ', and the Dragon wakes' : ''}.`,
+    side: 'info',
+    target: 'gate',
+  });
+  g.lair.noiseTurn = {};
 }
 /** The snares and fire vents on the floor. */
 export const traps = (g: Game) => onField(g).filter((e) => e.kind === 'trap' || e.kind === 'vent');
@@ -1246,6 +1302,12 @@ function triggered(g: Game, p: HordePlay): boolean {
 /** The horde's hitters: the Champions who strike in its plays before the Chieftain has to. */
 const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];
 
+/** The Dragon's Lair: once awake, the dragon strikes in the horde's plays (first, or after the other hitters: dragonCalls). */
+function lairActors(g: Game, s: HordePlay['steps'][number]): EnemyKind[] {
+  if (!g.lair || s.kind !== 'hit' || !g.tuning.dragonCalls) return s.actors;
+  return g.tuning.dragonCalls === 2 ? ['dragon', ...s.actors] : [...s.actors, 'dragon'];
+}
+
 /** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
 function callHorde(g: Game) {
   g.call = chooseCall(g);
@@ -1270,7 +1332,7 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
       // The Goblin Siege's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
-      const a = actorFor(g, s.actors, taken, s.kind === 'hit' && !!g.siege ? benched : undefined);
+      const a = actorFor(g, lairActors(g, s), taken, s.kind === 'hit' && !!g.siege ? benched : g.lair ? (e) => !!e.asleep : undefined);
       if (a) taken.add(a.id);
       return a ?? null;
     });
@@ -1371,7 +1433,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     g.stats.party.objectives += pts;
     g.lair.loot += g.tuning.chestGold;
     g.lair.opened += 1;
-    makeNoise(g, g.tuning.noiseChest);
+    makeNoise(g, g.tuning.noiseChest, 'chest');
     g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 2;
     text = `The chest bursts open: +${pts} and ${g.tuning.chestGold} gold (loud: noise +${g.tuning.noiseChest})`;
   } else if (e.kind === 'trap' || e.kind === 'vent') {
@@ -1456,7 +1518,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
   // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
   if (g.lair && !isObject(e) && e.kind !== 'dragon') {
-    makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion);
+    makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion, e.kind === 'goblin' ? 'kobold' : 'guardian');
     if (e.kind === 'goblin' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
     if (e.carrying) {
       g.lair.loot += e.carrying;
@@ -1652,7 +1714,13 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     }
     case 'sanctuary':
       g.sanctuary = 2;
-      parts.push('the horde’s objective is frozen and every hero has Armor +3, this enemy turn and the next');
+      parts.push(
+        g.lair
+          ? g.lair.awake
+            ? 'every hero has Armor +3 against Fire Breath and the horde’s play, this enemy turn and the next'
+            : 'the sleeping breath is held back and every hero has Armor +3, this enemy turn and the next'
+          : 'the horde’s objective is frozen and every hero has Armor +3, this enemy turn and the next',
+      );
       break;
     case 'lastStand':
       h.lastStand = true;
@@ -1980,7 +2048,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
     // The Dragon's Lair: an area move is loud.
-    if (g.lair && deals && m.targets === 'all') makeNoise(g, g.tuning.noiseArea);
+    if (g.lair && deals && m.targets === 'all') makeNoise(g, g.tuning.noiseArea, m.name);
     sweep(g, h.cls, frames, rec, ctx.playId);
     if (tolled && (fin || g.tuning.tollEnablers)) payToll(g, h.cls, frames);
     if (g.lair?.bite) mimicBite(g, frames);
@@ -2338,6 +2406,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   g.stopsThisTurn = 0;
   // The Dragon's Lair: a slain dragon ends the game before the horde can answer.
   if (g.lair?.slain) return;
+  // The Dragon's Lair: what the party's play added to the sleep meter.
+  if (g.lair) noiseFrame(g, frames);
   // Sanctuary: every hero has Armor +3 while it holds.
   if (g.sanctuary > 0) for (const h of activeHeroes(g)) h.armor += 3;
   // The Shaman casts: Call the Pack when the ram is short of crew, otherwise the Barrier.
@@ -2642,7 +2712,7 @@ function chantTurn(g: Game, frames: Frame[]) {
     frames.push({ game: clone(g), text: `${p.name}’s chant heals the Dragon ${heal}.`, side: 'horde', actor: p.id, target: d.id });
     return;
   }
-  makeNoise(g, g.tuning.chantNoise);
+  makeNoise(g, g.tuning.chantNoise, 'chant');
   frames.push({
     game: clone(g),
     text: `${p.name}’s chant stirs the Dragon: noise +${g.tuning.chantNoise} (${g.lair.meter}/${g.lair.max}).`,
@@ -2661,6 +2731,7 @@ function wake(g: Game, frames: Frame[]) {
   g.lair.meter = g.lair.max;
   d.asleep = false;
   g.lair.wokeBy = g.lair.ambushed ? 'ambush' : 'noise';
+
   const why = g.lair.ambushed ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
   g.lair.ambushed = false;
   frames.push({
@@ -2669,6 +2740,12 @@ function wake(g: Game, frames: Frame[]) {
     side: 'horde',
     actor: d.id,
   });
+  // Awake, the dragon takes over the horde's play this turn.
+  const fresh = g.tuning.dragonCalls ? chooseCall(g, true) : null;
+  if (fresh && fresh.actors.includes(d.id)) {
+    g.call = fresh;
+    frames.push({ game: clone(g), text: `The Dragon joins the horde’s play: ${fresh.name}.`, side: 'horde', actor: d.id, call: clone(fresh) });
+  }
 }
 
 /**
@@ -2729,6 +2806,30 @@ function lairTurn(g: Game, frames: Frame[]) {
       actor: tr.id,
     });
   }
+  // Loose kobolds move to guard a chest short of guards, one per chest a turn: an open chest locks again.
+  if (g.tuning.koboldRoam) {
+    let moves = 0;
+    for (const c of onField(g)
+      .filter((e) => e.kind === 'chest')
+      .sort((a, b) => guardsOf(g, a).length - guardsOf(g, b).length)) {
+      if (moves >= g.tuning.koboldRoam) break;
+      if (guardsOf(g, c).length >= g.tuning.chestGuards) continue;
+      const loose = onField(g).find(
+        (k) => k.kind === 'goblin' && !k.disabled && (!k.guardOf || !onField(g).some((x) => x.id === k.guardOf && x.kind === 'chest')),
+      );
+      if (!loose) break;
+      const wasOpen = !chestLocked(g, c);
+      loose.guardOf = c.id;
+      moves += 1;
+      frames.push({
+        game: clone(g),
+        text: `A loose kobold moves to guard a chest${wasOpen ? ': it’s locked again' : ''}.`,
+        side: 'horde',
+        actor: loose.id,
+        target: c.id,
+      });
+    }
+  }
   // The Wyrmling: last turn's haul reaches the hoard, then it snatches more.
   for (const w of onField(g).filter((e) => e.kind === 'cutthroat')) {
     if (w.carrying) {
@@ -2771,10 +2872,13 @@ function lairTurn(g: Game, frames: Frame[]) {
   // Fire Breath: every hero takes it (Armor counts; Quick doesn't dodge it). It scores breathPoints, and takedowns.
   const splash = breathDamage(g);
   const downs: Cls[] = [];
+  const shielded: string[] = [];
   let pts = g.tuning.breathPoints;
   for (const h of activeHeroes(g)) {
     if (h.untargetable) continue;
-    h.hp -= Math.max(0, splash - h.armor);
+    const dealt = Math.max(0, splash - h.armor);
+    if (h.armor > 0) shielded.push(`the ${CLASS_INFO[h.cls].name} ${dealt}`);
+    h.hp -= dealt;
     if (h.hp <= 0) {
       if (h.lastStand) h.hp = 1;
       else {
@@ -2790,7 +2894,7 @@ function lairTurn(g: Game, frames: Frame[]) {
   g.stats.horde.breath = (g.stats.horde.breath ?? 0) + pts - 4 * downs.length;
   frames.push({
     game: clone(g),
-    text: `${d.name} · Fire Breath: ${splash} to every hero${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
+    text: `${d.name} · Fire Breath: ${splash} to every hero${shielded.length ? ` (Armor: ${shielded.join(', ')})` : ''}${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
     side: 'horde',
     actor: d.id,
     pts,
@@ -3436,7 +3540,7 @@ function lairValue(g: Game, after: Game, path?: BotPath): number {
     const noise = la.meter - lair.meter;
     v -= (noise * left * (path === 'grab' ? 0.5 : 1)) / g.tuning.snoreStep;
     if ((la.meter >= la.max || la.ambushed) && !(lair.meter >= lair.max))
-      v -= (g.tuning.breathPoints + 1.5 - snorePoints(g)) * left * (path === 'grab' ? 0.4 : 0.8);
+      v -= (g.tuning.breathPoints + 1.5 + (g.tuning.dragonCalls ? hitPts * 0.6 : 0) - snorePoints(g)) * left * (path === 'grab' ? 0.4 : 0.8);
     // The Priest's chant about to finish: breaking it saves its noise.
     const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
     const prAfter = pr && after.enemies.find((e) => e.id === pr.id);

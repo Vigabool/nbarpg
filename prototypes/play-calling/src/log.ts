@@ -156,6 +156,9 @@ function hordeNotes(beats: LogBeat[]): string[] {
     else if (/rises as a Wraith/.test(b.text)) out.push('the Necromancer rises as a Wraith');
     else if (/^The Wraith re-forms/.test(b.text)) out.push('the Wraith re-forms');
     else if (/^Sanctuary holds/.test(b.text)) out.push('Sanctuary holds');
+    else if ((m = b.text.match(/^Noise (\+\d+ \(.+?\)): the sleep meter is at (\d+\/\d+)/))) out.push(`noise ${m[1]} → ${m[2]}`);
+    else if (/wakes the Dragon/.test(b.text)) out.push(b.text.replace(/!.*/, '').toLowerCase());
+    else if (/^The Dragon joins/.test(b.text)) out.push('the Dragon joins the play');
     else if ((m = b.text.match(/^The skeletons reknit: (\d+)/))) out.push(`${m[1]} skeleton${m[1] === '1' ? '' : 's'} reknit`);
     else if ((m = b.text.match(/^(.+?) · Paralyzing Claws: the (\w+) loses a touch/))) out.push(`${m[1]} takes a touch from the ${m[2]}`);
   }

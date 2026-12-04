@@ -688,9 +688,10 @@ export function EncounterScreen(props: {
                     ) : lair ? (
                       <Rich>
                         Every loud play fills the sleep meter, and the Dragon’s sleeping breath scores more the fuller it gets. Break open chests once their
-                        kobolds are down for points and gold; keep the gold only if you win (the getaway). When the meter fills, the Dragon wakes and its Fire
-                        Breath hits every hero each turn. Slay the Dragon and you win on the spot. The Scale Priest’s chant, the Wyrmling (Shiny Thief), the
-                        Trapper’s snares and two fire vents want answers; dragonkin shrug off half of fire.
+                        kobolds are down for points and gold; keep the gold only if you win (the getaway). Loose kobolds move in to guard them again. When the
+                        meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, and it joins the horde’s plays. Slay the Dragon and you win on
+                        the spot. The Scale Priest’s chant, the Wyrmling (Shiny Thief), the Trapper’s snares and two fire vents want answers; dragonkin shrug
+                        off half of fire.
                       </Rich>
                     ) : (
                       <Rich>

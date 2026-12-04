@@ -164,4 +164,20 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
 
 **How it got there.** Dragon HP 2.5 and breath 0.5 made the slayer hopeless (0 of 32 wins, −55); 2 made it near-certain (91% slain); 2.25 with breath 0.35 is the middle. The bots opened few chests while each late chest had 4 guards, hence `chestGuards` 2. The Wyrmling stole everything when only a takedown got the gold back (a 28-HP Quick target in one possession), hence "any hit". Hard was only 5 below Normal before `hardSnore`.
 
+**Second pass, after four Hard playtests (Dec 4).** The user won all four (70–48, 69–60, 64–59, and a slay 87–48). Waking the dragon made the horde *weaker*: the snore at a nearly full meter (+5 on Hard) outscored Fire Breath (+3), and the guardians fell by P5–P6, leaving no called play in the second half. Changes:
+
+- **The awake dragon strikes first in the horde's called plays** (`dragonCalls` 2; 1 puts it after the other hitters, 0 is off). When it wakes mid-turn it takes over that turn's play ("The Dragon joins the horde's play").
+- **Loose kobolds roam** (`koboldRoam` 1): each enemy turn one loose kobold moves to the chest with the fewest guards, if it has fewer than `chestGuards`, and an unlocked chest locks again (the user's call). Horde calls shows it a turn ahead.
+- **Noise is explained:** a "Noise +N (sources)" line after each play (in the log and recap too), the builder's note by source, a Horde calls row, and the sleep meter opens "What wakes the Dragon" with the rules and this game's tally (`lair.noiseBy`).
+- Fire Breath's line names each hero's Armor cut. Sanctuary has Lair wording (`lairAction`): it holds back the sleeping breath; awake, it's only Armor +3.
+
+| Plan (second pass) | Margin | Notes |
+| --- | --- | --- |
+| Suggested book, no path | +13.8 / −0.8 | 52% close; woke in 58% (95% before) |
+| Clean heist | +15.0 / −1.7 | 0.8 chests, 7.5 gold (2.1 and 22 without roaming) |
+| Smash and grab | +16.7 / +0.4 | 2.1 chests |
+| Dragonslayer | −7.1 / −21.6 | Wins 26 of 32 on Normal; slain 73% Normal, 66% Hard |
+
+`hardSnore` 0 would put the suggested book at +10.6 on Hard.
+
 **Open after the first pass:** whether the meter should drain on a quiet possession; a tell for the Mimic; whether the vents earn their place; what gold buys; the Powers List doc and Smart pick weights for the Lair's roles.

@@ -3115,3 +3115,13 @@ details.more[open] summary {
 .qtouch.low {
   color: var(--ball);
 }
+.gatebtn {
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}

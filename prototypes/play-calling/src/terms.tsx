@@ -176,7 +176,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   noise: {
     name: 'Noise',
-    def: 'In the Dragon’s Lair, loud things fill the sleep meter: opening a chest 3, a kobold taken down 1, a guardian 2, an area move (Spacing, Chain Lightning, Volley, Meteor) 2, and the Scale Priest’s chant 4. When it reaches 30, the Dragon wakes. Single-target plays are quiet.',
+    def: 'In the Dragon’s Lair, loud things fill the sleep meter: opening a chest 3, a kobold taken down 1, a guardian 2, an area move (Spacing, Chain Lightning, Volley, Meteor) 2, and the Scale Priest’s chant 4. When it reaches 30, the Dragon wakes. Single-target plays are quiet. Loose kobolds move to guard chests short of guards, and can lock an opened one again. Tap the sleep meter for this game’s tally.',
   },
   sleepMeter: {
     name: 'Sleep meter',
@@ -188,7 +188,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   fireBreath: {
     name: 'Fire Breath',
-    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: half its hit (Armor counts; Quick doesn’t dodge it), +1 for every 20 gold you held when it woke. It scores 3, and 4 for each hero it takes down.',
+    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: about a third of its hit, less each hero’s Armor (Quick doesn’t dodge it), +1 for every 20 gold you held when it woke. It scores 3, and 4 for each hero it takes down. Awake, the Dragon also strikes in the horde’s called plays.',
   },
   ambush: {
     name: 'Ambush',
@@ -200,7 +200,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   chest: {
     name: 'Treasure chest',
-    def: 'Locked while its kobold guards stand (a hit on a locked chest does nothing, and a finisher like that is a turnover). Break it open for 2 points and 15 gold, but it’s loud. One chest is a Mimic.',
+    def: 'Locked while its kobold guards stand (a hit on a locked chest does nothing, and a finisher like that is a turnover). Loose kobolds move in to guard a chest short of guards, one a turn, and lock it again. Break it open for 2 points and 15 gold, but it’s loud. One chest is a Mimic.',
   },
   mimic: {
     name: 'Mimic',
