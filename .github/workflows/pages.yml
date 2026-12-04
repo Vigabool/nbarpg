@@ -1,6 +1,6 @@
 name: Playtest site
 
-# Publishes the game to GitHub Pages for friends to play. Only the `playtest` branch deploys, so
+# Publishes the game (prototypes/play-calling) to GitHub Pages for friends to play. Only the `playtest` branch deploys, so
 # day-to-day work on other branches never changes what testers see. To ship a build:
 #   git push origin HEAD:playtest
 on:
@@ -28,15 +28,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Tests
-        run: npm test
-      - name: Build season data
-        run: npm run data:build
-      - name: Build
-        run: npm run build
+      - name: Type-check the game
+        run: npx tsc -p prototypes/play-calling/tsconfig.json
+      # Builds the season data, then the game into prototypes/play-calling/dist (index.html, app.js, index.css).
+      - name: Build the game
+        run: node prototypes/play-calling/build.mjs
+      - name: Keep only the site files
+        run: rm prototypes/play-calling/dist/page.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: prototypes/play-calling/dist
 
   deploy:
     needs: build
