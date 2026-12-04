@@ -120,6 +120,8 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - Gone: the Barrier, War Drum, Call the Pack, Block, the Ogre and Goblin Toss, the Shaman bounty, the loot wagon. (Taunt is back, on the Bugbear Brute.)
 - **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
 
+**The Dragon's Lair (in design, Dec 4)** is a heist: rob a sleeping dragon's hoard. Noise fills its sleep meter; chests pay points and gold (a tally kept only by winning or slaying the dragon); slaying it ends the game. Design and open questions in [`concept-dragons-lair.md`](concept-dragons-lair.md), on branch `claude/tender-turing-od928j`.
+
 **The Crypt** is the Necromancer's transformation:
 - **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
 - **The ward:** he can't be hit while 3 or more skeletons stand. Four graves (`graves`) start open and each raises one a turn.
