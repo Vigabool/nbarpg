@@ -9,7 +9,7 @@ const plans = [
     'goblin-horde',
     'gh-gate',
     'Hold the Gate',
-    'The Goblin Siege’s suggested playbook. Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the Wolf Riders before they torch the gate, take the Chieftain late. Below the +16 / +6 targets since the Wolf Riders (Dec 1): the user asked for a harder encounter.',
+    'The Goblin Siege’s suggested playbook. Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
     'Thin on Hard',
     'gate',
@@ -18,7 +18,7 @@ const plans = [
     'goblin-horde',
     'gh-behead',
     'Behead the Horde',
-    'Pay the Troll’s toll early for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid. With this book the bots chip the Chieftain and pay the toll too often; see the user’s Behead book below.',
+    'Clear the three hitters until the Chieftain steps in (he’s out of reach until then), pay the Troll’s toll for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
     'Not working',
     'behead',
@@ -27,9 +27,9 @@ const plans = [
     'goblin-horde',
     'gh-troll',
     'Troll First',
-    'Shoot the moon: the Troll, then the Chieftain, so no toll and no berserker, while the gate takes the full siege.',
+    'Shoot the moon: the Troll, then the hitters, then the Chieftain, so no toll and no berserker, while the gate takes the full siege. The bots never reach the rout on this path since the Chieftain went out of reach.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Thin on Hard',
+    'Not working',
     'troll',
   ],
   [
@@ -54,7 +54,7 @@ const plans = [
     'goblin-horde',
     'gh-user-behead',
     'Your playtest book, beheading',
-    'The user’s two Hard Behead wins (56–37, 59–42, Nov 30), with Spread the Floor standing in for their Quick Clear and Stab. Before the Troll change and the Wolf Riders it was +24.5 / +13.2 and destroyed the horde around P9 in 81% of Hard games; now 47%, around P10.7.',
+    'The user’s Behead line (56–37, 59–42 on Nov 30; 68–40, 80–72, 71–46 on Dec 3), with Spread the Floor standing in for their Quick Clear and Stab. Before the Troll change it was +24.5 / +13.2 and destroyed the horde around P9 in 81% of Hard games; with the Chieftain out of reach it routs around P10 and no longer ends early.',
     'critical-taunt,kick-out,double-trouble,spread-the-floor',
     'Reference',
     'behead',
@@ -177,6 +177,24 @@ const meta = [
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'The Goblin Firebomber (Dec 3)',
+    'The user’s idea: a splash enemy, the horde’s Spacing, arriving with the Brute behind its Taunt. Its Firepot is a setup step in the horde’s play: 3 to every hero before the strike, scoring only the takedowns it causes; a stop cancels it. Hold the Gate −4.5 → −6.8 on Hard; off nights unchanged on the sample week. Watch: does firepot plus strike make the Wizard (22 HP) a takedown too often, and does Screen earn a slot?',
+    'Hold the Gate',
+    'Testing',
+  ],
+  [
+    'The hunt: the second half goes after your top scorer (Dec 3)',
+    'Difficulty that spares an average night: Storm the Walls aims at the hero who has scored the most, and a hit on them scores 3 more. Without the bounty it made the game easier (fewer takedowns than hitting the most hurt hero). The Brute arriving as soon as the hitters fall was measured and left off: it cost a cold-Ranger night the most.',
+    'Hold the Gate',
+    'Testing',
+  ],
+  [
+    'The Chieftain out of reach, the Bugbear Brute, a +5 breach (Dec 1–3)',
+    'The user’s design after three early routs (P5–P7): the Chieftain leads from behind the lines until the horde calls him as its finisher, a possession before he strikes, and only once the Hexer, the Sharpshooter and the Q2 Bugbear Brute (Taunt, Armor 1) have fallen. The gate falling scores +5, a change of phase rather than a loss. The rout moved from P6.5 to about P10. Rejected: keeping the ram going after the rout (the Chieftain holds the army together).',
+    'Behead the Horde',
+    'Testing',
+  ],
   [
     'The Wolf Riders (Dec 1)',
     'The user’s idea for a harder siege and a second half that matters. Three Quick outriders (12 HP, worth 2) arrive at halftime on every path and survive the rout: each torches the gate for 1 a turn until a breach or a rout, then raids for 1 a turn. Gate levers alone (gate 50 HP, 1 point per 2 damage, Rally 2, stronger fuses, a 4th Sapper) cost the gate plans 4–9 on Hard and Behead at most 2. Hold the Gate +14.8 / +4.4 → +13.2 / +3.3; the user’s Behead book +19.3 / +5.6 → +6.9 / −9.3. Watch whether the riders plus the berserk Troll are too much after an early rout.',

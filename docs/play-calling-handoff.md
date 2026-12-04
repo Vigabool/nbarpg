@@ -1,6 +1,6 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 1, 2026 (late).
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 4, 2026.
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -30,6 +30,8 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 - The game mirrors an NBA game: **a scoring race as much as tactical combat.** Close games are good. A "key stop" in a close game is the fantasy.
 - **Several strategies should work in every encounter**, built around a central encounter objective.
+- **More difficulty must leave an average night recoverable** (Dec 3): prefer flat pressure, or pressure that scales with your best hero (the hunt), over anything one hero is the answer to.
+- **The Goblin Chieftain holds the army together** (Dec 3): his fall ends the siege. Holding the gate should be rare; the gate falling is a change of phase, not a loss.
 - **Offense is the fun part.** Defense should be situational and simple. "Simpler is better": they rejected per-hero defensive effects as one more thing to track.
 - **Don't nerf the star.** "Fireball is the three, SGA carrying is right." Support other strategies instead of weakening the strong one.
 - **Don't fix difficulty with enemy HP.** Making takedowns slower is less fun. Prefer horde-side scoring (objective pace, hit points on Hard). Lower enemy HP where possible. The Lich is the one accepted exception: the boss fight should take a few plays.
@@ -91,7 +93,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
 
-## State of play (Nov 30)
+## State of play (Dec 4)
 
 **Both encounters** use defense by count:
 - Each hero off the ball adds 12% × defensive tier to the chance of stopping the horde's called play, capped at 60%, in one seeded roll per possession. Previews show the play "if it lands".
@@ -101,7 +103,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Hits are sized to score, not to kill:** horde damage is ×0.75 (`hordeDamage`), so a landed hit takes a hero down about 25–40% of the time instead of 40–57%. The user wants takedowns to be a threat, not an every-turn event: the tension is the score.
 
 **The Goblin Horde is the Goblin Siege** (built Nov 30 from [`concept-goblin-siege.md`](concept-goblin-siege.md); its "As built" section has the tuning path):
-- **One gate** (70 HP), hit three ways, none stoppable by defense: the ram (each pushing goblin a quarter of its hit), Sappers' charges (planted the turn after a Sapper arrives and every 2 turns after; a charge blows next turn for 12 × tier unless its 6 HP are taken first: a splash won't) and the Shaman's Lightning Bolt (every other turn, 10 × tier; a hit of 6 or more breaks it on the turn it's about to strike). 1 point per 3 gate damage (`ramPer` 3 since the first playtest), +10 when it falls; then each goblin pillages for 1 a turn, at most 4.
+- **One gate** (70 HP), hit three ways, none stoppable by defense: the ram (each pushing goblin a quarter of its hit), Sappers' charges (planted the turn after a Sapper arrives and every 2 turns after; a charge blows next turn for 12 × tier unless its 6 HP are taken first: a splash won't) and the Shaman's Lightning Bolt (every other turn, 10 × tier; a hit of 6 or more breaks it on the turn it's about to strike). 1 point per 3 gate damage (`ramPer` 3 since the first playtest), +5 when it falls (`breachBonus`); then each goblin pillages for 1 a turn, at most 4.
 - **The Chieftain** is there from tip-off (worth 8, Armor 2): Rally (1 goblin to the ram) and Command (+3 to the horde's play) on alternate turns, and he strikes (+3) when no other Champion can, so the horde always has a play to call. **Out of reach** (Dec 1, `chiefAloof`, the user's design): nothing touches him (hits, splash, Split, picks; his card is disabled while aiming) until the horde calls him as its finisher, which shows in Horde calls a possession before he strikes (`callHorde` clears `aloof`); he stays in reach after that. He never strikes from out of reach: a mid-turn switch (`chooseCall(g, true)`, when the party's play took out the last hitter) can't make him the finisher, so the horde has no play that turn and calls him at its end. Nor is he called while a hitter is still due to arrive (`HITTERS` in the engine: the Brute in Q2), so all three hitters fall first; clearing the Hexer and Sharpshooter before Q2 leaves the horde with no play until the Brute arrives (Dec 3, after two playtests had him in reach at P3). The point: no rout before the hitters are cleared, so the rout lands around P9 instead of P5–P6.
 - **The Bugbear Brute** (Dec 1, `brute`): arrives in Q2 with Taunt (the old Ogre rule: single-target hits must go to it unless Guided, wider ones must include it) and Armor 1, 0.8× the average of the Hexer's, Sharpshooter's and Shaman's HP, no player of its own; it strikes in the horde's plays after the Sharpshooter. The third hitter to clear before the Chieftain steps in.
 - **The hunt** (Dec 3, `huntStar`, `huntBonus` 3): in the second half Storm the Walls aims at the top scorer (`huntStarOf`) instead of the lowest-HP hero, and a called strike on them scores +3 ("top scorer +3" in the frame). Hunting alone made the game easier (fewer takedowns than hitting the most hurt hero); the bounty is what makes it pressure. It's meant to tax a hot night and leave a cold hero alone.
@@ -109,10 +111,10 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The early Brute** (`bruteEarly`, off): the Brute arrives the turn after the last hitter falls. Measured and left off: it cost a cold-Ranger night the most (Hold the Gate 65–53 → 64–72 on the sample week) and Street Fight 10 on built rosters.
 - **The breach scores +5** (`breachBonus`, was +10): the user wants the gate to fall in most games, as a change of phase rather than a loss.
 - **The Troll** (the rebounder's role, 1.5× HP) never joins the horde's plays. **The toll:** every finisher that damages the Chieftain or the Troll is hit back once (a horde hit). Disabled → no toll; Taunted → it hits the Warrior. Quick can't dodge the toll or the Rampage (`trollSure`, Nov 30): Spacing's Quick had made beheading nearly free.
-- **The rout:** the Chieftain down → the goblins (unless the gate has fallen: then they keep pillaging), the Sappers and the Shaman flee, no more waves, so beating the berserk Troll usually ends the game. A standing Troll goes **berserk** (it can't be Taunted or Disabled): a Rampage every turn (¾ of its hit, ignoring Armor) on the hero who felled him, then whoever hit it last.
+- **The rout:** the Chieftain down → the goblins (unless the gate has fallen: then they keep pillaging), the Sappers and the Shaman flee, and no more goblins come; the Wolf Riders still ride in at halftime, so the game ends when the berserk Troll, the riders and any Champions left are beaten. The user wants the Chieftain to hold the army together: the ram stops at the rout. A standing Troll goes **berserk** (it can't be Taunted or Disabled): a Rampage every turn (¾ of its hit, ignoring Armor) on the hero who felled him, then whoever hit it last.
 - **The Wolf Riders** (Dec 1, the user's idea): 3 outriders arrive at halftime (Q3) on every path, 12 HP, Quick, worth 2 each. They answer to no one, so the rout doesn't send them home, and the horde can't be destroyed before they're beaten. While the gate stands and the army holds, each torches the gate for 1 a turn (scores like the ram); after a breach or a rout, each raids for 1 a turn. Sanctuary holds them back. They make the second half matter after an early rout: the Behead line used to end around P8–P9 with a +7 bonus.
-- Three Sappers (one a quarter, 20 HP, worth 2), the Hexer and the Sharpshooter (both Q1; the Sharpshooter is Quick) run the horde's plays: Hunt the Disruptor, Cut Off the Healer, Storm the Walls.
-- Gone: the Barrier, War Drum, Call the Pack, Block, Taunt and Goblin Toss, the Shaman bounty, the loot wagon.
+- Three Sappers (one a quarter, 20 HP, worth 2). The Hexer and the Sharpshooter (both Q1; the Sharpshooter is Quick), then the Bugbear Brute and the Firebomber (Q2), run the horde's plays: Hunt the Disruptor, Cut Off the Healer, Storm the Walls (each: an optional Command or Hex, an optional Firepot, then the strike).
+- Gone: the Barrier, War Drum, Call the Pack, Block, the Ogre and Goblin Toss, the Shaman bounty, the loot wagon. (Taunt is back, on the Bugbear Brute.)
 - **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
 
 **The Crypt** is the Necromancer's transformation:
@@ -131,16 +133,18 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
-- Goblin Siege (Dec 1, with the Wolf Riders, the out-of-reach Chieftain, the Brute and a +5 breach), each on its own bot path: Hold the Gate (`gate`, suggested) +11.2 / −3.4 (gate falls 45%), Street Fight (`street`) +11.0 / −2.4, Troll First (`troll`) +2.7 / −10.3, Behead the Horde (`behead`) +5.8 / −6.7, and the user's playtest book on the Behead path (Critical Taunt, Kick Out, Double Trouble, Spread the Floor standing in for their Quick Clear and Stab) +2.4 / −11.8 (rout at P10.4). Every plan is below the +16 / +6 targets on purpose: the user asked for a harder encounter and beats the bots by 15–25 on Hard. The bots never get Troll First's rout (0%): they don't plan the Troll, then the hitters, then the Chieftain. The tracker has not been updated for this. Smart bot, 32 built rosters. Clear the Ram, Hunt Champions and Lockdown are gone with the old rules.
+- Goblin Siege (Dec 4: Wolf Riders, out-of-reach Chieftain, Brute, +5 breach, the hunt, the Firebomber), each on its own bot path: Hold the Gate (`gate`, suggested) +5.4 / −6.8, Behead the Horde (`behead`) +1.8 / −8.3, Street Fight (`street`) +6.2 / −11.8, Troll First (`troll`) −1.8 / −12.1, the user's book (`gh-user`) −0.2 / −8.3, and the user's playtest book on the Behead path (Critical Taunt, Kick Out, Double Trouble, Spread the Floor standing in for their Quick Clear and Stab) +3.8 / −7.2. Smart bot, 32 built rosters; the tracker has these (Dec 4). Every plan is below the +16 / +6 targets on purpose: the user asked for a harder siege and beats the bots by 15–25 on Hard. The bots never get Troll First's rout: they don't plan the Troll, then the hitters, then the Chieftain.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
 ## Unresolved, and decisions still to make
 
-- **The Goblin Siege, first playtests** (built Nov 30, not yet played by the user):
-  - After the first playtest's changes, Behead the Horde (−8.8 on Hard since the goblins flee at the rout) and Street Fight (−3.6) are the thin plans; Troll First is +4.8. Playtest 1 (Hard, old default book) was a 69–25 win: four of four called plays stopped and the horde out of attackers by P6 — fixed by the Chieftain fighting.
-  - Double Trouble books were far ahead (+19.3 on Hard); with the Chieftain fighting, +5.6.
+- **The Goblin Siege after 10 Hard playtests** (Nov 30 to Dec 3; the user won all of them, by 8 to 44):
+  - **Split Crit Shot** (Spacing → Empower → Aimed Shot with Split) takes out two Champions a possession; it costs the Ranger touches (the user ran out in two games). Halving Split on single-target finishers was proposed and held.
+  - **The Wizard is the linchpin:** Spacing splashes, passes Split and Quick, and strips enemy Quick. A cold Wizard loses the sample week on Hard (65–78); a cold Ranger wins (64–56). New pressure must leave an off night recoverable (see the design principles).
+  - **A free window:** clearing the Hexer and Sharpshooter by P2 leaves the horde with no play until the Brute arrives at P4. `bruteEarly` closes it but was left off.
+  - The game that worked best (80–72): the gate fell before the rout, so the pillagers stayed and the second half was a race.
   - The name on screen is still "Goblin Horde"; "Goblin Siege" is an open choice (keep the `goblin-horde` id).
-  - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`).
+  - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`), and knows nothing of the Brute, the Firebomber or the riders.
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
 - **Lockdown** is −0.2 / −16.2 with the new bots (Nov 29). It's still not viable; the user is fine with situational defense over a pure defense plan.
 - **Critical Taunt** (Provoke → Empower → Backstab ×2.5) is in most strong books. Flagged and not acted on. Backstab ×2 is the candidate fix.
@@ -154,6 +158,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Fire Volume** (no holy damage) fell to +5.3 / −8.2 with the 4th grave and lower with the loose dead (it can't close graves), and was dropped from the Crypt's plans on Nov 29. Bring it back only with a way past the graves.
 - **The user's book** (Critical Taunt, Kick Out, Twin Smite, Double Trouble) is in the simulator as `cr-user-break` and `cr-user-lich`. The user beats the bots by 10–30 points on Hard; read bot margins as a floor.
 - **Possession time:** Crypt playtests ran 42–76 seconds a possession on Nov 29, then 26 in the last game (after stacked minions, play chips and the tuckable plan bar). The user isn't sure 20 is the right goal; keep cutting UI steps and things to track (backlog item 7).
+- **Possession time, Goblin Siege:** 104–140 seconds in the first siege games, 39–51 by Dec 3.
 - **The Crypt is called good pending more testing** (Nov 30). The last playtest, a strong Face the Lich line that left skeletons standing, lost 73–75: the horde scored 31 from the ritual, 12 from hits and 32 from the loose dead (8 a turn for four turns, from 22 standing), and the user spent a lot of touches. Watch whether 8 a turn is too punishing for casual players, and whether Q4 needs a hitter (backlog item 13).
 
 ## How the Crypt was tuned (a template for the Goblin Horde)
@@ -172,9 +177,12 @@ Nov 29–30, from about a dozen Hard playtests on the sample week. The loop:
 
 **Bot changes that matter for the Goblin Horde:** the bots now see the horde's turn at half weight. At full weight they stopped killing the Goblin Shaman (its value is long-term: War Drum, Call the Pack), the gate fell in 17 of 32 Hard games, and pillage snowballed into −60 to −100 losses. If Goblin Horde plays feel off, check the Shaman and the ram's crew first.
 
-**Goblin Siege starting point** (Nov 30): rebuilt from scratch; see the state of play above and the design doc's "As built". The user hasn't played it yet, so start with a few Hard games and their logs. Watch whether the fuses pull attention without feeling like chores, how often the gate falls (9% of the bots' games), whether Behead and Troll First work for a person, and Critical Taunt's and Double Trouble's dominance.
+**How the Goblin Siege was tuned** (Nov 30 to Dec 3, 10 Hard playtests): the same loop, with a second test beside the bots: the off night (`OFFNIGHT=ranger` / `wizard` on the sample week). The rout kept coming too early (P5) and emptying the second half, so the fixes moved the boss out of reach rather than propping up the board after him: the Wolf Riders (halftime, survive the rout), the Chieftain out of reach until he's the called finisher, the Bugbear Brute and the Firebomber in Q2, the hunt in the second half. Gate levers alone (lower HP, more goblins, stronger fuses) hurt the bots and casual players far more than the user, who kills the Shaman early. The full path is in the design doc's "As built" sections.
 
 ## Rejected options (don't re-propose without new evidence)
+
+- **The ram keeps pushing after the rout** (Dec 3): the Chieftain holding the army together is the design.
+- **Gate HP alone for difficulty** (Dec 1–3): 45–55 HP cost the bots 5–12 on Hard but barely touched the user, who kills the Shaman early and defuses charges.
 
 - **Grading hits by damage size:** adds a judgment per hit.
 - **Champions coming back after a takedown** (difficulty option B): it moves the two encounters in opposite directions.
