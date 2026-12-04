@@ -138,11 +138,12 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 
 ## Unresolved, and decisions still to make
 
-- **The Goblin Siege after 10 Hard playtests** (Nov 30 to Dec 3; the user won all of them, by 8 to 44):
+- **The Goblin Siege after 11 Hard playtests** (Nov 30 to Dec 4; the user won all of them, by 8 to 44):
   - **Split Crit Shot** (Spacing → Empower → Aimed Shot with Split) takes out two Champions a possession; it costs the Ranger touches (the user ran out in two games). Halving Split on single-target finishers was proposed and held.
   - **The Wizard is the linchpin:** Spacing splashes, passes Split and Quick, and strips enemy Quick. A cold Wizard loses the sample week on Hard (65–78); a cold Ranger wins (64–56). New pressure must leave an off night recoverable (see the design principles).
   - **A free window:** clearing the Hexer and Sharpshooter by P2 leaves the horde with no play until the Brute arrives at P4. `bruteEarly` closes it but was left off.
-  - The game that worked best (80–72): the gate fell before the rout, so the pillagers stayed and the second half was a race.
+  - **The reference games** (80–72 on Dec 3, 85–72 on Dec 4, both called good by the user): the gate fell before the rout, so the pillagers stayed and the second half was a race to the end. The Dec 4 game went all 12 possessions and ran the user out of touches.
+  - The Firebomber hasn't thrown a firepot in a playtest yet (the one game it appeared in, it fell the possession after arriving).
   - The name on screen is still "Goblin Horde"; "Goblin Siege" is an open choice (keep the `goblin-horde` id).
   - The setup's Smart pick still weighs the old roles' threat (`PICK_WEIGHTS.threat` in `setup/picks.ts`), and knows nothing of the Brute, the Firebomber or the riders.
 - **Horde halftime adjustments** (backlog item 11). After the double-team was cut, only "Protect the lead", "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram" remain.
@@ -177,7 +178,7 @@ Nov 29–30, from about a dozen Hard playtests on the sample week. The loop:
 
 **Bot changes that matter for the Goblin Horde:** the bots now see the horde's turn at half weight. At full weight they stopped killing the Goblin Shaman (its value is long-term: War Drum, Call the Pack), the gate fell in 17 of 32 Hard games, and pillage snowballed into −60 to −100 losses. If Goblin Horde plays feel off, check the Shaman and the ram's crew first.
 
-**How the Goblin Siege was tuned** (Nov 30 to Dec 3, 10 Hard playtests): the same loop, with a second test beside the bots: the off night (`OFFNIGHT=ranger` / `wizard` on the sample week). The rout kept coming too early (P5) and emptying the second half, so the fixes moved the boss out of reach rather than propping up the board after him: the Wolf Riders (halftime, survive the rout), the Chieftain out of reach until he's the called finisher, the Bugbear Brute and the Firebomber in Q2, the hunt in the second half. Gate levers alone (lower HP, more goblins, stronger fuses) hurt the bots and casual players far more than the user, who kills the Shaman early. The full path is in the design doc's "As built" sections.
+**How the Goblin Siege was tuned** (Nov 30 to Dec 4, 11 Hard playtests): the same loop, with a second test beside the bots: the off night (`OFFNIGHT=ranger` / `wizard` on the sample week). The rout kept coming too early (P5) and emptying the second half, so the fixes moved the boss out of reach rather than propping up the board after him: the Wolf Riders (halftime, survive the rout), the Chieftain out of reach until he's the called finisher, the Bugbear Brute and the Firebomber in Q2, the hunt in the second half. Gate levers alone (lower HP, more goblins, stronger fuses) hurt the bots and casual players far more than the user, who kills the Shaman early. The full path is in the design doc's "As built" sections.
 
 ## Rejected options (don't re-propose without new evidence)
 

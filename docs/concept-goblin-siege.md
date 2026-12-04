@@ -371,3 +371,7 @@ The user's idea: a splash enemy, the horde's Spacing, arriving with the Brute to
 - The sample week is the same at 2 and 3 (single games; no takedown changed hands) and the party gains the Firebomber's takedown points. Off nights don't get worse.
 - Street Fight takes the most (−6 on Hard): its book leaves the Firebomber standing longest.
 - **Watch:** whether firepot plus strike makes the Wizard (22 HP) a takedown every landed play, and whether Screen (Armor +2 to all) starts earning a slot.
+
+### The reference game (Dec 4)
+
+An 85–72 Hard win, all 12 possessions, within two points from P7 to P10; the user ran out of touches and called it the feel to aim for. The Chieftain came into reach after the Brute fell (P5) and took two Backstabs (P6, P7); the gate fell at P6, before the rout at P7, so 15 goblins kept pillaging (18 points over P7–P11) while the Troll and the Wolf Riders were dealt with. The horde's 72: the gate 32 (ram 18, a charge 5, the bolt 4, the breach 5), pillage 18, strikes 12, the toll and Rampage 12, riders 5. Not tested: the Firebomber (killed the possession after it arrived, before throwing a firepot). The free window showed: no horde play at P3 (hitters down at P2, the Brute not yet here) or P4 (the Brute fell the possession it arrived).
