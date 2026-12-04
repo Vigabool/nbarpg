@@ -90,7 +90,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update (Dec 1) `plans` was at 18 and `ideas` at 22
+   - pin every write with `if_version`: each store write bumps it, and after the last update (Dec 4) `plans` was at 19 and `ideas` at 23
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). Two old blobs are left because their deletes were refused (`1fa6e839f1a7c2c9a93fea536003e6be` and `60a041e251d6b59dbbe46918c605a24c`, old plans.json files); they're harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
