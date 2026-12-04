@@ -1,17 +1,16 @@
 name: Refresh season data
 
 # Fetches the live season's finished games from the NBA's public CDN (scripts/fetch-cdn.ts) and
-# commits data/raw/<season>.json to possession-prototype. Mondays, so the week that just ended unlocks.
+# commits data/raw/<season>.json to main. Mondays, so the week that just ended unlocks.
 #
-# GitHub only runs schedules from the default branch (main): the schedule starts once this file
-# is on main. Until then, run it from the Actions tab (Run workflow), or push a change to the
-# fetcher or this file on possession-prototype.
+# GitHub runs schedules from the default branch (main). To run it now, use the Actions tab (Run
+# workflow), or push a change to the fetcher or this file on main.
 on:
   schedule:
     - cron: '17 11 * * 1' # Mondays 11:17 UTC (6:17 or 7:17 Eastern), after Sunday's late games
   workflow_dispatch:
   push:
-    branches: [possession-prototype]
+    branches: [main]
     paths: [.github/workflows/refresh-data.yml, scripts/fetch-cdn.ts, scripts/cdn-lib.ts]
 
 permissions:
@@ -27,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: possession-prototype
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -53,5 +52,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git commit -m "Season data: ${{ steps.fetch.outputs.season }} games through ${{ steps.fetch.outputs.through }}"
-          git pull --rebase origin possession-prototype
-          git push origin HEAD:possession-prototype
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -14,7 +14,7 @@ For a new thread picking up the game (`prototypes/play-calling/`). **The play-ca
 | Legacy app's test artifact | https://claude.ai/artifact/2C61RY3DSCSKkhJZ4JKLoN | The frozen turn-based app in `src/ui/` (see `CLAUDE.md`); the game doesn't touch it. |
 | Setup screens | `prototypes/play-calling/src/setup/Setup.tsx` | Roster, Encounter, Heroes, Games. A sticky step strip (done steps tappable); Find on a hero signs best fits one slot after another; auto-draft up front on an empty roster; Heroes is skipped when every hero plays; Pick games opens with Smart picks applied (`withSmartPicks`). |
 | Season data | `virtual:seasons` (the plugin in `prototypes/play-calling/vite.config.ts`), from `public/data/` | The page bundles the newest season (2026–27, live: the Monday **Refresh season data** job adds the week just played) and 2025–26 (the sample week's season, playable as a replay). `build.mjs` runs `npm run data:build` first, so every republish has the latest week. A new run starts on the live season's newest week; the Roster screen's Season picker switches seasons (and clears the roster). Saves from before seasons load as 2025–26. |
-| Branches | `possession-prototype`, mirrored to `main` | Commit, `git pull --rebase origin possession-prototype`, push, then `git push origin possession-prototype:main`. Never push `playtest` unless told. |
+| Branches | `main` | Commit, `git pull --rebase origin main`, push. A major feature gets its own branch off `main`, merged back when done. The Monday data job commits to `main`. `possession-prototype` is retired (Dec 4). Never push `playtest` unless told. |
 
 Commits end with the session trailer the harness gives (Co-Authored-By, Claude-Session). No model names in commits.
 
