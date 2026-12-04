@@ -604,7 +604,7 @@ export function RosterScreen(props: {
 
 const HORDE_FOES: EnemyKind[] = ['ogre', 'shaman', 'cutthroat', 'hexer', 'sharpshooter'];
 /** The encounters the play-calling game can play so far. */
-const PLAYABLE = ['goblin-horde', 'crypt'];
+const PLAYABLE = ['goblin-horde', 'crypt', 'dragon-lair'];
 
 export function EncounterScreen(props: {
   state: SetupState;
@@ -632,6 +632,7 @@ export function EncounterScreen(props: {
           const e = id as Encounter;
           const chosen = state.encounter === id;
           const crypt = e === 'crypt';
+          const lair = e === 'dragon-lair';
           return (
             <div
               key={id}
@@ -647,12 +648,21 @@ export function EncounterScreen(props: {
                 {chosen && <span className="chip ball">Chosen</span>}
               </span>
               <span className="small muted">
-                {crypt ? enc.tagline : 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.'}
+                {crypt
+                  ? enc.tagline
+                  : lair
+                    ? 'A heist: rob a sleeping dragon’s hoard without waking it, or wake it and slay it for everything.'
+                    : 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.'}
               </span>
               {crypt ? (
                 <span className="small">
                   Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
                   phylactery
+                </span>
+              ) : lair ? (
+                <span className="small">
+                  Boss: {enemyInfo('dragon', e).icon} <strong>the Dragon</strong>, asleep on its hoard · {DEFAULT_TUNING.chests} chests (one a Mimic), snares
+                  and fire vents
                 </span>
               ) : (
                 <span className="small">
@@ -674,6 +684,13 @@ export function EncounterScreen(props: {
                       <Rich>
                         His ritual scores every turn until halftime, and his skeletons ward him. Break the ward and take him down to stop it, or face the Lich
                         after halftime. Fire, holy damage and the Shambling Mass thin the skeletons.
+                      </Rich>
+                    ) : lair ? (
+                      <Rich>
+                        Every loud play fills the sleep meter, and the Dragon’s sleeping breath scores more the fuller it gets. Break open chests once their
+                        kobolds are down for points and gold; keep the gold only if you win (the getaway). When the meter fills, the Dragon wakes and its Fire
+                        Breath hits every hero each turn. Slay the Dragon and you win on the spot. The Scale Priest’s chant, the Wyrmling (Shiny Thief), the
+                        Trapper’s snares and two fire vents want answers; dragonkin shrug off half of fire.
                       </Rich>
                     ) : (
                       <Rich>
@@ -878,6 +895,8 @@ export function GamesScreen(props: {
   }, [full, state.encounter]);
   const picks = playing.filter((c) => state.gamePicks[c]).map((c) => ({ heroClass: c, playerId: state.slots[c]!, gameId: state.gamePicks[c]! }));
   const crypt = state.encounter === 'crypt';
+  const lair = state.encounter === 'dragon-lair';
+  const minions = crypt ? 'skeletons' : lair ? 'kobolds' : 'goblins';
   const enc = state.encounter as Encounter;
   const minion = (pts: number, goblinsAt40: number) => (crypt ? Math.floor(pts / DEFAULT_TUNING.skeletonPer) : goblinsAt40);
   const horde = picks.length ? buildHorde(picks, full, rules, state.encounter) : null;
@@ -896,7 +915,7 @@ export function GamesScreen(props: {
         <summary>How games work</summary>
         <p className="small muted">
           A double-double or triple-double unlocks a special. Every game also sends the player they faced into the horde as a Champion, and the opponent’s
-          points become {crypt ? 'skeletons' : 'goblins'}.
+          points become {minions}.
         </p>
       </details>
       <div className="row">
@@ -973,7 +992,7 @@ export function GamesScreen(props: {
                   {m && kind && (
                     <span className="small brings">
                       Brings {enemyInfo(kind, enc).icon} <strong>{enemyInfo(kind, enc).name.replace('Goblin ', '')}</strong> · {tierLabel(m.tier ?? 'average')}{' '}
-                      · {m.hp} HP · {minion(t.pts, t.goblins)} {crypt ? 'skeletons' : 'goblins'}
+                      · {m.hp} HP · {minion(t.pts, t.goblins)} {minions}
                       {open[c] && (
                         <>
                           <br />
@@ -1011,6 +1030,11 @@ export function GamesScreen(props: {
                 💀 {goblins} skeletons guard the Necromancer (1 per {DEFAULT_TUNING.skeletonPer} opposing points), plus one a turn from each open grave · 🕯 the
                 ritual scores {DEFAULT_TUNING.ritualClock} a turn until halftime, when he becomes the Lich
               </>
+            ) : lair ? (
+              <>
+                🦎 {goblins} kobolds guard {DEFAULT_TUNING.chests} chests (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🐉 the Dragon
+                sleeps until the noise reaches {DEFAULT_TUNING.sleepMax}
+              </>
             ) : (
               <>
                 👺 {goblins} goblins (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🪵 the ram hits for {ramDamageFromFg(fg)} (opponents
@@ -1026,7 +1050,7 @@ export function GamesScreen(props: {
           allPicked && horde ? (
             <button className="linkish" onClick={() => document.getElementById('horde-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
               {picks.length} ready{heroes.length > playing.length ? ` (${heroes.length - playing.length} out)` : ''} · Horde: {horde.champions.length} Champions
-              + boss · {goblins} {crypt ? 'skeletons' : 'goblins'}
+              + boss · {goblins} {minions}
             </button>
           ) : (
             'Pick a game for each hero'

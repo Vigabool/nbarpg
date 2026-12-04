@@ -50,21 +50,32 @@ export interface LogMeta {
   playbook: string[];
 }
 
-const encName = (g: Game) => (g.encounter === 'crypt' ? 'The Crypt' : 'Goblin Horde');
+const encName = (g: Game) => (g.encounter === 'crypt' ? 'The Crypt' : g.encounter === 'dragon-lair' ? 'The Dragon’s Lair' : 'Goblin Horde');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const avgSecs = (log: LogEntry[]) => {
   const xs = log.map((e) => e.secs);
   return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0;
 };
 const status = (m: LogMeta) =>
-  m.final ? (m.game.mercy ? `final (the horde is destroyed after ${m.game.possession} of 12)` : 'final') : `after ${m.game.possession} of 12`;
+  m.final
+    ? m.game.mercy
+      ? `final (the horde is destroyed after ${m.game.possession} of 12)`
+      : m.game.lair?.slain
+        ? `final (the Dragon is slain after ${m.game.possession} of 12)`
+        : 'final'
+    : `after ${m.game.possession} of 12`;
 
 // ---------- Detail (every beat) ----------
 
 export function detailText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
-    `Play Calling prototype · ${g.encounter === 'crypt' ? 'the Crypt' : 'Goblin Horde'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
+    `Play Calling prototype · ${g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Horde'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
+    ...(g.lair
+      ? [
+          `Lair: noise ${g.lair.meter}/${g.lair.max}${g.lair.awake ? `, woke at P${(g.lair.wokeAt ?? 0) + 1}` : ', asleep'} · gold held ${g.lair.loot}, stolen ${g.lair.stolen}${g.lair.kept !== undefined ? `, kept ${g.lair.kept}` : ''}`,
+        ]
+      : []),
     `Playbook: ${m.playbook.join(', ')}`,
     `Average seconds per possession: ${avgSecs(log).toFixed(1)}`,
   ];
@@ -88,8 +99,12 @@ function partyLabel(b: LogBeat): string {
   if (/^The phylactery shatters/.test(t)) return 'phylactery shattered';
   if (/^The loot wagon/.test(t)) return 'loot wagon';
   if (/^The charge is defused/.test(t)) return 'charge defused';
+  if (/^The chest bursts open/.test(t)) return 'chest opened';
+  if (/^The snare is disarmed/.test(t)) return 'snare disarmed';
+  if (/^The fire vent is blocked/.test(t)) return 'vent blocked';
+  if (/^The Dragon is slain/.test(t)) return 'the Dragon slain';
   if ((m = t.match(/^(.+?) goes down: \+\d+\. The army routs/))) return `${m[1]} down, army routed`;
-  if ((m = t.match(/^(Skeleton|Goblin) (?:is destroyed for good|goes down)/))) return m[1].toLowerCase();
+  if ((m = t.match(/^(Skeleton|Goblin|Kobold) (?:is destroyed for good|goes down)/))) return m[1].toLowerCase();
   if ((m = t.match(/^(.+?) is destroyed for good/))) return `${m[1]} destroyed`;
   if ((m = t.match(/^(.+?) goes down/))) return `${m[1]} down`;
   return t.split(':')[0];
@@ -179,6 +194,7 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
       .map(([k, v]) => `${k} ${v}`)
       .join(' · ') || 'nothing';
   const crypt = g.encounter === 'crypt';
+  const lair = g.encounter === 'dragon-lair';
   return [
     join([
       ['shots', stats.party.shots],
@@ -188,8 +204,10 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
     join([
       ['hits', stats.horde.hits],
       ['takedowns', stats.horde.takedowns],
-      [crypt ? 'ritual' : 'ram', stats.horde.gate],
+      [crypt ? 'ritual' : lair ? 'snore' : 'ram', stats.horde.gate],
       [crypt ? 'loose dead' : 'pillage', stats.horde.pillage],
+      ['Fire Breath', stats.horde.breath ?? 0],
+      ['snares and vents', stats.horde.traps ?? 0],
       ['wolf riders (in the two above)', stats.horde.wolves ?? 0],
       ['turnovers', stats.horde.turnovers],
     ]),

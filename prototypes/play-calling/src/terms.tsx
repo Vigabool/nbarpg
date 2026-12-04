@@ -140,7 +140,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Holy damage',
     def: 'A Cleric hit, or a Blessed finisher. It deals ×1.5 to the dead (skeletons and every undead Champion: the Wight, Ghoul, Shambling Mass, Death Knight, Wraith and Lich; not the living Necromancer), touches the Wraith, and is the only thing that consecrates a grave. A Smite that kills one of the dead arcs to the next skeleton, up to 3 kills.',
   },
-  fire: { name: 'Fire', def: 'Fireball and Meteor. In the Crypt, fire clears several skeletons at once.' },
+  fire: { name: 'Fire', def: 'Fireball and Meteor. In the Crypt, fire clears several skeletons at once. In the Dragon’s Lair, dragonkin take half from it.' },
   intangible: {
     name: 'Intangible',
     def: 'The Necromancer’s Wraith: only Wizard spells and holy (Blessed) hits touch it, and the first one makes it solid for the rest of the possession. Other hits pass through it, and a finisher that only passes through is a turnover.',
@@ -158,12 +158,12 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   turnover: {
     name: 'Turnover',
-    def: 'Your finisher is evaded by Quick, or (in the Crypt) passes through the Wraith or hits a grave without holy damage: the horde scores 2 on the fast break. A cheap hit first, or a Sure finisher, avoids it.',
+    def: 'Your finisher is evaded by Quick, or (in the Crypt) passes through the Wraith or hits a grave without holy damage, or (in the Dragon’s Lair) hits a chest its kobolds still guard: the horde scores 2 on the fast break. A cheap hit first, or a Sure finisher, avoids it.',
   },
   bucket: { name: 'Bucket', def: '2 points for a finisher that damages a Champion or the boss. One per finisher, however many it hits.' },
   takedown: {
     name: 'Takedown',
-    def: 'Each enemy taken down scores its 🏀 value: goblins and skeletons 1, Champions 4 or more, the boss most.',
+    def: 'Each enemy taken down scores its 🏀 value: goblins, skeletons and kobolds 1, Champions 4 or more, the boss most.',
   },
   finisher: { name: 'Finisher', def: 'The last move of a possession and the only one that scores a bucket. Every helper’s buff goes to it.' },
   stop: {
@@ -173,6 +173,62 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   fastBreak: {
     name: 'Fast break',
     def: 'After a stop, your next finisher gets Crit (and Sure, if the play already gives it Crit). After your turnover, the horde gets the fast break.',
+  },
+  noise: {
+    name: 'Noise',
+    def: 'In the Dragon’s Lair, loud things fill the sleep meter: opening a chest 3, a kobold taken down 1, a guardian 2, an area move (Spacing, Chain Lightning, Volley, Meteor) 2, and the Scale Priest’s chant 4. When it reaches 30, the Dragon wakes. Single-target plays are quiet.',
+  },
+  sleepMeter: {
+    name: 'Sleep meter',
+    def: 'How close the Dragon is to waking: the noise so far, out of 30. The fuller it is, the hotter its sleeping breath. When it fills, it wakes and breathes fire every turn.',
+  },
+  snore: {
+    name: 'Sleeping breath',
+    def: 'While the Dragon sleeps, its breath scorches the floor every enemy turn: 1, +1 for every 8 noise on the sleep meter. Your defense can’t stop it; Sanctuary holds it back.',
+  },
+  fireBreath: {
+    name: 'Fire Breath',
+    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: half its hit (Armor counts; Quick doesn’t dodge it), +1 for every 20 gold you held when it woke. It scores 3, and 4 for each hero it takes down.',
+  },
+  ambush: {
+    name: 'Ambush',
+    def: 'A hit on the sleeping Dragon deals ×1.5, and it wakes after your play. Area attacks pass a sleeping Dragon by: you have to aim at it.',
+  },
+  dragonscale: {
+    name: 'Dragonscale',
+    def: 'Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half damage from fire: Fireball and Meteor.',
+  },
+  chest: {
+    name: 'Treasure chest',
+    def: 'Locked while its kobold guards stand (a hit on a locked chest does nothing, and a finisher like that is a turnover). Break it open for 2 points and 15 gold, but it’s loud. One chest is a Mimic.',
+  },
+  mimic: {
+    name: 'Mimic',
+    def: 'One of the chests has teeth. The first hit reveals it: it bites the hero who struck it (Quick can’t dodge it), then fights with the horde as a hitter, worth 4. There’s no tell.',
+  },
+  getaway: {
+    name: 'The getaway',
+    def: 'You keep the gold you take only if you win, or slay the Dragon (then the 100-gold hoard is yours too). Lose, and it’s all gone. For now gold is a tally; what it buys comes later.',
+  },
+  shinyThief: {
+    name: 'Shiny Thief',
+    def: 'The Wyrmling snatches up to 15 of your gold and runs for the hoard. Take it down before the next enemy turn and the gold comes back; otherwise it’s gone.',
+  },
+  chant: {
+    name: 'The chant',
+    def: 'The Scale Priest begins a chant on one enemy turn and finishes it on the next: 4 noise on the sleep meter (once the Dragon is awake, it heals the Dragon instead). Any damage while it’s about to finish breaks the chant, and it starts over.',
+  },
+  snare: {
+    name: 'Snare',
+    def: 'The Kobold Trapper’s trap: it springs on the next enemy turn on the hero who finished your play. A real hit disarms it (+1); a splash won’t. Quick can’t dodge it.',
+  },
+  vent: {
+    name: 'Fire vent',
+    def: 'A trap built into the lair: it erupts every 3 turns on the hero who finished your play. Take its HP down to block it for good (+1). Quick can’t dodge it.',
+  },
+  slay: {
+    name: 'Slay the Dragon',
+    def: 'Take the Dragon down and the heroes win on the spot, whatever the score: +20, the destroy-the-horde bonus (or enough to win), and the 100-gold hoard. It’s very hard: it has several times a Champion’s HP.',
   },
   steal: {
     name: 'Steal',
@@ -198,6 +254,27 @@ const FORMS: [string, string][] = [
   ['Wolf Riders', 'wolf'],
   ['Wolf Rider', 'wolf'],
   ['army routs', 'rout'],
+  ['sleep meter', 'sleepMeter'],
+  ['Sleep meter', 'sleepMeter'],
+  ['sleeping breath', 'snore'],
+  ['Sleeping breath', 'snore'],
+  ['Fire Breath', 'fireBreath'],
+  ['Dragonscale', 'dragonscale'],
+  ['ambush', 'ambush'],
+  ['Ambush', 'ambush'],
+  ['Mimic', 'mimic'],
+  ['the getaway', 'getaway'],
+  ['The getaway', 'getaway'],
+  ['Shiny Thief', 'shinyThief'],
+  ['Slay the Dragon', 'slay'],
+  ['slay the Dragon', 'slay'],
+  ['Fire vent', 'vent'],
+  ['fire vent', 'vent'],
+  ['snare', 'snare'],
+  ['Snare', 'snare'],
+  ['chant', 'chant'],
+  ['noise', 'noise'],
+  ['Noise', 'noise'],
   ['routs', 'rout'],
   ['berserk', 'berserk'],
   ['Berserk', 'berserk'],

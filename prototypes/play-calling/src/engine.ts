@@ -720,7 +720,14 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
       damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
       armor: kind === 'chieftain' ? 2 : lair && kind === 'ogre' ? 1 : 0,
-      points: lair && c.boss ? tuning.dragonPoints : c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
+      points:
+        lair && c.boss
+          ? tuning.dragonPoints
+          : c.boss
+            ? tuning.bossPoints
+            : siege && kind === 'cutthroat'
+              ? tuning.sapperPoints
+              : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
       onRam: false,
@@ -1775,7 +1782,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       }
       e.quickUsed = true;
       // The Dragon's Lair: a chest that's really a Mimic shows its teeth (and bites back after this step).
-      if (e.mimic && e.kind === 'chest') revealMimic(g, e, h.cls, note);
+      // Only a played step reveals it: the builder's preview and the bots see a chest like any other.
+      if (e.mimic && e.kind === 'chest' && rec) revealMimic(g, e, h.cls, note);
       let d = base * mult;
       // The Crypt: holy damage is ×1.5 against the dead.
       if (crypt && holy && isDead(g, e)) d *= 1.5;
@@ -3101,12 +3109,12 @@ function endPossession(g: Game, frames: Frame[]) {
     text: slain
       ? `Dragonslayers: the lair is yours: +${g.clearBonus}. Final.`
       : mercy
-      ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
-      : g.phase === 'halftime'
-        ? 'Halftime.'
-        : g.phase === 'final'
-          ? 'Final buzzer.'
-          : `Possession ${g.possession + 1}.`,
+        ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
+        : g.phase === 'halftime'
+          ? 'Halftime.'
+          : g.phase === 'final'
+            ? 'Final buzzer.'
+            : `Possession ${g.possession + 1}.`,
     side: mercy || slain ? 'party' : 'info',
     pts: mercy || slain ? g.clearBonus : undefined,
   });
@@ -3404,7 +3412,8 @@ function lairValue(g: Game, after: Game, path?: BotPath): number {
     // Each point of noise raises the snore by 1/snoreStep for the rest of the game; filling the meter wakes the dragon.
     const noise = la.meter - lair.meter;
     v -= (noise * left * (path === 'grab' ? 0.5 : 1)) / g.tuning.snoreStep;
-    if ((la.meter >= la.max || la.ambushed) && !(lair.meter >= lair.max)) v -= (g.tuning.breathPoints + 1.5 - snorePoints(g)) * left * (path === 'grab' ? 0.4 : 0.8);
+    if ((la.meter >= la.max || la.ambushed) && !(lair.meter >= lair.max))
+      v -= (g.tuning.breathPoints + 1.5 - snorePoints(g)) * left * (path === 'grab' ? 0.4 : 0.8);
     // The Priest's chant about to finish: breaking it saves its noise.
     const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
     const prAfter = pr && after.enemies.find((e) => e.id === pr.id);
@@ -3412,12 +3421,14 @@ function lairValue(g: Game, after: Game, path?: BotPath): number {
   }
   // Gold: worth most on the heist (it's the point), a little otherwise. The Wyrmling's haul counts as gold.
   const goldW = path === 'heist' ? 0.12 : 0.04;
-  const held = (x: Game) => x.lair!.loot + onField(x).reduce((s2, e) => s2 + (e.carrying ?? 0), 0) * 0.3 + x.enemies.reduce((s2, e) => s2 + (e.hp <= 0 ? (e.carrying ?? 0) : 0), 0);
+  const held = (x: Game) =>
+    x.lair!.loot + onField(x).reduce((s2, e) => s2 + (e.carrying ?? 0), 0) * 0.3 + x.enemies.reduce((s2, e) => s2 + (e.hp <= 0 ? (e.carrying ?? 0) : 0), 0);
   v += (held(after) - held(g)) * goldW;
   // A fire vent blocked: its eruptions for the rest of the game.
   for (const t of onField(g).filter((e) => e.kind === 'vent')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.ventEvery) * 0.6;
   // The Trapper down: no more snares.
-  for (const t of onField(g).filter((e) => e.kind === 'sharpshooter')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.snareEvery) * 0.5;
+  for (const t of onField(g).filter((e) => e.kind === 'sharpshooter'))
+    if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.snareEvery) * 0.5;
   // The Priest down while the dragon is awake: no more healing.
   if (d && lair.awake && slayer) for (const p of onField(g).filter((e) => e.kind === 'shaman')) if (!standing(after, p.id)) v += 4;
   // The slayer's path: every point of damage on the dragon is progress toward the win.

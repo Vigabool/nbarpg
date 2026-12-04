@@ -81,6 +81,16 @@ import {
   quarterOf,
   startSecondHalf,
   validatePlay,
+  dragon,
+  guardsOf,
+  chestLocked,
+  isDragonkin,
+  snorePoints,
+  breathDamage,
+  furyNow,
+  wakesNow,
+  traps,
+  trapTarget,
   type Adjustment,
   type Defense,
   type Difficulty,
@@ -553,7 +563,7 @@ export function App() {
           />
           <div className="wrap">
             {!replay && game.phase === 'party' && game.wave && waveClosed !== game.possession && (
-              <WaveBanner wave={game.wave} crypt={game.encounter === 'crypt'} onClose={() => setWaveClosed(game.possession)} />
+              <WaveBanner wave={game.wave} crypt={game.encounter === 'crypt'} lair={!!game.lair} onClose={() => setWaveClosed(game.possession)} />
             )}
             <Objectives game={shown} />
             <CallBanner
@@ -803,53 +813,71 @@ export function App() {
                   '+2 on a turnover',
                   game.encounter === 'crypt'
                     ? 'When your finisher is evaded or passes through the Wraith, the horde scores on the fast break.'
-                    : 'When your finisher is evaded (the Sharpshooter is Quick), the horde scores on the fast break.',
+                    : game.lair
+                      ? 'When your finisher is evaded (the Wyrmling is Quick) or hits a guarded chest, the horde scores on the fast break.'
+                      : 'When your finisher is evaded (the Sharpshooter is Quick), the horde scores on the fast break.',
                 ],
-                ...((game.encounter === 'crypt'
+                ...((game.lair
                   ? [
                       [
-                        `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
-                        `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
+                        `+${tuning.snoreBase} to +${tuning.snoreBase + Math.floor(tuning.sleepMax / tuning.snoreStep)} a turn from the sleeping breath`,
+                        `While the Dragon sleeps it scorches the floor every turn: ${tuning.snoreBase}, +1 for every ${tuning.snoreStep} noise on the sleep meter. Stay quiet to keep it low.`,
                       ],
                       [
-                        `+1 to +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
-                        `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${deadLooseRule(tuning)}.`,
+                        `+${tuning.breathPoints} a turn from Fire Breath, once it wakes`,
+                        `Awake, the Dragon breathes fire on every hero every turn (Armor counts; Quick doesn’t dodge it), +4 for each hero it takes down. It wakes when the meter fills or when you hit it.`,
                       ],
                       [
-                        'The Lich after halftime',
-                        `If the Necromancer still stands at halftime he becomes the Lich: a Death Bolt every turn (1.25× its hit, ignoring Armor) and worth ${tuning.lichPoints} to take down.`,
+                        'Snares and fire vents',
+                        `They spring on the hero who finished your play: a hit, and it can take one down. Disarm them with a real hit. Quick can’t dodge them.`,
                       ],
+                      ['The Mimic', 'One chest is a Mimic: it bites the hero who opens it, then joins the horde’s plays.'],
                     ]
-                  : [
-                      [
-                        `+1 for every ${tuning.ramPer} gate damage`,
-                        `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Lightning Bolt every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
-                      ],
-                      [
-                        `+${tuning.breachBonus} when the gate falls`,
-                        'Then the goblins pour into the town. The game goes on: the fight moves into the streets.',
-                      ],
-                      [
-                        `+1 per goblin, pillaging${tuning.pillageCap ? ` (at most ${tuning.pillageCap} a turn)` : ''}`,
-                        'After the gate falls, every goblin on the field scores 1 each turn.',
-                      ],
-                      [
-                        'The Troll’s toll',
-                        'Every finisher that damages the Chieftain or the Troll is hit back once by the Troll: a hit on a hero, and it can take one down.',
-                      ],
-                      [
-                        'The berserk Troll',
-                        'If the Chieftain falls while the Troll stands, the army routs (the siege stops) but the Troll Rampages every turn, ignoring Armor, until it falls.',
-                      ],
-                      ...(tuning.wolfRiders
-                        ? [
-                            [
-                              `Wolf Riders: +1 per ${tuning.ramPer} gate damage, then +${tuning.wolfRaid} each a turn`,
-                              `${tuning.wolfRiders} Wolf Riders ride in at halftime, even after a rout. Each torches the gate for ${tuning.wolfGate} a turn; once the gate falls or the army routs, each raids the town for ${tuning.wolfRaid} a turn until it falls.`,
-                            ],
-                          ]
-                        : []),
-                    ]) as [string, string][]),
+                  : game.encounter === 'crypt'
+                    ? [
+                        [
+                          `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
+                          `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
+                        ],
+                        [
+                          `+1 to +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
+                          `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${deadLooseRule(tuning)}.`,
+                        ],
+                        [
+                          'The Lich after halftime',
+                          `If the Necromancer still stands at halftime he becomes the Lich: a Death Bolt every turn (1.25× its hit, ignoring Armor) and worth ${tuning.lichPoints} to take down.`,
+                        ],
+                      ]
+                    : [
+                        [
+                          `+1 for every ${tuning.ramPer} gate damage`,
+                          `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Lightning Bolt every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
+                        ],
+                        [
+                          `+${tuning.breachBonus} when the gate falls`,
+                          'Then the goblins pour into the town. The game goes on: the fight moves into the streets.',
+                        ],
+                        [
+                          `+1 per goblin, pillaging${tuning.pillageCap ? ` (at most ${tuning.pillageCap} a turn)` : ''}`,
+                          'After the gate falls, every goblin on the field scores 1 each turn.',
+                        ],
+                        [
+                          'The Troll’s toll',
+                          'Every finisher that damages the Chieftain or the Troll is hit back once by the Troll: a hit on a hero, and it can take one down.',
+                        ],
+                        [
+                          'The berserk Troll',
+                          'If the Chieftain falls while the Troll stands, the army routs (the siege stops) but the Troll Rampages every turn, ignoring Armor, until it falls.',
+                        ],
+                        ...(tuning.wolfRiders
+                          ? [
+                              [
+                                `Wolf Riders: +1 per ${tuning.ramPer} gate damage, then +${tuning.wolfRaid} each a turn`,
+                                `${tuning.wolfRiders} Wolf Riders ride in at halftime, even after a rout. Each torches the gate for ${tuning.wolfGate} a turn; once the gate falls or the army routs, each raids the town for ${tuning.wolfRaid} a turn until it falls.`,
+                              ],
+                            ]
+                          : []),
+                      ]) as [string, string][]),
               ] as [string, string][]
             ).map(([k, v]) => (
               <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
@@ -902,8 +930,8 @@ function Intro(props: {
           Play <span>Calling</span>
         </h1>
         <p>
-          The Goblin Horde and the Crypt, played as a basketball game: four quarters, twelve possessions. Read the horde’s call, build your possession around
-          one big finish, and outscore them.
+          The Goblin Horde, the Crypt and the Dragon’s Lair, played as a basketball game: four quarters, twelve possessions. Read the horde’s call, build your
+          possession around one big finish, and outscore them.
         </p>
         <p className="muted small">
           Build a roster from the {seasonLabel(CURRENT_SEASON)} season, pick the week’s games, and play the horde they bring. Or jump straight in with the
@@ -936,6 +964,7 @@ function Intro(props: {
             [
               ['goblin-horde', '👺 Goblin Horde'],
               ['crypt', '💀 The Crypt'],
+              ['dragon-lair', '🐉 Dragon’s Lair'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -1087,14 +1116,18 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     notes.push({
       t:
         target?.kind === 'goblin'
-          ? `No bucket: ${g.encounter === 'crypt' ? 'skeletons' : 'goblins'} only score their takedowns.`
+          ? `No bucket: ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'} only score their takedowns.`
           : target?.kind === 'wagon'
             ? 'No bucket: the Loot wagon is treasure, not a Champion. Breaking it scores 3 and 5 gold.'
             : target?.kind === 'grave'
               ? 'No bucket for a grave: consecrating it scores 3.'
               : target?.kind === 'charge'
                 ? 'No bucket for a charge: defusing it scores 1 and saves the gate.'
-                : 'No bucket: the finisher doesn’t get damage through.',
+                : target?.kind === 'chest'
+                  ? `No bucket: a chest is treasure. Opening it scores ${g.tuning.chestPoints} and ${g.tuning.chestGold} gold.`
+                  : target?.kind === 'trap' || target?.kind === 'vent'
+                    ? `No bucket for a trap: disarming it scores 1.`
+                    : 'No bucket: the finisher doesn’t get damage through.',
       ok: false,
     });
   }
@@ -1115,6 +1148,43 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
         t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guide passed to it) ends them.`,
         ok: false,
       });
+  }
+  // The Dragon's Lair: noise, chests, the chant, the Wyrmling's haul, traps and the dragon.
+  if (g.lair) {
+    const la = l.ctx.g.lair!;
+    const gone = (e: Enemy) => (l.ctx.g.enemies.find((x) => x.id === e.id)?.hp ?? 0) <= 0;
+    const target = g.enemies.find((e) => e.id === primary);
+    if (target && chestLocked(g, target))
+      notes.push({
+        t: `The chest is locked: take down its ${guardsOf(g, target).length} kobold guard${guardsOf(g, target).length > 1 ? 's' : ''} first.`,
+        ok: false,
+      });
+    if (la.slain) notes.push({ t: 'Slays the Dragon: the heroes win, with the whole hoard.', ok: true });
+    else if (la.ambushed && !g.lair.awake)
+      notes.push({
+        t: `Ambush: the sleeping Dragon takes ×${g.tuning.ambushMult} damage, and it wakes after your play. Fire Breath hits every hero every turn from then on${furyNow(l.ctx.g) ? ` (+${furyNow(l.ctx.g)} for the gold you hold)` : ''}.`,
+        ok: false,
+      });
+    else if (!g.lair.awake && la.meter > g.lair.meter)
+      notes.push({
+        t: `Noise +${la.meter - g.lair.meter}: the sleep meter goes to ${la.meter}/${la.max}${la.meter >= la.max ? ': the Dragon wakes' : ''}.`,
+        ok: la.meter < la.max,
+      });
+    const gold = la.loot - g.lair.loot;
+    if (la.opened > g.lair.opened)
+      notes.push({
+        t: `Opens ${la.opened - g.lair.opened > 1 ? 'two chests' : 'a chest'}: +${g.tuning.chestGold * (la.opened - g.lair.opened)} gold (kept only if you win).`,
+        ok: true,
+      });
+    for (const w of onField(g).filter((e) => e.carrying && gone(e))) notes.push({ t: `Takes down the Wyrmling: its ${w.carrying} gold comes back.`, ok: true });
+    void gold;
+    const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
+    const pr2 = pr && l.ctx.g.enemies.find((x) => x.id === pr.id);
+    if (pr && pr2 && pr2.hp > 0 && pr2.fuse !== 1) notes.push({ t: 'Breaks the Scale Priest’s chant.', ok: true });
+    const snared = traps(g).filter((e) => e.kind === 'trap' && gone(e)).length;
+    if (snared) notes.push({ t: `Disarms ${snared > 1 ? `${snared} snares` : 'the snare'} before ${snared > 1 ? 'they spring' : 'it springs'}.`, ok: true });
+    const vents = traps(g).filter((e) => e.kind === 'vent' && gone(e)).length;
+    if (vents) notes.push({ t: `Blocks ${vents > 1 ? `${vents} fire vents` : 'a fire vent'} for good.`, ok: true });
   }
   if (l.ctx.g.stats.horde.turnovers > g.stats.horde.turnovers)
     notes.push({ t: `Turnover: your finisher is stopped, and the horde scores ${g.tuning.turnoverPoints} on the fast break.`, ok: false });
@@ -1149,6 +1219,9 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     if (res.game.mercy && res.game.clearBonus) {
       bonus = res.game.clearBonus;
       notes.push({ t: `Destroys the horde: no one left and no one coming, +${bonus}, and the game ends.`, ok: true });
+    } else if (res.game.lair?.slain && res.game.clearBonus) {
+      bonus = res.game.clearBonus;
+      notes.push({ t: `Dragonslayers: +${bonus}, and the game ends with your win.`, ok: true });
     }
     const lines = res.frames
       .filter((f) => (f.phase === 'horde' || /^Turnover| · toll:/.test(f.text)) && !/^Possession|^Halftime|^Final/.test(f.text))
@@ -1723,9 +1796,10 @@ function PlanScreen(props: {
     .filter(Boolean) as string[];
   // Champions and the boss: everything with a player behind it (not the goblins, the wagon, graves or the Phylactery).
   const champs = g.enemies
-    .filter((e) => e.kind !== 'goblin' && e.kind !== 'wagon' && e.kind !== 'grave' && e.kind !== 'phylactery')
+    .filter((e) => !['goblin', 'wagon', 'grave', 'phylactery', 'chest', 'vent', 'trap'].includes(e.kind))
     .sort((a, b) => a.quarter - b.quarter);
   const crypt = g.encounter === 'crypt';
+  const lairOn = g.encounter === 'dragon-lair';
   const goblins = g.enemies.filter((e) => e.kind === 'goblin');
   const openChamp = champs.find((e) => e.id === open);
   const openHero = CLASSES.find((c) => `hero-${c}` === open);
@@ -1736,7 +1810,7 @@ function PlanScreen(props: {
       <div className="tabbar">
         <div className="tabbar-inner">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="eyebrow">Game plan · {g.encounter === 'crypt' ? 'The Crypt' : 'Goblin Horde'}</span>
+            <span className="eyebrow">Game plan · {g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Horde'}</span>
             <button className="btn quiet small" onClick={props.onMenu}>
               Menu
             </button>
@@ -1775,8 +1849,8 @@ function PlanScreen(props: {
                     <span>{enemyInfo('goblin', g.encounter).icon}</span>
                     <span className="tier">×{goblins.length}</span>
                   </span>
-                  <strong>{crypt ? 'Skeletons' : 'Goblins'}</strong>
-                  <span className="small muted">{crypt ? 'guard the Necromancer' : 'crew the ram'}</span>
+                  <strong>{crypt ? 'Skeletons' : lairOn ? 'Kobolds' : 'Goblins'}</strong>
+                  <span className="small muted">{crypt ? 'guard the Necromancer' : lairOn ? 'guard the chests' : 'crew the ram'}</span>
                 </button>
               </div>
               {openChamp && (
@@ -1800,7 +1874,7 @@ function PlanScreen(props: {
               {open === 'goblins' && (
                 <div className="panel detail">
                   <strong>
-                    {goblins.length} {crypt ? 'skeletons' : 'goblins'}
+                    {goblins.length} {crypt ? 'skeletons' : lairOn ? 'kobolds' : 'goblins'}
                   </strong>
                   <span className="small muted">
                     1 per {crypt ? g.tuning.skeletonPer : 40} opposing points{crypt ? ', plus one a quarter from each open grave' : ''} (
@@ -1818,7 +1892,9 @@ function PlanScreen(props: {
               )}
             </section>
 
-            {crypt ? (
+            {lairOn ? (
+              <LairPlan game={g} open={open} toggle={toggle} />
+            ) : crypt ? (
               <section className="stack">
                 <span className="eyebrow">Objectives</span>
                 <div className="mini-grid">
@@ -2058,6 +2134,44 @@ function PlanScreen(props: {
   );
 }
 
+/** The Dragon's Lair's objectives on the game plan's Horde tab. */
+function LairPlan(props: { game: Game; open: string | null; toggle: (id: string) => void }) {
+  const g = props.game;
+  const t = g.tuning;
+  const d = g.enemies.find((e) => e.kind === 'dragon');
+  const item = (id: string, icon: string, title: string, sub: string) => (
+    <button className={`mini ${props.open === id ? 'on' : ''}`} aria-expanded={props.open === id} onClick={() => props.toggle(id)}>
+      <span>{icon}</span>
+      <strong>{title}</strong>
+      <span className="small muted">{sub}</span>
+    </button>
+  );
+  const text: Record<string, string> = {
+    noise: `The Dragon sleeps on its hoard. Every loud thing you do fills its sleep meter (${t.sleepMax}): opening a chest ${t.noiseChest}, a kobold taken down ${t.noiseKobold}, a guardian ${t.noiseChampion}, an area move (Spacing, Chain Lightning, Volley, Meteor) ${t.noiseArea}, and the Scale Priest’s chant ${t.chantNoise}. While it sleeps its breath scorches the floor every turn: ${t.snoreBase}, +1 for every ${t.snoreStep} noise. When the meter fills, it wakes.`,
+    chests: `${t.chests} treasure chests: two at tip-off, one in Q2 and one in Q3. Each is locked until its kobold guards are down. Breaking one open scores ${t.chestPoints} and ${t.chestGold} gold, and it’s loud. One of them is a Mimic: it bites the hero who opens it and fights with the horde. The getaway: you keep your gold only if you win (or slay the Dragon). Lose and it’s all gone. The Wyrmling steals from you, too.`,
+    traps: `Fire vents are built into the lair: each erupts every ${t.ventEvery} turns on the hero who finished your play. From Q2 the Kobold Trapper sets a snare every ${t.snareEvery} turns that springs the turn after, on the same hero. Quick can’t dodge them and your defense can’t stop them; a real hit disarms a snare or blocks a vent for good (+1).`,
+    dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (half its hit, +1 for every ${t.furyPer} gold you hold when it wakes), and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
+  };
+  return (
+    <section className="stack">
+      <span className="eyebrow">Objectives</span>
+      <div className="mini-grid">
+        {item('noise', '💤', 'Keep it asleep', g.lair ? `noise ${g.lair.meter}/${g.lair.max}` : '')}
+        {item('chests', '🧰', 'Rob the chests', `${t.chestGold} gold each · one bites`)}
+        {item('traps', '🪤', 'Traps', 'vents and snares')}
+        {item('dragon', '🐉', 'Slay the Dragon', 'win on the spot')}
+      </div>
+      {props.open && text[props.open] && (
+        <div className="panel detail small">
+          <span>
+            <Rich>{text[props.open]}</Rich>
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function PlaySlot(props: { play: Play; open: boolean; onToggle: () => void; onChange: () => void; onEdit: () => void }) {
   const p = props.play;
   const form = playForm(p);
@@ -2259,8 +2373,50 @@ function SiegeLine(props: { game: Game }) {
   );
 }
 
+/** The Dragon's Lair at a glance: the sleep meter (or the waking dragon), the gold, and the chests. */
+function LairObjectives(props: { game: Game }) {
+  const g = props.game;
+  const lair = g.lair!;
+  const d = dragon(g);
+  const chests = onField(g).filter((e) => e.kind === 'chest');
+  const locked = chests.filter((e) => chestLocked(g, e)).length;
+  const carried = onField(g).reduce((s2, e) => s2 + (e.carrying ?? 0), 0);
+  return (
+    <div className="panel objectives">
+      <div className="gate">
+        <span title="The noise so far: the Dragon wakes when it fills">{lair.awake ? '🐉 Awake' : '💤 Sleep'}</span>
+        <div
+          className="bar noise"
+          role="meter"
+          aria-valuenow={lair.meter}
+          aria-valuemin={0}
+          aria-valuemax={lair.max}
+          aria-label="Noise: the Dragon wakes when it fills"
+        >
+          <i style={{ width: `${(lair.meter / lair.max) * 100}%` }} />
+        </div>
+        <span className="num small">{lair.slain ? 'slain ✓' : lair.awake ? `Fire Breath ${breathDamage(g)}` : `noise ${lair.meter}/${lair.max}`}</span>
+      </div>
+      <div className="objline">
+        <span>
+          <Rich>{`💰 Gold ${lair.loot}${carried ? ` (+${carried} the Wyrmling is running off with)` : ''}: kept only if you win`}</Rich>
+        </span>
+        <span>
+          🧰 Chests: {lair.opened} opened{chests.length ? `, ${chests.length} on the floor${locked ? ` (${locked} guarded)` : ''}` : ''}
+        </span>
+        {d && !lair.awake && (
+          <span>
+            <Rich>{`🐉 Snore +${snorePoints(g)} a turn${wakesNow(g) ? ' · wakes this turn!' : ''}`}</Rich>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Objectives(props: { game: Game }) {
   const g = props.game;
+  if (g.lair) return <LairObjectives game={g} />;
   if (g.encounter === 'crypt') {
     const graves = g.enemies.filter((e) => e.kind === 'grave');
     const open = graves.filter((e) => e.hp > 0).length;
@@ -2473,6 +2629,115 @@ function siegeRows(
   return rows;
 }
 
+/**
+ * The Dragon's Lair's rows: the chant, the dragon waking, the snore or Fire Breath, snares and vents, the Trapper,
+ * and the Wyrmling. With a projection they read the projected turn; without one, the board as it stands.
+ */
+function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
+  const rows: CallRow[] = [];
+  const lair = g.lair!;
+  const pts = (xs: HordeLine[]) => xs.reduce((s2, x) => s2 + (x.pts ?? 0), 0);
+  const chant = take((x) => /chant/.test(x.t));
+  const woke = take((x) => /wakes the Dragon/.test(x.t));
+  const snore = take((x) => /snores|sleeping breath is held back/.test(x.t));
+  const breath = take((x) => /Fire Breath:/.test(x.t));
+  const springs = take((x) => / · (springs|erupts):/.test(x.t));
+  const sets = take((x) => /sets a snare|no snare this turn/.test(x.t));
+  const wyrm = take((x) => /snatches|on the hoard: it’s gone|can’t steal/.test(x.t));
+  const d = dragon(g);
+  const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
+  if (pr && d && (chant.length || !horde)) {
+    const done = horde ? chant.some((x) => /stirs the Dragon|heals the Dragon/.test(x.t)) : pr.fuse === 1;
+    rows.push({
+      key: 'chant',
+      label: `🛐 Priest → ${done ? (lair.awake ? 'heals the Dragon' : 'chant stirs the Dragon') : pr.disabled ? 'Disabled' : 'begins a chant'}`,
+      value: done ? (lair.awake ? 'HEAL' : `+${g.tuning.chantNoise} NOISE`) : '—',
+      effect: true,
+      detail: [
+        ...chant.map((x) => x.t),
+        lair.awake
+          ? `Awake, the Dragon is healed by the chant: ${g.tuning.chantHeal} (more with a better Priest) every ${g.tuning.chantCharge} turns. Any damage on the Priest while it’s about to finish breaks the chant.`
+          : `The Scale Priest chants to wake the Dragon: a turn to begin, then the chant adds ${g.tuning.chantNoise} to the sleep meter. Any damage on the Priest while it’s about to finish breaks the chant, and it starts over. A splash counts, but it’s loud.`,
+      ],
+    });
+  }
+  if (woke.length || (!horde && wakesNow(g)))
+    rows.push({
+      key: 'wake',
+      label: '🐉 The Dragon wakes',
+      value: '!',
+      effect: true,
+      detail: [
+        ...woke.map((x) => x.t),
+        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn (Armor counts; Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold when it wakes. Slay it to win, or outlast it.`,
+      ],
+    });
+  if (d && !lair.awake && !woke.length && (snore.length || !horde))
+    rows.push({
+      key: 'snore',
+      label: '💤 Sleeping breath',
+      value: `+${horde ? pts(snore) : snorePoints(g)}`,
+      detail: [
+        ...snore.map((x) => x.t),
+        `The Dragon’s sleeping breath scorches the floor every turn: ${g.tuning.snoreBase}, +1 for every ${g.tuning.snoreStep} noise on the meter (${lair.meter}/${lair.max} now). Your defense can’t stop it; staying quiet keeps it low. Sanctuary holds it back.`,
+      ],
+    });
+  if (breath.length || (!horde && d && lair.awake))
+    rows.push({
+      key: 'breath',
+      label: '🐉 Fire Breath → every hero',
+      value: horde ? `+${pts(breath)}` : `+${g.tuning.breathPoints}`,
+      detail: [
+        ...breath.map((x) => x.t),
+        `Every enemy turn: ${breathDamage(g)} to every hero (Armor counts; Quick doesn’t dodge it). It scores ${g.tuning.breathPoints}, and 4 for each hero it takes down. Your defense can’t stop it. Slay the Dragon to end it.`,
+      ],
+    });
+  const live = traps(g);
+  const due = live.filter((e) => e.kind === 'trap' || (e.fuse ?? 1) <= 1);
+  if (springs.length || (!horde && due.length)) {
+    const who = trapTarget(g);
+    rows.push({
+      key: 'traps',
+      label: `🪤 ${due.length > 1 ? `${due.length} traps` : due[0]?.kind === 'vent' ? 'Fire vent' : 'Snare'} → ${heroHit(springs) ?? (who ? CLASS_INFO[who].name : 'a hero')}`,
+      value: horde
+        ? `+${pts(springs)}`
+        : `+${due.length * (g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints)}`,
+      detail: [
+        ...springs.map((x) => x.t),
+        'Snares and fire vents spring on the hero who finishes your play (the one with the least HP if no one did). Quick can’t dodge them, and your defense can’t stop them. A real hit disarms a snare or blocks a vent for good (+1); a splash won’t.',
+      ],
+    });
+  } else if (horde && due.length)
+    rows.push({ key: 'traps', label: '🪤 Traps → disarmed', value: '+0', detail: ['Your play disarms every trap due to spring.'] });
+  const trapper = onField(g).find((e) => e.kind === 'sharpshooter' && e.fuse !== undefined);
+  if (sets.length || (!horde && trapper && (trapper.fuse ?? 1) <= 1))
+    rows.push({
+      key: 'snare',
+      label: '🪤 Trapper → sets a snare',
+      value: sets.some((x) => /sets a snare/.test(x.t)) || !horde ? 'SNARE' : '—',
+      effect: true,
+      detail: [
+        ...sets.map((x) => x.t),
+        `A snare springs on the next enemy turn. Disarm it with a real hit, or take down the Trapper to stop the snares for good. It sets another every ${g.tuning.snareEvery} turns.`,
+      ],
+    });
+  const w = onField(g).find((e) => e.kind === 'cutthroat');
+  if (wyrm.length || (!horde && w && (w.carrying || lair.loot > 0)))
+    rows.push({
+      key: 'wyrm',
+      label: `🦖 Wyrmling → ${w?.carrying ? 'the hoard' : 'your gold'}`,
+      value: w?.carrying ? `−${w.carrying} 💰` : `−${Math.min(lair.loot, g.tuning.stealGold)} 💰`,
+      effect: true,
+      detail: [
+        ...wyrm.map((x) => x.t),
+        w?.carrying
+          ? `The Wyrmling is running off with ${w.carrying} gold: take it down this possession and the gold comes back; otherwise it’s gone on the next enemy turn.`
+          : `Shiny Thief: the Wyrmling snatches up to ${g.tuning.stealGold} of your gold and runs for the hoard. Take it down before the next enemy turn to get it back. Quick: the first hit on it each possession misses.`,
+      ],
+    });
+  return rows;
+}
+
 /** The horde's turn as a short list of actions, from the projection of the play you're building. */
 function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const rows: CallRow[] = [];
@@ -2498,6 +2763,8 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const blastLines = take((x) => /A charge blows/.test(x.t));
   const plantLines = take((x) => /plants a charge|no charge this turn/.test(x.t));
   const boltLines = take((x) => /Lightning Bolt (strikes|doesn’t charge)|charges a Lightning Bolt/.test(x.t));
+  // The Dragon's Lair: its own lines, taken before the ram's (the snore is a gate line).
+  const lairRowsList = g.lair ? lairRows(g, horde, take) : [];
   // The Wolf Riders: they torch the gate (a gate line) or raid, so they're taken before the ram's lines.
   const wolfLines = take((x) => /Wolf Riders?/.test(x.t));
   // The ram (or, once the gate is down, the pillage).
@@ -2592,11 +2859,12 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     };
   }
   // The Crypt's Ritual row goes once the ritual is over (unless Sanctuary has something to say about it).
-  const ritualDone = crypt && g.ritual.phase !== 'ritual' && !ramLines.length;
+  const ritualDone = (crypt && g.ritual.phase !== 'ritual' && !ramLines.length) || !!g.lair;
   const objective = ritualDone ? [] : [ramRow];
   rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
-  if (!crypt) rows.push(...siegeRows(g, horde, { blastLines, plantLines, boltLines }, take));
-  if (!crypt) {
+  if (g.siege) rows.push(...siegeRows(g, horde, { blastLines, plantLines, boltLines }, take));
+  rows.push(...lairRowsList);
+  if (g.siege) {
     const rs = riders(g);
     const raid = wolfRaiding(g);
     if (rs.length || wolfLines.length) {
@@ -2859,6 +3127,20 @@ function statusChips(g: Game, e: Enemy) {
   if (e.necro && g.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
   if ((e.kind === 'lich' || (g.encounter === 'crypt' && e.kind === 'sharpshooter')) && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
   if (e.kind === 'wraith' && phylactery(g)) out.push({ t: '⚱️ Re-forms', c: 'cont' });
+  // The Dragon's Lair.
+  if (g.lair) {
+    if (e.kind === 'dragon')
+      out.push(e.asleep ? { t: `💤 Asleep · ambush ×${g.tuning.ambushMult}`, c: 'cont' } : { t: `🔥 Fire Breath ${breathDamage(g)}`, c: 'cont' });
+    if (e.kind === 'chest') out.push(chestLocked(g, e) ? { t: `🔒 ${guardsOf(g, e).length} guards`, c: 'cont' } : { t: '🔓 Open', c: 'ball' });
+    if (e.kind === 'shaman' && e.fuse !== undefined && !e.disabled)
+      out.push(e.fuse === 1 ? { t: '🛐 Chant ends this turn', c: 'cont' } : { t: '🛐 Begins a chant', c: 'cont' });
+    if (e.kind === 'sharpshooter' && e.fuse !== undefined && !e.disabled)
+      out.push({ t: (e.fuse ?? 1) <= 1 ? '🪤 Sets a snare this turn' : `🪤 Snare in ${e.fuse}`, c: 'cont' });
+    if (e.kind === 'cutthroat') out.push(e.carrying ? { t: `💰 Carrying ${e.carrying}`, c: 'cont' } : { t: '💰 Shiny Thief', c: 'cont' });
+    if (e.kind === 'trap') out.push({ t: `🪤 Springs this turn (${e.trapDmg ?? 0})`, c: 'cont' });
+    if (e.kind === 'vent') out.push({ t: (e.fuse ?? 1) <= 1 ? `♨️ Erupts this turn (${e.trapDmg ?? 0})` : `♨️ Erupts in ${e.fuse}`, c: 'cont' });
+    if (isDragonkin(g, e)) out.push({ t: '🐲 Fire: half', c: 'cont' });
+  }
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
   if (e.disabled) out.push({ t: 'Disabled', c: 'ball' });
   if (e.exposed > 1) out.push({ t: 'Marked', c: 'ball' });
@@ -2876,11 +3158,11 @@ function projText(p: Proj | undefined) {
 }
 
 /** The quarter's new arrivals, shown on the possession they land until closed. */
-function WaveBanner({ wave, crypt, onClose }: { wave: Wave; crypt?: boolean; onClose: () => void }) {
+function WaveBanner({ wave, crypt, lair, onClose }: { wave: Wave; crypt?: boolean; lair?: boolean; onClose: () => void }) {
   const parts = [
     wave.goblins
-      ? crypt
-        ? `${wave.goblins} skeleton${wave.goblins > 1 ? 's' : ''}`
+      ? crypt || lair
+        ? `${wave.goblins} ${crypt ? 'skeleton' : 'kobold'}${wave.goblins > 1 ? 's' : ''}`
         : `${wave.goblins} goblin${wave.goblins > 1 ? 's' : ''}${wave.onRam ? ` (${wave.onRam} to the ram)` : ''}`
       : '',
     ...wave.others,
@@ -2889,7 +3171,7 @@ function WaveBanner({ wave, crypt, onClose }: { wave: Wave; crypt?: boolean; onC
     <div className="wavebanner" role="status">
       <div>
         <strong>
-          {crypt ? '💀' : '👺'} Q{wave.quarter} wave: the horde reinforces
+          {crypt ? '💀' : lair ? '🦎' : '👺'} Q{wave.quarter} wave: the horde reinforces
         </strong>
         <span className="small">{parts.join(', ')} just took the floor.</span>
       </div>
@@ -3076,9 +3358,19 @@ function Board(props: {
                               ? `Firepot ${g.tuning.fbSplash} to all · ${tierLabel(e.tier!)}`
                               : e.kind === 'wolf'
                                 ? 'Outrider · Quick'
-                                : 'Treasure'}
+                                : e.kind === 'chest'
+                                  ? chestLocked(g, e)
+                                    ? `Locked: ${guardsOf(g, e).length} kobold guard${guardsOf(g, e).length > 1 ? 's' : ''}`
+                                    : `Open it: +${g.tuning.chestPoints} and ${g.tuning.chestGold} gold`
+                                  : e.kind === 'trap'
+                                    ? `Springs on your finisher · ${e.trapDmg ?? 0}`
+                                    : e.kind === 'vent'
+                                      ? `Erupts every ${g.tuning.ventEvery} turns · ${e.trapDmg ?? 0}`
+                                      : e.kind === 'mimic'
+                                        ? 'A chest with teeth'
+                                        : 'Treasure'}
               </span>
-              <div className={`bar ${e.kind === 'wagon' ? 'gate' : 'horde'}`}>
+              <div className={`bar ${e.kind === 'wagon' || e.kind === 'chest' ? 'gate' : 'horde'}`}>
                 <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
               </div>
               <div className="meta num">
@@ -3099,7 +3391,51 @@ function Board(props: {
           );
         })}
       </div>
-      {g.encounter === 'crypt' ? (
+      {g.lair ? (
+        <div className="panel goblins">
+          <div className="gob-head">
+            <strong>🦎 Kobolds</strong>
+            <span className="small muted">each guards a chest: it stays locked until they’re down</span>
+          </div>
+          {(() => {
+            const chests = field.filter((e) => e.kind === 'chest');
+            const kob = field.filter((e) => e.kind === 'goblin');
+            const loose = kob.filter((k) => !chests.some((c) => c.id === k.guardOf));
+            return (
+              <>
+                {chests.map((c, i) => {
+                  const gs = kob.filter((k) => k.guardOf === c.id);
+                  return (
+                    <div className="gob-row" key={c.id}>
+                      <span className="small" style={{ minWidth: 70 }}>
+                        🧰 Chest {i + 1}
+                      </span>
+                      {gs.length ? stacks(gs).map(stack) : <span className="small muted">unguarded</span>}
+                    </div>
+                  );
+                })}
+                {loose.length > 0 && (
+                  <div className="gob-row">
+                    <span className="small" style={{ minWidth: 70 }}>
+                      Loose
+                    </span>
+                    {stacks(loose).map(stack)}
+                  </div>
+                )}
+                {!chests.length && !loose.length && <span className="small muted">No kobolds on the floor.</span>}
+              </>
+            );
+          })()}
+          {(() => {
+            const t = taunter(g);
+            return t ? (
+              <span className="small muted">
+                <Rich>{`The ${t.name} Taunts: single-target hits go to it.`}</Rich>
+              </span>
+            ) : null;
+          })()}
+        </div>
+      ) : g.encounter === 'crypt' ? (
         <div className="panel goblins">
           <div className="gob-head">
             <strong>🕯 Ritual</strong>
@@ -3341,7 +3677,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 <td>{g.stats.horde.takedowns}</td>
               </tr>
               <tr>
-                <td>Objectives</td>
+                <td>{g.lair ? 'Objectives (the horde: the snore)' : 'Objectives'}</td>
                 <td>{g.stats.party.objectives}</td>
                 <td>{g.stats.horde.gate}</td>
               </tr>
@@ -3350,11 +3686,26 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 <td>—</td>
                 <td>{g.stats.horde.turnovers}</td>
               </tr>
-              <tr>
-                <td>{g.encounter === 'crypt' ? 'The loose dead' : 'Pillage'}</td>
-                <td>—</td>
-                <td>{g.stats.horde.pillage}</td>
-              </tr>
+              {g.lair ? (
+                <>
+                  <tr>
+                    <td>Snares and vents</td>
+                    <td>—</td>
+                    <td>{g.stats.horde.traps ?? 0}</td>
+                  </tr>
+                  <tr>
+                    <td>Fire Breath</td>
+                    <td>—</td>
+                    <td>{g.stats.horde.breath ?? 0}</td>
+                  </tr>
+                </>
+              ) : (
+                <tr>
+                  <td>{g.encounter === 'crypt' ? 'The loose dead' : 'Pillage'}</td>
+                  <td>—</td>
+                  <td>{g.stats.horde.pillage}</td>
+                </tr>
+              )}
               <tr>
                 <th>Total</th>
                 <th>{g.score.party}</th>
@@ -3536,14 +3887,18 @@ function Halftime(props: {
         <p className="small">
           {g.siege?.routed
             ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
-            : `Q3 brings ${[...arrivals.map((e) => (e.player ? `the ${e.name} (${e.player})` : `the ${e.name}`)), `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : 'goblins'}`].join(', ')}.`}
-          {g.encounter === 'crypt'
-            ? g.ritual.phase === 'ritual'
-              ? ' The ritual completes: the Necromancer rises as the Lich (a Death Bolt every turn; half damage while the phylactery stands).'
-              : ' The ritual is broken. His Wraith keeps re-forming while the phylactery stands.'
-            : g.gate.breached
-              ? ' The gate is down.'
-              : ` The gate is at ${g.gate.hp}/${g.gate.max}.`}
+            : `Q3 brings ${[...arrivals.map((e) => (e.player ? `the ${e.name} (${e.player})` : `the ${e.name}`)), `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
+          {g.lair
+            ? g.lair.awake
+              ? ` The Dragon is awake: Fire Breath, ${breathDamage(g)} to every hero, every turn.`
+              : ` The Dragon still sleeps (noise ${g.lair.meter}/${g.lair.max}). You hold ${g.lair.loot} gold.`
+            : g.encounter === 'crypt'
+              ? g.ritual.phase === 'ritual'
+                ? ' The ritual completes: the Necromancer rises as the Lich (a Death Bolt every turn; half damage while the phylactery stands).'
+                : ' The ritual is broken. His Wraith keeps re-forming while the phylactery stands.'
+              : g.gate.breached
+                ? ' The gate is down.'
+                : ` The gate is at ${g.gate.hp}/${g.gate.max}.`}
           {g.encounter === 'crypt' && g.tuning.graveSink > 0 && openGraveCount(g) > 0
             ? ` The ${openGraveCount(g) === 1 ? 'open grave sinks' : `${openGraveCount(g)} open graves sink`}: closing them scores nothing now.`
             : ''}
@@ -3609,20 +3964,32 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
   const avg = props.log.length ? props.log.reduce((s, x) => s + x.secs, 0) / props.log.length : 0;
   return (
     <div className="wrap">
-      <span className="eyebrow">{g.mercy ? `Final · the horde is destroyed after ${g.possession} of 12` : 'Final'}</span>
+      <span className="eyebrow">
+        {g.mercy
+          ? `Final · the horde is destroyed after ${g.possession} of 12`
+          : g.lair?.slain
+            ? `Final · the Dragon falls after ${g.possession} of 12`
+            : 'Final'}
+      </span>
       <div className="final-score">
         {g.score.party}–{g.score.horde}
       </div>
       <h2>
         {g.score.party === g.score.horde
           ? 'A tie at the buzzer.'
-          : g.encounter === 'crypt'
-            ? won
-              ? 'The crypt is sealed.'
-              : 'The dead walk free.'
-            : won
-              ? 'The heroes hold the city.'
-              : 'The goblins take the city.'}
+          : g.lair?.slain
+            ? 'Dragonslayers!'
+            : g.lair
+              ? won
+                ? 'The heroes get away with the loot.'
+                : 'The heroes flee empty-handed.'
+              : g.encounter === 'crypt'
+                ? won
+                  ? 'The crypt is sealed.'
+                  : 'The dead walk free.'
+                : won
+                  ? 'The heroes hold the city.'
+                  : 'The goblins take the city.'}
       </h2>
       {g.mercy && (
         <p>
@@ -3630,8 +3997,25 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
           game ends there.
         </p>
       )}
+      {g.lair?.slain && (
+        <p>
+          The Dragon is slain, and slaying it wins: +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, or enough to win), and the hoard is
+          yours.
+        </p>
+      )}
+      {g.lair && (
+        <p className="goldline">
+          💰{' '}
+          {g.lair.kept
+            ? `${g.lair.kept} gold kept${g.lair.slain ? ` (${g.lair.kept - g.tuning.hoardGold} from chests and the ${g.tuning.hoardGold}-gold hoard)` : ''}.`
+            : g.lair.loot
+              ? `${g.lair.loot} gold lost: the heroes only keep their loot by winning.`
+              : 'No gold this time.'}{' '}
+          <span className="muted small">What gold buys comes later: for now it’s a tally.</span>
+        </p>
+      )}
       <p className="muted">
-        Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold ? `${g.gold} gold from the loot wagon.` : ''}
+        Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold && !g.lair ? `${g.gold} gold from the loot wagon.` : ''}
       </p>
       <BoxScore game={g} names={props.names} />
       <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook }} />
@@ -4030,6 +4414,10 @@ function Guide(props: { onClose: () => void }) {
     [
       'The Crypt',
       'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
+    ],
+    [
+      'The Dragon’s Lair',
+      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards, then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. When the meter fills, the Dragon wakes, and its Fire Breath hits every hero each turn, harder the more gold you hold. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

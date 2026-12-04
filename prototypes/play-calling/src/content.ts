@@ -743,7 +743,8 @@ export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'tw
 export const GOBLIN_PLAYBOOK = ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'];
 /** The Dragon's Lair's suggested plays (Clean heist): quiet, single-target plays for every hero. */
 export const LAIR_PLAYBOOK = ['critical-taunt', 'marked-man', 'shut-it-down', 'twin-smite'];
-export const suggestedPlaybook = (encounter?: string) => (encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK);
+export const suggestedPlaybook = (encounter?: string) =>
+  encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK;
 
 /** The Goblin Horde's playbook, in priority order. */
 export type EnemyKind =
@@ -1106,4 +1107,5 @@ export const LAIR_PLAYS: HordePlay[] = [
     ],
   },
 ];
-export const hordePlays = (encounter: Encounter = 'goblin-horde') => (encounter === 'crypt' ? CRYPT_PLAYS : encounter === 'dragon-lair' ? LAIR_PLAYS : HORDE_PLAYS);
+export const hordePlays = (encounter: Encounter = 'goblin-horde') =>
+  encounter === 'crypt' ? CRYPT_PLAYS : encounter === 'dragon-lair' ? LAIR_PLAYS : HORDE_PLAYS;

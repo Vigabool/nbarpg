@@ -381,6 +381,13 @@ body::before {
 .bar.ritual > i {
   background: linear-gradient(90deg, #6d4bb3, var(--horde));
 }
+.bar.noise > i {
+  background: linear-gradient(90deg, var(--gold), var(--horde));
+}
+.goldline {
+  color: var(--gold);
+  font-weight: 600;
+}
 .gob.pile {
   opacity: 0.75;
   border-style: dashed;
