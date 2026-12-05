@@ -428,7 +428,7 @@ export function App() {
       if (!card) return;
       const r = card.getBoundingClientRect();
       const bar = document.querySelector<HTMLElement>('.sheet');
-      const top = document.querySelector<HTMLElement>('.board')?.getBoundingClientRect().bottom ?? 0;
+      const top = Math.max(...['.board', '.board-heroes'].map((q) => document.querySelector<HTMLElement>(q)?.getBoundingClientRect().bottom ?? 0));
       const bottom = bar ? bar.getBoundingClientRect().top : window.innerHeight;
       if (r.top < top || r.bottom > bottom) window.scrollBy({ top: r.top - top - 12, behavior: 'smooth' });
     });
@@ -2379,15 +2379,28 @@ function Scoreboard(props: {
   onLast?: () => void;
   onLog?: () => void;
   /** What each side scores if the play you're building runs. */ next?: { party: number; horde: number };
-  /** The heroes' strip, kept in view under the score. */
+  /** The heroes' strip, under the buttons, and kept in view under the score as the page scrolls. */
   heroes?: ReactNode;
 }) {
   const g = props.game;
   const q = quarterOf(Math.min(11, g.possession));
   const inQ = Math.min(11, g.possession) % 3;
+  // The heroes' strip sticks just under the score, so it needs the score's height.
+  const board = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = board.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--board-h', `${el.offsetHeight}px`);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
   return (
     <>
-      <div className="board">
+      <div className="board" ref={board}>
         <div className="board-inner">
           <div className="side">
             <span className="pts">{g.score.party}</span>
@@ -2423,7 +2436,6 @@ function Scoreboard(props: {
             <span className="pts">{g.score.horde}</span>
           </div>
         </div>
-        {props.heroes}
       </div>
       <div className="board-toolbar">
         <div className="board-tools">
@@ -2437,6 +2449,7 @@ function Scoreboard(props: {
           </span>
         </div>
       </div>
+      {props.heroes && <div className="board-heroes">{props.heroes}</div>}
     </>
   );
 }

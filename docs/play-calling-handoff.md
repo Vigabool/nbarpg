@@ -258,7 +258,7 @@ Nov 29–30, from about a dozen Hard playtests on the sample week. The loop:
 ## Gotchas
 
 - **The phone layout (Dec 5, measured at 390×844 and 320×568):**
-  - **Heroes in the scoreboard:** `HeroRow` is a compact strip inside the sticky `.board` (HP on a bar, 🏀 touches, Ball / D / 🪱 marks, 🎯, Armor); the old row at the bottom of the board is gone. Timeouts, Log, Recap and Menu sit in `.board-toolbar` under it, which scrolls away.
+  - **Heroes in the scoreboard:** `HeroRow` is a compact strip (HP on a bar, 🏀 touches, Ball / D / 🪱 marks, 🎯, Armor); the old row at the bottom of the board is gone. Order from the top: the sticky score (`.board`), then Timeouts, Log, Recap and Menu (`.board-toolbar`, which scrolls away), then the strip (`.board-heroes`, sticky at `top: var(--board-h)`, so it pins right under the score once the buttons scroll off). `Scoreboard` sets `--board-h` from the score's height with a ResizeObserver.
   - **The plan bar is one row** (about 88px, was 170): ✨ Suggest, the saved-play chips, then a Build tile, which turns into Run ▸ +N once a play is set. A line above it names the set play and opens the builder (Edit ✎). So a Suggest possession is Suggest → Run → Next. The ▾ tuck handle sits on the bar's top edge; the tucked PLAN button is unchanged.
   - **The builder's Run** is in `.buildfoot`, pinned to the bottom of the sheet with "+you · +horde" and the stop chance; the top toolbar has Plays, Clear, Close.
   - **Aiming scrolls** the first card you can target into view (an effect on `aimSlot` in `App`).
