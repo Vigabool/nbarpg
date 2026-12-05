@@ -507,6 +507,11 @@ body::before {
   gap: 3px;
   flex-wrap: wrap;
 }
+/* A long status (the Gorger rearing) wraps inside its card instead of widening the page. */
+.chips .chip {
+  white-space: normal;
+  max-width: 100%;
+}
 .chip {
   font-size: 0.68rem;
   font-weight: 700;

@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore, type KeyboardEvent, type MouseEvent, t
 /** Game terms a player can tap anywhere they appear in the text. */
 export const TERMS: Record<string, { name: string; def: string }> = {
   split: { name: 'Split', def: 'A buff for the finisher: it hits one more enemy. On Smite it also heals one more hero.' },
-  sure: { name: 'Sure', def: 'Can’t be evaded by Quick or cancelled by Block. As a buff, the finisher’s hits are Sure.' },
+  sure: { name: 'Sure', def: 'Can’t be evaded by Quick. As a buff, the finisher’s hits are Sure.' },
   crit: { name: 'Crit', def: 'A buff for the finisher: +50% damage on its hits.' },
   pierce: { name: 'Pierce', def: 'Ignores Armor. As a buff, the finisher’s hits Pierce.' },
   guided: {

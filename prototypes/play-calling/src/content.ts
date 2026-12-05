@@ -62,7 +62,7 @@ export interface Move {
   amount?: number;
   /** Ignores Armor. */
   pierce?: boolean;
-  /** Can't be evaded by Quick or cancelled by Block. */
+  /** Can't be evaded by Quick. */
   sure?: boolean;
   /** Doubled against a Taunted or Disabled target (Backstab). */
   doubleVsShaken?: boolean;
@@ -104,7 +104,7 @@ export const MOVES: Move[] = [
     amount: 2,
     enabler: { kind: 'sure' },
     action: 'every hero gains Armor +2 through the enemy turn',
-    enablerText: 'Sure (can’t be evaded or Blocked)',
+    enablerText: 'Sure (can’t be evaded)',
     note: 'The screen frees the shooter.',
   }),
   M({
@@ -248,8 +248,8 @@ export const MOVES: Move[] = [
     effect: 'expose',
     enabler: { kind: 'sure' },
     action: '2 damage, and the target is Exposed',
-    enablerText: 'Sure (can’t be evaded or Blocked)',
-    note: 'A cheap hit that uses up a Quick or the Block.',
+    enablerText: 'Sure (can’t be evaded)',
+    note: 'A cheap hit that uses up a Quick.',
   }),
   M({
     id: 'backstab',
@@ -305,7 +305,7 @@ export const MOVES: Move[] = [
     damage: 2,
     targets: 'all',
     enabler: { kind: 'split', quick: true },
-    action: '2 damage to every enemy (uses up the Block and every Quick)',
+    action: '2 damage to every enemy (uses up every Quick)',
     enablerText: 'Split (+1 target), and the finisher is Quick (dodges the first hit)',
   }),
   M({
@@ -448,7 +448,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'rogue', move: 'backstab' },
     ],
     tags: ['vs a big'],
-    blurb: 'Provoke Taunts the target and shields the Cleric; Empower’s Crit lands on a ×2.5 Backstab. With the Barrier up, Provoke only breaks it.',
+    blurb: 'Provoke Taunts the target and shields the Cleric; Empower’s Crit lands on a ×2.5 Backstab.',
   },
   {
     id: 'kick-out',
@@ -458,7 +458,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'wizard', move: 'fireball' },
     ],
     tags: ['vs a swarm', 'stop the ram'],
-    blurb: 'Hobble breaks the Barrier or Splits the Fireball onto a fourth enemy: clears the ram crew.',
+    blurb: 'Hobble Splits the Fireball onto a fourth enemy: clears the ram crew.',
   },
   {
     id: 'frost-bolt',
@@ -467,8 +467,8 @@ export const TEMPLATES: Play[] = [
       { cls: 'wizard', move: 'frost' },
       { cls: 'ranger', move: 'aimed' },
     ],
-    tags: ['vs the Barrier', 'vs Armor'],
-    blurb: 'Frost breaks the Barrier (or Slows the target and passes Pierce), and the Aimed Shot Pierces Armor.',
+    tags: ['vs Armor'],
+    blurb: 'Frost Slows the target and passes Pierce, and the Aimed Shot Pierces Armor.',
   },
   {
     id: 'shut-it-down',
@@ -477,8 +477,8 @@ export const TEMPLATES: Play[] = [
       { cls: 'rogue', move: 'strip' },
       { cls: 'wizard', move: 'lightning' },
     ],
-    tags: ['stop their play', 'vs Quick or Block'],
-    blurb: 'Strip takes a Champion out of the horde’s play; a Crit Lightning Bolt can’t be evaded or Blocked.',
+    tags: ['stop their play', 'vs Quick'],
+    blurb: 'Strip takes a Champion out of the horde’s play; a Crit Lightning Bolt is Sure, so Quick can’t dodge it.',
   },
   {
     id: 'pick-and-pop',
@@ -517,8 +517,8 @@ export const TEMPLATES: Play[] = [
       { cls: 'wizard', move: 'spacing' },
       { cls: 'rogue', move: 'flurry' },
     ],
-    tags: ['vs Quick or Block', 'vs a swarm'],
-    blurb: 'Spacing breaks the Barrier or uses up the Block and every Quick, then the Flurry lands.',
+    tags: ['vs Quick', 'vs a swarm'],
+    blurb: 'Spacing uses up every Quick, then the Flurry lands.',
   },
   {
     id: 'regroup',
@@ -548,7 +548,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'ranger', move: 'doubleStrike' },
     ],
     tags: ['vs Champions', 'set up takedowns'],
-    blurb: 'Screen makes Double Strike Sure through Quick and Block; it hits two Champions and Marks both for next possession’s takedowns.',
+    blurb: 'Screen makes Double Strike Sure through Quick; it hits two Champions and Marks both for next possession’s takedowns.',
   },
   {
     id: 'twin-smite',
@@ -579,7 +579,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'cleric', move: 'empower' },
       { cls: 'ranger', move: 'aimed' },
     ],
-    tags: ['vs Champions', 'vs Quick or Block'],
+    tags: ['vs Champions', 'vs Quick'],
     blurb: 'Spacing chips every enemy and Splits the shot; Empower’s Crit makes it a Piercing Aimed Shot on two targets: two Champions in one possession.',
   },
   {

@@ -2210,12 +2210,13 @@ export interface Live {
   startScore: number;
 }
 
-export function beginLive(g0: Game): Live {
+/** Starts a possession the player builds step by step. `playId` credits the calls and points to a saved play the steps match (halftime's play stats); otherwise they go to 'live'. */
+export function beginLive(g0: Game, playId = 'live'): Live {
   const g = clone(g0);
   g.last = { crewDowns: {}, clericHealed: 0 };
-  g.stats.plays.live ??= { calls: 0, pts: 0 };
-  g.stats.plays.live.calls += 1;
-  return { ctx: { g, frames: [], rec: true, carry: emptyCarry(), scouted: false, playId: 'live' }, steps: [], startScore: g.score.party };
+  g.stats.plays[playId] ??= { calls: 0, pts: 0 };
+  g.stats.plays[playId].calls += 1;
+  return { ctx: { g, frames: [], rec: true, carry: emptyCarry(), scouted: false, playId }, steps: [], startScore: g.score.party };
 }
 
 /** How many targets the player picks for this move: several for multi-target moves and multi-hit finishers, one more with Split. */

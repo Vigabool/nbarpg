@@ -473,13 +473,16 @@ export function App() {
   function runBuild() {
     if (!finisher) return;
     const s = (performance.now() - startedAt.current) / 1000;
-    let l = beginLive(game);
+    const steps = filled.map(({ s: st }) => ({ cls: st.cls, move: st.move }));
+    // A built play with a saved play's steps counts as that play in the halftime stats.
+    const saved = playbook.find((p) => p.steps.length === steps.length && p.steps.every((x, i) => x.cls === steps[i].cls && x.move === steps[i].move));
+    let l = beginLive(game, saved?.id);
     for (const { s: st } of filled) {
       const isFin = st === finisher;
       l = liveStep(l, { cls: st.cls, move: st.move }, st.target ?? primaryId, isFin ? st.picks : undefined);
     }
     const res = finishLive(l, defense);
-    const play: Play = { id: 'built', name: presetName ?? 'Your play', steps: filled.map(({ s: st }) => ({ cls: st.cls, move: st.move })), tags: [] };
+    const play: Play = { id: saved?.id ?? 'built', name: saved?.name ?? presetName ?? 'Your play', steps, tags: [] };
     const tname = game.enemies.find((e) => e.id === primaryId)?.name ?? '';
     begin(res.game, res.frames, play, `${play.steps.map((x) => MOVE[x.move].name).join(' → ')} on ${tname}`, s);
   }
@@ -1881,7 +1884,7 @@ function PlanScreen(props: {
                   <button key={e.id} className={`mini ${open === e.id ? 'on' : ''}`} aria-expanded={open === e.id} onClick={() => toggle(e.id)}>
                     <span className="mini-top">
                       <span>{enemyInfo(e.kind, g.encounter).icon}</span>
-                      <span className={`tier ${e.tier}`}>{tierLabel(e.tier!)}</span>
+                      {e.tier && <span className={`tier ${e.tier}`}>{tierLabel(e.tier)}</span>}
                     </span>
                     <strong>{e.name.replace('Goblin ', '')}</strong>
                     <span className="small muted">
@@ -4002,6 +4005,14 @@ function Halftime(props: {
     return pts.indexOf(Math.min(...pts));
   })();
   const arrivals = g.enemies.filter((e) => e.quarter === 3 && e.kind !== 'goblin' && !e.arrived);
+  // Named Champions one by one; identical unnamed arrivals counted ("3 Wolf Riders").
+  const arrivalNames: string[] = [];
+  const unnamed = new Map<string, number>();
+  for (const e of arrivals) {
+    if (e.player) arrivalNames.push(`the ${e.name} (${e.player})`);
+    else unnamed.set(e.name, (unnamed.get(e.name) ?? 0) + 1);
+  }
+  for (const [name, n] of unnamed) arrivalNames.push(n > 1 ? `${n} ${name}s` : `the ${name}`);
   return (
     <div className="wrap">
       <span className="eyebrow">Halftime</span>
@@ -4079,7 +4090,7 @@ function Halftime(props: {
         <p className="small">
           {g.siege?.routed
             ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
-            : `Q3 brings ${[...arrivals.map((e) => (e.player ? `the ${e.name} (${e.player})` : `the ${e.name}`)), `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
+            : `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
           {g.lair && g.enemies.some((e) => e.kind === 'gorger' && !e.arrived) && (
             <Rich>{` The floor is shaking: the Gorger rises, fed on ${g.lair.meals ?? 0} bodies from the first half: ${gorgerSize(g.tuning, g.lair.meals ?? 0)} HP, digesting ${g.tuning.gorgerDmg + Math.floor((g.lair.meals ?? 0) / g.tuning.gorgerDmgStep)} a turn${g.lair.awake ? '' : `, and its rising is loud (noise +${g.tuning.gorgerNoise})`}.`}</Rich>
           )}
@@ -4569,8 +4580,8 @@ function Guide(props: { onClose: () => void }) {
       'Every helper adds its buff to the finisher, wherever it sits in the play: Crit, Pierce, Sure, Split, Guided, or Armor for the finisher. Each buff counts once. Helpers aim at the finisher’s target unless you aim them elsewhere (🎯 on its chip in the play).',
     ],
     [
-      'Start',
-      'The Start slot hits first: a hit there can break the Shaman’s spell or defuse a charge before the finisher. The Shot panel shows what each defense will do to your play.',
+      'Order',
+      'Enablers run in the order you add them, then the finisher. Order matters against Quick (the first hit on it misses), so a cheap hit early clears the way. The panel under the moves warns when a defense will spoil your play.',
     ],
     [
       'Scoring',
