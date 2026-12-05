@@ -1453,23 +1453,23 @@ th {
 .sum-pts.zero {
   color: var(--muted);
 }
+/* One grid for all the rows, so the name column is as wide as the longest
+   single word ("Sharpshooter") and never breaks mid-word, and stays aligned. */
 .sum-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(72px, min-content) minmax(0, 1fr);
+  gap: 6px 8px;
+  align-items: start;
 }
 .sum-row {
-  display: grid;
-  grid-template-columns: 84px 1fr;
-  gap: 8px;
-  align-items: start;
+  display: contents;
 }
 .sum-name {
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.15;
   text-align: right;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -2409,7 +2409,7 @@ th {
 }
 .callrow {
   display: grid;
-  grid-template-columns: 1fr auto 14px;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
   align-items: baseline;
   gap: 8px;
   width: 100%;
@@ -2427,6 +2427,8 @@ th {
 }
 .callrow .cl {
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .callrow .cv {
   font-family: var(--font-display);
@@ -2442,6 +2444,8 @@ th {
 }
 .callrow .cvwrap {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: baseline;
   gap: 6px;
 }
