@@ -2036,7 +2036,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         let e: Enemy | undefined;
         if (m.spread) e = targets[idx % Math.max(1, targets.length)];
         else e = targets[Math.min(k, targets.length - 1)];
-        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => x.kind !== 'wagon');
+        // Leftover hits find another foe, but never a sleeping dragon (it's only hit on purpose) or a locked chest.
+        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => x.kind !== 'wagon' && !x.asleep && !chestLocked(g, x));
         if (!e) break;
         const r = hit(e, m.damage!);
         if (r >= 0) {
