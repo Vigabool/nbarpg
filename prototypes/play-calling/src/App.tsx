@@ -35,7 +35,7 @@ import {
   autoDefense,
   stopChance,
   beginLive,
-  bestCall,
+  buildCall,
   describeCarry,
   finishLive,
   liveStep,
@@ -49,7 +49,6 @@ import {
   freeGoblins,
   halftimeAdjustment,
   holdPossession,
-  isoPlay,
   newGame,
   onField,
   opponentsFg,
@@ -278,6 +277,8 @@ export function App() {
   const [slots, setSlots] = useState<(BuildStep | null)[]>([null, null, null, null]);
   const [aimSlot, setAimSlot] = useState<number | null>(null);
   const [presetName, setPresetName] = useState<string | null>(null);
+  /** Suggest is searching for a play. */
+  const [suggesting, setSuggesting] = useState(false);
   /** The builder is open; each possession starts with it closed so the board is in full view. */
   const [planOpen, setPlanOpen] = useState(false);
   /** A note shown while aiming, such as Split asking for one more target. */
@@ -439,12 +440,21 @@ export function App() {
     setAimSlot(targetId ? null : 3);
     setPresetName(p.name);
   }
+  /** Suggest builds the best play it can find from the heroes' moves (the builder bot), seeded with the library. */
   function suggest() {
-    const avail = playbook.filter((p) => playAvailable(game, p).ok);
-    const pool = avail.length ? avail : CLASSES.map(isoPlay).filter((p) => playAvailable(game, p).ok);
-    const b = bestCall(game, pool);
-    const p = b && pool.find((x) => x.id === b.playId);
-    if (p && b) loadPreset(p, b.targetId);
+    if (suggesting) return;
+    setSuggesting(true);
+    // Let the button show it's thinking before the search runs.
+    setTimeout(() => {
+      const b = buildCall(game, library);
+      setSuggesting(false);
+      if (!b) return;
+      // A built play that matches a saved one goes by its name.
+      const saved = library.find(
+        (p) => p.steps.length === b.play.steps.length && p.steps.every((st, i) => st.cls === b.play.steps[i].cls && st.move === b.play.steps[i].move),
+      );
+      loadPreset(saved ?? b.play, b.targetId);
+    }, 30);
   }
   function aimAt(id: string) {
     if (aimSlot === null) return;
@@ -720,6 +730,7 @@ export function App() {
               onPreset={pickChip}
               chipProj={chipProj}
               onSuggest={suggest}
+              suggesting={suggesting}
               onClearAll={clearBuild}
               onRun={runBuild}
               onHold={hold}
@@ -1324,6 +1335,8 @@ function BuilderSheet(props: {
   onPreset: (p: Play) => void;
   chipProj: Map<string, Projection>;
   onSuggest: () => void;
+  /** Suggest is searching for a play. */
+  suggesting?: boolean;
   onClearAll: () => void;
   onRun: () => void;
   onHold: () => void;
@@ -1422,8 +1435,8 @@ function BuilderSheet(props: {
         <HordeStrip game={g} target={primary} picks={fin?.picks} onEnemy={props.onEnemy} />
         {playsOpen && (
           <div className="presetrow" aria-label="Saved plays">
-            <button className="chipbtn suggest" onClick={props.onSuggest}>
-              ✨ Suggest
+            <button className="chipbtn suggest" onClick={props.onSuggest} disabled={props.suggesting}>
+              {props.suggesting ? '✨ Thinking…' : '✨ Suggest'}
             </button>
             {props.playbook.map((p) => (
               <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
@@ -4549,7 +4562,7 @@ function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
     [
       'A possession',
-      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. Saved plays and Suggest (under Plays, at the top) fill it in for you.',
+      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. A saved play (under Plays, at the top) fills it in for you; ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play.',
     ],
     [
       'Buffs',
