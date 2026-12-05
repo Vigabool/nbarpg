@@ -570,6 +570,32 @@ export const TEMPLATES: Play[] = [
     tags: ['vs the dead', 'vs a swarm'],
     blurb: 'Guide Blesses the Flurry: in the Crypt every hit is holy (×1.5 against the dead).',
   },
+  {
+    // The user's own play (Dec 5), added to the library for the suggested books: Double Trouble's steps under their name for it.
+    id: 'split-crit-shot',
+    name: 'Split Crit Shot',
+    steps: [
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'ranger', move: 'aimed' },
+    ],
+    tags: ['vs Champions', 'vs Quick or Block'],
+    blurb: 'Spacing chips every enemy and Splits the shot; Empower’s Crit makes it a Piercing Aimed Shot on two targets: two Champions in one possession.',
+  },
+  {
+    // The user's own play (Dec 5), added to the library for the suggested books.
+    id: 'provocative',
+    name: 'Provocative',
+    steps: [
+      { cls: 'warrior', move: 'provoke' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'rogue', move: 'backstab' },
+    ],
+    tags: ['vs a big', 'vs a swarm'],
+    blurb:
+      'Critical Taunt with Spacing in the middle: every enemy takes 2, the Crit Backstab hits the Taunted target for ×2.5, and Split takes it to a second enemy.',
+  },
 ];
 
 /**
@@ -604,28 +630,6 @@ export const REFERENCE_PLAYS: Play[] = [
       { cls: 'wizard', move: 'spacing' },
       { cls: 'cleric', move: 'empower' },
       { cls: 'ranger', move: 'aimed' },
-    ],
-    tags: [],
-  },
-  {
-    // The user's Dragon's Lair book (Dec 5): the same steps as Double Trouble, under their name for it.
-    id: 'split-crit-shot',
-    name: 'Split Crit Shot',
-    steps: [
-      { cls: 'wizard', move: 'spacing' },
-      { cls: 'cleric', move: 'empower' },
-      { cls: 'ranger', move: 'aimed' },
-    ],
-    tags: [],
-  },
-  {
-    id: 'provocative',
-    name: 'Provocative',
-    steps: [
-      { cls: 'warrior', move: 'provoke' },
-      { cls: 'cleric', move: 'empower' },
-      { cls: 'wizard', move: 'spacing' },
-      { cls: 'rogue', move: 'backstab' },
     ],
     tags: [],
   },
@@ -773,12 +777,17 @@ export function buffShort(m: Move, encounter?: string): string {
   return base;
 }
 export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'spread-the-floor'];
-/** The Crypt's suggested plays: it needs holy damage (Twin Smite) to close the graves. */
-export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'];
-/** The Goblin Siege's suggested plays (Hold the Gate): Fireball for the crew, Smite and Flurry for the charges and Sappers. */
-export const GOBLIN_PLAYBOOK = ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'];
-/** The Dragon's Lair's suggested plays (Clean heist): quiet, single-target plays for every hero. */
-export const LAIR_PLAYBOOK = ['critical-taunt', 'marked-man', 'shut-it-down', 'twin-smite'];
+/*
+ * Each encounter's suggested plays, the book a new game of it starts on (Dec 5). Built from the user's own books: Critical
+ * Taunt, Kick Out and Twin Smite in all three, plus one play for the encounter. Smart bot, 32 built rosters, no path,
+ * Normal / Hard (the books they replaced in brackets): see the handoff's "Suggested plays".
+ */
+/** The Crypt: the user's own Crypt book. Split Crit Shot takes two Champions a possession; Twin Smite closes the graves. +15.5 / +8.3 (+12.8 / +7.9). */
+export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
+/** The Goblin Siege: Provocative (Critical Taunt with Spacing) for the crew and the Champions behind the Brute. +9.3 / −3.5 (+5.4 / −6.8). */
+export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'twin-smite', 'provocative'];
+/** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play; the dragon wakes late (about P11). +22.7 / +7.4 (+18.0 / +3.2). */
+export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'];
 export const suggestedPlaybook = (encounter?: string) =>
   encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK;
 

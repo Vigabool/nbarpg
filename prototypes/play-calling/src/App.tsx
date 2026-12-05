@@ -165,6 +165,8 @@ function currentFrame(frames: Frame[], beats: Beat[], beat: number): Frame | nul
 interface Saved {
   custom?: Play[];
   active?: string[];
+  /** Each encounter's playbook as the player last set it on the plan screen; an encounter without one starts on its suggested plays. */
+  books?: Record<string, string[]>;
   difficulty?: Difficulty;
   manual?: boolean;
   tuning?: Tuning;
@@ -292,6 +294,12 @@ export function App() {
     return a.length === 4 ? a : DEFAULT_PLAYBOOK;
   });
   const playbook = useMemo(() => active.map((id) => library.find((p) => p.id === id)!).filter(Boolean), [active, library]);
+  const [books, setBooks] = useState<Record<string, string[]>>(saved.books ?? {});
+  /** The book an encounter starts on: the player's own for it, if all four plays still exist, else its suggested plays. */
+  const bookFor = (encounter: string) => {
+    const b = (books[encounter] ?? []).filter((id) => library.some((p) => p.id === id));
+    return b.length === 4 ? b : suggestedPlaybook(encounter);
+  };
   const [game, setGame] = useState<Game>(() => newGame(tuning, difficulty, freshSalt()));
   const [history, setHistory] = useState<Game[]>([]);
   const [replay, setReplay] = useState<Replay | null>(null);
@@ -308,8 +316,8 @@ export function App() {
   const startedAt = useRef<number>(0);
 
   useEffect(() => {
-    store({ custom, active, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter });
-  }, [custom, active, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter]);
+    store({ custom, active, books, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter });
+  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -339,6 +347,7 @@ export function App() {
   function startGame() {
     const g = newGame(tuning, difficulty, freshSalt());
     setGame(g);
+    setActive(bookFor(g.encounter));
     setHistory([]);
     setLog([]);
     clearBuild();
@@ -489,7 +498,15 @@ export function App() {
   }
 
   function setSlot(slot: number, id: string) {
-    setActive((a) => a.map((x, i) => (i === slot ? id : x)));
+    const next = active.map((x, i) => (i === slot ? id : x));
+    setActive(next);
+    // A change on the plan screen becomes this encounter's book; a halftime swap lasts for this game only.
+    if (screen === 'plan') setBooks((b) => ({ ...b, [game.encounter]: next }));
+  }
+  /** Back to the encounter's suggested plays, forgetting the player's own book for it. */
+  function resetToSuggested() {
+    setActive(suggestedPlaybook(game.encounter));
+    setBooks((b) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== game.encounter)));
   }
   function savePlay(p: Play, slot?: number) {
     setCustom((c) => (c.some((x) => x.id === p.id) ? c.map((x) => (x.id === p.id ? p : x)) : [...c, p]));
@@ -546,7 +563,8 @@ export function App() {
           game={game}
           live={false}
           playbook={playbook}
-          onSuggest={() => setActive(suggestedPlaybook(game.encounter))}
+          suggested={suggestedPlaybook(game.encounter).join() === active.join()}
+          onSuggest={resetToSuggested}
           onChange={(slot) => setModal({ kind: 'library', slot })}
           onEdit={(slot) => setModal({ kind: 'designer', play: playbook[slot], slot })}
           onTipOff={() => setScreen('game')}
@@ -1783,6 +1801,8 @@ function PlanScreen(props: {
   game: Game;
   live: boolean;
   playbook: Play[];
+  /** The playbook is the encounter's suggested one. */
+  suggested: boolean;
   onSuggest: () => void;
   onChange: (slot: number) => void;
   onEdit: (slot: number) => void;
@@ -2120,6 +2140,11 @@ function PlanScreen(props: {
                     Suggest plays
                   </button>
                 </div>
+                <p className="small muted">
+                  {props.suggested
+                    ? 'Suggested for this encounter. Change a play and this encounter keeps your book next time.'
+                    : 'Your book for this encounter. Suggest plays goes back to the suggested four.'}
+                </p>
                 {props.playbook.map((p, i) => (
                   <PlaySlot
                     key={i}
@@ -4575,6 +4600,10 @@ function Guide(props: { onClose: () => void }) {
     [
       'The Dragon’s Lair',
       'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
+    ],
+    [
+      'Your playbook',
+      'Four saved plays, set before tip-off. Each encounter starts on plays suggested for it; change one and that encounter keeps your book next time. Suggest plays goes back to the suggested four.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

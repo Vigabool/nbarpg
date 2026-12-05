@@ -1,6 +1,6 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 4, 2026.
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 5, 2026.
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -120,7 +120,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **The Wolf Riders** (Dec 1, the user's idea): 3 outriders arrive at halftime (Q3) on every path, 12 HP, Quick, worth 2 each. They answer to no one, so the rout doesn't send them home, and the horde can't be destroyed before they're beaten. While the gate stands and the army holds, each torches the gate for 1 a turn (scores like the ram); after a breach or a rout, each raids for 1 a turn. Sanctuary holds them back. They make the second half matter after an early rout: the Behead line used to end around P8–P9 with a +7 bonus.
 - Three Sappers (one a quarter, 20 HP, worth 2). The Hexer and the Sharpshooter (both Q1; the Sharpshooter is Quick), then the Bugbear Brute and the Firebomber (Q2), run the horde's plays: Hunt the Disruptor, Cut Off the Healer, Storm the Walls (each: an optional Command or Hex, an optional Firepot, then the strike).
 - Gone: the Barrier, War Drum, Call the Pack, Block, the Ogre and Goblin Toss, the Shaman bounty, the loot wagon. (Taunt is back, on the Bugbear Brute.)
-- **Suggested plays** (`GOBLIN_PLAYBOOK`): Critical Taunt, Spread the Floor, Twin Smite, Kick Out.
+- **Suggested plays** (`GOBLIN_PLAYBOOK`, Dec 5): Critical Taunt, Kick Out, Twin Smite, Provocative. See "Suggested plays" below.
 
 **The Dragon's Lair** (built Dec 4 on branch `claude/tender-turing-od928j` from [`concept-dragons-lair.md`](concept-dragons-lair.md); its "As built" section has the rules and numbers) is a heist: rob a sleeping dragon's hoard.
 - **Noise** fills the sleep meter (30): a chest opened 3, a kobold 1, a guardian 2, an area move 2, the Scale Priest's chant 4. The **sleeping breath** scores 1 a turn, +1 per 8 noise (+1 on Hard, `hardSnore`); it can't be stopped. When the meter fills, or the party hits the sleeping dragon (an **ambush**, ×1.5), it wakes: **Fire Breath** hits every hero every turn (0.35 × its hit, +1 per 25 gold held, counted live).
@@ -132,7 +132,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Third pass (Dec 5): the Gorger and live fury.** At halftime the Gorger (🪱) rises (+5 noise), sized by the first half's takedowns (40 HP, +3 a meal, at most 80). Each enemy turn it rears at the biggest meal (the most HP, or a Taunter) and swallows them next turn unless one hit of 12+ or a Disable breaks the lunge. A swallowed hero sits out and is digested each turn (+2); 15 damage of any kind on the Gorger cuts them out (+2). Fire Breath's fury is now live (gold held now, not at the wake). See the concept doc's "Third pass".
 - **Gold (Dec 5):** chests pay 25 (a full heist, three real chests, 75), the hoard 50, the Wyrmling steals up to 25, Fire Breath +1 per 25 held. A clean heist outpays a slay; both is the jackpot.
 - **Status (Dec 5): the user calls the Lair "a pretty good place."** The settled numbers, the simulator's Gorger report and the levers for later are in the concept doc's "Settled" section.
-- **Suggested plays** (`LAIR_PLAYBOOK`): Critical Taunt, Marked Man, Shut It Down, Twin Smite. On the 32 built rosters, no path: **+18.0 / +3.2**, 41% close (+13.8 / −0.8 before the Gorger). The user's book (`dl-user`): +12.7 / −1.9; the user beat it on Hard by 1 to 29.
+- **Suggested plays** (`LAIR_PLAYBOOK`, Dec 5): Critical Taunt, Kick Out, Shut It Down, Twin Smite: **+22.7 / +7.4**, 28% close. The old book (Critical Taunt, Marked Man, Shut It Down, Twin Smite) was +18.0 / +3.2, 41% close (+13.8 / −0.8 before the Gorger). The user's book (`dl-user`): +12.7 / −1.9; the user beat it on Hard by 1 to 29.
 
 **The Crypt** is the Necromancer's transformation:
 - **The ritual** is a flat clock: 4 a turn, 5 on Hard, +1 while the Wight stands, until halftime.
@@ -147,14 +147,30 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - **Open idea: a Q4 hitter** for the free possessions once the Lich and the Death Knight are down (user's idea; try after reknit has been played).
 - **The graves sink at halftime** (`graveSink` 1): the open graves leave the board, so closing them only scores in the first half. Before this, the user ignored them early and closed them late for +6 to +9.
 - **The phylactery** (30 HP, holy damage only) halves the damage the Lich and the Death Knight take, and keeps the Wraith returning.
-- **Suggested plays:** the Crypt has its own (with holy damage), Critical Taunt, Kick Out, Shut It Down, Twin Smite. The general default can't close graves.
+- **Suggested plays** (`CRYPT_PLAYBOOK`, Dec 5): the user's own Crypt book, Critical Taunt, Kick Out, Split Crit Shot, Twin Smite (holy damage for the graves). See "Suggested plays" below.
 
 **Plans** (`PLANS` in `content.ts`; latest margins are in the tracker):
 - Goblin Siege (Dec 4: Wolf Riders, out-of-reach Chieftain, Brute, +5 breach, the hunt, the Firebomber), each on its own bot path: Hold the Gate (`gate`, suggested) +5.4 / −6.8, Behead the Horde (`behead`) +1.8 / −8.3, Street Fight (`street`) +6.2 / −11.8, Troll First (`troll`) −1.8 / −12.1, the user's book (`gh-user`) −0.2 / −8.3, and the user's playtest book on the Behead path (Critical Taunt, Kick Out, Double Trouble, Spread the Floor standing in for their Quick Clear and Stab) +3.8 / −7.2. Smart bot, 32 built rosters; the tracker has these (Dec 4). Every plan is below the +16 / +6 targets on purpose: the user asked for a harder siege and beats the bots by 15–25 on Hard. The bots never get Troll First's rout: they don't plan the Troll, then the hitters, then the Chieftain.
 - Dragon's Lair (Dec 4, second pass), smart bot, 32 built rosters: Clean heist (`dl-heist`, path `heist`) +15.0 / −1.7, 0.8 chests, 7.5 gold kept (2.1 chests and 22 gold without roaming kobolds); Smash and grab (`dl-grab`, `grab`) +16.7 / +0.4, 2.1 chests; Dragonslayer (`dl-slayer`, `slayer`) −7.1 / −21.6 but wins 26 of 32 on Normal: it slays the dragon in 73% of Normal and 66% of Hard games (about P9) and loses big otherwise. Read the slayer's margin with its win rate: a slay wins by as little as 1.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
-## Unresolved, and decisions still to make
+## Suggested plays (Dec 5)
+
+**Each encounter starts on its own suggested book**, so a player can tip off without building one. The plan screen says whether the book is the suggested one; change a play there and that encounter keeps the player's book (`books` in the save, per encounter); **Suggest plays** goes back to the suggested four and forgets it. A halftime swap lasts for that game only. The Guide has a "Your playbook" entry. Before this, the book carried over from game to game and started on `DEFAULT_PLAYBOOK` (Frost Bolt, Spread the Floor), which no encounter suggests.
+
+The books come from how the user plays (their books in the reference plans): Critical Taunt and Kick Out are in every one, Twin Smite in the Crypt, and two plays of their own, **Split Crit Shot** (Spacing → Empower → Aimed Shot, the same steps as Double Trouble) and **Provocative** (Provoke → Empower → Spacing → Backstab), which moved from `REFERENCE_PLAYS` into the library (`TEMPLATES`) so they can be suggested. A player who saved their own copies sees them twice in the library. Each book is the user's core (Critical Taunt, Kick Out, Twin Smite) plus one play for the encounter. Picked from `books.ts` runs over the user's plays plus each library play as the fourth, then a full search (`EXCLUDE=double-trouble TOP=24`; its sample-week first pass misses good books, so read it as a check). Smart bot, 32 built rosters, no path, Normal / Hard:
+
+| Encounter | Suggested book | Margins (close) | It replaced | Best alternatives |
+| --- | --- | --- | --- | --- |
+| Goblin Siege | Critical Taunt, Kick Out, Twin Smite, Provocative | +9.3 / −3.5 (27%) | Critical Taunt, Spread the Floor, Twin Smite, Kick Out: +5.4 / −6.8 (42%) | Kick Out, Crack the Shell, Spread the Floor, Double Team +13.5 / −2.0 (none of the user's plays but Kick Out); Kick Out, Double Team, Twin Smite, Provocative +7.0 / −1.3; the user's core + Split Crit Shot: −0.2 / −8.3 |
+| The Crypt | Critical Taunt, Kick Out, Split Crit Shot, Twin Smite | +15.5 / +8.3 (39%) | Critical Taunt, Kick Out, Shut It Down, Twin Smite: +12.8 / +7.9 (36%) | Provocative, Kick Out, Split Crit Shot, Twin Smite +21.0 / +13.8 (25%) and Spread the Floor, Twin Smite, Split Crit Shot, Provocative +22.4 / +17.7 (20%): stronger, but well over the targets and fewer close games |
+| Dragon's Lair | Critical Taunt, Kick Out, Shut It Down, Twin Smite | +22.7 / +7.4 (28%) | Critical Taunt, Marked Man, Shut It Down, Twin Smite: +18.0 / +3.2 (41%) | Critical Taunt, Kick Out, Marked Man, Twin Smite +22.7 / +6.5; Critical Taunt, Kick Out, Twin Smite, Provocative +18.5 / +1.5 (opens 1.1 chests, keeps 14.5 gold) |
+
+- The Lair book is loud (Fireball) but the dragon wakes late: 75% of games at about P11, mostly by ambush; 0.4 chests and 6 gold kept (the old book: 22%, 0.3 chests, 5.5 gold).
+- Sample week, smart bot, old → new, Normal / Hard: Goblin 70–75 / 72–54 → 75–73 / 75–77; Crypt 58–54 / 58–79 → 64–48 / 66–72; Lair 63–42 / 56–47 → 68–47 / 64–58. Cold Wizard: Goblin 68–95 / 70–77 → 73–78 / 73–78; Crypt 55–51 / 62–64 → 66–46 / 62–67; Lair 55–42 / 56–47 → 60–45 / 61–53. One game each, so noisy; the built rosters are the reference.
+- **The tuning targets (+16 / +6) are read on the suggested book**, so the bot baseline moved: the Lair is now over them on Normal, the Crypt on them, the Siege still under (as the user wants). The plans in `PLANS` keep their own books, so the tracker's numbers don't move.
+
+
 
 - **The Goblin Siege after 11 Hard playtests** (Nov 30 to Dec 4; the user won all of them, by 8 to 44):
   - **Split Crit Shot** (Spacing → Empower → Aimed Shot with Split) takes out two Champions a possession; it costs the Ranger touches (the user ran out in two games). Halving Split on single-target finishers was proposed and held.
