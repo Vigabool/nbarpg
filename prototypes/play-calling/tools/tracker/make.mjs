@@ -9,7 +9,7 @@ const plans = [
     'goblin-horde',
     'gh-gate',
     'Hold the Gate',
-    'The Goblin Siege’s suggested playbook. Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
+    'Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Its book was the Goblin Siege’s suggested playbook until Dec 5. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
     'Thin on Hard',
     'gate',
@@ -63,7 +63,7 @@ const plans = [
     'crypt',
     'cr-lich',
     'Face the Lich',
-    'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves before halftime (they sink then) so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. The Crypt’s suggested playbook. The user wins it by 17–18 on Hard.',
+    'Let the ritual run and set up the showdown: the Wight bounty and the Mass, close the graves before halftime (they sink then) so few skeletons are loose, chip the phylactery, then the Death Knight and the Lich. Its book was the Crypt’s suggested playbook until Dec 5. The user wins it by 17–18 on Hard.',
     'critical-taunt,kick-out,shut-it-down,twin-smite',
     'Works',
     'lich',
@@ -177,6 +177,24 @@ const meta = [
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'Suggested books per encounter, built from the user’s plays (Dec 5)',
+    'Each encounter starts on its own suggested book (the player’s own for it once they change a play; Suggest plays goes back). Critical Taunt, Kick Out and Split Crit Shot in all three, Twin Smite only in the Crypt (holy damage), plus one play for the encounter. Smart bot, 32 built rosters, Normal / Hard: Goblin Siege + Provocative +4.9 / −6.8 (was +5.4 / −6.8); Crypt + Twin Smite +15.5 / +8.3 (was +12.8 / +7.9); Lair + Shut It Down +14.3 / −0.5 (was +18.0 / +3.2). Split Crit Shot and Provocative are now library plays. The plans here keep their own books.',
+    '',
+    'Testing',
+  ],
+  [
+    'The builder bot: plays designed on the fly (Dec 5)',
+    'The user’s idea: a bot that builds each possession’s play from the heroes’ moves (a beam search over finishers and enablers in any order, with a touch cost for scarce heroes) instead of picking from a book. Built rosters, Normal / Hard: Goblin Siege +42.4 / +36.8, Crypt +52.7 / +44.3, Lair +27.6 / +15.1, with 2–11% close games. About the user’s level in the Crypt and the Lair, well above it in the Siege, where it clears the hitters by P5 and never routs. Not the tuning reference: the user doesn’t want the difficulty set by optimal play.',
+    '',
+    'Answered',
+  ],
+  [
+    '✨ Suggest builds a play (Dec 5)',
+    'The in-game Suggest now runs the builder bot, seeded with the player’s library, instead of picking from the four-play book; a play that matches a saved one lights up its chip. About 0.8 seconds a tap in a headless browser.',
+    '',
+    'Testing',
+  ],
   [
     'The Goblin Firebomber (Dec 3)',
     'The user’s idea: a splash enemy, the horde’s Spacing, arriving with the Brute behind its Taunt. Its Firepot is a setup step in the horde’s play: 3 to every hero before the strike, scoring only the takedowns it causes; a stop cancels it. Hold the Gate −4.5 → −6.8 on Hard; off nights unchanged on the sample week. Watch: does firepot plus strike make the Wizard (22 HP) a takedown too often, and does Screen earn a slot?',
