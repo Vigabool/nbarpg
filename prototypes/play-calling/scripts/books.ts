@@ -12,6 +12,7 @@ import {
   activeHeroes,
   autoDefense,
   bestCall,
+  buildCall,
   halftimeAdjustment,
   holdPossession,
   isoPlay,
@@ -42,6 +43,14 @@ function playGame(book: Play[], difficulty: Difficulty): Game {
     if (!routedOn && g.siege?.routed) routedOn = g.possession;
     if (g.phase === 'halftime') {
       g = startSecondHalf(g, halftimeAdjustment(g, book));
+      continue;
+    }
+    // BUILDER=1: the builder bot designs each play from the heroes' moves (the library seeds its search; SEEDS=book uses the book).
+    if (process.env.BUILDER) {
+      const built = buildCall(g, process.env.SEEDS === 'book' ? book : TEMPLATES, process.env.BOTPATH as BotPath | undefined);
+      g = built
+        ? runPossession(g, built.play, built.targetId, autoDefense(g, new Set(built.play.steps.map((s) => s.cls)))).game
+        : holdPossession(g, autoDefense(g, new Set())).game;
       continue;
     }
     let pool = book.filter((p) => playAvailable(g, p).ok);

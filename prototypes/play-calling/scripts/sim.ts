@@ -12,6 +12,7 @@ import {
   activeHeroes,
   autoDefense,
   bestCall,
+  buildCall,
   holdPossession,
   isoPlay,
   halftimeAdjustment,
@@ -47,7 +48,7 @@ function bestDefense(g: Game, play: Play, target: string): Defense {
   return autoDefense(g, new Set(play.steps.map((s) => s.cls)));
 }
 
-function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert', seed: number) {
+function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
   let g: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty);
   let rnd = seed;
   const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
@@ -57,6 +58,15 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert', seed: n
   while (g.phase !== 'final') {
     if (g.phase === 'halftime') {
       g = startSecondHalf(g, halftimeAdjustment(g, book));
+      continue;
+    }
+    if (bot === 'builder') {
+      // The builder bot designs each play from the heroes' moves; the library seeds its search.
+      const b = buildCall(g, TEMPLATES, path);
+      g = b
+        ? runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls)))).game
+        : holdPossession(g, autoDefense(g, new Set())).game;
+      if (g.gate.breached && breachAt < 0) breachAt = g.possession;
       continue;
     }
     const avail = (bot === 'expert' ? fullBook : book).filter((p) => playAvailable(g, p).ok);
@@ -200,6 +210,10 @@ for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
   console.log(`${difficulty} expert (every saved play and Iso, best defense): ${expert.party}-${expert.horde} breach@${expert.breachAt}`);
   console.log('  party', JSON.stringify(expert.stats.party), 'horde', JSON.stringify(expert.stats.horde));
   console.log('  heroes', JSON.stringify(Object.fromEntries(Object.entries(expert.stats.heroes).map(([k, v]) => [k, `${v.pts}p ${v.touches}t ${v.stops}s`]))));
+  const builder = play(difficulty, 'builder', 1);
+  console.log(
+    `${difficulty} builder (designs each play from the moves): ${builder.party}-${builder.horde} breach@${builder.breachAt} possessions ${builder.possessions}`,
+  );
   const smart = play(difficulty, 'smart', 1);
   console.log(
     `${difficulty} smart: ${smart.party}-${smart.horde} breach@${smart.breachAt} possessions ${smart.possessions} best-play change rate ${(smart.changes * 100).toFixed(0)}% avg gap ${smart.gap.toFixed(1)}`,

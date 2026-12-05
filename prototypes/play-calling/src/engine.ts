@@ -6,6 +6,7 @@ import {
   CLASS_INFO,
   CLASSES,
   MOVE,
+  MOVES,
   TIER_MULT,
   isFinisher,
   tierIndex,
@@ -3567,7 +3568,19 @@ export interface Projection {
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
  * the skeletons it would have eaten. Scripts can turn each off with BOT='{"seeHorde":false}'.
  */
-export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.18, guardShare: 0.3, swallowCost: 8 };
+export const BOT = {
+  seeHorde: true,
+  killCount: true,
+  massCredit: true,
+  hordeWeight: 0.5,
+  heistGold: 0.18,
+  guardShare: 0.3,
+  swallowCost: 8,
+  /** The builder bot (buildCall): how many (play, target) pairs it keeps at each step of its search. */
+  builderBeam: 12,
+  /** The builder bot: what a touch costs, × possessions left ÷ the hero's touches left (a scarce hero costs more). */
+  touchCost: 1,
+};
 
 export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
   const { game: partyGame } = runPossession(g, play, targetId, {}, { preview: true });
@@ -3795,6 +3808,80 @@ export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection 
     }
   }
   return best;
+}
+
+/**
+ * The builder bot: designs the possession's play from the heroes' moves instead of picking from a book, as a player
+ * building on the fly does. A beam search: every finisher (and every seed play, such as the library) on every target,
+ * then one enabler at a time added at any place before the finisher, keeping the best `BOT.builderBeam` at each length.
+ * Each step costs touches (`touchCost`), so it saves a scarce hero for later possessions.
+ */
+export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath): (Projection & { play: Play }) | null {
+  const left = Math.max(1, 12 - g.possession);
+  const ready = (c: Cls) => {
+    const h = g.heroes[c];
+    return h.hp > 0 && h.benched <= 0 && !h.swallowed && h.touches > 0;
+  };
+  const touchCost = (p: Play) => p.steps.reduce((t, st) => t + (BOT.touchCost * left) / Math.max(1, g.heroes[st.cls].touches), 0);
+  const usable = MOVES.filter((m) => ready(m.cls) && playAvailable(g, { id: 'x', name: 'x', steps: [{ cls: m.cls, move: m.id }], tags: [] }).ok);
+  const finishers = usable.filter(isFinisher);
+  const enablers = usable.filter((m) => m.kind === 'enabler');
+  const make = (steps: PlayStep[]): Play => ({
+    id: `built:${steps.map((st) => st.move).join('-')}`,
+    name: steps.map((st) => MOVE[st.move].name).join(' → '),
+    steps,
+    tags: ['built'],
+  });
+  type Cand = { play: Play; target: string; score: number; pr: Projection };
+  const seen = new Set<string>();
+  let best: Cand | null = null;
+  const evaluate = (play: Play, target: string): Cand | null => {
+    const key = `${play.id}@${target}`;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    const pr = project(g, play, target, path);
+    const c = { play, target, score: pr.value - touchCost(play), pr };
+    if (!best || c.score > best.score) best = c;
+    return c;
+  };
+  const top = (cs: (Cand | null)[]) =>
+    cs
+      .filter((c): c is Cand => !!c)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, BOT.builderBeam);
+  const field = onField(g);
+  // Seeds (the library) on every target.
+  for (const p of seeds) if (playAvailable(g, p).ok) for (const e of field) evaluate(p, e.id);
+  // Lone finishers: keep each finisher's two best targets, so a finisher that only shines with help isn't lost.
+  let beam: Cand[] = [];
+  for (const m of finishers) {
+    const play = make([{ cls: m.cls, move: m.id }]);
+    beam.push(...top(field.map((e) => evaluate(play, e.id))).slice(0, 2));
+  }
+  for (let len = 2; len <= 4 && beam.length; len++) {
+    const next: (Cand | null)[] = [];
+    for (const c of beam) {
+      const used = new Set(c.play.steps.map((st) => st.cls));
+      for (const m of enablers) {
+        if (used.has(m.cls)) continue;
+        for (let at = 0; at < c.play.steps.length; at++) {
+          const steps = [...c.play.steps];
+          steps.splice(at, 0, { cls: m.cls, move: m.id });
+          next.push(evaluate(make(steps), c.target));
+        }
+      }
+    }
+    beam = top(next);
+  }
+  if (!best) return null;
+  const b: Cand = best;
+  // The chosen play on its best target.
+  let pick = b;
+  for (const e of field) {
+    const pr = project(g, b.play, e.id, path);
+    if (pr.value > pick.pr.value) pick = { ...b, target: e.id, pr, score: pr.value - touchCost(b.play) };
+  }
+  return { ...pick.pr, playId: pick.play.id, targetId: pick.target, play: pick.play };
 }
 
 export function bestTargetFor(g: Game, play: Play): Projection | null {
