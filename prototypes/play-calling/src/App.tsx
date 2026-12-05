@@ -188,6 +188,8 @@ interface Saved {
   seen?: string[];
   /** The player turned first-sight cards off. */
   seenOff?: boolean;
+  /** The Simple board (true) or the full one (false), as the player set it in Menu; unset, it's Simple for the first games. */
+  simple?: boolean;
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
@@ -201,6 +203,8 @@ const freshSalt = () => Math.floor(Math.random() * 0x100000000);
  * teaches the core loop: one Sapper, no Wolf Riders, Bugbear Brute or Firebomber, no hunt, and the Chieftain in reach.
  * Smart bot, suggested book, 32 built rosters, Normal: +29.7 (31 of 32 won), against +4.9 for the full siege.
  */
+/** New players get the Simple board for this many games (unless they choose in Menu). */
+const SIMPLE_GAMES = 3;
 const PRACTICE_TUNING: Partial<Tuning> = { sappers: 1, wolfRiders: 0, brute: 0, firebomber: 0, huntStar: 0, chiefAloof: 0 };
 function load(): Saved {
   try {
@@ -337,8 +341,8 @@ export function App() {
   const startedAt = useRef<number>(0);
   /** This game is the Practice game. */
   const [practice, setPractice] = useState(false);
-  // A save from before this counter existed belongs to someone who has played.
-  const [played, setPlayed] = useState<number>(saved.played ?? (Object.keys(saved).length ? 1 : 0));
+  // A save from before this counter existed belongs to someone who has played (enough to start on the full board).
+  const [played, setPlayed] = useState<number>(saved.played ?? (Object.keys(saved).length ? SIMPLE_GAMES : 0));
   const [coachDone, setCoachDone] = useState(saved.coachDone ?? false);
   /** The coach's tips the player has moved past with their button. */
   const [coachAck, setCoachAck] = useState<string[]>([]);
@@ -347,6 +351,11 @@ export function App() {
   /** First-sight cards the player has closed, and whether they turned them all off. */
   const [seen, setSeen] = useState<string[]>(saved.seen ?? []);
   const [seenOff, setSeenOff] = useState(saved.seenOff ?? false);
+  /** The player's board choice; unset, the board is Simple for their first SIMPLE_GAMES games. */
+  const [simpleSet, setSimpleSet] = useState<boolean | undefined>(saved.simple);
+  const simple = simpleSet ?? played < SIMPLE_GAMES;
+  /** On the Simple board Horde calls starts folded to one line; this opens it for the session. */
+  const [simpleCallsOpen, setSimpleCallsOpen] = useState(false);
 
   useEffect(() => {
     store({
@@ -364,8 +373,9 @@ export function App() {
       coachDone,
       seen,
       seenOff,
+      simple: simpleSet,
     });
-  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff]);
+  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff, simpleSet]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -862,12 +872,14 @@ export function App() {
               key={game.possession}
               game={shown}
               horde={!replay && game.phase === 'party' ? sim.horde : undefined}
-              closed={callsClosed}
-              onToggle={() => setCallsClosed((c) => !c)}
+              // The coach's "Read the horde" tip needs every row in view.
+              closed={coachStep?.id === 'calls' ? false : simple ? !simpleCallsOpen : callsClosed}
+              onToggle={() => (simple ? setSimpleCallsOpen((o) => !o) : setCallsClosed((c) => !c))}
               onRules={() => setModal({ kind: 'horde' })}
             />
             <Board
               game={shown}
+              simple={simple}
               projections={aimProjections}
               picking={aimSlot !== null && !frames}
               barrierHidden={aimSlot !== null && barrierBrokenBefore(slots, aimSlot)}
@@ -1094,6 +1106,11 @@ export function App() {
             startGame();
           }}
           onGuide={() => setModal({ kind: 'guide' })}
+          simple={simple}
+          setSimple={(on) => {
+            setSimpleSet(on);
+            setSimpleCallsOpen(false);
+          }}
           onTipsAgain={
             seen.length || seenOff
               ? () => {
@@ -1233,6 +1250,7 @@ export function App() {
             setHelpOpen(false);
             setModal({ kind: 'guide' });
           }}
+          footer={simple ? <span className="small muted">You’re on the Simple board: Menu → Board → Full shows every detail.</span> : undefined}
         />
       )}
     </>
@@ -3710,12 +3728,24 @@ function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; 
           {props.closed ? '▸' : '▾'}
         </span>
       </div>
+      {props.closed &&
+        (() => {
+          // Folded, the panel still shows the one thing defense can change: the called play and its stop chance.
+          const called = rows.find((r) => r.badge);
+          return called ? (
+            <button className="callsum" onClick={props.onToggle} aria-label="Show every horde call">
+              <span className="cl">{called.label}</span>
+              <span className="cbadge">{called.badge}</span>
+              <span className="small muted callsum-more">{rows.length > 1 ? `${rows.length - 1} more call${rows.length > 2 ? 's' : ''} ▸` : ''}</span>
+            </button>
+          ) : null;
+        })()}
       {!props.closed && !rows.length && <span className="small">The horde has nothing to do this turn.</span>}
       {!props.closed && (
         <div className="callrows">
           {rows.map((r) => (
             <div key={r.key} className="callrowwrap">
-              <button className="callrow" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>
+              <button className={`callrow ${r.badge ? 'called' : ''}`} aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>
                 <span className="cl">{r.label}</span>
                 <span className="cvwrap">
                   {r.badge && <span className="cbadge">{r.badge}</span>}
@@ -3859,6 +3889,8 @@ function Board(props: {
   onPick: (id: string) => void;
   /** The play the horde would run after the play you're building (it switches if your play takes out a caller). */
   call?: HordeCall | null;
+  /** The Simple board: cards without the player line, and at most two of the enemy's traits as chips (the rest in its details). */
+  simple?: boolean;
 }) {
   const g = props.game;
   const pickNo = (id: string) => (props.picks ? props.picks.indexOf(id) + 1 : 0);
@@ -3989,7 +4021,7 @@ function Board(props: {
               <span className="nm">
                 {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 ? `${graveSet.length} open graves` : e.name.replace('Goblin ', '')}
               </span>
-              <span className="who">
+              <span className={`who ${props.simple && e.player ? 'simple-hide' : ''}`}>
                 {e.player
                   ? `${lastName(e.player)}${e.tier ? ` · ${tierLabel(e.tier)}` : ''}`
                   : e.kind === 'grave'
@@ -4034,11 +4066,26 @@ function Board(props: {
                 <span>🏀 {e.points}</span>
               </div>
               <div className="chips">
-                {statusChips(g, e).map((c) => (
-                  <span key={c.t} className={`chip ${c.c}`}>
-                    <Rich>{c.t}</Rich>
-                  </span>
-                ))}
+                {(() => {
+                  const all = statusChips(g, e);
+                  // Simple board: the enemy's own traits are capped at two (the first are its defenses); effects you put on it always show.
+                  const traits = all.filter((c) => c.c !== 'ball');
+                  const shownChips = props.simple && traits.length > 2 ? [...traits.slice(0, 2), ...all.filter((c) => c.c === 'ball')] : all;
+                  return (
+                    <>
+                      {shownChips.map((c) => (
+                        <span key={c.t} className={`chip ${c.c}`}>
+                          <Rich>{c.t}</Rich>
+                        </span>
+                      ))}
+                      {shownChips.length < all.length && (
+                        <span className="chip more" title="Tap the card for all its statuses">
+                          +{all.length - shownChips.length}
+                        </span>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
               {props.picking && !props.picks && <span className="proj">{aimLabel(projText(props.projections.get(e.id)))}</span>}
             </button>
@@ -4959,6 +5006,9 @@ function Menu(props: {
   onClose: () => void;
   /** Turns the first-sight cards back on and shows each again (only when some were seen or they're off). */
   onTipsAgain?: () => void;
+  /** The Simple board is on; switching sets the player's choice for good. */
+  simple: boolean;
+  setSimple: (on: boolean) => void;
 }) {
   const [t, setT] = useState<Tuning>(props.tuning);
   const fields: { k: keyof Tuning; label: string; step: number }[] = [
@@ -5013,6 +5063,32 @@ function Menu(props: {
         <button className="btn" onClick={props.onLog}>
           Play log
         </button>
+        <div className="panel">
+          <span className="eyebrow">Board</span>
+          <div className="opt-group" role="radiogroup" aria-label="Board">
+            {(
+              [
+                [true, 'Simple'],
+                [false, 'Full'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={label}
+                className="opt"
+                role="radio"
+                aria-checked={props.simple === v}
+                aria-pressed={props.simple === v}
+                onClick={() => props.setSimple(v)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="small muted">
+            Simple folds Horde calls to the play your defense can stop, and trims the enemy cards (tap one for everything). New players start on Simple for
+            their first {SIMPLE_GAMES} games.
+          </span>
+        </div>
         <button className="btn" onClick={props.onRestart}>
           Restart the game
         </button>
@@ -5091,7 +5167,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
   const rows: [string, string][] = [
     [
       'Help',
-      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
     ],
     [
       'A possession',
@@ -5240,6 +5316,15 @@ function EnemyDetail(props: { game: Game; id: string; onClose: () => void }) {
       <p className="num">
         {e.hp}/{e.maxHp} HP · hits for {e.damage} · armor {e.armor} · 🏀 {e.points}
       </p>
+      {statusChips(props.game, e).length > 0 && (
+        <div className="chips">
+          {statusChips(props.game, e).map((c) => (
+            <span key={c.t} className={`chip ${c.c}`}>
+              <Rich>{c.t}</Rich>
+            </span>
+          ))}
+        </div>
+      )}
       <p className="small">Pick a play first, then tap an enemy to target it.</p>
     </ModalShell>
   );

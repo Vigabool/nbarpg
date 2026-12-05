@@ -3556,3 +3556,53 @@ details.more[open] summary {
 .guide-enc p {
   margin: 4px 0 0;
 }
+
+/* ---------- Teaching, phase 3: the Simple board and the board's visual order ---------- */
+.ecard .who.simple-hide {
+  display: none;
+}
+.chips .chip.more {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+/* Horde calls: the called play (the one defense can stop) leads; the objective rows step back. */
+.callrow.called .cl {
+  font-weight: 800;
+}
+.callrow:not(.called) .cl {
+  font-weight: 500;
+}
+.callrow:not(.called) .cv {
+  opacity: 0.8;
+}
+.callsum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 0 2px;
+  border: none;
+  border-top: 1px dashed color-mix(in srgb, var(--horde) 35%, transparent);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.callsum .cl {
+  font-weight: 800;
+}
+.callsum .cbadge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--party);
+  border: 1px solid color-mix(in srgb, var(--party) 55%, transparent);
+  white-space: nowrap;
+}
+.callsum-more {
+  margin-left: auto;
+}

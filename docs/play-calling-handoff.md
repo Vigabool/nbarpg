@@ -233,7 +233,12 @@ The user asked for help for new players ("the screens are very dense… I want t
 - **The Guide is two tabs:** How to play (five numbered cards, `LEARN`, plus the Help entry) and Rules (the old entries, then the encounters as collapsed sections, with this game's first and open; `GUIDE_ENCOUNTERS`).
 - **Keep them current:** a rule change that a scouting line, a `FIRSTS` card or a `LEARN` card mentions updates it too.
 
-**Not built yet** (backlog item 17): phase 3, a focus view for the first few games (Horde calls collapsed to one line, enemy cards without their status chips, the full board one toggle away) and a pass on the board's visual order. Test it all on someone who has never played: where they stall in the first two possessions, whether they finish game one, and whether they Build by game two.
+**Phase 3 is built** (same branch):
+- **The Simple board** (`simple` in `App`; Menu → Board: Simple / Full, saved as `Saved.simple`). Unset, it's on for a player's first `SIMPLE_GAMES` (3) finished games; a save from before the games counter counts as 3, so existing players start on Full. On it, Horde calls starts folded (for the session, `simpleCallsOpen`) to one line: the called play (the row with a stop badge) with its stop chance, and "N more calls ▸". The coach's "Read the horde" tip opens it. Enemy cards drop the player/tier line and show at most two of the enemy's own traits as chips, then "+N"; effects you put on it (Taunted, Exposed, Disabled, Slowed) always show. The enemy detail pop-up now lists every status chip, on both boards. On the sample week's tip-off board it's about 15% shorter (1,036 px against 1,204 at 390 wide). The ? overlay's card says how to switch.
+- **Visual order, both boards:** in Horde calls the called play's row is bold and the other rows (the objective, setups) are lighter, so the one thing defense can change leads. The folded line (`.callsum`) is new for full-board players who fold the panel too.
+- **Not done:** reordering the board (Horde calls above the objective panel) and a lighter objective panel were considered and left as they are; try them only if testers still miss Horde calls.
+
+Test it all on someone who has never played: where they stall in the first two possessions, whether they finish game one, and whether they Build by game two.
 
 ## How the Crypt was tuned (a template for the Goblin Horde)
 
