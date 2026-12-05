@@ -309,7 +309,7 @@ body::before {
 }
 .clock .poss {
   font-family: var(--font-body);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -327,9 +327,13 @@ body::before {
 .pip.on {
   background: currentColor;
 }
+.board-toolbar {
+  background: var(--board);
+  padding: 0 max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+}
 .board-tools {
   max-width: 560px;
-  margin: 6px auto 0;
+  margin: 0 auto;
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -343,8 +347,9 @@ body::before {
   background: rgb(255 255 255 / 0.1);
   border: 1px solid rgb(255 255 255 / 0.2);
   color: var(--board-ink);
-  border-radius: 6px;
-  padding: 3px 8px;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
   font-weight: 700;
 }
 
@@ -479,7 +484,7 @@ body::before {
   line-height: 1.15;
 }
 .ecard .who {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -513,7 +518,7 @@ body::before {
   max-width: 100%;
 }
 .chip {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
@@ -571,23 +576,67 @@ body::before {
 }
 
 /* Heroes */
+/* The heroes' strip, in the sticky scoreboard under the score. */
 .heroes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
+  max-width: 560px;
+  margin: 8px auto 0;
 }
 .hcard {
   position: relative;
   background: var(--surface);
+  color: var(--ink);
   border: 1.5px solid var(--line);
-  border-radius: var(--r);
-  padding: 6px 4px 5px;
+  border-radius: 8px;
+  padding: 4px 4px 3px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   align-items: stretch;
   min-width: 0;
+  min-height: 44px;
   text-align: center;
+}
+.hline {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.hline .hpnum {
+  flex: 1;
+  min-width: 0;
+}
+.hline.sub {
+  justify-content: space-between;
+  gap: 1px;
+}
+.hline.sub .touches {
+  white-space: nowrap;
+}
+.hmark {
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0 4px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.hmark.def {
+  background: var(--party-soft);
+  color: var(--party);
+}
+.hmark.ball {
+  background: var(--ball);
+  color: #fff;
+}
+.hmark.armor {
+  background: var(--surface-2);
+}
+.hmark.low {
+  background: var(--horde-soft);
 }
 .hcard.onball {
   border-color: var(--ball);
@@ -604,7 +653,7 @@ body::before {
 }
 .hcard .cl {
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -640,7 +689,7 @@ body::before {
 .hpnum b {
   position: relative;
   display: block;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 17px;
   font-weight: 800;
   color: var(--ink);
@@ -653,7 +702,7 @@ body::before {
   font-size: 0.72rem;
 }
 .touches {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .touches.low {
@@ -2083,6 +2132,101 @@ th {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  text-align: left;
+  min-height: 32px;
+}
+.planbar .planline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding-right: 40px;
+}
+.planline-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.planline-edit {
+  flex: none;
+  color: var(--ball);
+  font-weight: 700;
+}
+.planrow .chipbtn.suggest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The plan bar's one row: Suggest and the saved plays (scrolling), then Build, or Run once a play is set. */
+.planrow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.planrow .presetrow {
+  flex: 1;
+  min-width: 0;
+}
+.plantile {
+  flex: none;
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  padding: 6px 4px;
+}
+.plantile.build {
+  border: 1.5px solid var(--ball);
+  color: var(--ball);
+}
+.plantile-sub {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+/* The builder's Run bar, pinned to the bottom of the sheet. */
+.buildfoot {
+  position: sticky;
+  bottom: calc(-12px - env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  margin-bottom: calc(-12px - env(safe-area-inset-bottom, 0px));
+  padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.buildfoot-proj {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.buildfoot-proj .party {
+  color: var(--party);
+}
+.buildfoot-proj .horde {
+  color: var(--horde);
+}
+.runfoot {
+  flex: none;
+  min-width: 128px;
+  min-height: 48px;
+  font-size: 1.1rem;
+}
+.aimdone {
+  min-height: 44px;
+  padding-inline: 20px;
 }
 .planbtn {
   flex: 1;
@@ -2791,7 +2935,7 @@ details.more[open] summary {
 }
 .planbar-tuck {
   position: absolute;
-  top: -6px;
+  top: -27px;
   right: 0;
   border: 1.5px solid var(--line);
   background: var(--surface);
@@ -2988,6 +3132,7 @@ details.more[open] summary {
 }
 .buildbtns .btn {
   white-space: nowrap;
+  min-height: 44px;
 }
 .buildbar .eyebrow {
   min-width: 0;
@@ -3129,4 +3274,11 @@ details.more[open] summary {
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* Narrow phones: the hero cells drop the ball icon so touches stay on one line. */
+@media (max-width: 359px) {
+  .hline.sub .touches .ball-ic {
+    display: none;
+  }
 }

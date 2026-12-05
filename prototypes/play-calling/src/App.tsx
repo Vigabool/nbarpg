@@ -100,7 +100,6 @@ import {
   type Frame,
   type Game,
   type HordeCall,
-  type Hero,
   type Wave,
   type Carry,
   type Tuning,
@@ -421,6 +420,22 @@ export function App() {
     }
     return out;
   }, [game, playbook]);
+  // Aiming: bring the first enemy you can target into view (on a small phone the cards sit below the fold).
+  useEffect(() => {
+    if (aimSlot === null || screen !== 'game') return;
+    const id = window.requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>('.ecard:not([disabled])');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const bar = document.querySelector<HTMLElement>('.sheet');
+      const top = document.querySelector<HTMLElement>('.board')?.getBoundingClientRect().bottom ?? 0;
+      const bottom = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+      if (r.top < top || r.bottom > bottom) window.scrollBy({ top: r.top - top - 12, behavior: 'smooth' });
+    });
+    return () => {
+      window.cancelAnimationFrame(id);
+    };
+  }, [aimSlot, screen]);
   /** A play chip: load the play, then aim it on the board. */
   const pickChip = (p: Play) => {
     loadPreset(p);
@@ -596,6 +611,16 @@ export function App() {
             onLast={lastReplay && !frames ? () => setModal({ kind: 'recap' }) : undefined}
             onLog={!frames ? () => setModal({ kind: 'log' }) : undefined}
             next={!replay && game.phase === 'party' ? { party: sim.shot.points, horde: sim.horde?.points ?? 0 } : undefined}
+            heroes={
+              <HeroRow
+                game={shown}
+                inPlay={replay ? new Set() : inPlay}
+                defense={replay ? null : defense}
+                frame={curFrame}
+                aim={replay ? undefined : aim}
+                onTap={(cls) => setModal({ kind: 'hero', cls })}
+              />
+            }
           />
           <div className="wrap">
             {!replay && game.phase === 'party' && game.wave && waveClosed !== game.possession && (
@@ -623,18 +648,7 @@ export function App() {
               ram={!replay && game.phase === 'party' ? ramProjection(sim.horde) : undefined}
               call={!replay && game.phase === 'party' && sim.horde ? sim.horde.call : undefined}
             />
-            {/* While the builder is open its own hero chips are the ones to tap, so the board's row steps aside. */}
-            {(replay || !planOpen || game.phase !== 'party') && (
-              <HeroRow
-                game={shown}
-                inPlay={replay ? new Set() : inPlay}
-                defense={replay ? null : defense}
-                frame={curFrame}
-                aim={replay ? undefined : aim}
-                onTap={(cls) => setModal({ kind: 'hero', cls })}
-              />
-            )}
-            <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '230px' }} />
+            <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '150px' }} />
           </div>
           {replay ? (
             <SummarySheet replay={replay} onDone={finishPlayback} />
@@ -650,38 +664,44 @@ export function App() {
                   ▾
                 </button>
                 <FastBreakLine game={game} />
-                <span className="small planline">
-                  {finisher
-                    ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : ''}${sim.ready ? ` · +${sim.shot.points}` : ''}`
-                    : filled.length
-                      ? `${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')} · no finisher yet`
-                      : 'Tap a play, then a target. +you / +horde, on its best target.'}
-                </span>
-                {anyTouches && (
-                  <div className="presetrow" aria-label="Saved plays">
-                    {playbook.map((p) => (
-                      <PlayChip key={p.id} game={game} play={p} proj={chipProj.get(p.id)} on={presetName === p.name} onPick={() => pickChip(p)} />
-                    ))}
+                {filled.length > 0 && (
+                  <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder">
+                    <span className="planline-text">
+                      {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : '') : ' · no finisher yet'}`}
+                    </span>
+                    <span className="planline-edit">Edit ✎</span>
+                  </button>
+                )}
+                {!anyTouches ? (
+                  <button className="btn primary big" onClick={hold}>
+                    Hold the ball
+                  </button>
+                ) : (
+                  <div className="planrow">
+                    <div className="presetrow" aria-label="Suggest or a saved play">
+                      <button
+                        className="chipbtn suggest playchip"
+                        onClick={suggest}
+                        disabled={suggesting}
+                        aria-label="Suggest: build the best play from your heroes’ moves"
+                      >
+                        <span className="pc-name">{suggesting ? '✨ Thinking…' : '✨ Suggest'}</span>
+                      </button>
+                      {playbook.map((p) => (
+                        <PlayChip key={p.id} game={game} play={p} proj={chipProj.get(p.id)} on={presetName === p.name} onPick={() => pickChip(p)} />
+                      ))}
+                    </div>
+                    {sim.ready ? (
+                      <button className="btn primary plantile" onClick={runBuild} aria-label={`Run the play: +${sim.shot.points} for you`}>
+                        Run ▸<span className="num plantile-sub">+{sim.shot.points}</span>
+                      </button>
+                    ) : (
+                      <button className="btn plantile build" onClick={() => setPlanOpen(true)} aria-label="Open the possession builder">
+                        Build<span className="plantile-sub">a play</span>
+                      </button>
+                    )}
                   </div>
                 )}
-                <div className="row" style={{ flexWrap: 'nowrap' }}>
-                  {!anyTouches ? (
-                    <button className="btn primary big" onClick={hold}>
-                      Hold the ball
-                    </button>
-                  ) : (
-                    <>
-                      <button className="btn primary big planbtn" onClick={() => setPlanOpen(true)}>
-                        PLAN
-                      </button>
-                      {sim.ready && (
-                        <button className="btn big runbtn" onClick={runBuild}>
-                          Run ▸
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
               </div>
             </div>
           ) : game.phase === 'party' ? (
@@ -1391,7 +1411,7 @@ function BuilderSheet(props: {
             <span>
               🎯 <strong>{m?.name}</strong>: {multi ? `tap up to ${props.aimMax} targets (${n} picked)` : 'tap a target on the board'}
             </span>
-            <button className="btn primary small" disabled={multi && n === 0} onClick={props.onAimDone}>
+            <button className="btn primary aimdone" disabled={multi && n === 0} onClick={props.onAimDone}>
               {multi ? 'Done' : 'Cancel'}
             </button>
           </div>
@@ -1415,15 +1435,6 @@ function BuilderSheet(props: {
             {props.anyTouches && (
               <button className={`btn small ${playsOpen ? 'on' : 'quiet'}`} aria-expanded={playsOpen} onClick={() => setPlaysOpen((o) => !o)}>
                 Plays {playsOpen ? '▴' : '▾'}
-              </button>
-            )}
-            {props.anyTouches ? (
-              <button className="btn primary small" disabled={!sim.ready} onClick={props.onRun}>
-                Run ▸
-              </button>
-            ) : (
-              <button className="btn primary small" onClick={props.onHold}>
-                Hold the ball
               </button>
             )}
             {props.anyTouches && (
@@ -1532,6 +1543,34 @@ function BuilderSheet(props: {
           </span>
         </div>
         {!props.anyTouches && <span className="small muted">No touches left: hold the ball.</span>}
+        {/* Run stays in thumb reach, beside what the play scores and what the horde answers with. */}
+        <div className="buildfoot">
+          {props.anyTouches ? (
+            <>
+              <span className="buildfoot-proj">
+                {sim.ready ? (
+                  <>
+                    <span className="num">
+                      <strong className="party">+{sim.shot.points}</strong> you · <strong className="horde">+{sim.horde?.points ?? 0}</strong> horde
+                    </span>
+                    <span className="small muted">
+                      {Math.round(stopChance(g, new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls))) * 100)}% to stop their play
+                    </span>
+                  </>
+                ) : (
+                  <span className="small muted">{fin ? 'Pick the finisher’s target' : 'Pick a finisher to run the play'}</span>
+                )}
+              </span>
+              <button className="btn primary runfoot" disabled={!sim.ready} onClick={props.onRun}>
+                Run ▸
+              </button>
+            </>
+          ) : (
+            <button className="btn primary big" onClick={props.onHold}>
+              Hold the ball
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -2340,58 +2379,65 @@ function Scoreboard(props: {
   onLast?: () => void;
   onLog?: () => void;
   /** What each side scores if the play you're building runs. */ next?: { party: number; horde: number };
+  /** The heroes' strip, kept in view under the score. */
+  heroes?: ReactNode;
 }) {
   const g = props.game;
   const q = quarterOf(Math.min(11, g.possession));
   const inQ = Math.min(11, g.possession) % 3;
   return (
-    <div className="board">
-      <div className="board-inner">
-        <div className="side">
-          <span className="pts">{g.score.party}</span>
-          <span className="sidelabel">
-            <span className="team">Heroes</span>
-            {props.next && (
-              <span className="next num" aria-label={`Your play scores ${props.next.party}`}>
-                +{props.next.party}
-              </span>
-            )}
-          </span>
-        </div>
-        <div className="clock" aria-label={`Quarter ${q}, possession ${inQ + 1} of 3 in the quarter, ${Math.min(12, g.possession + 1)} of 12 in the game`}>
-          <span className="q">Q{q}</span>
-          <span className="clock-sub">
-            <span className="pips">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`pip ${i <= inQ ? 'on' : ''}`} />
-              ))}
+    <>
+      <div className="board">
+        <div className="board-inner">
+          <div className="side">
+            <span className="pts">{g.score.party}</span>
+            <span className="sidelabel">
+              <span className="team">Heroes</span>
+              {props.next && (
+                <span className="next num" aria-label={`Your play scores ${props.next.party}`}>
+                  +{props.next.party}
+                </span>
+              )}
             </span>
-            <span className="poss num">{Math.min(12, g.possession + 1)} of 12</span>
-          </span>
-        </div>
-        <div className="side right">
-          <span className="sidelabel">
-            <span className="team">Horde</span>
-            {props.next && (
-              <span className="next num" aria-label={`The horde scores ${props.next.horde} on its turn`}>
-                +{props.next.horde}
+          </div>
+          <div className="clock" aria-label={`Quarter ${q}, possession ${inQ + 1} of 3 in the quarter, ${Math.min(12, g.possession + 1)} of 12 in the game`}>
+            <span className="q">Q{q}</span>
+            <span className="clock-sub">
+              <span className="pips">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className={`pip ${i <= inQ ? 'on' : ''}`} />
+                ))}
               </span>
-            )}
+              <span className="poss num">{Math.min(12, g.possession + 1)} of 12</span>
+            </span>
+          </div>
+          <div className="side right">
+            <span className="sidelabel">
+              <span className="team">Horde</span>
+              {props.next && (
+                <span className="next num" aria-label={`The horde scores ${props.next.horde} on its turn`}>
+                  +{props.next.horde}
+                </span>
+              )}
+            </span>
+            <span className="pts">{g.score.horde}</span>
+          </div>
+        </div>
+        {props.heroes}
+      </div>
+      <div className="board-toolbar">
+        <div className="board-tools">
+          <button onClick={props.onTimeout} disabled={!props.canTimeout} title="Take back the last possession">
+            Timeouts: {g.timeouts}
+          </button>
+          <span className="row" style={{ gap: 6 }}>
+            {props.onLog && <button onClick={props.onLog}>Log</button>}
+            {props.onLast && <button onClick={props.onLast}>Recap</button>}
+            <button onClick={props.onMenu}>Menu</button>
           </span>
-          <span className="pts">{g.score.horde}</span>
         </div>
       </div>
-      <div className="board-tools">
-        <button onClick={props.onTimeout} disabled={!props.canTimeout} title="Take back the last possession">
-          Timeouts: {g.timeouts}
-        </button>
-        <span className="row" style={{ gap: 6 }}>
-          {props.onLog && <button onClick={props.onLog}>Log</button>}
-          {props.onLast && <button onClick={props.onLast}>Recap</button>}
-          <button onClick={props.onMenu}>Menu</button>
-        </span>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -3528,7 +3574,7 @@ function Board(props: {
               </span>
               <span className="who">
                 {e.player
-                  ? `${e.player} · ${tierLabel(e.tier!)}`
+                  ? `${lastName(e.player)}${e.tier ? ` · ${tierLabel(e.tier)}` : ''}`
                   : e.kind === 'grave'
                     ? graveForecast(g)
                       ? graveSet.length > 1
@@ -3738,71 +3784,53 @@ function Board(props: {
 }
 
 /** A hero's HP as a bar with the number on it (or "Bench N"), and touches left. */
-function HeroVitals(props: { hero: Hero; touchesLabel?: string }) {
-  const h = props.hero;
-  const benched = h.benched > 0 || h.hp <= 0;
-  return (
-    <>
-      <span
-        className={`hpnum ${benched ? 'benched' : h.hp / h.maxHp < 0.34 ? 'low' : ''}`}
-        aria-label={benched ? `On the bench for ${h.benched}` : `${h.hp} of ${h.maxHp} HP`}
-      >
-        <i style={{ width: `${benched ? 0 : (Math.max(0, h.hp) / h.maxHp) * 100}%` }} />
-        <b className="num">{benched ? `Bench ${h.benched}` : `${h.hp}/${h.maxHp}`}</b>
-      </span>
-      <span className={`touches num ${h.touches <= 2 ? 'low' : ''}`} aria-label={`${h.touches} touches left`}>
-        {props.touchesLabel ?? `🏀 ${h.touches}`}
-      </span>
-    </>
-  );
-}
-
+/** The heroes in the sticky scoreboard: HP, touches, and who is in the play, on defense or the horde's target. Tap for the hero. */
 function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null; frame: Frame | null; aim?: Cls; onTap: (c: Cls) => void }) {
   const g = props.game;
   const d = props.defense;
   const off = d ? new Set(defenders(g, props.inPlay)) : new Set<Cls>();
-  /** The defense chip: short text, and the full words for screen readers and the tooltip. */
-  const role = (c: Cls): { t: string; full: string } | null => {
-    if (!d || !off.has(c)) return null;
-    return { t: 'On D', full: `Off the ball: on defense (adds to the chance to stop the horde’s play)` };
-  };
   return (
-    <div className="heroes">
+    <div className="heroes" aria-label="Your heroes">
       {CLASSES.map((c) => {
         const h = g.heroes[c];
         const benched = h.benched > 0 || h.hp <= 0;
         const acting = props.frame?.actor === c;
         const targeted = props.frame?.target === c || (!props.frame && (props.aim ?? g.call?.target) === c);
-        const r = role(c);
+        const onBall = props.inPlay.has(c);
+        const onD = off.has(c);
+        const state = h.swallowed ? 'swallowed' : onBall ? 'in the play' : onD ? 'on defense' : '';
         return (
           <button
             key={c}
-            className={`hcard ${props.inPlay.has(c) ? 'onball' : ''} ${acting ? 'acting' : ''} ${targeted ? 'targeted' : ''} ${benched ? 'benched' : ''}`}
+            className={`hcard ${onBall ? 'onball' : ''} ${acting ? 'acting' : ''} ${targeted ? 'targeted' : ''} ${benched ? 'benched' : ''}`}
             onClick={() => props.onTap(c)}
-            aria-label={`${CLASS_INFO[c].name}${targeted ? ', the horde’s target' : ''}`}
+            aria-label={`${CLASS_INFO[c].name}: ${benched ? `on the bench for ${h.benched}` : `${h.hp} of ${h.maxHp} HP`}, ${h.touches} touches${h.armor > 0 ? `, Armor ${h.armor}` : ''}${state ? `, ${state}` : ''}${targeted ? ', the horde’s target' : ''}`}
           >
             {targeted && (
               <span className="targetmark" aria-hidden="true">
                 🎯
               </span>
             )}
-            <span className="cl">
-              {CLASS_INFO[c].icon} {CLASS_INFO[c].name}
+            <span className="hline" aria-hidden="true">
+              <span className="cl">{CLASS_INFO[c].icon}</span>
+              <span className={`hpnum ${benched ? 'benched' : h.hp / h.maxHp < 0.34 ? 'low' : ''}`}>
+                <i style={{ width: `${benched ? 0 : (Math.max(0, h.hp) / h.maxHp) * 100}%` }} />
+                <b className="num">{benched ? `Bench ${h.benched}` : h.hp}</b>
+              </span>
             </span>
-            <HeroVitals hero={h} />
-            <span className="hchips">
-              {h.swallowed && <span className="hchip low">🪱 Swallowed</span>}
-              {props.inPlay.has(c) && <span className="hchip ball">In play</span>}
-              {r && (
-                <span className="hchip def" title={r.full} aria-label={r.full}>
-                  {r.t}
-                </span>
-              )}
-              {h.armor > 0 && (
-                <span className="hchip armor" aria-label={`Armor ${h.armor}`}>
-                  🛡{h.armor}
-                </span>
-              )}
+            <span className="hline sub" aria-hidden="true">
+              <span className={`touches num ${h.touches <= 2 ? 'low' : ''}`}>
+                <span className="ball-ic">🏀</span>
+                {h.touches}
+              </span>
+              {h.swallowed ? (
+                <span className="hmark low">🪱</span>
+              ) : onBall ? (
+                <span className="hmark ball">Ball</span>
+              ) : onD ? (
+                <span className="hmark def">D</span>
+              ) : null}
+              {h.armor > 0 && <span className="hmark armor">+{h.armor}🛡</span>}
             </span>
           </button>
         );
@@ -4580,7 +4608,7 @@ function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
     [
       'A possession',
-      'Open PLAN. First the enablers: tap up to three to add them, in the order they run, and tap one again (or its chip in the play) to take it out. Then the finisher: tap one and tap its target on the board. Each hero takes part once, and each uses one touch. Then tap Run at the top. A saved play (under Plays, at the top) fills it in for you; ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play.',
+      'The bar at the bottom holds ✨ Suggest, your saved plays and Build. ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
     ],
     [
       'Buffs',
