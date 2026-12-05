@@ -183,6 +183,8 @@ interface Saved {
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
 const TUNING_VERSION = 27;
+/** The friends' site (the `playtest` build sets VITE_PLAYTEST=1): no Tuning panel, no possession timer, default tuning only. */
+const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 function load(): Saved {
@@ -285,7 +287,7 @@ export function App() {
   const [aimPrompt, setAimPrompt] = useState<string | null>(null);
   /** The possession whose wave banner the player closed. */
   const [waveClosed, setWaveClosed] = useState(-1);
-  const [tuning, setTuning] = useState<Tuning>({ ...DEFAULT_TUNING, ...(saved.tuningVersion === TUNING_VERSION ? (saved.tuning ?? {}) : {}) });
+  const [tuning, setTuning] = useState<Tuning>({ ...DEFAULT_TUNING, ...(!PLAYTEST && saved.tuningVersion === TUNING_VERSION ? (saved.tuning ?? {}) : {}) });
   const [custom, setCustom] = useState<Play[]>((saved.custom ?? []).filter((p) => p.steps.every((s) => MOVE[s.move])));
   const library = useMemo(() => [...TEMPLATES, ...custom], [custom]);
   const [active, setActive] = useState<string[]>(() => {
@@ -4220,9 +4222,12 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
           <span className="muted small">What gold buys comes later: for now it’s a tally.</span>
         </p>
       )}
-      <p className="muted">
-        Average {avg.toFixed(1)} seconds per possession (target: about 20). {g.gold && !g.lair ? `${g.gold} gold from the loot wagon.` : ''}
-      </p>
+      {(!PLAYTEST || (!!g.gold && !g.lair)) && (
+        <p className="muted">
+          {!PLAYTEST && `Average ${avg.toFixed(1)} seconds per possession (target: about 20). `}
+          {g.gold && !g.lair ? `${g.gold} gold from the loot wagon.` : ''}
+        </p>
+      )}
       <BoxScore game={g} names={props.names} />
       <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook }} />
       <button className="btn primary big" onClick={props.onAgain}>
@@ -4545,26 +4550,28 @@ function Menu(props: {
           Title screen
         </button>
       </div>
-      <details className="panel">
-        <summary>Tuning</summary>
-        <p className="small muted">For testing. Applying restarts the game.</p>
-        <div className="tuning">
-          {fields.map((f) => (
-            <label key={f.k} htmlFor={`tune-${f.k}`} style={{ display: 'contents' }}>
-              <span>{f.label}</span>
-              <input id={`tune-${f.k}`} type="number" step={f.step} value={Number(t[f.k])} onChange={(e) => setT({ ...t, [f.k]: Number(e.target.value) })} />
-            </label>
-          ))}
-        </div>
-        <div className="row">
-          <button className="btn primary" onClick={() => props.onApplyTuning(t)}>
-            Apply and restart
-          </button>
-          <button className="btn quiet" onClick={() => setT(DEFAULT_TUNING)}>
-            Defaults
-          </button>
-        </div>
-      </details>
+      {!PLAYTEST && (
+        <details className="panel">
+          <summary>Tuning</summary>
+          <p className="small muted">For testing. Applying restarts the game.</p>
+          <div className="tuning">
+            {fields.map((f) => (
+              <label key={f.k} htmlFor={`tune-${f.k}`} style={{ display: 'contents' }}>
+                <span>{f.label}</span>
+                <input id={`tune-${f.k}`} type="number" step={f.step} value={Number(t[f.k])} onChange={(e) => setT({ ...t, [f.k]: Number(e.target.value) })} />
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            <button className="btn primary" onClick={() => props.onApplyTuning(t)}>
+              Apply and restart
+            </button>
+            <button className="btn quiet" onClick={() => setT(DEFAULT_TUNING)}>
+              Defaults
+            </button>
+          </div>
+        </details>
+      )}
     </ModalShell>
   );
 }
