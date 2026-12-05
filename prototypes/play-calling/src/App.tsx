@@ -415,7 +415,8 @@ export function App() {
     if (asPractice) setPlanTucked(false);
     const g = asPractice ? newGame({ ...tuning, ...PRACTICE_TUNING }, 'normal', freshSalt()) : newGame(tuning, difficulty, freshSalt());
     setGame(g);
-    setActive(bookFor(g.encounter));
+    // The Practice game always starts on the suggested book (the coach's first call is in it).
+    setActive(asPractice ? suggestedPlaybook(g.encounter) : bookFor(g.encounter));
     setHistory([]);
     setLog([]);
     clearBuild();
@@ -531,6 +532,17 @@ export function App() {
   /** Suggest builds the best play it can find from the heroes' moves (the builder bot), seeded with the library. */
   function suggest() {
     if (suggesting) return;
+    // The Practice game's first call is the coach's own: Split Crit Shot on the Sharpshooter and the Hexer.
+    if (practice && !coachDone && game.possession === 0) {
+      const p = playbook.find((x) => x.id === 'split-crit-shot');
+      const ss = onField(game).find((e) => e.kind === 'sharpshooter');
+      const hx = onField(game).find((e) => e.kind === 'hexer');
+      if (p && ss && hx && playAvailable(game, p).ok) {
+        loadPreset(p, ss.id);
+        setSlots((sl) => sl.map((x, i) => (i === 3 && x ? { ...x, target: ss.id, picks: [ss.id, hx.id] } : x)));
+        return;
+      }
+    }
     setSuggesting(true);
     // Let the button show it's thinking before the search runs.
     setTimeout(() => {
@@ -623,7 +635,7 @@ export function App() {
         id: 'plan',
         sel: '.tipoff',
         title: 'Game plan',
-        text: 'Your five heroes, each one a real NBA player’s night this week, and four saved plays to call. The coach has set them up for you. Tap Tip off.',
+        text: 'Plays are scripted actions that involve two or more of your heroes. You can choose or create up to four plays for your playbook. We’ve chosen a starting playbook to get right into the action. Tap Tip off to start the game.',
       };
     if (screen === 'halftime')
       return coachAck.includes('half')
@@ -663,15 +675,38 @@ export function App() {
             text: 'Tap up to three enablers (they pass buffs such as Crit or Split), then a finisher and its target. Run is at the bottom, beside what the play scores.',
             ok: 'Got it',
           };
-    if (p === 0)
-      return sim.ready
-        ? { id: 'run0', sel: '.plantile', title: 'Run it', text: `${playWhy(game, slots, sim)} Tap Run.` }
-        : {
-            id: 'suggest0',
-            sel: '.chipbtn.suggest',
-            title: 'Your first call',
-            text: 'Each possession you call one play, then the horde takes its turn. Most points wins. Let the coach call this one: tap ✨ Suggest.',
-          };
+    if (p === 0) {
+      if (!sim.ready)
+        return {
+          id: 'suggest0',
+          sel: '.chipbtn.suggest',
+          title: 'Your first call',
+          text: 'Each possession you call a play, then the horde takes its turn. The side with the most points after 12 possessions wins. Let the coach call your first play: tap ✨ Suggest to continue.',
+        };
+      // The coach's first call is Split Crit Shot on the Sharpshooter and the Hexer (see suggest()): first the play, then Run.
+      const firstCall = presetName === 'Split Crit Shot';
+      if (firstCall && !coachAck.includes('play0'))
+        return {
+          id: 'play0',
+          sel: '.playchip[data-play="split-crit-shot"]',
+          title: 'Split Crit Shot',
+          text: (() => {
+            const left = (kind: string) => {
+              const e = onField(game).find((x) => x.kind === kind);
+              const h = e && sim.hits.find((x) => x.id === e.id);
+              return h ? (h.ko ? 'down' : `at ${h.after} HP`) : '';
+            };
+            return `The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde’s two hitters. The Wizard’s Spacing adds a second target and clears the Sharpshooter’s Quick, and the Cleric’s Empower adds Crit, so the Ranger’s Aimed Shot hits both of them hard. It scores +${sim.shot.points} now and leaves the Sharpshooter ${left('sharpshooter')} and the Hexer ${left('hexer')}, ready to finish next possession.`;
+          })(),
+          ok: 'Next',
+        };
+      return {
+        id: 'run0',
+        sel: '.plantile',
+        title: 'Run it',
+        text: firstCall ? 'Tap Run to play it. That’s how you call a play: tap it in the bar, then tap Run.' : `${playWhy(game, slots, sim)} Tap Run.`,
+      };
+    }
     if (p === 1) {
       if (!coachAck.includes('calls'))
         return {
@@ -1657,6 +1692,7 @@ function PlayChip(props: { game: Game; play: Play; proj?: Projection; on: boolea
   return (
     <button
       className={`chipbtn playchip ${props.on ? 'on' : ''}`}
+      data-play={p.id}
       disabled={!avail}
       onClick={props.onPick}
       aria-label={proj ? `${p.name}: up to +${proj.points} for you (on the ${target?.name ?? 'best target'}), horde +${proj.horde}` : p.name}

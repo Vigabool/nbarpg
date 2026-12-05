@@ -54,6 +54,8 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
     scrolled.current = step.id;
     const el = document.querySelector<HTMLElement>(step.sel);
     if (!el) return;
+    // A play button can sit off the side of the play bar's scrolling row.
+    if (el.closest('.presetrow')) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     // Fixed and sticky parts of the screen are always in view; anything else is brought to the middle if it's hidden.
     const r = el.getBoundingClientRect();
     const sheet = rectOf('.sheet');
