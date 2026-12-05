@@ -87,6 +87,8 @@ import {
   isDragonkin,
   snorePoints,
   noiseParts,
+  gorgerOf,
+  gorgerSize,
   breathDamage,
   furyNow,
   wakesNow,
@@ -1180,6 +1182,15 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     const hurt = (e: Enemy) => (l.ctx.g.enemies.find((x) => x.id === e.id)?.carrying ?? 0) === 0;
     for (const w of onField(g).filter((e) => e.carrying && hurt(e))) notes.push({ t: `Hits the Wyrmling: its ${w.carrying} gold comes back.`, ok: true });
     void gold;
+    const gw = gorgerOf(g);
+    const gw2 = gw && l.ctx.g.enemies.find((x) => x.id === gw.id);
+    if (gw && gw2) {
+      if (gw.rearAt && !gw2.rearAt && gw2.hp > 0) notes.push({ t: `Breaks the Gorger’s lunge: the ${CLASS_INFO[gw.rearAt].name} isn’t swallowed.`, ok: true });
+      if (gw.inside && !l.ctx.g.heroes[gw.inside].swallowed)
+        notes.push({ t: `Cuts the ${CLASS_INFO[gw.inside].name} out of the Gorger (+${g.tuning.cutPoints}).`, ok: true });
+      else if (gw.inside && (gw2.cut ?? 0) > (gw.cut ?? 0))
+        notes.push({ t: `${gw2.cut} of ${g.tuning.cutOut} to cut the ${CLASS_INFO[gw.inside].name} out of the Gorger.`, ok: true });
+    }
     const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1);
     const pr2 = pr && l.ctx.g.enemies.find((x) => x.id === pr.id);
     if (pr && pr2 && pr2.hp > 0 && pr2.fuse !== 1) notes.push({ t: 'Breaks the Scale Priest’s chant.', ok: true });
@@ -2152,7 +2163,8 @@ function LairPlan(props: { game: Game; open: string | null; toggle: (id: string)
     noise: `The Dragon sleeps on its hoard. Every loud thing you do fills its sleep meter (${t.sleepMax}): opening a chest ${t.noiseChest}, a kobold taken down ${t.noiseKobold}, a guardian ${t.noiseChampion}, an area move (Spacing, Chain Lightning, Volley, Meteor) ${t.noiseArea}, and the Scale Priest’s chant ${t.chantNoise}. While it sleeps its breath scorches the floor every turn: ${t.snoreBase}, +1 for every ${t.snoreStep} noise. When the meter fills, it wakes.`,
     chests: `${t.chests} treasure chests: two at tip-off, one in Q2 and one in Q3. Each is locked until its kobold guards are down. Breaking one open scores ${t.chestPoints} and ${t.chestGold} gold, and it’s loud. One of them is a Mimic: it bites the hero who opens it and fights with the horde. The getaway: you keep your gold only if you win (or slay the Dragon). Lose and it’s all gone. The Wyrmling steals from you, too.`,
     traps: `Fire vents are built into the lair: each erupts every ${t.ventEvery} turns on the hero who finished your play. From Q2 the Kobold Trapper sets a snare every ${t.snareEvery} turns that springs the turn after, on the same hero. Quick can’t dodge them and your defense can’t stop them; a real hit disarms a snare or blocks a vent for good (+1).`,
-    dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (about a third of its hit, less Armor, +1 for every ${t.furyPer} gold you hold when it wakes), strikes in the horde’s plays, and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
+    gorger: `It rises at halftime (+${t.gorgerNoise} noise), fed on the first half’s bodies: ${t.gorgerHp} HP, +${t.gorgerPerMeal} per meal (each takedown before halftime: a kobold is one meal, any other foe two), at most ${t.gorgerCap}. Each enemy turn it rears at the biggest meal (the hero with the most HP, or a Taunter) and swallows them the next. A single hit of ${t.gorgerBreak}+ on it, or a Disable, breaks the lunge. Inside, a hero sits out your plays and is digested every turn (+${t.digestPoints} for the horde); any damage to the Gorger, splash too, cuts them out at ${t.cutOut} (+${t.cutPoints}). Take it down for +${t.gorgerPoints}. Every takedown in the first half makes it bigger.`,
+    dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (about a third of its hit, less Armor, +1 for every ${t.furyPer} gold you hold, counted live), strikes in the horde’s plays, and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
   };
   return (
     <section className="stack">
@@ -2161,6 +2173,12 @@ function LairPlan(props: { game: Game; open: string | null; toggle: (id: string)
         {item('noise', '💤', 'Keep it asleep', g.lair ? `noise ${g.lair.meter}/${g.lair.max}` : '')}
         {item('chests', '🧰', 'Rob the chests', `${t.chestGold} gold each · one bites`)}
         {item('traps', '🪤', 'Traps', 'vents and snares')}
+        {item(
+          'gorger',
+          '🪱',
+          'The Gorger',
+          quarterOf(g.possession) >= 3 ? 'rose at halftime' : `rises at halftime · ${gorgerSize(t, g.lair?.meals ?? 0)} HP so far`,
+        )}
         {item('dragon', '🐉', 'Slay the Dragon', 'win on the spot')}
       </div>
       {props.open && text[props.open] && (
@@ -2411,6 +2429,17 @@ function LairObjectives(props: { game: Game }) {
         {d && !lair.awake && (
           <span>
             <Rich>{`🐉 Snore +${snorePoints(g)} a turn${wakesNow(g) ? ' · wakes this turn!' : ''}`}</Rich>
+          </span>
+        )}
+        {gorgerOf(g) && (
+          <span>
+            <Rich>
+              {gorgerOf(g)!.inside
+                ? `🪱 The Gorger is digesting the ${CLASS_INFO[gorgerOf(g)!.inside!].name}: ${gorgerOf(g)!.cut ?? 0}/${g.tuning.cutOut} to cut them out`
+                : gorgerOf(g)!.rearAt
+                  ? `🪱 The Gorger rears at the ${CLASS_INFO[gorgerOf(g)!.rearAt!].name}: a hit of ${g.tuning.gorgerBreak}+ breaks it`
+                  : '🪱 The Gorger is hungry'}
+            </Rich>
           </span>
         )}
       </div>
@@ -2695,6 +2724,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
   const chant = take((x) => /chant/.test(x.t));
   const woke = take((x) => /wakes the Dragon|^The Dragon joins/.test(x.t));
   const roam = take((x) => /moves to guard a chest/.test(x.t));
+  const gorge = take((x) => /^The Gorger|isn’t digested/.test(x.t));
   const snore = take((x) => /snores|sleeping breath is held back/.test(x.t));
   const breath = take((x) => /Fire Breath:/.test(x.t));
   const springs = take((x) => / · (springs|erupts):/.test(x.t));
@@ -2735,7 +2765,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       effect: true,
       detail: [
         ...woke.map((x) => x.t),
-        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn, less each hero’s Armor (Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold when it wakes. It also strikes in the horde’s plays. Slay it to win, or outlast it.`,
+        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn, less each hero’s Armor (Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold (counted every turn, so robbing chests after it wakes costs you). It also strikes in the horde’s plays. Slay it to win, or outlast it.`,
       ],
     });
   if (d && !lair.awake && !woke.length && (snore.length || !horde))
@@ -2788,6 +2818,36 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       ],
     });
   const w = onField(g).find((e) => e.kind === 'cutthroat');
+  const gw = gorgerOf(g);
+  if (gw && (gorge.length || !horde)) {
+    const t = gorge.map((x) => x.t).join(' ');
+    const inside = gw.inside ? CLASS_INFO[gw.inside].name : '';
+    const label = /swallows the (\w+)/.exec(t)
+      ? `🪱 Gorger → swallows the ${/swallows the (\w+)/.exec(t)![1]}`
+      : /digests the (\w+)/.exec(t)
+        ? `🪱 Gorger → digests the ${/digests the (\w+)/.exec(t)![1]}`
+        : /rears at the (\w+)/.exec(t)
+          ? `🪱 Gorger → rears at the ${/rears at the (\w+)/.exec(t)![1]}`
+          : /Disabled/.test(t)
+            ? '🪱 Gorger → Disabled'
+            : /isn’t digested/.test(t)
+              ? '🪱 Gorger → held by Sanctuary'
+              : inside
+                ? `🪱 Gorger → digests the ${inside}`
+                : gw.rearAt
+                  ? `🪱 Gorger → swallows the ${CLASS_INFO[gw.rearAt].name}`
+                  : '🪱 Gorger → rears';
+    rows.push({
+      key: 'gorger',
+      label,
+      value: /swallows/.test(label) ? 'SWALLOW' : pts(gorge) ? `+${pts(gorge)}` : '—',
+      effect: !pts(gorge),
+      detail: [
+        ...gorge.map((x) => x.t),
+        `The Gorger rears at the biggest meal (the hero with the most HP; the Warrior if it’s Taunted) and swallows them on the next enemy turn, unless a single hit of ${g.tuning.gorgerBreak} or more lands on it, or it’s Disabled. A swallowed hero is out of the game and digested every turn for ${gw.damage} (+${g.tuning.digestPoints}; Armor doesn’t help). ${g.tuning.cutOut} damage on the Gorger from anything, splash included, cuts them out (+${g.tuning.cutPoints}). Digested to 0, they go down and the Gorger grows. Sanctuary holds back digestion; Slowed halves it.`,
+      ],
+    });
+  }
   if (roam.length)
     rows.push({
       key: 'roam',
@@ -3217,6 +3277,14 @@ function statusChips(g: Game, e: Enemy) {
     if (e.kind === 'cutthroat') out.push(e.carrying ? { t: `💰 Carrying ${e.carrying}`, c: 'cont' } : { t: '💰 Shiny Thief', c: 'cont' });
     if (e.kind === 'trap') out.push({ t: `🪤 Springs this turn (${e.trapDmg ?? 0})`, c: 'cont' });
     if (e.kind === 'vent') out.push({ t: (e.fuse ?? 1) <= 1 ? `♨️ Erupts this turn (${e.trapDmg ?? 0})` : `♨️ Erupts in ${e.fuse}`, c: 'cont' });
+    if (e.kind === 'gorger')
+      out.push(
+        e.inside
+          ? { t: `😋 Digesting the ${CLASS_INFO[e.inside].name} · ${e.cut ?? 0}/${g.tuning.cutOut} to cut out`, c: 'cont' }
+          : e.rearAt
+            ? { t: `🪱 Rears at the ${CLASS_INFO[e.rearAt].name} · ${g.tuning.gorgerBreak}+ hit breaks it`, c: 'cont' }
+            : { t: '🪱 Hungry', c: 'cont' },
+      );
     if (isDragonkin(g, e)) out.push({ t: '🐲 Fire: half', c: 'cont' });
   }
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
@@ -3444,9 +3512,11 @@ function Board(props: {
                                     ? `Springs on your finisher · ${e.trapDmg ?? 0}`
                                     : e.kind === 'vent'
                                       ? `Erupts every ${g.tuning.ventEvery} turns · ${e.trapDmg ?? 0}`
-                                      : e.kind === 'mimic'
-                                        ? 'A chest with teeth'
-                                        : 'Treasure'}
+                                      : e.kind === 'gorger'
+                                        ? `Swallows the biggest meal · digests ${e.damage}`
+                                        : e.kind === 'mimic'
+                                          ? 'A chest with teeth'
+                                          : 'Treasure'}
               </span>
               <div className={`bar ${e.kind === 'wagon' || e.kind === 'chest' ? 'gate' : 'horde'}`}>
                 <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
@@ -3678,6 +3748,7 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
             </span>
             <HeroVitals hero={h} />
             <span className="hchips">
+              {h.swallowed && <span className="hchip low">🪱 Swallowed</span>}
               {props.inPlay.has(c) && <span className="hchip ball">In play</span>}
               {r && (
                 <span className="hchip def" title={r.full} aria-label={r.full}>
@@ -3775,6 +3846,11 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                     <td>Fire Breath</td>
                     <td>—</td>
                     <td>{g.stats.horde.breath ?? 0}</td>
+                  </tr>
+                  <tr>
+                    <td>Gorger (digesting)</td>
+                    <td>—</td>
+                    <td>{g.stats.horde.gorger ?? 0}</td>
                   </tr>
                 </>
               ) : (
@@ -3966,6 +4042,9 @@ function Halftime(props: {
           {g.siege?.routed
             ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
             : `Q3 brings ${[...arrivals.map((e) => (e.player ? `the ${e.name} (${e.player})` : `the ${e.name}`)), `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
+          {g.lair && g.enemies.some((e) => e.kind === 'gorger' && !e.arrived) && (
+            <Rich>{` The floor is shaking: the Gorger rises, fed on ${g.lair.meals ?? 0} bodies from the first half: ${gorgerSize(g.tuning, g.lair.meals ?? 0)} HP, digesting ${g.tuning.gorgerDmg + Math.floor((g.lair.meals ?? 0) / g.tuning.gorgerDmgStep)} a turn${g.lair.awake ? '' : `, and its rising is loud (noise +${g.tuning.gorgerNoise})`}.`}</Rich>
+          )}
           {g.lair
             ? g.lair.awake
               ? ` The Dragon is awake: Fire Breath, ${breathDamage(g)} to every hero, every turn.`
@@ -4495,7 +4574,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Dragon’s Lair',
-      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire.',
+      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

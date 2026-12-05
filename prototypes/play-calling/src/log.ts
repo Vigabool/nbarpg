@@ -129,6 +129,8 @@ function hordeLabel(b: LogBeat): string {
   if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;
   if (/^The dead are loose/.test(t)) return 'loose dead';
   if (/pillage/i.test(t)) return 'pillage';
+  if ((m = t.match(/^The Gorger digests the (\w+).*is digested/))) return `Gorger digests the ${m[1]}, ${m[1]} down`;
+  if ((m = t.match(/^The Gorger digests the (\w+)/))) return `Gorger digests the ${m[1]}`;
   if (/^Turnover/.test(t)) return 'turnover fast break';
   return t.split(':')[0];
 }
@@ -159,6 +161,9 @@ function hordeNotes(beats: LogBeat[]): string[] {
     else if ((m = b.text.match(/^Noise (\+\d+ \(.+?\)): the sleep meter is at (\d+\/\d+)/))) out.push(`noise ${m[1]} → ${m[2]}`);
     else if (/wakes the Dragon/.test(b.text)) out.push(b.text.replace(/!.*/, '').toLowerCase());
     else if (/^The Dragon joins/.test(b.text)) out.push('the Dragon joins the play');
+    else if ((m = b.text.match(/^The Gorger rears at the (\w+)/))) out.push(`the Gorger rears at the ${m[1]}`);
+    else if ((m = b.text.match(/^The Gorger swallows the (\w+)/))) out.push(`the Gorger swallows the ${m[1]}`);
+    else if (/^The Gorger is Disabled/.test(b.text)) out.push('the Gorger is Disabled');
     else if ((m = b.text.match(/^The skeletons reknit: (\d+)/))) out.push(`${m[1]} skeleton${m[1] === '1' ? '' : 's'} reknit`);
     else if ((m = b.text.match(/^(.+?) · Paralyzing Claws: the (\w+) loses a touch/))) out.push(`${m[1]} takes a touch from the ${m[2]}`);
   }
@@ -211,6 +216,7 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
       [crypt ? 'loose dead' : 'pillage', stats.horde.pillage],
       ['Fire Breath', stats.horde.breath ?? 0],
       ['snares and vents', stats.horde.traps ?? 0],
+      ['Gorger', stats.horde.gorger ?? 0],
       ['wolf riders (in the two above)', stats.horde.wolves ?? 0],
       ['turnovers', stats.horde.turnovers],
     ]),

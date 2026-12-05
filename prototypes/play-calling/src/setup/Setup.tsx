@@ -661,8 +661,8 @@ export function EncounterScreen(props: {
                 </span>
               ) : lair ? (
                 <span className="small">
-                  Boss: {enemyInfo('dragon', e).icon} <strong>the Dragon</strong>, asleep on its hoard · {DEFAULT_TUNING.chests} chests (one a Mimic), snares
-                  and fire vents
+                  Boss: {enemyInfo('dragon', e).icon} <strong>the Dragon</strong>, asleep on its hoard · {DEFAULT_TUNING.chests} chests (one a Mimic), snares,
+                  fire vents and the Gorger
                 </span>
               ) : (
                 <span className="small">
@@ -691,7 +691,8 @@ export function EncounterScreen(props: {
                         kobolds are down for points and gold; keep the gold only if you win (the getaway). Loose kobolds move in to guard them again. When the
                         meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, and it joins the horde’s plays. Slay the Dragon and you win on
                         the spot. The Scale Priest’s chant, the Wyrmling (Shiny Thief), the Trapper’s snares and two fire vents want answers; dragonkin shrug
-                        off half of fire.
+                        off half of fire. At halftime the Gorger rises, fed on the first half’s takedowns, and swallows the biggest meal unless a hard hit
+                        breaks its lunge.
                       </Rich>
                     ) : (
                       <Rich>

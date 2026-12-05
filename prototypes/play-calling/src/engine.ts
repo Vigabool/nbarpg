@@ -230,12 +230,31 @@ export interface Tuning {
   dragonHp: number;
   ambushMult: number;
   dragonPoints: number;
-  /** Fire Breath, awake: this × the dragon's hit to every hero (Armor counts), +1 for every furyPer gold held when it woke; it scores breathPoints. */
+  /** Fire Breath, awake: this × the dragon's hit to every hero (Armor counts), +1 for every furyPer gold held right now (live fury); it scores breathPoints. */
   breathMult: number;
   breathPoints: number;
   /** Awake, the dragon strikes in the horde's called plays: 0 off, 1 after the other hitters, 2 first. */
   dragonCalls: number;
   furyPer: number;
+  /** The Gorger (Q3): HP gorgerHp + gorgerPerMeal per first-half body, at most gorgerCap. */
+  gorgerHp: number;
+  gorgerPerMeal: number;
+  gorgerCap: number;
+  /** Its digestion each turn: gorgerDmg, +1 per gorgerDmgStep meals (ignores Armor). */
+  gorgerDmg: number;
+  gorgerDmgStep: number;
+  /** A single hit this big breaks its rear. */
+  gorgerBreak: number;
+  /** Damage on it that cuts a swallowed hero out (+cutPoints). */
+  cutOut: number;
+  cutPoints: number;
+  /** The horde scores this per turn of digestion. */
+  digestPoints: number;
+  gorgerPoints: number;
+  /** Its arrival's noise on the sleep meter. */
+  gorgerNoise: number;
+  /** A digested hero: it heals and grows by this. */
+  gorgerFeed: number;
   /** Slaying the dragon opens the hoard: this much gold. */
   hoardGold: number;
 }
@@ -362,6 +381,18 @@ export const DEFAULT_TUNING: Tuning = {
   breathPoints: 3,
   dragonCalls: 2,
   furyPer: 20,
+  gorgerHp: 40,
+  gorgerPerMeal: 3,
+  gorgerCap: 80,
+  gorgerDmg: 6,
+  gorgerDmgStep: 4,
+  gorgerBreak: 12,
+  cutOut: 15,
+  cutPoints: 2,
+  digestPoints: 2,
+  gorgerPoints: 6,
+  gorgerNoise: 5,
+  gorgerFeed: 10,
   hoardGold: 100,
 };
 export type Difficulty = 'normal' | 'hard';
@@ -388,6 +419,8 @@ export interface Hero {
   armor: number;
   exposed: boolean;
   untargetable: boolean;
+  /** The Dragon's Lair: inside the Gorger (out of the game until cut out). */
+  swallowed?: boolean;
   /** Quick (Spacing's pass): dodges the first horde hit this turn. */
   quick: boolean;
   lastStand: boolean;
@@ -476,6 +509,11 @@ export interface Enemy {
   carrying?: number;
   /** A snare's or a fire vent's hit. */
   trapDmg?: number;
+  /** The Gorger: the hero it's rearing at (it swallows them next enemy turn). */
+  rearAt?: Cls;
+  /** The Gorger: the hero inside it, and the damage dealt toward cutting them out. */
+  inside?: Cls;
+  cut?: number;
 }
 
 export interface HordeCall {
@@ -514,6 +552,8 @@ export interface Stats {
     /** The Dragon's Lair: Fire Breath, and snares and vents. */
     breath?: number;
     traps?: number;
+    /** The Gorger's digestion (its takedowns count as takedowns). */
+    gorger?: number;
   };
 }
 
@@ -591,11 +631,13 @@ export interface Game {
 /**
  * The Dragon's Lair's heist. meter: the noise so far (the dragon wakes at sleepMax). loot: gold the party holds (kept
  * only by winning or slaying the dragon); stolen: gold the Wyrmling got back to the hoard; fury: Fire Breath's bonus
- * from the gold held when the dragon woke. finisher: the hero who finished the last play (snares and vents spring on
+ * from the gold held right now. finisher: the hero who finished the last play (snares and vents spring on
  * them). bite: a Mimic revealed this step bites back.
  */
 export interface LairState {
   meter: number;
+  /** Bodies the first half left on the floor (a kobold 1, a guardian 2): the Gorger's size. */
+  meals?: number;
   max: number;
   awake: boolean;
   /** The possession the dragon woke on (undefined while it sleeps). */
@@ -613,7 +655,7 @@ export interface LairState {
   /** What woke the dragon: a hit while it slept, or the meter filling. */
   wokeBy?: 'ambush' | 'noise';
   /** This possession's noise by source (shown after the party's play, then cleared). */
-  noiseTurn?: Record<string, { n: number; pts: number }>;
+  noiseTurn?: Record<string, { n: number; pts: number; want?: number }>;
   /** The game's noise by source. */
   noiseBy?: Record<string, number>;
 }
@@ -841,6 +883,16 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
         fuse: Math.min(tuning.ventEvery, 2 + i),
         trapDmg: tuning.ventDamage,
       });
+    // The Gorger: rises at halftime, sized by the first half's bodies (set when it arrives).
+    enemies.push({
+      ...goblin(`e${id++}`, tuning, 3, enc),
+      kind: 'gorger',
+      name: enemyInfo('gorger', enc).name,
+      maxHp: tuning.gorgerHp,
+      hp: tuning.gorgerHp,
+      damage: tuning.gorgerDmg,
+      points: tuning.gorgerPoints,
+    });
   }
   const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
     ...goblin(`e${id++}`, tuning, quarter, enc),
@@ -998,6 +1050,10 @@ function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'g
   };
 }
 
+/** The Gorger's HP for this many first-half bodies. */
+export const gorgerSize = (t: Tuning, meals: number) => Math.min(t.gorgerCap, t.gorgerHp + t.gorgerPerMeal * meals);
+export const gorgerOf = (g: Game) => onField(g).find((e) => e.kind === 'gorger');
+
 /** Bring in this quarter's arrivals; goblins fill the ram to 4 first. */
 function arrive(g: Game) {
   const q = quarterOf(g.possession);
@@ -1009,6 +1065,12 @@ function arrive(g: Game) {
     if (!e.arrived && e.quarter <= q && e.hp > 0) {
       e.arrived = true;
       came.push(e);
+      if (e.kind === 'gorger' && g.lair) {
+        const meals = g.lair.meals ?? 0;
+        e.maxHp = e.hp = gorgerSize(g.tuning, meals);
+        e.damage = g.tuning.gorgerDmg + Math.floor(meals / g.tuning.gorgerDmgStep);
+        makeNoise(g, g.tuning.gorgerNoise, 'the Gorger rising');
+      }
       if (e.kind === 'goblin' && (g.encounter === 'crypt' || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap)))) e.onRam = true;
     }
   g.wave = null;
@@ -1090,10 +1152,10 @@ export const snorePoints = (g: Game) =>
   g.lair && !g.lair.awake && dragon(g)
     ? g.tuning.snoreBase + (g.difficulty === 'hard' ? g.tuning.hardSnore : 0) + Math.floor(g.lair.meter / g.tuning.snoreStep)
     : 0;
-/** Fire Breath's damage to every hero: breathMult × the dragon's hit, + its fury. */
+/** Fire Breath's damage to every hero: breathMult × the dragon's hit, + its fury (live: the gold held now). */
 export const breathDamage = (g: Game) => {
   const d = dragon(g);
-  return d && g.lair ? Math.round(d.damage * g.tuning.breathMult) + g.lair.fury : 0;
+  return d && g.lair ? Math.round(d.damage * g.tuning.breathMult) + furyNow(g) : 0;
 };
 /** The fury the dragon would wake with now: +1 to Fire Breath for every furyPer gold the party holds (the Wyrmling's haul too). */
 export const furyNow = (g: Game) => {
@@ -1110,14 +1172,15 @@ function makeNoise(g: Game, n: number, source: string) {
   g.lair.meter = Math.min(g.lair.max, g.lair.meter + n);
   const added = g.lair.meter - before;
   if (!added) return;
+  const wanted = n;
   // The chant has its own line in the horde's turn; everything else is the party's play.
   const t = source === 'chant' ? {} : (g.lair.noiseTurn ??= {});
-  t[source] = { n: (t[source]?.n ?? 0) + 1, pts: (t[source]?.pts ?? 0) + added };
+  t[source] = { n: (t[source]?.n ?? 0) + 1, pts: (t[source]?.pts ?? 0) + added, want: (t[source]?.want ?? 0) + wanted };
   const by = (g.lair.noiseBy ??= {});
   by[source] = (by[source] ?? 0) + added;
 }
 /** How a noise source reads: "Spacing 2", "3 kobolds 3", "a guardian 2", "a chest 3". */
-export function noiseParts(t: Record<string, { n: number; pts: number }>): string[] {
+export function noiseParts(t: Record<string, { n: number; pts: number; want?: number }>): string[] {
   return Object.entries(t).map(([k, v]) => {
     const many = v.n > 1;
     const name =
@@ -1138,7 +1201,7 @@ export function noiseParts(t: Record<string, { n: number; pts: number }>): strin
               : many
                 ? `${k} ×${v.n}`
                 : k;
-    return `${name} ${v.pts}`;
+    return `${name} ${v.pts}${v.want && v.pts < v.want ? ` of ${v.want}, the meter is full` : ''}`;
   });
 }
 /** After the party's play: what it added to the sleep meter, and from what (then it starts over). */
@@ -1179,7 +1242,7 @@ export const gatePoints = (g: Game, d: number) => {
   return Math.floor((g.gate.dmg + dd) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + (dd >= g.gate.hp && dd > 0 ? g.tuning.breachBonus : 0);
 };
 export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
-export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0);
+export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
 const isChampion = (e: Enemy) => e.kind !== 'goblin' && !isObject(e);
 
 const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);
@@ -1210,6 +1273,7 @@ export function playAvailable(g: Game, play: Play): { ok: boolean; why?: string 
   for (const [c, n] of Object.entries(need) as [Cls, number][]) {
     const h = g.heroes[c];
     if (h.benched > 0 || h.hp <= 0) return { ok: false, why: `${CLASS_INFO[c].name} is on the bench` };
+    if (h.swallowed) return { ok: false, why: `${CLASS_INFO[c].name} is inside the Gorger` };
     if (h.touches < n) return { ok: false, why: `${CLASS_INFO[c].name} is out of touches` };
   }
   for (const s of play.steps) {
@@ -1517,6 +1581,14 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   // Crew takedowns (and Sappers and charges in the Goblin Siege) provoke the horde's Hunt.
   if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
   // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
+  if (g.lair && !isObject(e) && e.kind !== 'dragon' && e.kind !== 'gorger' && quarterOf(g.possession) <= 2)
+    g.lair.meals = (g.lair.meals ?? 0) + (e.kind === 'goblin' ? 1 : 2);
+  if (g.lair && e.kind === 'gorger' && e.inside) {
+    const h = g.heroes[e.inside];
+    h.swallowed = false;
+    text += ` and the ${CLASS_INFO[e.inside].name} climbs out`;
+    e.inside = undefined;
+  }
   if (g.lair && !isObject(e) && e.kind !== 'dragon') {
     makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion, e.kind === 'goblin' ? 'kobold' : 'guardian');
     if (e.kind === 'goblin' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
@@ -1906,6 +1978,26 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         note(`the ${short(e)} drops the ${e.carrying} gold it was carrying`);
         e.carrying = 0;
         g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
+      }
+      // The Gorger: a big enough hit breaks its rear; any damage cuts toward a swallowed hero.
+      if (g.lair && dealt > 0 && e.kind === 'gorger' && e.hp > 0) {
+        if (e.rearAt && dealt >= g.tuning.gorgerBreak) {
+          note(`the Gorger’s lunge at the ${CLASS_INFO[e.rearAt].name} breaks`);
+          e.rearAt = undefined;
+        } else if (e.rearAt) note(`too light to break the Gorger’s lunge (${g.tuning.gorgerBreak} in one hit)`);
+        if (e.inside) {
+          e.cut = (e.cut ?? 0) + dealt;
+          if (e.cut >= g.tuning.cutOut) {
+            const freed = e.inside;
+            g.heroes[freed].swallowed = false;
+            e.inside = undefined;
+            e.cut = 0;
+            g.score.party += g.tuning.cutPoints;
+            g.stats.party.objectives += g.tuning.cutPoints;
+            g.stats.heroes[h.cls].pts += g.tuning.cutPoints;
+            note(`the ${CLASS_INFO[freed].name} is cut out of the Gorger (+${g.tuning.cutPoints})`);
+          } else note(`${e.cut} of ${g.tuning.cutOut} to cut the ${CLASS_INFO[e.inside].name} out`);
+        }
       }
       if (g.siege && dealt > 0) {
         e.lastHitBy = h.cls;
@@ -2748,6 +2840,95 @@ function wake(g: Game, frames: Frame[]) {
   }
 }
 
+/** The hero the Gorger rears at: the taunter if it's Taunted, else the biggest meal (the most HP). */
+export function gorgerTarget(g: Game, w: Enemy): Cls | null {
+  const hs = activeHeroes(g).filter((h) => !h.untargetable);
+  if (!hs.length) return null;
+  if (w.taunted && hs.some((h) => h.cls === 'warrior')) return 'warrior';
+  return [...hs].sort((a, b) => b.hp - a.hp)[0].cls;
+}
+
+/**
+ * The Gorger's turn: digest the hero inside, or swallow the hero it reared at, or rear at the biggest meal. Disabled,
+ * it does nothing (a rear breaks); Sanctuary holds back digestion; Slowed halves it.
+ */
+function gorgerTurn(g: Game, frames: Frame[]) {
+  const w = gorgerOf(g);
+  if (!w || !g.lair) return;
+  if (w.disabled) {
+    const was = w.rearAt;
+    w.rearAt = undefined;
+    frames.push({
+      game: clone(g),
+      text: `The Gorger is Disabled: ${w.inside ? 'no digestion this turn' : was ? `its lunge at the ${CLASS_INFO[was].name} breaks` : 'it lies still this turn'}.`,
+      side: 'party',
+      actor: w.id,
+    });
+    return;
+  }
+  if (w.inside) {
+    const h = g.heroes[w.inside];
+    if (g.sanctuary > 0) {
+      frames.push({ game: clone(g), text: `Sanctuary holds: the ${CLASS_INFO[h.cls].name} isn’t digested this turn.`, side: 'party', actor: w.id });
+      return;
+    }
+    const dmg = w.slowed ? Math.ceil(w.damage / 2) : w.damage;
+    h.hp -= dmg;
+    let pts = g.tuning.digestPoints;
+    g.stats.horde.gorger = (g.stats.horde.gorger ?? 0) + pts;
+    let end = '';
+    if (h.hp <= 0) {
+      if (h.lastStand) h.hp = 1;
+      else {
+        h.hp = 0;
+        h.benched = 3;
+        h.swallowed = false;
+        pts += 4;
+        g.stats.horde.takedowns += 4;
+        w.inside = undefined;
+        w.cut = 0;
+        w.maxHp += g.tuning.gorgerFeed;
+        w.hp = Math.min(w.maxHp, w.hp + g.tuning.gorgerFeed);
+        end = ` The ${CLASS_INFO[h.cls].name} is digested: the Gorger heals ${g.tuning.gorgerFeed} and grows.`;
+      }
+    }
+    g.score.horde += pts;
+    frames.push({
+      game: clone(g),
+      text: `The Gorger digests the ${CLASS_INFO[h.cls].name}: ${dmg}${w.slowed ? ' (Slowed: half)' : ''}: +${pts}.${end}`,
+      side: 'horde',
+      actor: w.id,
+      pts,
+    });
+    return;
+  }
+  if (w.rearAt) {
+    const h = g.heroes[w.rearAt];
+    w.rearAt = undefined;
+    if (activeHeroes(g).includes(h) && !h.untargetable) {
+      h.swallowed = true;
+      w.inside = h.cls;
+      w.cut = 0;
+      frames.push({
+        game: clone(g),
+        text: `The Gorger swallows the ${CLASS_INFO[h.cls].name}: out of the game until ${g.tuning.cutOut} damage on the Gorger cuts them out.`,
+        side: 'horde',
+        actor: w.id,
+      });
+      return;
+    }
+  }
+  const t = gorgerTarget(g, w);
+  if (!t) return;
+  w.rearAt = t;
+  frames.push({
+    game: clone(g),
+    text: `The Gorger rears at the ${CLASS_INFO[t].name}${w.taunted ? ' (Taunted)' : ', the biggest meal'}: it swallows them next turn unless a hit of ${g.tuning.gorgerBreak} or more lands on it, or it’s Disabled.`,
+    side: 'horde',
+    actor: w.id,
+  });
+}
+
 /**
  * The Dragon's Lair's turn after the horde's play: snares and vents spring on the hero who finished your play, the
  * Trapper sets a new snare, the Wyrmling runs off with gold or snatches more, and the dragon breathes: the sleeping
@@ -2806,6 +2987,7 @@ function lairTurn(g: Game, frames: Frame[]) {
       actor: tr.id,
     });
   }
+  gorgerTurn(g, frames);
   // Loose kobolds move to guard a chest short of guards, one per chest a turn: an open chest locks again.
   if (g.tuning.koboldRoam) {
     let moves = 0;
@@ -2892,9 +3074,19 @@ function lairTurn(g: Game, frames: Frame[]) {
   }
   g.score.horde += pts;
   g.stats.horde.breath = (g.stats.horde.breath ?? 0) + pts - 4 * downs.length;
+  // Armor's cut: one line when every hero has the same, a list otherwise.
+  const hit = activeHeroes(g).filter((h) => !h.untargetable).length + downs.length;
+  const through = new Set(shielded.map((x) => x.split(' ').pop()));
+  const armorNote = !shielded.length
+    ? ''
+    : shielded.length === hit && through.size === 1
+      ? [...through][0] === '0'
+        ? ' (Armor stops it on every hero)'
+        : ` (Armor: ${[...through][0]} gets through to every hero)`
+      : ` (Armor: ${shielded.join(', ')})`;
   frames.push({
     game: clone(g),
-    text: `${d.name} · Fire Breath: ${splash} to every hero${shielded.length ? ` (Armor: ${shielded.join(', ')})` : ''}${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
+    text: `${d.name} · Fire Breath: ${splash} to every hero${armorNote}${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
     side: 'horde',
     actor: d.id,
     pts,
@@ -3367,7 +3559,7 @@ export interface Projection {
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
  * the skeletons it would have eaten. Scripts can turn each off with BOT='{"seeHorde":false}'.
  */
-export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.3, guardShare: 0.3 };
+export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.3, guardShare: 0.3, swallowCost: 8 };
 
 export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
   const { game: partyGame } = runPossession(g, play, targetId, {}, { preview: true });
@@ -3561,6 +3753,10 @@ function lairValue(g: Game, after: Game, path?: BotPath): number {
     v += down * worth * BOT.guardShare;
     if (!chestLocked(g, c)) v += ((c.hp - ca.hp) / c.maxHp) * worth * 0.5;
   }
+  // The Gorger: a hero swallowed costs the turns they're out; one cut out gets them back.
+  const inside = (x: Game) => CLASSES.filter((c) => x.heroes[c].swallowed);
+  v -= inside(after).filter((c) => !inside(g).includes(c)).length * BOT.swallowCost;
+  v += inside(g).filter((c) => !after.heroes[c].swallowed && after.heroes[c].hp > 0).length * BOT.swallowCost;
   // A fire vent blocked: its eruptions for the rest of the game.
   for (const t of onField(g).filter((e) => e.kind === 'vent')) if (!standing(after, t.id)) v += (hitPts + 1) * Math.min(3, left / g.tuning.ventEvery) * 0.6;
   // The Trapper down: no more snares.

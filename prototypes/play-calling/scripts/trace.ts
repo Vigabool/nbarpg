@@ -38,6 +38,7 @@ while (g.phase !== 'final') {
     const t = onField(g).find((e) => e.id === best.targetId);
     const r = runPossession(g, play, best.targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls))));
     g = r.game;
+    if (process.env.FRAMES) for (const f of r.frames) if (new RegExp(process.env.FRAMES).test(f.text)) console.log(`     · ${f.text}`);
     console.log(`P${before + 1} ${play.id} → ${t?.name ?? best.targetId} | ${g.score.party}–${g.score.horde}`);
   }
   const l = g.lair;

@@ -180,4 +180,24 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
 
 `hardSnore` 0 would put the suggested book at +10.6 on Hard.
 
+**Third pass, after four more Hard playtests (Dec 5): the Gorger and live fury.** The user won 69–53, 81–72, 79–51 and 68–46. Two findings: robbing chests after the dragon woke was free (fury was fixed at the wake), and in the second half the dragon was the only target left, so slaying it became the default. The user asked for a new halftime wave, not a repeat of earlier enemies, and picked the Gorger ("Biggest meal, +5 noise, yes any damage").
+
+- **Live fury:** Fire Breath gets +1 for every `furyPer` (20) gold held *now*, so each chest opened after the wake makes the breath hotter.
+- **The Gorger** (🪱, Q3): a cave worm drawn up by the fighting. Its rising makes +`gorgerNoise` (5) noise. It is sized by the first half's **meals**: each takedown in Q1–Q2 is one meal for a kobold and two for any other foe (objects, the dragon and the Gorger don't count). HP is `gorgerHp` 40 + `gorgerPerMeal` 3 per meal, at most `gorgerCap` 80. Digestion is `gorgerDmg` 6, +1 per `gorgerDmgStep` 4 meals.
+  - Each enemy turn it **rears** at the biggest meal: the hero with the most HP, or a Taunter. On the next enemy turn it **swallows** that hero, unless a single hit of `gorgerBreak` 12+ lands on it or it's Disabled.
+  - A **swallowed** hero is out of your plays. Each enemy turn the hero is digested (the Gorger's hit, Armor doesn't count) for +`digestPoints` 2. Sanctuary holds the digestion, and Last Stand keeps the hero at 1. At 0 HP the hero is benched, the horde scores +4, and the Gorger heals and grows by `gorgerFeed` 10.
+  - **Any damage** to the Gorger, splash included, counts toward cutting the hero out: `cutOut` 15 frees them (+`cutPoints` 2). Taking the Gorger down (+`gorgerPoints` 6) frees them too.
+  - Bots count a swallow as `BOT.swallowCost` 8.
+- Text fixes: Fire Breath says when Armor stops it on every hero, and the noise line says when the meter is full.
+- **Tuning:** at 24 HP (+2 a meal) the bots' quiet first halves left it at about 30 HP, and Backstab (37) killed it on arrival. At 40 (+3) it takes two or three possessions. The bots always break the lunge with a big hit, so it almost never digests against them (0.1 points a game). Its cost is the possessions it takes. It also gives the second half a target that isn't the dragon: the bots woke the dragon in 22% of games, down from 41%.
+
+| Plan (third pass) | Margin | Notes |
+| --- | --- | --- |
+| Suggested book, no path | +17.7 / +3.3 | 44% close; woke 22% |
+| Clean heist | +18.6 / +2.2 | 0.5 chests, 5.2 gold |
+| Smash and grab | +18.9 / +4.1 | 1.0 chests, 10 gold (live fury) |
+| Dragonslayer | −13.4 / −34.6 | Wins 21 of 32 on Normal; slain 55% Normal, 44% Hard |
+
+If the Gorger feels toothless in play, it could also join the horde's called plays (as the awake dragon does), or rear on the turn it rises.
+
 **Open after the first pass:** whether the meter should drain on a quiet possession; a tell for the Mimic; whether the vents earn their place; what gold buys; the Powers List doc and Smart pick weights for the Lair's roles.

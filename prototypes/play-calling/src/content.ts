@@ -774,7 +774,8 @@ export type EnemyKind =
   | 'chest'
   | 'mimic'
   | 'trap'
-  | 'vent';
+  | 'vent'
+  | 'gorger';
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -850,6 +851,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   mimic: { name: 'Mimic', icon: '👅', job: 'A chest with teeth.' },
   trap: { name: 'Snare', icon: '🪤', job: 'A Kobold Trapper’s snare.' },
   vent: { name: 'Fire vent', icon: '♨️', job: 'A trap built into the lair.' },
+  gorger: { name: 'Gorger', icon: '🪱', job: 'A cave worm that swallows heroes.' },
 };
 
 /** The Dragon's Lair's cast: the same roles, guarding a sleeping dragon's hoard. */
@@ -914,6 +916,11 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Fire vent',
     icon: '♨️',
     job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Quick can’t dodge it.',
+  },
+  gorger: {
+    name: 'Gorger',
+    icon: '🪱',
+    job: 'A cave worm from under the lair, drawn up by the fighting at halftime: bigger for every body the first half left on the floor. It rears at the biggest meal (the hero with the most HP) and swallows them next turn unless a hit of 12 or more lands on it or it’s Disabled. Inside, the hero is out of the game and digested every turn until 15 damage on the Gorger cuts them out.',
   },
 };
 

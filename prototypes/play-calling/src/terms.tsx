@@ -188,7 +188,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   fireBreath: {
     name: 'Fire Breath',
-    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: about a third of its hit, less each hero’s Armor (Quick doesn’t dodge it), +1 for every 20 gold you held when it woke. It scores 3, and 4 for each hero it takes down. Awake, the Dragon also strikes in the horde’s called plays.',
+    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: about a third of its hit, less each hero’s Armor (Quick doesn’t dodge it), +1 for every 20 gold you hold, counted every turn. It scores 3, and 4 for each hero it takes down. Awake, the Dragon also strikes in the horde’s called plays.',
   },
   ambush: {
     name: 'Ambush',
@@ -230,6 +230,14 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Slay the Dragon',
     def: 'Take the Dragon down and the heroes win on the spot, whatever the score: +20, the destroy-the-horde bonus (or enough to win), and the 100-gold hoard. It’s very hard: it has several times a Champion’s HP.',
   },
+  gorger: {
+    name: 'Gorger',
+    def: 'A cave worm that rises at halftime, drawn by the fighting (+5 noise). It fed on every body that fell in the first half: each takedown before halftime is a meal (a kobold one, any other foe two), worth +3 HP: 40 HP to start, at most 80, and it digests 1 more a turn for every 4 meals. Each enemy turn it rears at the biggest meal (the hero with the most HP, or a Taunter) and swallows them on the next turn. Take it down for +6 and whoever is inside climbs out.',
+  },
+  swallow: {
+    name: 'Swallowed',
+    def: 'A hero inside the Gorger sits out your plays and is digested each enemy turn (its hit, Armor doesn’t help), which scores 2. Any damage to the Gorger, splash included, counts toward cutting them out: 15 frees them (+2). Sanctuary holds the digestion; at 0 HP the hero is gone and the Gorger heals and grows. Stop the swallow before it happens: a single hit of 12 or more on a rearing Gorger breaks its lunge, and so does Disabling it.',
+  },
   steal: {
     name: 'Steal',
     def: 'How a stop shows up when the Rogue or Ranger leads the defense; a block when it’s the Warrior, Wizard or Cleric. Either way the horde’s play scores nothing.',
@@ -263,6 +271,10 @@ const FORMS: [string, string][] = [
   ['ambush', 'ambush'],
   ['Ambush', 'ambush'],
   ['Mimic', 'mimic'],
+  ['Gorger', 'gorger'],
+  ['swallows', 'swallow'],
+  ['Swallowed', 'swallow'],
+  ['swallowed', 'swallow'],
   ['the getaway', 'getaway'],
   ['The getaway', 'getaway'],
   ['Shiny Thief', 'shinyThief'],
