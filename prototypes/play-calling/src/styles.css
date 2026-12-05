@@ -3427,3 +3427,132 @@ details.more[open] summary {
 .firstgame h2 {
   margin: 0;
 }
+
+/* ---------- Teaching, phase 2: scouting report, first-sight cards, Suggest's Why? ---------- */
+.scout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scout-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.scoutlink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scoutlink > span:nth-child(2) {
+  flex: 1;
+}
+.firstcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 2px solid var(--ball);
+  border-radius: var(--r);
+  background: var(--ball-soft);
+  color: var(--ink);
+}
+.firstcard .btn,
+.firstcard .linkish {
+  min-height: 40px;
+}
+.planbar .planline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 40px;
+}
+.planbar .planline-row .planline {
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
+}
+.whybtn {
+  flex: none;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--ball);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ball);
+  font-weight: 700;
+  cursor: pointer;
+}
+.whypop {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 40px 6px 0;
+  padding: 8px 10px;
+  border-radius: var(--r);
+  background: var(--ball-soft);
+  color: var(--ink);
+}
+.whypop > span {
+  flex: 1;
+}
+.whypop .x {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.learn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.learn-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.learn-card p {
+  margin: 4px 0 0;
+}
+.learn-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ball);
+  color: #fff;
+  font: 800 18px/1 var(--font-display);
+}
+.guide-enc {
+  margin-top: 8px;
+}
+.guide-enc summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.guide-enc p {
+  margin: 4px 0 0;
+}

@@ -106,6 +106,7 @@ import {
 } from './engine';
 import { Rich, TermLayer } from './terms';
 import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
+import { nextFirst } from './firsts';
 import { BoxView, PossessionSummary, Rows, moveRows } from './summary';
 import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
@@ -183,6 +184,10 @@ interface Saved {
   played?: number;
   /** The Practice game's tips are finished or skipped. */
   coachDone?: boolean;
+  /** First-sight cards already shown and closed (`FIRSTS` ids). */
+  seen?: string[];
+  /** The player turned first-sight cards off. */
+  seenOff?: boolean;
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
@@ -291,6 +296,9 @@ export function App() {
   const [presetName, setPresetName] = useState<string | null>(null);
   /** Suggest is searching for a play. */
   const [suggesting, setSuggesting] = useState(false);
+  /** The play in the builder is Suggest's, unchanged (it can say why), and its reason is open. */
+  const [fromSuggest, setFromSuggest] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
   /** The builder is open; each possession starts with it closed so the board is in full view. */
   const [planOpen, setPlanOpen] = useState(false);
   /** A note shown while aiming, such as Split asking for one more target. */
@@ -336,10 +344,28 @@ export function App() {
   const [coachAck, setCoachAck] = useState<string[]>([]);
   /** The ? overlay is open. */
   const [helpOpen, setHelpOpen] = useState(false);
+  /** First-sight cards the player has closed, and whether they turned them all off. */
+  const [seen, setSeen] = useState<string[]>(saved.seen ?? []);
+  const [seenOff, setSeenOff] = useState(saved.seenOff ?? false);
 
   useEffect(() => {
-    store({ custom, active, books, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter, played, coachDone });
-  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone]);
+    store({
+      custom,
+      active,
+      books,
+      difficulty,
+      tuning,
+      tuningVersion: TUNING_VERSION,
+      callsClosed,
+      planTucked,
+      setup,
+      sampleEncounter,
+      played,
+      coachDone,
+      seen,
+      seenOff,
+    });
+  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -473,16 +499,21 @@ export function App() {
   };
 
   function clearBuild() {
+    setFromSuggest(false);
+    setWhyOpen(false);
     setSlots([null, null, null, null]);
     setAimSlot(null);
     setPresetName(null);
   }
   function setSlotStep(i: number, step: BuildStep | null) {
+    setFromSuggest(false);
     setSlots((ss) => ss.map((x, j) => (j === i ? step : x)));
     setPresetName(null);
   }
   /** Fill the slots from a saved play: its last step finishes, the rest start and support. */
   function loadPreset(p: Play, targetId?: string) {
+    setFromSuggest(false);
+    setWhyOpen(false);
     setSlots(presetSlots(p, targetId));
     setAimSlot(targetId ? null : 3);
     setPresetName(p.name);
@@ -501,6 +532,7 @@ export function App() {
         (p) => p.steps.length === b.play.steps.length && p.steps.every((st, i) => st.cls === b.play.steps[i].cls && st.move === b.play.steps[i].move),
       );
       loadPreset(saved ?? b.play, b.targetId);
+      setFromSuggest(true);
     }, 30);
   }
   function aimAt(id: string) {
@@ -662,6 +694,9 @@ export function App() {
       };
     return null;
   })();
+  // A first-sight card when nothing else is talking (the coach, the ? overlay, a summary); it can sit under a wave banner.
+  const waveUp = !replay && game.phase === 'party' && !!game.wave && waveClosed !== game.possession;
+  const firstCard = screen === 'game' && !replay && !coachStep && !helpOpen && !seenOff ? nextFirst(game, seen) : null;
   const helpRegions: HelpRegion[] = [
     {
       sel: '.board-inner',
@@ -805,8 +840,22 @@ export function App() {
             }
           />
           <div className="wrap">
-            {!replay && game.phase === 'party' && game.wave && waveClosed !== game.possession && (
-              <WaveBanner wave={game.wave} crypt={game.encounter === 'crypt'} lair={!!game.lair} onClose={() => setWaveClosed(game.possession)} />
+            {waveUp && <WaveBanner wave={game.wave!} crypt={game.encounter === 'crypt'} lair={!!game.lair} onClose={() => setWaveClosed(game.possession)} />}
+            {firstCard && (
+              <div className="firstcard" role="status">
+                <strong>{firstCard.title}</strong>
+                <span className="small">
+                  <Rich>{firstCard.text(game)}</Rich>
+                </span>
+                <div className="row" style={{ gap: 8, justifyContent: 'space-between' }}>
+                  <button className="linkish small" onClick={() => setSeenOff(true)}>
+                    No more of these
+                  </button>
+                  <button className="btn small" onClick={() => setSeen((x) => [...x, firstCard.id])}>
+                    Got it
+                  </button>
+                </div>
+              </div>
             )}
             <Objectives game={shown} />
             <CallBanner
@@ -846,13 +895,30 @@ export function App() {
                   ▾
                 </button>
                 <FastBreakLine game={game} />
-                {filled.length > 0 && (
-                  <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder">
-                    <span className="planline-text">
-                      {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : '') : ' · no finisher yet'}`}
+                {whyOpen && fromSuggest && sim.ready && (
+                  <div className="whypop" role="status">
+                    <span className="small">
+                      <Rich>{playWhy(game, slots, sim)}</Rich>
                     </span>
-                    <span className="planline-edit">Edit ✎</span>
-                  </button>
+                    <button className="x" onClick={() => setWhyOpen(false)} aria-label="Close why">
+                      ✕
+                    </button>
+                  </div>
+                )}
+                {filled.length > 0 && (
+                  <div className="planline-row">
+                    <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder">
+                      <span className="planline-text">
+                        {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : '') : ' · no finisher yet'}`}
+                      </span>
+                      <span className="planline-edit">Edit ✎</span>
+                    </button>
+                    {fromSuggest && sim.ready && (
+                      <button className="small whybtn" aria-expanded={whyOpen} onClick={() => setWhyOpen((o) => !o)}>
+                        Why?
+                      </button>
+                    )}
+                  </div>
                 )}
                 {!anyTouches ? (
                   <button className="btn primary big" onClick={hold}>
@@ -927,6 +993,7 @@ export function App() {
                     return [en[0] ?? null, en[1] ?? null, en[2] ?? null, ss[3]];
                   });
                   setPresetName(null);
+                  setFromSuggest(false);
                 }
               }}
               onAim={(i) => setAimSlot(i)}
@@ -1027,6 +1094,15 @@ export function App() {
             startGame();
           }}
           onGuide={() => setModal({ kind: 'guide' })}
+          onTipsAgain={
+            seen.length || seenOff
+              ? () => {
+                  setSeen([]);
+                  setSeenOff(false);
+                  setModal(null);
+                }
+              : undefined
+          }
           onTitle={() => {
             setModal(null);
             setScreen('intro');
@@ -1034,7 +1110,7 @@ export function App() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} />}
+      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} encounter={screen === 'intro' ? undefined : game.encounter} />}
       {modal?.kind === 'calls' && (
         <ModalShell title="Horde calls" onClose={() => setModal(null)}>
           <CallBanner game={game} horde={sim.horde} closed={false} onToggle={() => undefined} onRules={() => setModal({ kind: 'horde' })} />
@@ -2160,8 +2236,19 @@ function PlanScreen(props: {
       </div>
       <div className="wrap" id="plan-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         <p className="small muted">Tap anything for details.</p>
+        {tab === 'heroes' && (
+          <button className="scoutlink" onClick={() => pickTab('horde')}>
+            <span>🔎</span>
+            <span>
+              <strong>Scouting report</strong>
+              <span className="small muted"> · how this horde scores, and how to stop it</span>
+            </span>
+            <span aria-hidden>▸</span>
+          </button>
+        )}
         {tab === 'horde' && (
           <>
+            <ScoutingReport game={g} practice={props.practice} />
             <section className="stack">
               <span className="eyebrow">The horde</span>
               <div className="mini-grid">
@@ -2474,6 +2561,72 @@ function PlanScreen(props: {
 }
 
 /** The Dragon's Lair's objectives on the game plan's Horde tab. */
+/** The plan screen's scouting report: three lines on the encounter (Dec 5, teaching phase 2). Keep it in step with the rules. */
+function scouting(g: Game, practice?: boolean): [string, string][] {
+  const t = g.tuning;
+  if (g.lair)
+    return [
+      [
+        'How they score',
+        `The sleeping Dragon’s breath scores every turn, more as its sleep meter fills; awake, its Fire Breath hits every hero every turn. Its guardians run a called play too: ${g.difficulty === 'hard' && t.hardHitPoints ? t.hardHitPoints : t.hordeHitPoints} for a hit on a hero, 4 for a takedown.`,
+      ],
+      [
+        'How you stop it',
+        'Stay quiet: chests, takedowns, area moves and the Scale Priest’s chant all make noise. Clear a chest’s kobold guards, then open it for points and gold (kept only if you win). Slay the Dragon and you win on the spot.',
+      ],
+      [
+        'Watch for',
+        'One chest is a Mimic. Hitting the sleeping Dragon wakes it (an ambush). The Wyrmling steals gold, and snares and fire vents hit your last finisher. At halftime the Gorger rises.',
+      ],
+    ];
+  if (g.encounter === 'crypt')
+    return [
+      [
+        'How they score',
+        'The Necromancer’s ritual scores every turn until halftime, and defense can’t stop it. His Champions run a called play too. Once the ritual is over, skeletons beyond the first 3 score each turn.',
+      ],
+      [
+        'How you stop it',
+        `Take the Necromancer down before halftime to break the ritual. While ${t.wardMin} or more skeletons stand they ward him: clear them with area moves (Fireball, or Spacing → Flurry). Close the graves with holy damage before they sink at halftime.`,
+      ],
+      [
+        'Watch for',
+        'Wounded skeletons heal at the end of each possession: finish them in one. He rises as a Wraith while his phylactery stands, and if he’s still up at halftime he becomes the Lich.',
+      ],
+    ];
+  return [
+    [
+      'How they score',
+      `${practice ? 'The ram, a Sapper’s charge' : 'The ram, the Sappers’ charges'} and the Shaman’s Lightning Bolt batter the gate: 1 point for every ${t.ramPer} damage, +${t.breachBonus} if it falls, then the goblins pillage. Their Champions run a called play too: ${g.difficulty === 'hard' && t.hardHitPoints ? t.hardHitPoints : t.hordeHitPoints} for a hit on a hero, 4 for a takedown.`,
+    ],
+    [
+      'How you stop it',
+      'Defense (heroes not in your play) can stop the called play, but only your offense stops the siege: knock goblins off the ram, take down the Sapper or hit its charge, and hit the Shaman when it’s about to strike. Take the Chieftain down and the army routs.',
+    ],
+    [
+      'Watch for',
+      practice
+        ? 'The Troll hits back every finisher that damages the Chieftain or the Troll (Disable it to skip that, or Taunt it onto the Warrior), and goes berserk if the Chieftain falls while it stands. The Sharpshooter is Quick: the first hit on it misses.'
+        : 'The Chieftain stays out of reach until the horde calls him: clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute first. The Troll hits back every finisher on the Chieftain or itself. Wolf Riders ride in at halftime, and in the second half the horde hunts your top scorer.',
+    ],
+  ];
+}
+function ScoutingReport(props: { game: Game; practice?: boolean }) {
+  return (
+    <section className="panel scout" aria-label="Scouting report">
+      <span className="eyebrow">🔎 Scouting report</span>
+      {scouting(props.game, props.practice).map(([k, v]) => (
+        <div key={k} className="scout-row">
+          <strong>{k}</strong>
+          <span className="small">
+            <Rich>{v}</Rich>
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function LairPlan(props: { game: Game; open: string | null; toggle: (id: string) => void }) {
   const g = props.game;
   const t = g.tuning;
@@ -4804,6 +4957,8 @@ function Menu(props: {
   onGuide: () => void;
   onTitle: () => void;
   onClose: () => void;
+  /** Turns the first-sight cards back on and shows each again (only when some were seen or they're off). */
+  onTipsAgain?: () => void;
 }) {
   const [t, setT] = useState<Tuning>(props.tuning);
   const fields: { k: keyof Tuning; label: string; step: number }[] = [
@@ -4861,6 +5016,11 @@ function Menu(props: {
         <button className="btn" onClick={props.onRestart}>
           Restart the game
         </button>
+        {props.onTipsAgain && (
+          <button className="btn" onClick={props.onTipsAgain}>
+            Show the new-threat cards again
+          </button>
+        )}
         <button className="btn quiet" onClick={props.onTitle}>
           Title screen
         </button>
@@ -4891,15 +5051,51 @@ function Menu(props: {
   );
 }
 
-function Guide(props: { onClose: () => void }) {
+/** The Guide's encounter entries, by encounter id and the row's name. */
+const GUIDE_ENCOUNTERS: [Encounter, string][] = [
+  ['goblin-horde', 'The Goblin Siege'],
+  ['crypt', 'The Crypt'],
+  ['dragon-lair', 'The Dragon’s Lair'],
+];
+/** The Guide's How to play cards: the core loop in five short steps (Dec 5, teaching phase 2). The Rules tab has the rest. */
+const LEARN: [string, string, string][] = [
+  [
+    '1',
+    'Call a play',
+    'Each possession you call one play: up to three enablers pass buffs (Crit, Split, Pierce…) to a finisher, who shoots at one enemy. ✨ Suggest builds a good one for you, and Why? says what it’s doing. Then tap Run.',
+  ],
+  [
+    '2',
+    'Score',
+    'Your finisher scores 2 for damaging a Champion, plus the 🏀 value of every enemy it takes down. Clear the whole horde early and you get a bonus for each possession left.',
+  ],
+  [
+    '3',
+    'The horde’s turn',
+    'Then the horde runs its called play (shown in Horde calls) and works on its objective. Heroes not in your play defend: each one adds to the chance of stopping the called play. The objective can’t be stopped by defense, only by your offense.',
+  ],
+  [
+    '4',
+    'Touches',
+    'Each hero has 🏀 touches from their real player’s week, and every play they’re in uses one. Out of touches, they can only defend. Fallen heroes sit out a few possessions.',
+  ],
+  [
+    '5',
+    'Twelve possessions',
+    'Four quarters of three. At halftime: a box score, the horde’s adjustment, and up to two changes to your playbook. Two timeouts take back a possession. Most points at the end wins.',
+  ],
+];
+
+function Guide(props: { onClose: () => void; encounter?: Encounter }) {
+  const [tab, setTab] = useState<'learn' | 'rules'>('learn');
   const rows: [string, string][] = [
     [
       'Help',
-      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
     ],
     [
       'A possession',
-      'The bar at the bottom holds ✨ Suggest, your saved plays and Build. ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
+      'The bar at the bottom holds ✨ Suggest, your saved plays and Build. ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; Why? beside the play says what it does. Then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
     ],
     [
       'Buffs',
@@ -4959,17 +5155,71 @@ function Guide(props: { onClose: () => void }) {
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],
   ];
   return (
-    <ModalShell title="How it works" onClose={props.onClose}>
-      <div className="list">
-        {rows.map(([k, v]) => (
-          <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
-            <strong>{k}</strong>
-            <span className="small">
-              <Rich>{v}</Rich>
-            </span>
-          </div>
+    <ModalShell title={tab === 'learn' ? 'How to play' : 'Rules'} onClose={props.onClose}>
+      <div className="opt-group" role="tablist" aria-label="Guide">
+        {(
+          [
+            ['learn', 'How to play'],
+            ['rules', 'Rules'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} className="opt" role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
         ))}
       </div>
+      {tab === 'learn' ? (
+        <>
+          <div className="learn">
+            {LEARN.map(([n, k, v]) => (
+              <div className="learn-card" key={k}>
+                <span className="learn-n num">{n}</span>
+                <div>
+                  <strong>{k}</strong>
+                  <p className="small">
+                    <Rich>{v}</Rich>
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="small muted">
+            <Rich>{rows.find(([k]) => k === 'Help')![1]}</Rich>
+          </p>
+          <button className="btn" onClick={() => setTab('rules')}>
+            All the rules ▸
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="list">
+            {rows
+              .filter(([k]) => !GUIDE_ENCOUNTERS.some(([, name]) => name === k) && k !== 'Help')
+              .map(([k, v]) => (
+                <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
+                  <strong>{k}</strong>
+                  <span className="small">
+                    <Rich>{v}</Rich>
+                  </span>
+                </div>
+              ))}
+          </div>
+          <span className="eyebrow">Encounters</span>
+          {[...GUIDE_ENCOUNTERS]
+            .sort(([a], [b]) => Number(b === props.encounter) - Number(a === props.encounter))
+            .map(([id, name]) => (
+              <details key={id} className="panel guide-enc" open={id === props.encounter}>
+                <summary>
+                  <strong>{name}</strong>
+                  {id === props.encounter && <span className="small muted"> · this game</span>}
+                </summary>
+                <p className="small">
+                  <Rich>{rows.find(([k]) => k === name)![1]}</Rich>
+                </p>
+              </details>
+            ))}
+        </>
+      )}
     </ModalShell>
   );
 }
