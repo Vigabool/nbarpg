@@ -105,6 +105,7 @@ import {
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
+import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
 import { BoxView, PossessionSummary, Rows, moveRows } from './summary';
 import { detailText, logEntry, recapText, takeBack, type LogEntry, type LogMeta } from './log';
 import { FIXED_WEEK, getWeek, setWeek, type WeekLine } from './week';
@@ -178,6 +179,10 @@ interface Saved {
   setup?: Partial<SetupState>;
   /** The encounter the sample week is played as. */
   sampleEncounter?: string;
+  /** Games played to the final buzzer. Until the first, the title screen leads with the Practice game. */
+  played?: number;
+  /** The Practice game's tips are finished or skipped. */
+  coachDone?: boolean;
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
@@ -186,6 +191,12 @@ const TUNING_VERSION = 27;
 const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
+/**
+ * The Practice game (Dec 5): the sample week's Goblin Siege on Normal with its later layers switched off, so a first game
+ * teaches the core loop: one Sapper, no Wolf Riders, Bugbear Brute or Firebomber, no hunt, and the Chieftain in reach.
+ * Smart bot, suggested book, 32 built rosters, Normal: +29.7 (31 of 32 won), against +4.9 for the full siege.
+ */
+const PRACTICE_TUNING: Partial<Tuning> = { sappers: 1, wolfRiders: 0, brute: 0, firebomber: 0, huntStar: 0, chiefAloof: 0 };
 function load(): Saved {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved;
@@ -316,10 +327,19 @@ export function App() {
   const [changesLeft, setChangesLeft] = useState(2);
   const [log, setLog] = useState<LogEntry[]>([]);
   const startedAt = useRef<number>(0);
+  /** This game is the Practice game. */
+  const [practice, setPractice] = useState(false);
+  // A save from before this counter existed belongs to someone who has played.
+  const [played, setPlayed] = useState<number>(saved.played ?? (Object.keys(saved).length ? 1 : 0));
+  const [coachDone, setCoachDone] = useState(saved.coachDone ?? false);
+  /** The coach's tips the player has moved past with their button. */
+  const [coachAck, setCoachAck] = useState<string[]>([]);
+  /** The ? overlay is open. */
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
-    store({ custom, active, books, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter });
-  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter]);
+    store({ custom, active, books, difficulty, tuning, tuningVersion: TUNING_VERSION, callsClosed, planTucked, setup, sampleEncounter, played, coachDone });
+  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -343,11 +363,21 @@ export function App() {
       setChangesLeft(2);
       setHistory([]);
       setScreen('halftime');
-    } else if (g.phase === 'final') setScreen('final');
+    } else if (g.phase === 'final') {
+      setPlayed((n) => n + 1);
+      if (practice) setCoachDone(true);
+      setScreen('final');
+    }
   }
 
-  function startGame() {
-    const g = newGame(tuning, difficulty, freshSalt());
+  /** Starts a game of the week set up; `asPractice` makes it the Practice game (Normal, the simpler siege). */
+  function startGame(asPractice = practice) {
+    setPractice(asPractice);
+    setCoachAck([]);
+    setHelpOpen(false);
+    // The coach points at the play bar, so it starts in view.
+    if (asPractice) setPlanTucked(false);
+    const g = asPractice ? newGame({ ...tuning, ...PRACTICE_TUNING }, 'normal', freshSalt()) : newGame(tuning, difficulty, freshSalt());
     setGame(g);
     setActive(bookFor(g.encounter));
     setHistory([]);
@@ -543,6 +573,146 @@ export function App() {
     if (slot !== undefined) setSlot(slot, p.id);
   }
 
+  // ---- Teaching: the Practice game's coach and the ? overlay ----
+  const coachStep: CoachStep | null = (() => {
+    if (!practice || coachDone || modal || helpOpen) return null;
+    if (screen === 'plan')
+      return {
+        id: 'plan',
+        sel: '.tipoff',
+        title: 'Game plan',
+        text: 'Your five heroes, each one a real NBA player’s night this week, and four saved plays to call. The coach has set them up for you. Tap Tip off.',
+      };
+    if (screen === 'halftime')
+      return coachAck.includes('half')
+        ? null
+        : {
+            id: 'half',
+            title: 'Halftime',
+            text: 'A box score, the horde’s adjustment for the second half, and up to two changes to your playbook. Fallen heroes come back. Keep the plan for now.',
+            ok: 'Got it',
+          };
+    if (screen !== 'game') return null;
+    if (replay)
+      return replay.possession === 0
+        ? {
+            id: 'summary',
+            sel: '.sum-next',
+            title: 'What happened',
+            text: 'First your play, step by step (Offense), then the horde’s turn (Defense): what it ran, and whether your heroes stopped it. Tap Next ▸ to step through.',
+          }
+        : null;
+    if (game.phase !== 'party' || !anyTouches) return null;
+    const p = game.possession;
+    if (aimSlot !== null)
+      return {
+        id: 'aim',
+        sel: '.enemies',
+        title: 'Aim',
+        text: 'Tap an enemy to aim the play at it. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.',
+      };
+    if (planOpen)
+      return coachAck.includes('builder')
+        ? null
+        : {
+            id: 'builder',
+            sel: '.sheet.builder',
+            title: 'The builder',
+            text: 'Tap up to three enablers (they pass buffs such as Crit or Split), then a finisher and its target. Run is at the bottom, beside what the play scores.',
+            ok: 'Got it',
+          };
+    if (p === 0)
+      return sim.ready
+        ? { id: 'run0', sel: '.plantile', title: 'Run it', text: `${playWhy(game, slots, sim)} Tap Run.` }
+        : {
+            id: 'suggest0',
+            sel: '.chipbtn.suggest',
+            title: 'Your first call',
+            text: 'Each possession you call one play, then the horde takes its turn. Most points wins. Let the coach call this one: tap ✨ Suggest.',
+          };
+    if (p === 1) {
+      if (!coachAck.includes('calls'))
+        return {
+          id: 'calls',
+          sel: '.call',
+          title: 'Read the horde',
+          text: 'Before you call, look at what the horde will do on its turn and what each part scores. Heroes who aren’t in your play defend: the % is their chance to stop the horde’s play.',
+          ok: 'Got it',
+        };
+      return sim.ready
+        ? { id: 'run1', sel: '.plantile', title: 'Why this play', text: `${playWhy(game, slots, sim)} Shorter plays leave more heroes on defense. Tap Run.` }
+        : { id: 'suggest1', sel: '.chipbtn.suggest', title: 'Call again', text: 'Tap ✨ Suggest again, and this time read why it picked its play.' };
+    }
+    if (p === 2)
+      return sim.ready
+        ? { id: 'run2', sel: '.plantile', title: 'Your call', text: 'Tap Run. To change the play first, tap the line above the bar.' }
+        : {
+            id: 'chips',
+            sel: '.planrow .presetrow',
+            title: 'Your call',
+            text: 'Now you call it. Tap one of your saved plays (each shows +you / +horde), then the enemy to aim it at. Or tap Build to make your own.',
+          };
+    if (p === 3 && !coachAck.includes('help'))
+      return {
+        id: 'help',
+        sel: '.helpbtn',
+        title: 'You’ve got it',
+        text: 'That’s the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is. You’re on your own from here (one more tip at halftime).',
+        ok: 'Got it',
+      };
+    return null;
+  })();
+  const helpRegions: HelpRegion[] = [
+    {
+      sel: '.board-inner',
+      label: 'Score',
+      frame: true,
+      text: 'Heroes against the horde, four quarters of three possessions (12 in all; halftime after 6). The small +N under each side is what the play you’ve set scores, and what the horde’s turn after it would score.',
+    },
+    {
+      sel: '.board-tools',
+      label: 'Timeouts · Log · Menu',
+      frame: true,
+      text: 'A timeout takes back your last possession (two a game). Log is the play-by-play. Menu has How it works, difficulty and starting over.',
+    },
+    {
+      sel: '.board-heroes',
+      label: 'Your heroes',
+      frame: true,
+      text: 'Each hero’s HP and 🏀 touches left: every play a hero is in uses one, and out of touches they can’t play. Ball = in your play, D = on defense, 🎯 = the horde’s target. Tap a hero for their moves.',
+    },
+    {
+      sel: '.objectives',
+      label: game.lair ? 'The heist' : game.encounter === 'crypt' ? 'The ritual' : 'The gate',
+      text: game.lair
+        ? 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.'
+        : game.encounter === 'crypt'
+          ? 'The Necromancer’s ritual scores for the horde every turn until halftime, and your defense can’t stop it. Take him down to break it: his skeletons ward him while 3 or more stand.'
+          : 'The horde’s objective: battering the gate scores every turn, and your defense can’t stop it. Your offense can: knock goblins off the ram, kill the Sapper or hit its charge, and hit the Shaman when it’s about to strike.',
+    },
+    {
+      sel: '.call',
+      label: 'Horde calls',
+      text: 'What the horde will do on its turn, and what each part scores. Its called play (a Champion’s strike) can be stopped: heroes not in your play defend, and the % is their chance. Tap a row for details.',
+    },
+    {
+      sel: '.enemies',
+      label: 'The horde',
+      text: 'Each card: HP, 🏀 points for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
+    },
+    {
+      sel: '.panel.goblins',
+      label: game.encounter === 'crypt' ? 'Skeletons' : 'Minions',
+      text: 'Small enemies, stacked by HP. Hitting them makes no bucket, but each takedown scores, and some of them feed the horde’s objective.',
+    },
+    {
+      sel: '.planbar',
+      label: 'Your play',
+      frame: true,
+      text: '✨ Suggest builds a good play from your heroes’ moves. Your saved plays show +you / +horde on their best target. Build makes your own. Then Run.',
+    },
+  ];
+
   return (
     <>
       <TermLayer />
@@ -555,7 +725,13 @@ export function App() {
           setSampleEncounter={setSampleEncounter}
           onSample={() => {
             setWeek(sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter));
-            startGame();
+            startGame(false);
+          }}
+          firstTime={played === 0}
+          onPractice={() => {
+            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-horde'));
+            setCoachDone(false);
+            startGame(true);
           }}
           onGuide={() => setModal({ kind: 'guide' })}
         />
@@ -584,7 +760,7 @@ export function App() {
           onBack={() => setScreen('assign')}
           onNext={() => {
             setWeek(buildWeek(seasonData(setup.season), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
-            startGame();
+            startGame(false);
           }}
         />
       )}
@@ -592,6 +768,7 @@ export function App() {
         <PlanScreen
           game={game}
           live={false}
+          practice={practice}
           playbook={playbook}
           suggested={suggestedPlaybook(game.encounter).join() === active.join()}
           onSuggest={resetToSuggested}
@@ -608,6 +785,11 @@ export function App() {
             onTimeout={timeout}
             canTimeout={!!history.length && game.timeouts > 0 && !frames}
             onMenu={() => setModal({ kind: 'menu' })}
+            onHelp={() => {
+              setHelpOpen((o) => !o);
+              // The coach's possession-4 tip points at ?: tapping it counts as Got it.
+              if (practice && game.possession >= 3) setCoachAck((a) => [...a, 'help']);
+            }}
             onLast={lastReplay && !frames ? () => setModal({ kind: 'recap' }) : undefined}
             onLog={!frames ? () => setModal({ kind: 'log' }) : undefined}
             next={!replay && game.phase === 'party' ? { party: sim.shot.points, horde: sim.horde?.points ?? 0 } : undefined}
@@ -789,7 +971,9 @@ export function App() {
           log={log}
           playbook={playbook.map((p) => p.name)}
           names={{ ...Object.fromEntries(library.map((p) => [p.id, p.name])), built: 'Built plays' }}
-          onAgain={startGame}
+          onAgain={() => startGame()}
+          practice={practice}
+          onBuild={() => setScreen('roster')}
           onTitle={() => setScreen('intro')}
         />
       )}
@@ -954,7 +1138,7 @@ export function App() {
       )}
       {modal?.kind === 'log' && (
         <ModalShell title={`Play log · ${game.score.party}–${game.score.horde}`} onClose={() => setModal(null)}>
-          <LogView log={log} meta={{ game, final: game.phase === 'final', playbook: playbook.map((p) => p.name) }} />
+          <LogView log={log} meta={{ game, final: game.phase === 'final', playbook: playbook.map((p) => p.name), practice }} />
         </ModalShell>
       )}
       {modal?.kind === 'recap' && lastReplay && (
@@ -964,6 +1148,17 @@ export function App() {
       )}
       {modal?.kind === 'enemy' && <EnemyDetail game={shown} id={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'hero' && <HeroDetail game={shown} cls={modal.cls} onClose={() => setModal(null)} />}
+      {coachStep && <Coach step={coachStep} onOk={() => setCoachAck((a) => [...a, coachStep.id])} onSkip={() => setCoachDone(true)} />}
+      {helpOpen && screen === 'game' && !modal && (
+        <HelpLayer
+          regions={helpRegions}
+          onClose={() => setHelpOpen(false)}
+          onGuide={() => {
+            setHelpOpen(false);
+            setModal({ kind: 'guide' });
+          }}
+        />
+      )}
     </>
   );
 }
@@ -978,7 +1173,22 @@ function Intro(props: {
   sampleEncounter: string;
   setSampleEncounter: (e: string) => void;
   onGuide: () => void;
+  /** No game played yet: lead with the Practice game. */
+  firstTime: boolean;
+  onPractice: () => void;
 }) {
+  const practicePanel = (
+    <div className={`panel ${props.firstTime ? 'firstgame' : ''}`}>
+      <span className="eyebrow">{props.firstTime ? 'New here? Start here' : 'Practice game'}</span>
+      {props.firstTime && <h2>Play your first game</h2>}
+      <span className="small muted">
+        A practice game against a smaller goblin raid, on Normal, with the coach’s tips for the first few possessions. Five heroes are ready to go: no setup.
+      </span>
+      <button className={`btn big ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
+        {props.firstTime ? 'Play your first game' : 'Practice with tips'}
+      </button>
+    </div>
+  );
   return (
     <div className="wrap">
       <div className="hero-title">
@@ -996,6 +1206,7 @@ function Intro(props: {
         </p>
         {liveNote(CURRENT_SEASON) && <p className="muted small">{liveNote(CURRENT_SEASON)}</p>}
       </div>
+      {props.firstTime && practicePanel}
       <div className="panel">
         <span className="eyebrow">Difficulty</span>
         <div className="opt-group">
@@ -1010,7 +1221,7 @@ function Intro(props: {
           whole second half (on Normal, only the third quarter).
         </span>
       </div>
-      <button className="btn primary big" onClick={props.onBuild}>
+      <button className={`btn big ${props.firstTime ? '' : 'primary'}`} onClick={props.onBuild}>
         Build your roster
       </button>
       <div className="panel">
@@ -1040,6 +1251,7 @@ function Intro(props: {
           Play the sample week
         </button>
       </div>
+      {!props.firstTime && practicePanel}
       <button className="btn quiet" onClick={props.onGuide}>
         How it works
       </button>
@@ -1088,6 +1300,32 @@ const barrierBrokenBefore = (slots: (BuildStep | null)[], i: number) =>
   slots.slice(0, i).some((st) => st && (MOVE[st.move].damage ?? 0) > 0 && (MOVE[st.move].targets ?? 'none') !== 'none');
 
 /** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
+/** The coach's reason for a play: what sets up whom, what it scores, and who stays back on defense. */
+function playWhy(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
+  const fin = slots[3];
+  if (!fin) return '';
+  const hero = (c: Cls) => CLASS_INFO[c].name;
+  const short = (n: string) => n.replace(/^Goblin /, '');
+  const helpers = slots.slice(0, 3).flatMap((st) => {
+    if (!st) return [];
+    const m = MOVE[st.move];
+    const b = buffShort(m, g.encounter);
+    return [`the ${hero(st.cls)}’s ${m.name}${b ? ` (${b})` : ''}`];
+  });
+  const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+  const target = g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target));
+  const shot = `the ${hero(fin.cls)}’s ${MOVE[fin.move].name}${target ? ` on the ${short(target.name)}` : ''}`;
+  const head = helpers.length ? `${list(helpers)} set${helpers.length === 1 ? 's' : ''} up ${shot}` : `An Iso: ${shot}`;
+  const downs = new Map<string, number>();
+  for (const h of sim.hits) if (h.ko) downs.set(short(h.name), (downs.get(short(h.name)) ?? 0) + 1);
+  const downText = list([...downs].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`)));
+  const def = sim.horde
+    ? ` ${sim.horde.defenders.length} ${sim.horde.defenders.length === 1 ? 'hero stays' : 'heroes stay'} back: ${Math.round(sim.horde.stop * 100)}% to stop the horde’s play.`
+    : '';
+  const sentence = `${head}: +${sim.shot.points}${downText ? `, taking down ${downText}` : ''}.${def}`;
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
 /** A saved play laid into the builder's slots: its last step finishes, the rest start and support. */
 function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
   const next: (BuildStep | null)[] = [null, null, null, null];
@@ -1857,6 +2095,8 @@ function MovePicker(props: {
 function PlanScreen(props: {
   game: Game;
   live: boolean;
+  /** The Practice game: a simpler Goblin Siege. */
+  practice?: boolean;
   playbook: Play[];
   /** The playbook is the encounter's suggested one. */
   suggested: boolean;
@@ -1900,7 +2140,11 @@ function PlanScreen(props: {
       <div className="tabbar">
         <div className="tabbar-inner">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="eyebrow">Game plan · {g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Horde'}</span>
+            <span className="eyebrow">
+              {props.practice
+                ? 'Practice · Goblin Raid'
+                : `Game plan · ${g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Horde'}`}
+            </span>
             <button className="btn quiet small" onClick={props.onMenu}>
               Menu
             </button>
@@ -2221,7 +2465,7 @@ function PlanScreen(props: {
             )}
           </>
         )}
-        <button className="btn primary big" onClick={props.onTipOff}>
+        <button className="btn primary big tipoff" onClick={props.onTipOff}>
           Tip off
         </button>
       </div>
@@ -2376,6 +2620,8 @@ function Scoreboard(props: {
   onTimeout: () => void;
   canTimeout: boolean;
   onMenu: () => void;
+  /** Opens the ? overlay that labels the screen. */
+  onHelp?: () => void;
   onLast?: () => void;
   onLog?: () => void;
   /** What each side scores if the play you're building runs. */ next?: { party: number; horde: number };
@@ -2445,6 +2691,11 @@ function Scoreboard(props: {
           <span className="row" style={{ gap: 6 }}>
             {props.onLog && <button onClick={props.onLog}>Log</button>}
             {props.onLast && <button onClick={props.onLast}>Recap</button>}
+            {props.onHelp && (
+              <button className="helpbtn" onClick={props.onHelp} aria-label="Help: what’s on the screen">
+                ?
+              </button>
+            )}
             <button onClick={props.onMenu}>Menu</button>
           </span>
         </div>
@@ -4207,7 +4458,17 @@ function LogView(props: { log: LogEntry[]; meta: LogMeta }) {
   );
 }
 
-function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: Record<string, string>; onAgain: () => void; onTitle: () => void }) {
+function Final(props: {
+  game: Game;
+  log: LogEntry[];
+  playbook: string[];
+  names: Record<string, string>;
+  onAgain: () => void;
+  onTitle: () => void;
+  /** The Practice game just ended: point to the real thing. */
+  practice?: boolean;
+  onBuild?: () => void;
+}) {
   const g = props.game;
   const won = g.score.party > g.score.horde;
   const avg = props.log.length ? props.log.reduce((s, x) => s + x.secs, 0) / props.log.length : 0;
@@ -4269,10 +4530,23 @@ function Final(props: { game: Game; log: LogEntry[]; playbook: string[]; names: 
           {g.gold && !g.lair ? `${g.gold} gold from the loot wagon.` : ''}
         </p>
       )}
+      {props.practice && props.onBuild && (
+        <div className="panel firstgame">
+          <span className="eyebrow">Practice done</span>
+          <h2>Ready for a real week?</h2>
+          <span className="small muted">
+            Build a roster of five NBA players: their real games this week become your heroes’ nights. Then pick an encounter. The full Goblin Siege adds more
+            Sappers, Wolf Riders at halftime and more; the Crypt and the Dragon’s Lair each have their own objective. Tap ? in a game whenever you need it.
+          </span>
+          <button className="btn primary big" onClick={props.onBuild}>
+            Build your roster
+          </button>
+        </div>
+      )}
       <BoxScore game={g} names={props.names} />
-      <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook }} />
-      <button className="btn primary big" onClick={props.onAgain}>
-        Play again
+      <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook, practice: props.practice }} />
+      <button className={`btn big ${props.practice ? '' : 'primary'}`} onClick={props.onAgain}>
+        {props.practice ? 'Practice again' : 'Play again'}
       </button>
       <button className="btn quiet" onClick={props.onTitle}>
         Back to the title
@@ -4619,6 +4893,10 @@ function Menu(props: {
 
 function Guide(props: { onClose: () => void }) {
   const rows: [string, string][] = [
+    [
+      'Help',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
+    ],
     [
       'A possession',
       'The bar at the bottom holds ✨ Suggest, your saved plays and Build. ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',

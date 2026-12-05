@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Rich } from './terms';
+
+/*
+ * Teaching layers for new players (Dec 5):
+ * - `Coach`: the Practice game's tips. One bubble at a time points at the thing to tap next (a ring around it), and the
+ *   player can still tap anything. The App decides the step from the game's state.
+ * - `HelpLayer`: the ? button's overlay. It labels each area of the game screen; tap a label for what it is.
+ */
+
+/** Where an element is on screen, or null when it isn't rendered. */
+function rectOf(sel: string): DOMRect | null {
+  const el = document.querySelector<HTMLElement>(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return r.width || r.height ? r : null;
+}
+
+/** Re-render every animation frame while mounted, so overlays follow the page as it scrolls and re-lays out. */
+function useFrame(on = true) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let id = 0;
+    const loop = () => {
+      tick((t) => (t + 1) % 1_000_000);
+      id = window.requestAnimationFrame(loop);
+    };
+    id = window.requestAnimationFrame(loop);
+    return () => {
+      window.cancelAnimationFrame(id);
+    };
+  }, [on]);
+}
+
+export interface CoachStep {
+  /** Steps with the same id are the same tip (it scrolls its target into view once). */
+  id: string;
+  /** The element to point at; without one the bubble sits at the bottom of the screen. */
+  sel?: string;
+  title?: string;
+  text: string;
+  /** A button that moves on (for tips that don't wait for a tap on the game). */
+  ok?: string;
+}
+
+/** One coaching tip: a ring around the target and a bubble beside it. */
+export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => void }) {
+  useFrame();
+  const { step } = props;
+  const scrolled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!step.sel || scrolled.current === step.id) return;
+    scrolled.current = step.id;
+    const el = document.querySelector<HTMLElement>(step.sel);
+    if (!el) return;
+    // Fixed and sticky parts of the screen are always in view; anything else is brought to the middle if it's hidden.
+    const r = el.getBoundingClientRect();
+    const sheet = rectOf('.sheet');
+    const bottom = sheet ? sheet.top : window.innerHeight;
+    const top = rectOf('.board-heroes')?.bottom ?? 0;
+    if (!el.closest('.sheet, .board, .board-heroes, .board-toolbar') && (r.top < top || r.bottom > bottom)) {
+      window.scrollBy({ top: r.top - top - 16, behavior: 'smooth' });
+    }
+  }, [step.id, step.sel]);
+  const bubble = useRef<HTMLDivElement>(null);
+  const r = step.sel ? rectOf(step.sel) : null;
+  const vh = window.innerHeight;
+  // The bubble goes beside the target, on the side with room for it (its height from the last frame); a target too tall for
+  // either side (the builder sheet) gets the bubble over its top edge.
+  const h = (bubble.current?.offsetHeight ?? 180) + 20;
+  const roomAbove = r ? r.top : 0;
+  const roomBelow = r ? vh - r.bottom : 0;
+  const side: 'above' | 'below' | 'over' | 'none' = !r
+    ? 'none'
+    : roomAbove >= h && (roomAbove >= roomBelow || roomBelow < h)
+      ? 'above'
+      : roomBelow >= h
+        ? 'below'
+        : 'over';
+  const pos =
+    side === 'above'
+      ? { bottom: vh - r!.top + 12 }
+      : side === 'below'
+        ? { top: r!.bottom + 12 }
+        : side === 'over'
+          ? { top: Math.max(8, Math.min(r!.top + 12, vh - h)) }
+          : { bottom: 16 };
+  return (
+    <>
+      {r && <div className="coach-ring" aria-hidden style={{ left: r.left - 4, top: r.top - 4, width: r.width + 8, height: r.height + 8 }} />}
+      <div ref={bubble} className={`coach-bubble ${side}`} style={pos} role="dialog" aria-label="Coach’s tip">
+        <div className="coach-head">
+          <span className="eyebrow">🏀 Coach{step.title ? ` · ${step.title}` : ''}</span>
+          <button className="linkish small" onClick={props.onSkip}>
+            Skip tips
+          </button>
+        </div>
+        <p className="small">
+          <Rich>{step.text}</Rich>
+        </p>
+        {step.ok && (
+          <button className="btn primary small coach-ok" onClick={props.onOk}>
+            {step.ok}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+export interface HelpRegion {
+  sel: string;
+  label: string;
+  text: string;
+  /** Part of the fixed or sticky frame (the scoreboard, the play bar): never clipped by it. */
+  frame?: boolean;
+}
+
+/** The ? overlay: a labelled box around each area of the screen; tap a label to read what it is. */
+export function HelpLayer(props: { regions: HelpRegion[]; onClose: () => void; onGuide: () => void; footer?: ReactNode }) {
+  useFrame();
+  const [open, setOpen] = useState<string | null>(null);
+  const vh = window.innerHeight;
+  // Areas that scroll are clipped to the space between the sticky header and the play bar.
+  const clipTop = rectOf('.board-heroes')?.bottom ?? 0;
+  const clipBottom = rectOf('.sheet')?.top ?? rectOf('.planfab')?.top ?? vh;
+  const boxes = props.regions.flatMap((reg) => {
+    const r = rectOf(reg.sel);
+    if (!r) return [];
+    const top = reg.frame ? r.top : Math.max(r.top, clipTop);
+    const bottom = reg.frame ? r.bottom : Math.min(r.bottom, clipBottom);
+    if (bottom - top < 28) return [];
+    return [{ reg, left: r.left, top, width: r.width, height: bottom - top }];
+  });
+  const shown = props.regions.find((x) => x.label === open);
+  return (
+    <div className="help-layer" role="dialog" aria-label="What’s on the screen">
+      {/* The dim lets taps and scrolling through, so the page still scrolls under the labels. */}
+      <div className="help-dim" />
+      {boxes.map(({ reg, left, top, width, height }) => (
+        <div key={reg.label} className={`help-box ${open === reg.label ? 'on' : ''}`} style={{ left, top, width, height }}>
+          <button className="help-tag" onClick={() => setOpen(open === reg.label ? null : reg.label)}>
+            {reg.label}
+          </button>
+        </div>
+      ))}
+      <div className="help-card">
+        {shown ? (
+          <>
+            <div className="coach-head">
+              <strong>{shown.label}</strong>
+              <button className="linkish small" onClick={() => setOpen(null)}>
+                Back
+              </button>
+            </div>
+            <p className="small">
+              <Rich>{shown.text}</Rich>
+            </p>
+          </>
+        ) : (
+          <p className="small">
+            <strong>What’s on the screen.</strong> Tap a label to see what it is. Scroll to see the rest.
+          </p>
+        )}
+        <div className="row" style={{ gap: 8, justifyContent: 'space-between' }}>
+          <button className="btn small" onClick={props.onGuide}>
+            How it works
+          </button>
+          <button className="btn primary small" onClick={props.onClose}>
+            Done
+          </button>
+        </div>
+        {props.footer}
+      </div>
+    </div>
+  );
+}
