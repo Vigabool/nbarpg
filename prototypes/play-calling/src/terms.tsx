@@ -188,7 +188,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   fireBreath: {
     name: 'Fire Breath',
-    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: about a third of its hit, less each hero’s Armor (Quick doesn’t dodge it), +1 for every 20 gold you hold, counted every turn. It scores 3, and 4 for each hero it takes down. Awake, the Dragon also strikes in the horde’s called plays.',
+    def: 'Once the Dragon wakes, it breathes fire on every hero every enemy turn: about a third of its hit, less each hero’s Armor (Quick doesn’t dodge it), +1 for every 25 gold you hold, counted every turn. It scores 3, and 4 for each hero it takes down. Awake, the Dragon also strikes in the horde’s called plays.',
   },
   ambush: {
     name: 'Ambush',
@@ -200,7 +200,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   chest: {
     name: 'Treasure chest',
-    def: 'Locked while its kobold guards stand (a hit on a locked chest does nothing, and a finisher like that is a turnover). Loose kobolds move in to guard a chest short of guards, one a turn, and lock it again. Break it open for 2 points and 15 gold, but it’s loud. One chest is a Mimic.',
+    def: 'Locked while its kobold guards stand (a hit on a locked chest does nothing, and a finisher like that is a turnover). Loose kobolds move in to guard a chest short of guards, one a turn, and lock it again. Break it open for 2 points and 25 gold, but it’s loud. One chest is a Mimic.',
   },
   mimic: {
     name: 'Mimic',
@@ -208,11 +208,11 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   getaway: {
     name: 'The getaway',
-    def: 'You keep the gold you take only if you win, or slay the Dragon (then the 100-gold hoard is yours too). Lose, and it’s all gone. For now gold is a tally; what it buys comes later.',
+    def: 'You keep the gold you take only if you win, or slay the Dragon (then the 50-gold hoard is yours too). Lose, and it’s all gone. For now gold is a tally; what it buys comes later.',
   },
   shinyThief: {
     name: 'Shiny Thief',
-    def: 'The Wyrmling snatches up to 15 of your gold and runs for the hoard. Hit it before the next enemy turn (any damage; it’s Quick, so the first hit misses) and it drops the gold; otherwise it’s gone.',
+    def: 'The Wyrmling snatches up to 25 of your gold and runs for the hoard. Hit it before the next enemy turn (any damage; it’s Quick, so the first hit misses) and it drops the gold; otherwise it’s gone.',
   },
   chant: {
     name: 'The chant',
@@ -228,7 +228,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   slay: {
     name: 'Slay the Dragon',
-    def: 'Take the Dragon down and the heroes win on the spot, whatever the score: +20, the destroy-the-horde bonus (or enough to win), and the 100-gold hoard. It’s very hard: it has several times a Champion’s HP.',
+    def: 'Take the Dragon down and the heroes win on the spot, whatever the score: +20, the destroy-the-horde bonus (or enough to win), and the 50-gold hoard. It’s very hard: it has several times a Champion’s HP.',
   },
   gorger: {
     name: 'Gorger',

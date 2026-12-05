@@ -360,7 +360,7 @@ export const DEFAULT_TUNING: Tuning = {
   chestGuards: 2,
   koboldRoam: 1,
   chestPoints: 2,
-  chestGold: 15,
+  chestGold: 25,
   mimicHp: 24,
   mimicDamage: 8,
   chantCharge: 2,
@@ -373,14 +373,14 @@ export const DEFAULT_TUNING: Tuning = {
   ventHp: 10,
   ventDamage: 6,
   ventEvery: 3,
-  stealGold: 15,
+  stealGold: 25,
   dragonHp: 2.25,
   ambushMult: 1.5,
   dragonPoints: 20,
   breathMult: 0.35,
   breathPoints: 3,
   dragonCalls: 2,
-  furyPer: 20,
+  furyPer: 25,
   gorgerHp: 40,
   gorgerPerMeal: 3,
   gorgerCap: 80,
@@ -393,7 +393,7 @@ export const DEFAULT_TUNING: Tuning = {
   gorgerPoints: 6,
   gorgerNoise: 5,
   gorgerFeed: 10,
-  hoardGold: 100,
+  hoardGold: 50,
 };
 export type Difficulty = 'normal' | 'hard';
 
@@ -3559,7 +3559,7 @@ export interface Projection {
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
  * the skeletons it would have eaten. Scripts can turn each off with BOT='{"seeHorde":false}'.
  */
-export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.3, guardShare: 0.3, swallowCost: 8 };
+export const BOT = { seeHorde: true, killCount: true, massCredit: true, hordeWeight: 0.5, heistGold: 0.18, guardShare: 0.3, swallowCost: 8 };
 
 export function project(g: Game, play: Play, targetId: string, path?: BotPath): Projection {
   const { game: partyGame } = runPossession(g, play, targetId, {}, { preview: true });

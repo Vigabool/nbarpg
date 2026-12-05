@@ -134,7 +134,7 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
 
 **The Mimic.** One chest (by seed) is a Mimic (`mimicHp` 24). The first recorded hit reveals it (never a preview, so neither the builder nor the bots can spot it): it bites the hitter for `mimicDamage` 8 (Quick can't dodge), then joins the horde's hitters, worth 4.
 
-**Gold and the getaway.** `lair.loot` is the gold held. It's kept (`lair.kept`) only on a win; a slain dragon adds `hoardGold` 100. The final screen, the recap and the box score show it.
+**Gold and the getaway.** `lair.loot` is the gold held. It's kept (`lair.kept`) only on a win; a slain dragon adds `hoardGold` 100 (50 since the Dec 5 rebalance). The final screen, the recap and the box score show it.
 
 **The guardians** (kobolds are the minions, 1 per 40 opposing points, `koboldHp` 8):
 
@@ -197,6 +197,8 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
 | Clean heist | +18.6 / +2.2 | 0.5 chests, 5.2 gold |
 | Smash and grab | +18.9 / +4.1 | 1.0 chests, 10 gold (live fury) |
 | Dragonslayer | −13.4 / −34.6 | Wins 21 of 32 on Normal; slain 55% Normal, 44% Hard |
+
+**Gold rebalance (Dec 5, the user's call).** The 100-gold hoard dwarfed the chests (15 each, and one of the four is a Mimic, so a full heist was 45): the Dragonslayer was also the best gold plan. Now one unit, 25, runs through everything: a chest pays 25 (a full heist 75), the Wyrmling steals up to 25, Fire Breath is +1 per 25 held (one chest), and the hoard is 50. A clean heist outpays a slay; doing both is the jackpot (125). `BOT.heistGold` went 0.3 → 0.18 so the heist bot values a chest the same. Margins barely moved (gold doesn't score): suggested +18.0 / +3.2, heist +18.6 / +2.2 (8.6 gold kept), grab +19.3 / +2.5 (live fury bites harder: +1 per chest), slayer unchanged.
 
 If the Gorger feels toothless in play, it could also join the horde's called plays (as the awake dragon does), or rear on the turn it rises.
 

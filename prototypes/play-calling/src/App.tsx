@@ -1162,7 +1162,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
         t: `The chest is locked: take down its ${guardsOf(g, target).length} kobold guard${guardsOf(g, target).length > 1 ? 's' : ''} first.`,
         ok: false,
       });
-    if (la.slain) notes.push({ t: 'Slays the Dragon: the heroes win, with the whole hoard.', ok: true });
+    if (la.slain) notes.push({ t: 'Slays the Dragon: the heroes win, with the hoard.', ok: true });
     else if (la.ambushed && !g.lair.awake)
       notes.push({
         t: `Ambush: the sleeping Dragon takes ×${g.tuning.ambushMult} damage, and it wakes after your play. Fire Breath hits every hero every turn from then on${furyNow(l.ctx.g) ? ` (+${furyNow(l.ctx.g)} for the gold you hold)` : ''}.`,
@@ -4574,7 +4574,7 @@ function Guide(props: { onClose: () => void }) {
     ],
     [
       'The Dragon’s Lair',
-      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the whole hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
+      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
     ],
     ['Timeouts', 'Two per game. A timeout takes back your last possession.'],
     ['Halftime', 'A box score, the horde’s adjustment, and up to two changes to your playbook. Fallen heroes return.'],

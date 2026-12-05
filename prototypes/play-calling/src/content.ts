@@ -719,7 +719,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'dl-slayer',
     encounter: 'dragon-lair',
     name: 'Dragonslayer',
-    idea: 'Ambush the sleeping dragon with your biggest single-target plays and keep hitting it until it falls: slaying it wins the game and the whole hoard.',
+    idea: 'Ambush the sleeping dragon with your biggest single-target plays and keep hitting it until it falls: slaying it wins the game and the hoard.',
     playbook: ['critical-taunt', 'marked-man', 'frost-bolt', 'crack-the-shell'],
     path: 'slayer',
   },
@@ -895,7 +895,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Dragon',
     icon: '🐉',
     mirrors: 'best opposing performance',
-    job: 'Asleep on its hoard. Its sleeping breath scorches the floor every turn, hotter as the sleep meter fills. Area attacks pass it by. A hit while it sleeps is an ambush (bonus damage) and wakes it. Awake, it breathes fire on every hero every turn, hotter for the gold you took. Huge HP; dragonkin take half from fire. Slay it and the heroes win, with the whole hoard.',
+    job: 'Asleep on its hoard. Its sleeping breath scorches the floor every turn, hotter as the sleep meter fills. Area attacks pass it by. A hit while it sleeps is an ambush (bonus damage) and wakes it. Awake, it breathes fire on every hero every turn, hotter for the gold you took. Huge HP; dragonkin take half from fire. Slay it and the heroes win, with the hoard.',
   },
   chest: {
     name: 'Treasure chest',
