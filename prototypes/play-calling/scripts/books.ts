@@ -130,6 +130,8 @@ for (const t of top) {
   let slain = 0;
   let opened = 0;
   let kept = 0;
+  // The Gorger (both difficulties): how big it rose, how often it went down and when, swallows, lunges broken, cut-outs.
+  const gor = { n: 0, size: 0, down: 0, downAt: 0, swallows: 0, breaks: 0, cuts: 0 };
   for (const w of weeks) {
     setWeek(w);
     const gn = playGame(t.b, 'normal');
@@ -159,6 +161,18 @@ for (const t of top) {
         if (x.lair.slain && x === gh) slainHard += 1;
         opened += x.lair.opened;
         kept += x.lair.kept ?? 0;
+        const q = x.lair.gorger;
+        if (q) {
+          gor.n += 1;
+          gor.size += q.size;
+          gor.swallows += q.swallows;
+          gor.breaks += q.breaks;
+          gor.cuts += q.cuts;
+          if (q.downAt !== undefined) {
+            gor.down += 1;
+            gor.downAt += q.downAt + 1;
+          }
+        }
       }
     if (gh.mercy) {
       destroyed += 1;
@@ -171,7 +185,7 @@ for (const t of top) {
   const both = (x: number) => (x / (2 * weeks.length)).toFixed(1);
   const lairLine =
     ENC === 'dragon-lair'
-      ? ` | woke ${Math.round((woke / (2 * weeks.length)) * 100)}%${woke ? ` at P${(wokeAt / woke).toFixed(1)}, ${ambush} by ambush` : ''} slain ${Math.round((slain / (2 * weeks.length)) * 100)}%${slain ? ` (hard ${Math.round((slainHard / weeks.length) * 100)}%) at P${(slainAt / slain).toFixed(1)}` : ''} chests ${both(opened)} gold kept ${both(kept)}`
+      ? ` | woke ${Math.round((woke / (2 * weeks.length)) * 100)}%${woke ? ` at P${(wokeAt / woke).toFixed(1)}, ${ambush} by ambush` : ''} slain ${Math.round((slain / (2 * weeks.length)) * 100)}%${slain ? ` (hard ${Math.round((slainHard / weeks.length) * 100)}%) at P${(slainAt / slain).toFixed(1)}` : ''} chests ${both(opened)} gold kept ${both(kept)}${gor.n ? ` | gorger ${(gor.size / gor.n).toFixed(0)} HP, down ${Math.round((gor.down / gor.n) * 100)}%${gor.down ? ` at P${(gor.downAt / gor.down).toFixed(1)}` : ''}, swallows ${(gor.swallows / gor.n).toFixed(1)}, breaks ${(gor.breaks / gor.n).toFixed(1)}, cut out ${(gor.cuts / gor.n).toFixed(1)}` : ''}`
       : '';
   console.log(
     `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}%${lairLine} | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(

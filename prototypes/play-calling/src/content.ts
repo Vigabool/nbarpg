@@ -607,6 +607,28 @@ export const REFERENCE_PLAYS: Play[] = [
     ],
     tags: [],
   },
+  {
+    // The user's Dragon's Lair book (Dec 5): the same steps as Double Trouble, under their name for it.
+    id: 'split-crit-shot',
+    name: 'Split Crit Shot',
+    steps: [
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'ranger', move: 'aimed' },
+    ],
+    tags: [],
+  },
+  {
+    id: 'provocative',
+    name: 'Provocative',
+    steps: [
+      { cls: 'warrior', move: 'provoke' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'rogue', move: 'backstab' },
+    ],
+    tags: [],
+  },
 ];
 /** A play by id, from the library or the reference plays. */
 export const planPlay = (id: string): Play | undefined => TEMPLATES.find((t) => t.id === id) ?? REFERENCE_PLAYS.find((t) => t.id === id);
@@ -722,6 +744,14 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     idea: 'Ambush the sleeping dragon with your biggest single-target plays and keep hitting it until it falls: slaying it wins the game and the hoard.',
     playbook: ['critical-taunt', 'marked-man', 'frost-bolt', 'crack-the-shell'],
     path: 'slayer',
+  },
+  {
+    id: 'dl-user',
+    encounter: 'dragon-lair',
+    name: 'Your book',
+    idea: 'The user’s playbook (Dec 5: Critical Taunt, Provocative, Kick Out, Split Crit Shot), played loud for takedowns: Spacing and Fireball on the guards, the Gorger and the dragon after halftime.',
+    playbook: ['critical-taunt', 'provocative', 'kick-out', 'split-crit-shot'],
+    path: 'grab',
   },
 ];
 /** The fire moves: in the Crypt they destroy the dead; in the Dragon's Lair, dragonkin take half from them (Dragonscale). */

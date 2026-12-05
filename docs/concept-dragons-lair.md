@@ -189,7 +189,7 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
   - **Any damage** to the Gorger, splash included, counts toward cutting the hero out: `cutOut` 15 frees them (+`cutPoints` 2). Taking the Gorger down (+`gorgerPoints` 6) frees them too.
   - Bots count a swallow as `BOT.swallowCost` 8.
 - Text fixes: Fire Breath says when Armor stops it on every hero, and the noise line says when the meter is full.
-- **Tuning:** at 24 HP (+2 a meal) the bots' quiet first halves left it at about 30 HP, and Backstab (37) killed it on arrival. At 40 (+3) it takes two or three possessions. The bots always break the lunge with a big hit, so it almost never digests against them (0.1 points a game). Its cost is the possessions it takes. It also gives the second half a target that isn't the dragon: the bots woke the dragon in 22% of games, down from 41%.
+- **Tuning:** at 24 HP (+2 a meal) the bots' quiet first halves left it at about 30 HP, and Backstab (37) killed it on arrival. At 40 (+3) it takes two or three possessions. Its horde points against the bots are near 0 (0.1 a game), but not because they always break the lunge: the Gorger report (below) shows they're swallowed 0.4–1.3 times a game and cut the hero out on their next play, before any digestion. Its cost is the possessions it takes and the hero who sits out a play. It also gives the second half a target that isn't the dragon: the bots woke the dragon in 22% of games, down from 41%.
 
 | Plan (third pass) | Margin | Notes |
 | --- | --- | --- |
@@ -200,6 +200,28 @@ Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
 
 **Gold rebalance (Dec 5, the user's call).** The 100-gold hoard dwarfed the chests (15 each, and one of the four is a Mimic, so a full heist was 45): the Dragonslayer was also the best gold plan. Now one unit, 25, runs through everything: a chest pays 25 (a full heist 75), the Wyrmling steals up to 25, Fire Breath is +1 per 25 held (one chest), and the hoard is 50. A clean heist outpays a slay; doing both is the jackpot (125). `BOT.heistGold` went 0.3 → 0.18 so the heist bot values a chest the same. Margins barely moved (gold doesn't score): suggested +18.0 / +3.2, heist +18.6 / +2.2 (8.6 gold kept), grab +19.3 / +2.5 (live fury bites harder: +1 per chest), slayer unchanged.
 
-If the Gorger feels toothless in play, it could also join the horde's called plays (as the awake dragon does), or rear on the turn it rises.
+**Settled (Dec 5).** Four more Hard playtests on the Gorger build: 70–69, 70–65, 76–64, and a last-possession slay 88–59, the closest round yet. The user: the Gorger "did its job… I stopped it from triggering, but it really slowed down other angles," and called the encounter "a pretty good place." The user broke every lunge with a Split finisher's second target, and the Gorger fell at P9–P10. A bug fixed from game 3: Flurry's leftover hits could land on the sleeping dragon (an accidental ambush) or a locked chest.
+
+**The simulator, for future work on this encounter:**
+
+- `books.ts` in the Lair prints a Gorger section: its average HP on rising, how often it went down and at which possession, and swallows, lunges broken and cut-outs per game. These come from `lair.gorger` (`size`, `downAt`, `swallows`, `breaks`, `cuts`), which the engine records only for this.
+- **The user's book** is a reference plan, `dl-user` (path `grab`): Critical Taunt, Provocative (Provoke → Empower → Spacing → Backstab) and Kick Out, plus Split Crit Shot (Spacing → Empower → Aimed Shot, Double Trouble's steps under the user's name). The two custom plays are in `REFERENCE_PLAYS`. Run it with `BOOKS="critical-taunt,provocative,kick-out,split-crit-shot" BOTPATH=grab`, or `STRATEGY=dl-user` in `sim.ts` and `trace.ts`.
+
+| Plan (settled, Dec 5) | Margin | Gorger | Notes |
+| --- | --- | --- | --- |
+| Suggested book, no path | +18.0 / +3.2 | 69 HP, down 100% at P9.4; swallows 0.4, cut out 0.3 | 41% close; woke 22% |
+| Clean heist | +18.6 / +2.2 | 69 HP, down 92% at P9.9; swallows 0.7 | 0.5 chests, 8.6 gold |
+| Smash and grab | +19.3 / +2.9 | 79 HP, down 84% at P10.7; swallows 1.3 | 1.3 chests, 17 gold |
+| Dragonslayer | −13.4 / −34.6 | 52 HP, down 44%; swallows 1.1, breaks 0 | Wins 21 of 32; slain 55% Normal, 44% Hard |
+| The user's book (`dl-user`) | +12.7 / −1.9 | 80 HP (capped), down 77% at P10.1; swallows 1.3 | Woke 100% at P7.8; 1.1 chests, 16 gold |
+
+The user's book with no path is +14.1 / −2.3. The user beat it on Hard by +1, +5, +12 and +29 (the usual 10 to 30 above the bots, a bit under at the low end).
+
+**Levers if it needs one later:**
+- A swallow costs the bots little: they're cut out the next play, and the cut scores them +2. If that reads as too cheap in play, drop `cutPoints` to 0 or raise `cutOut`.
+- If the Gorger feels routine, make it rear on the turn it rises, or have it join the horde's called plays (as the awake dragon does).
+- Loud books meet a capped 80-HP Gorger; `gorgerCap` is the dial.
+
+**Still open:** a tell for the Mimic; whether the vents earn their place; what gold buys; whether the meter should drain on a quiet possession; the Powers List doc and Smart pick weights for the Lair's roles.
 
 **Open after the first pass:** whether the meter should drain on a quiet possession; a tell for the Mimic; whether the vents earn their place; what gold buys; the Powers List doc and Smart pick weights for the Lair's roles.

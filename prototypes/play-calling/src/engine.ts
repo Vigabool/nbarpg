@@ -638,6 +638,8 @@ export interface LairState {
   meter: number;
   /** Bodies the first half left on the floor (a kobold 1, a guardian 2): the Gorger's size. */
   meals?: number;
+  /** For the simulator: the Gorger's HP when it rose, the possession (0-based) it went down on, its swallows, lunges broken, heroes cut out. */
+  gorger?: { size: number; downAt?: number; swallows: number; breaks: number; cuts: number };
   max: number;
   awake: boolean;
   /** The possession the dragon woke on (undefined while it sleeps). */
@@ -1068,6 +1070,7 @@ function arrive(g: Game) {
       if (e.kind === 'gorger' && g.lair) {
         const meals = g.lair.meals ?? 0;
         e.maxHp = e.hp = gorgerSize(g.tuning, meals);
+        g.lair.gorger = { size: e.maxHp, swallows: 0, breaks: 0, cuts: 0 };
         e.damage = g.tuning.gorgerDmg + Math.floor(meals / g.tuning.gorgerDmgStep);
         makeNoise(g, g.tuning.gorgerNoise, 'the Gorger rising');
       }
@@ -1583,6 +1586,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
   if (g.lair && !isObject(e) && e.kind !== 'dragon' && e.kind !== 'gorger' && quarterOf(g.possession) <= 2)
     g.lair.meals = (g.lair.meals ?? 0) + (e.kind === 'goblin' ? 1 : 2);
+  if (g.lair?.gorger && e.kind === 'gorger') g.lair.gorger.downAt = g.possession;
   if (g.lair && e.kind === 'gorger' && e.inside) {
     const h = g.heroes[e.inside];
     h.swallowed = false;
@@ -1983,12 +1987,14 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (g.lair && dealt > 0 && e.kind === 'gorger' && e.hp > 0) {
         if (e.rearAt && dealt >= g.tuning.gorgerBreak) {
           note(`the Gorger’s lunge at the ${CLASS_INFO[e.rearAt].name} breaks`);
+          if (g.lair.gorger) g.lair.gorger.breaks += 1;
           e.rearAt = undefined;
         } else if (e.rearAt) note(`too light to break the Gorger’s lunge (${g.tuning.gorgerBreak} in one hit)`);
         if (e.inside) {
           e.cut = (e.cut ?? 0) + dealt;
           if (e.cut >= g.tuning.cutOut) {
             const freed = e.inside;
+            if (g.lair.gorger) g.lair.gorger.cuts += 1;
             g.heroes[freed].swallowed = false;
             e.inside = undefined;
             e.cut = 0;
@@ -2908,6 +2914,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
     w.rearAt = undefined;
     if (activeHeroes(g).includes(h) && !h.untargetable) {
       h.swallowed = true;
+      if (g.lair.gorger) g.lair.gorger.swallows += 1;
       w.inside = h.cls;
       w.cut = 0;
       frames.push({
