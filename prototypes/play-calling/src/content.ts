@@ -779,15 +779,16 @@ export function buffShort(m: Move, encounter?: string): string {
 export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'spread-the-floor'];
 /*
  * Each encounter's suggested plays, the book a new game of it starts on (Dec 5). Built from the user's own books: Critical
- * Taunt, Kick Out and Twin Smite in all three, plus one play for the encounter. Smart bot, 32 built rosters, no path,
- * Normal / Hard (the books they replaced in brackets): see the handoff's "Suggested plays".
+ * Taunt, Kick Out and Split Crit Shot in all three, plus one play for the encounter. Twin Smite is the Crypt's alone (holy
+ * damage). Smart bot, 32 built rosters, no path, Normal / Hard (the books they replaced in brackets): see the handoff's
+ * "Suggested plays".
  */
 /** The Crypt: the user's own Crypt book. Split Crit Shot takes two Champions a possession; Twin Smite closes the graves. +15.5 / +8.3 (+12.8 / +7.9). */
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
-/** The Goblin Siege: Provocative (Critical Taunt with Spacing) for the crew and the Champions behind the Brute. +9.3 / −3.5 (+5.4 / −6.8). */
-export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'twin-smite', 'provocative'];
-/** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play; the dragon wakes late (about P11). +22.7 / +7.4 (+18.0 / +3.2). */
-export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'];
+/** The Goblin Siege: Provocative (Critical Taunt with Spacing) for the crew and the Champions behind the Brute. +4.9 / −6.8 (+5.4 / −6.8). */
+export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'provocative'];
+/** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play. +14.3 / −0.5 (+18.0 / +3.2). */
+export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'split-crit-shot'];
 export const suggestedPlaybook = (encounter?: string) =>
   encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK;
 
