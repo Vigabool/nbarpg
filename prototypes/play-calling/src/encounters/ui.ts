@@ -43,6 +43,8 @@ export interface EncounterUI {
     /** The objective's projected hit this turn, when the board has one. */
     projected?: { d: number; pts: number };
   }) => ReactNode;
+  /** The plan's minion card: how many come (default: 1 per 40 opposing points). */
+  minionCount?: (t: Tuning) => string;
   /** The box score: the objectives row's name, and the horde's own scoring rows (in place of pillage). */
   objectivesLabel?: string;
   boxRows?: (g: Game) => [string, number][];

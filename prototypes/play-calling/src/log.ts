@@ -2,7 +2,7 @@
 // The recap is for people (one line for your play, one for the horde's turn, the score by quarter);
 // the detail is every beat, for tuning.
 import { encounterUI } from './encounters/ui';
-import { CLASS_INFO } from './content';
+import { CLASS_INFO, encounterWords } from './content';
 import type { Frame, Game } from './engine';
 import { splitOf, type PointSplit, type Tag } from './events';
 
@@ -55,7 +55,7 @@ export interface LogMeta {
   practice?: boolean;
 }
 
-const encName = (g: Game) => (g.encounter === 'crypt' ? 'The Crypt' : g.encounter === 'dragon-lair' ? 'The Dragon’s Lair' : 'Goblin Raid');
+const encName = (g: Game) => encounterWords(g.encounter).name;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const avgSecs = (log: LogEntry[]) => {
   const xs = log.map((e) => e.secs);
@@ -73,7 +73,7 @@ const status = (m: LogMeta) =>
 export function detailText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
-    `Box Score Heroes · ${m.practice ? 'Practice (Goblin Skirmish)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Raid'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
+    `Box Score Heroes · ${m.practice ? 'Practice (Goblin Skirmish)' : encounterWords(g.encounter).nameIn} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
     ...(encounterUI(g.encounter)?.logLines?.(g) ?? []),
     `Playbook: ${m.playbook.join(', ')}`,
     `Average seconds per possession: ${avgSecs(log).toFixed(1)}`,
@@ -246,8 +246,7 @@ function sources(s: Required<PointSplit>, g: Game): [string, string] {
       .filter(([, v]) => v > 0)
       .map(([k, v]) => `${k} ${v}`)
       .join(' · ') || 'nothing';
-  const crypt = g.encounter === 'crypt';
-  const lair = g.encounter === 'dragon-lair';
+  const w = encounterWords(g.encounter);
   return [
     join([
       ['shots', s.shots],
@@ -257,8 +256,8 @@ function sources(s: Required<PointSplit>, g: Game): [string, string] {
     join([
       ['hits', s.hits],
       ['takedowns', s.heroTakedowns],
-      [crypt ? 'ritual' : lair ? 'snore' : 'ram', s.gate],
-      [crypt ? 'loose dead' : 'pillage', s.pillage],
+      [w.objective, s.gate],
+      [w.minionScore, s.pillage],
       ['Fire Breath', s.breath],
       ['snares and vents', s.traps],
       ['Gorger', s.gorger],

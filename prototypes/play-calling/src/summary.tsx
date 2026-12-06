@@ -1,7 +1,7 @@
 // The possession summary: what just happened, on two pages (your offense, then their turn).
 // Everything here is read from the frames' board snapshots, so numbers match the board exactly.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CLASS_INFO, CLASSES, MOVE, buffShort, moveEnabler, type Cls, type Move, type Play } from './content';
+import { CLASS_INFO, CLASSES, MOVE, bonusDamage, buffShort, moveBadge, moveEnabler, type Cls, type Move, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
 import type { Tag } from './events';
 import { Rich } from './terms';
@@ -524,14 +524,14 @@ export function PossessionSummary(props: {
 
 /** What a move does, as boxes: damage, targets, keywords and effects, then its pass to the next hero. */
 export function moveRows(m: Move, encounter?: string): Row[] {
-  const crypt = encounter === 'crypt';
+  const bonus = bonusDamage(encounter);
   const does: Box[] = [];
   if (m.damage) does.push({ v: m.hits ? `${m.hits}×${m.damage}` : `${m.damage}`, cap: m.hits ? 'Hits' : 'Damage', c: 'dmg' });
   if (m.targets === 'primary') does.push({ v: '1', cap: 'Target', c: 'dmg' });
   else if (m.targets === 'multi') does.push({ v: `${m.count ?? 2}`, cap: 'Targets', c: 'dmg' });
   else if (m.targets === 'all') does.push({ v: 'All', cap: 'Enemies', c: 'dmg' });
-  if (crypt && m.damage && (m.cls === 'cleric' || m.id === 'fireball' || m.id === 'meteor'))
-    does.push({ v: '×1.5', cap: m.cls === 'cleric' ? 'Holy' : 'Fire', c: 'fx' });
+  if (bonus && m.damage && (m.cls === bonus.cls || bonus.moves.includes(m.id)))
+    does.push({ v: bonus.v, cap: m.cls === bonus.cls ? bonus.clsCap : bonus.movesCap, c: 'fx' });
   if (m.pierce) does.push({ cap: 'Pierce', c: 'fx' });
   if (m.sure) does.push({ cap: 'Sure', c: 'fx' });
   if (m.doubleVsShaken) does.push({ v: '×2.5', cap: 'Taunted / Disabled', c: 'fx' });
@@ -557,7 +557,8 @@ export function moveRows(m: Move, encounter?: string): Row[] {
     ],
   };
   if (m.effect) does.push(...(fx[m.effect] ?? []));
-  if (crypt && m.id === 'smite') does.push({ v: '3', cap: 'Arc kills', c: 'fx' });
+  const own = moveBadge(m.id, encounter);
+  if (own) does.push({ ...own, c: 'fx' });
   const rows: Row[] = [];
   if (does.length) rows.push({ name: 'Does', boxes: does });
   const en = moveEnabler(m, encounter);

@@ -357,6 +357,7 @@ const cryptScoring = (tuning: Tuning): [string, string][] => [
 ];
 
 export const cryptUI: EncounterUI = {
+  minionCount: (t) => `1 per ${t.skeletonPer} opposing points, plus one a quarter from each open grave`,
   scouting: (g) => {
     const t = g.tuning;
     return [

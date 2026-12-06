@@ -45,7 +45,12 @@ const RAID_PLAYS: HordePlay[] = [
 /** The Goblin Raid: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
 const RAID_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 
-export const RAID_CONTENT: EncounterContent = { info: {}, plays: RAID_PLAYS, playbook: RAID_PLAYBOOK };
+export const RAID_CONTENT: EncounterContent = {
+  info: {},
+  plays: RAID_PLAYS,
+  playbook: RAID_PLAYBOOK,
+  words: { name: 'Goblin Raid', nameIn: 'Goblin Raid', minionJob: 'crew the ram', toObjective: 'to the ram', objective: 'ram', minionScore: 'pillage' },
+};
 
 /** The bots' plans for the Goblin Raid (their paths in goblin-raid/bot.ts). */
 export const RAID_PLANS: { id: string; encounter: 'goblin-horde'; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [

@@ -158,6 +158,17 @@ export const CRYPT_CONTENT: EncounterContent = {
   info: CRYPT_INFO,
   plays: CRYPT_PLAYS,
   playbook: CRYPT_PLAYBOOK,
+  words: {
+    name: 'The Crypt',
+    nameIn: 'the Crypt',
+    minionJob: 'guard the Necromancer',
+    minionsLabel: 'Skeletons',
+    objective: 'ritual',
+    minionScore: 'loose dead',
+  },
+  // The Cleric's holy damage and fire, ×1.5 against the dead.
+  bonusDamage: { v: '×1.5', cls: 'cleric', clsCap: 'Holy', moves: ['fireball', 'meteor'], movesCap: 'Fire' },
+  moveBadges: { smite: { v: '3', cap: 'Arc kills' } },
   // The moves that do more here: holy or fire against the dead.
   actions: {
     guide: 'lights a lane: the finisher it passes to ignores Taunt and is Blessed (its hits are holy: ×1.5 against the dead)',

@@ -6,6 +6,8 @@ import {
   suggestedPlaybook,
   ENEMY_INFO,
   hordePlays,
+  encounterWords,
+  minionWord,
   enemyInfo,
   defenseText,
   type Encounter,
@@ -827,7 +829,7 @@ export function App() {
     },
     {
       sel: '.panel.goblins',
-      label: game.encounter === 'crypt' ? 'Skeletons' : 'Minions',
+      label: encounterWords(game.encounter).minionsLabel ?? 'Minions',
       guide: 'Takedowns',
       text: 'Small enemies, stacked by HP. Hitting them makes no bucket, but each takedown scores, and some of them feed the horde’s objective.',
     },
@@ -937,7 +939,7 @@ export function App() {
             }
           />
           <div className="wrap">
-            {waveUp && <WaveBanner wave={game.wave!} crypt={game.encounter === 'crypt'} lair={!!game.lair} onClose={() => setWaveClosed(game.possession)} />}
+            {waveUp && <WaveBanner wave={game.wave!} encounter={game.encounter} onClose={() => setWaveClosed(game.possession)} />}
             {firstCard && (
               <div className="firstcard" role="status">
                 <strong>{firstCard.title}</strong>
@@ -1643,7 +1645,7 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
     notes.push({
       t:
         target?.kind === 'goblin'
-          ? `No bucket: ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'} only score their takedowns.`
+          ? `No bucket: ${minionWord(g.encounter)} only score their takedowns.`
           : target?.kind === 'wagon'
             ? 'No bucket: the Loot wagon is treasure, not a Champion. Breaking it scores 3 and 5 gold.'
             : target?.kind === 'grave'
@@ -2291,8 +2293,6 @@ function PlanScreen(props: {
   const champs = g.enemies
     .filter((e) => !['goblin', 'wagon', 'grave', 'phylactery', 'chest', 'vent', 'trap'].includes(e.kind))
     .sort((a, b) => a.quarter - b.quarter);
-  const crypt = g.encounter === 'crypt';
-  const lairOn = g.encounter === 'dragon-lair';
   const OwnPlan = encounterUI(g.encounter)?.Plan;
   const goblins = g.enemies.filter((e) => e.kind === 'goblin');
   const openChamp = champs.find((e) => e.id === open);
@@ -2304,11 +2304,7 @@ function PlanScreen(props: {
       <div className="tabbar">
         <div className="tabbar-inner">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="eyebrow">
-              {props.practice
-                ? 'Practice · Goblin Skirmish'
-                : `Game plan · ${g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Raid'}`}
-            </span>
+            <span className="eyebrow">{props.practice ? 'Practice · Goblin Skirmish' : `Game plan · ${encounterWords(g.encounter).name}`}</span>
             <button className="btn quiet small" onClick={props.onMenu}>
               Menu
             </button>
@@ -2358,8 +2354,8 @@ function PlanScreen(props: {
                     <span>{enemyInfo('goblin', g.encounter).icon}</span>
                     <span className="tier">×{goblins.length}</span>
                   </span>
-                  <strong>{crypt ? 'Skeletons' : lairOn ? 'Kobolds' : 'Goblins'}</strong>
-                  <span className="small muted">{crypt ? 'guard the Necromancer' : lairOn ? 'guard the chests' : 'crew the ram'}</span>
+                  <strong>{minionWord(g.encounter, 2, true)}</strong>
+                  <span className="small muted">{encounterWords(g.encounter).minionJob}</span>
                 </button>
               </div>
               {openChamp && (
@@ -2383,10 +2379,10 @@ function PlanScreen(props: {
               {open === 'goblins' && (
                 <div className="panel detail">
                   <strong>
-                    {goblins.length} {crypt ? 'skeletons' : lairOn ? 'kobolds' : 'goblins'}
+                    {goblins.length} {minionWord(g.encounter)}
                   </strong>
                   <span className="small muted">
-                    1 per {crypt ? g.tuning.skeletonPer : 40} opposing points{crypt ? ', plus one a quarter from each open grave' : ''} (
+                    {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} (
                     {getWeek()
                       .teams.map((t) => `${t.team} ${t.pts}`)
                       .join(', ')}
@@ -2804,7 +2800,10 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
     <span className="chain">
       {helpers.map(({ st, id }) => (
         <span key={id} className="chelper">
-          {name(id)} <span className="cbuff">{st.kind === 'command' && g.encounter === 'crypt' ? 'Dark Command +3' : (HORDE_BUFF[st.kind] ?? 'buff')}</span>
+          {name(id)}{' '}
+          <span className="cbuff">
+            {st.kind === 'command' && encounterDef(g.encounter).commandName ? `${encounterDef(g.encounter).commandName} +3` : (HORDE_BUFF[st.kind] ?? 'buff')}
+          </span>
           <span className="carrow" aria-hidden="true">
             {' '}
             →{' '}
@@ -3048,20 +3047,17 @@ function projText(p: Proj | undefined) {
 }
 
 /** The quarter's new arrivals, shown on the possession they land until closed. */
-function WaveBanner({ wave, crypt, lair, onClose }: { wave: Wave; crypt?: boolean; lair?: boolean; onClose: () => void }) {
+function WaveBanner({ wave, encounter, onClose }: { wave: Wave; encounter: Encounter; onClose: () => void }) {
+  const to = encounterWords(encounter).toObjective;
   const parts = [
-    wave.goblins
-      ? crypt || lair
-        ? `${wave.goblins} ${crypt ? 'skeleton' : 'kobold'}${wave.goblins > 1 ? 's' : ''}`
-        : `${wave.goblins} goblin${wave.goblins > 1 ? 's' : ''}${wave.onRam ? ` (${wave.onRam} to the ram)` : ''}`
-      : '',
+    wave.goblins ? `${wave.goblins} ${minionWord(encounter, wave.goblins)}${to && wave.onRam ? ` (${wave.onRam} ${to})` : ''}` : '',
     ...wave.others,
   ].filter(Boolean);
   return (
     <div className="wavebanner" role="status">
       <div>
         <strong>
-          {crypt ? '💀' : lair ? '🦎' : '👺'} Q{wave.quarter} wave: the horde reinforces
+          {enemyInfo('goblin', encounter).icon} Q{wave.quarter} wave: the horde reinforces
         </strong>
         <span className="small">{parts.join(', ')} just took the floor.</span>
       </div>
@@ -3147,7 +3143,7 @@ function Board(props: {
       if (picked.length) return props.onPick(picked[picked.length - 1].id);
       return props.onPick(e.id);
     };
-    const noun = g.encounter === 'crypt' ? 'skeletons' : 'goblins';
+    const noun = minionWord(g.encounter);
     return (
       <button
         key={e.id}
@@ -3625,7 +3621,7 @@ function Halftime(props: {
         <span className="eyebrow">Second half</span>
         <p className="small">
           {encounterUI(g.encounter)?.halftimeLead?.(g) ??
-            `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
+            `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${minionWord(g.encounter)}`].join(', ')}.`}
           {ownHalf}
         </p>
       </div>

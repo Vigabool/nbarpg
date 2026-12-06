@@ -784,6 +784,16 @@ export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): st
 }
 
 export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
+/** The encounter's words on screen and in the log (its name, its minions' job, its objective's word). */
+export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;
+/** Its minions in a word, from its cast: "goblins" (or "goblin" for one; `cap`: "Goblins"). */
+export const minionWord = (encounter: Encounter, n = 2, cap = false) => {
+  const w = enemyInfo('goblin', encounter).name;
+  return `${cap ? w : w.toLowerCase()}${n === 1 ? '' : 's'}`;
+};
+/** The move-card multiplier the encounter shows (the Crypt's holy and fire damage). */
+export const bonusDamage = (encounter?: string) => ENCOUNTER_CONTENT[encounter as Encounter]?.bonusDamage;
+export const moveBadge = (id: string, encounter?: string) => ENCOUNTER_CONTENT[encounter as Encounter]?.moveBadges?.[id];
 
 export interface HordeStep {
   actors: EnemyKind[];

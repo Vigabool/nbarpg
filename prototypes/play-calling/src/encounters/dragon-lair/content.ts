@@ -152,6 +152,7 @@ export const LAIR_CONTENT: EncounterContent = {
   info: LAIR_INFO,
   plays: LAIR_PLAYS,
   playbook: LAIR_PLAYBOOK,
+  words: { name: 'The Dragon’s Lair', nameIn: 'the Dragon’s Lair', minionJob: 'guard the chests', objective: 'snore', minionScore: 'pillage' },
   actions: {
     sanctuary:
       '8 damage; for this and the next enemy turn every hero has Armor +3 and the Dragon’s sleeping breath is held back. Once it’s awake, Fire Breath still comes, less the Armor',
