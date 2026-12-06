@@ -132,7 +132,8 @@ type Modal =
   | { kind: 'designer'; play?: Play; slot?: number }
   | { kind: 'library'; slot: number }
   | { kind: 'menu' }
-  | { kind: 'guide' }
+  | { kind: 'guide'; focus?: string }
+  | { kind: 'scout' }
   | { kind: 'enemy'; id: string }
   | { kind: 'hero'; cls: Cls }
   | { kind: 'recap' }
@@ -825,23 +826,27 @@ export function App() {
       sel: '.board-inner',
       label: 'Score',
       frame: true,
+      guide: 'Scoring',
       text: 'Heroes against the horde, four quarters of three possessions (12 in all; halftime after 6). The small +N under each side is what the play you’ve set scores, and what the horde’s turn after it would score.',
     },
     {
       sel: '.board-tools',
       label: 'Timeouts · Log · Menu',
       frame: true,
+      guide: 'Timeouts',
       text: 'A timeout takes back your last possession (two a game). Log is the play-by-play. Menu has How it works, difficulty and starting over.',
     },
     {
       sel: '.board-heroes',
       label: 'Your heroes',
       frame: true,
+      guide: 'Touches',
       text: 'Each hero’s HP and 🏀 touches left: every play a hero is in uses one, and out of touches they can’t play. Ball = in your play, D = on defense, 🎯 = the horde’s target. Tap a hero for their moves.',
     },
     {
       sel: '.objectives',
       label: game.lair ? 'The heist' : game.encounter === 'crypt' ? 'The ritual' : 'The gate',
+      guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
       text: game.lair
         ? 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.'
         : game.encounter === 'crypt'
@@ -851,22 +856,26 @@ export function App() {
     {
       sel: '.call',
       label: 'Horde calls',
+      guide: 'Defense',
       text: 'What the horde will do on its turn, and what each part scores. Its called play (a Champion’s strike) can be stopped: heroes not in your play defend, and the % is their chance. Tap a row for details.',
     },
     {
       sel: '.enemies',
       label: 'The horde',
+      guide: 'Defenses',
       text: 'Each card: HP, the points (pts) for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
     },
     {
       sel: '.panel.goblins',
       label: game.encounter === 'crypt' ? 'Skeletons' : 'Minions',
+      guide: 'Takedowns',
       text: 'Small enemies, stacked by HP. Hitting them makes no bucket, but each takedown scores, and some of them feed the horde’s objective.',
     },
     {
       sel: '.planbar',
       label: 'Your play',
       frame: true,
+      guide: 'A possession',
       text: '✨ Suggest builds a good play from your heroes’ moves. Your saved plays show what they’d score on their best target: + for you, then + for them (the horde’s turn after). Build makes your own. Then Run.',
     },
   ];
@@ -1245,7 +1254,12 @@ export function App() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} encounter={screen === 'intro' ? undefined : game.encounter} />}
+      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} encounter={screen === 'intro' ? undefined : game.encounter} focus={modal.focus} />}
+      {modal?.kind === 'scout' && (
+        <ModalShell title="Scouting report" onClose={() => setModal(null)}>
+          <ScoutingReport game={game} practice={practice} />
+        </ModalShell>
+      )}
       {modal?.kind === 'calls' && (
         <ModalShell title="Horde calls" onClose={() => setModal(null)}>
           <CallBanner game={game} horde={sim.horde} closed={false} onToggle={() => undefined} onRules={() => setModal({ kind: 'horde' })} />
@@ -1374,10 +1388,30 @@ export function App() {
         <HelpLayer
           regions={helpRegions}
           onClose={() => setHelpOpen(false)}
-          onGuide={() => {
+          onGuide={(focus) => {
             setHelpOpen(false);
-            setModal({ kind: 'guide' });
+            setModal({ kind: 'guide', focus });
           }}
+          links={[
+            {
+              label: '🔎 Scouting report',
+              run: () => {
+                setHelpOpen(false);
+                setModal({ kind: 'scout' });
+              },
+            },
+            ...(lastReplay
+              ? [
+                  {
+                    label: '↺ Last possession',
+                    run: () => {
+                      setHelpOpen(false);
+                      setModal({ kind: 'recap' });
+                    },
+                  },
+                ]
+              : []),
+          ]}
           footer={simple ? <span className="small muted">You’re on the Simple board: Menu → Board → Full shows every detail.</span> : undefined}
         />
       )}
@@ -3897,6 +3931,9 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   return rows;
 }
 
+/** A scoring row that isn't the called play: your defense can't stop it (the objective, the toll, the Wail…). */
+const unstoppable = (r: CallRow) => !r.badge && !r.effect && !!r.value && /^\+[1-9]/.test(r.value) && r.key !== 'turnover' && r.key !== 'other';
+
 function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; onToggle: () => void; onRules: () => void }) {
   const g = props.game;
   const [open, setOpen] = useState<string | null>(null);
@@ -3950,6 +3987,11 @@ function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; 
                 <span className="cl">{r.label}</span>
                 <span className="cvwrap">
                   {r.badge && <span className="cbadge">{r.badge}</span>}
+                  {unstoppable(r) && (
+                    <span className="cbadge nostop" title="Your defense can’t stop this: only your offense can">
+                      unstoppable
+                    </span>
+                  )}
                   {r.value && <span className={`cv num ${r.effect ? 'effect' : /^\+0$/.test(r.value) ? 'zero' : ''}`}>{r.value}</span>}
                 </span>
                 <span className="chev" aria-hidden="true">
@@ -5366,12 +5408,22 @@ const LEARN: [string, string, string][] = [
   ],
 ];
 
-function Guide(props: { onClose: () => void; encounter?: Encounter }) {
-  const [tab, setTab] = useState<'learn' | 'rules'>('learn');
+function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: string }) {
+  // Opened from the ? overlay on one area: the Rules tab, scrolled to that area's rule.
+  const [tab, setTab] = useState<'learn' | 'rules'>(props.focus ? 'rules' : 'learn');
+  useEffect(() => {
+    if (!props.focus) return;
+    // Scroll the pop-up's body (not the page), keeping its title and Close in view.
+    const el = document.querySelector(`[data-rule="${CSS.escape(props.focus)}"]`);
+    const box = el?.closest('.modal');
+    if (!el || !box) return;
+    const head = box.querySelector('.modal-head')?.getBoundingClientRect().height ?? 0;
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - head - 12;
+  }, [props.focus]);
   const rows: [string, string][] = [
     [
       'Help',
-      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a goblin skirmish with the coach’s tips for your first possessions.',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is and open its rule. The ? overlay also opens the scouting report and your last possession. The game plan’s Horde tab has the scouting report too, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a goblin skirmish with the coach’s tips for your first possessions.',
     ],
     [
       'A possession',
@@ -5476,7 +5528,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
             {rows
               .filter(([k]) => !GUIDE_ENCOUNTERS.some(([, name]) => name === k) && k !== 'Help')
               .map(([k, v]) => (
-                <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
+                <div className={`li ${k === props.focus ? 'focus' : ''}`} key={k} data-rule={k} style={{ gridTemplateColumns: '1fr' }}>
                   <strong>{k}</strong>
                   <span className="small">
                     <Rich>{v}</Rich>
@@ -5488,7 +5540,12 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
           {[...GUIDE_ENCOUNTERS]
             .sort(([a], [b]) => Number(b === props.encounter) - Number(a === props.encounter))
             .map(([id, name]) => (
-              <details key={id} className="panel guide-enc" open={id === props.encounter}>
+              <details
+                key={id}
+                className={`panel guide-enc ${name === props.focus ? 'focus' : ''}`}
+                data-rule={name}
+                open={id === props.encounter || name === props.focus}
+              >
                 <summary>
                   <strong>{name}</strong>
                   {id === props.encounter && <span className="small muted"> · this game</span>}

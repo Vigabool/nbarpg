@@ -175,10 +175,20 @@ export interface HelpRegion {
   text: string;
   /** Part of the fixed or sticky frame (the scoreboard, the play bar): never clipped by it. */
   frame?: boolean;
+  /** The Guide's rule for this area (a row of its Rules tab): the card links to it. */
+  guide?: string;
 }
 
 /** The ? overlay: a labelled box around each area of the screen; tap a label to read what it is. */
-export function HelpLayer(props: { regions: HelpRegion[]; onClose: () => void; onGuide: () => void; footer?: ReactNode }) {
+export function HelpLayer(props: {
+  regions: HelpRegion[];
+  onClose: () => void;
+  /** Open the Guide, at one rule when given. */
+  onGuide: (focus?: string) => void;
+  /** Other help the overlay leads to (the scouting report, the last possession). */
+  links?: { label: string; run: () => void }[];
+  footer?: ReactNode;
+}) {
   useFrame();
   const [open, setOpen] = useState<string | null>(null);
   const vh = window.innerHeight;
@@ -217,14 +227,30 @@ export function HelpLayer(props: { regions: HelpRegion[]; onClose: () => void; o
             <p className="small">
               <Rich>{shown.text}</Rich>
             </p>
+            {shown.guide && (
+              <button className="linkish small" onClick={() => props.onGuide(shown.guide)}>
+                The rule: {shown.guide} ▸
+              </button>
+            )}
           </>
         ) : (
-          <p className="small">
-            <strong>What’s on the screen.</strong> Tap a label to see what it is. Scroll to see the rest.
-          </p>
+          <>
+            <p className="small">
+              <strong>What’s on the screen.</strong> Tap a label to see what it is, and its rule. Scroll to see the rest.
+            </p>
+            {!!props.links?.length && (
+              <div className="row help-links" style={{ gap: 8 }}>
+                {props.links.map((l) => (
+                  <button key={l.label} className="btn small quiet" onClick={l.run}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
         <div className="row" style={{ gap: 8, justifyContent: 'space-between' }}>
-          <button className="btn small" onClick={props.onGuide}>
+          <button className="btn small" onClick={() => props.onGuide()}>
             How it works
           </button>
           <button className="btn primary small" onClick={props.onClose}>

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
 /** Game terms a player can tap anywhere they appear in the text. */
 export const TERMS: Record<string, { name: string; def: string }> = {
@@ -248,6 +248,59 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
 };
 
+/** One plain line per long term: the pop-up shows it first, and the full rule (with its exceptions) under More. */
+export const SHORT: Record<string, string> = {
+  taunt: 'Single-target hits must go to this enemy while it stands. Get past it with Guided, a Disable, or by taking it down.',
+  quick: 'The first hit on this enemy each possession misses, so lead with a cheap hit (Spacing) or a Sure one.',
+  barrier: 'A wall that takes your first damaging move next possession, whatever you aim at.',
+  block: 'A stop of the horde’s play led by the Warrior, Wizard or Cleric.',
+  disabled: 'Sits out the horde’s next play and loses its Taunt or Quick.',
+  toll: 'The Troll hits back once at every finisher that damages the Chieftain or the Troll.',
+  rout: 'Take down the Goblin Chieftain and the army flees: the siege ends.',
+  reach: 'Nothing can hit the Goblin Chieftain until the horde calls him as its finisher, once its other hitters are down.',
+  firepot: '3 damage to every hero before the horde’s strike. A stop cancels it.',
+  firebomber: 'Hides behind the Brute’s Taunt and throws a Firepot (3 to every hero) before the horde’s strike.',
+  hunt: 'In the second half the horde’s default play goes after your top scorer, and a hit on them scores 3 more.',
+  brute: 'Arrives in Q2 with Taunt and Armor 1 to shield the rest of the horde.',
+  wolf: 'Three Quick riders arrive at halftime and score every enemy turn. Defense can’t stop them.',
+  berserk: 'If the Chieftain falls while the Troll stands, it Rampages every turn, and your defense can’t stop it.',
+  lightningBolt: 'The Shaman charges, then strikes the gate. A hit of 6 or more while it’s about to strike breaks the spell.',
+  charge: 'A Sapper’s explosive blows on the gate next turn unless a real hit takes its HP down first.',
+  ritual: 'The Crypt’s objective: it scores every enemy turn until halftime. Take the Necromancer down before halftime to break it.',
+  reknit: 'A wounded skeleton heals to full each turn, so it has to fall in one possession.',
+  destroyHorde: 'Take down every enemy and the game ends early, with +2 for each possession left.',
+  deadLoose: 'Once the ritual ends, the skeletons still standing score every enemy turn.',
+  warded: 'The Necromancer can’t be hit while 3 or more skeletons stand.',
+  phylactery: 'The jar holding the Necromancer’s soul: only holy damage breaks it, and while it stands his later forms are tougher.',
+  lich: 'The Necromancer after the ritual: a Death Bolt on your lowest-HP hero every enemy turn.',
+  wraith: 'The Necromancer’s spirit: it hits your lowest-HP hero every turn, and only Wizard spells and holy hits touch it.',
+  restless: 'A skeleton killed by a weapon rises again next possession. Fire or holy damage keeps it down.',
+  pile: 'A fallen skeleton that rises next possession. It can’t be hit.',
+  blessed: 'A finisher the Cleric’s Guide passed to: its damage is holy.',
+  holy: 'Cleric and Blessed hits: ×1.5 against the dead, and the only thing that closes graves.',
+  intangible: 'Only Wizard spells and holy hits touch the Wraith.',
+  consecrate: 'Close an open grave with holy damage (+3) before it raises more skeletons.',
+  touches: 'How many more plays this hero can be in this game. Each play uses one.',
+  turnover: 'Your finisher misses (a Quick enemy, for one): the horde scores 2.',
+  stop: 'Your defense holds the horde’s play to nothing. Each hero off the ball adds to the chance.',
+  fastBreak: 'After a stop, your next finisher gets Crit.',
+  noise: 'Loud moves fill the sleep meter. At 30 the Dragon wakes.',
+  sleepMeter: 'How close the Dragon is to waking: noise so far, out of 30.',
+  snore: 'While the Dragon sleeps, its breath scorches the floor every enemy turn, hotter as the noise grows.',
+  fireBreath: 'Once awake, the Dragon burns every hero every enemy turn. Defense can’t stop it.',
+  chest: 'Locked until its kobold guards are down. Open it for 2 points and 25 gold, but it’s loud.',
+  mimic: 'One chest is a monster: it bites whoever opens it, then fights for the horde.',
+  getaway: 'You keep your gold only if you win or slay the Dragon.',
+  shinyThief: 'The Wyrmling grabs your gold. Hit it before the next enemy turn to get it back.',
+  chant: 'The Scale Priest’s two-turn chant adds 4 noise. Any damage while it’s about to finish breaks it.',
+  snare: 'A trap that springs next turn on the hero who finished your play. A real hit disarms it.',
+  vent: 'Erupts every 3 turns on the hero who finished your play. Take its HP down to block it.',
+  slay: 'Take the Dragon down and you win on the spot. It has several times a Champion’s HP.',
+  gorger: 'A worm that rises at halftime, bigger for every takedown before it, and swallows a hero.',
+  swallow: 'A swallowed hero sits out and takes damage every turn. Hit the Gorger to cut them out.',
+  steal: 'A stop of the horde’s play led by the Rogue or Ranger.',
+};
+
 /** How each term is written in the text (longest first, so "Strip the Ball" wins over shorter words). */
 const FORMS: [string, string][] = [
   ['Fast break', 'fastBreak'],
@@ -467,10 +520,38 @@ export function TermLayer() {
             Got it
           </button>
         </div>
-        <p className="small">
-          <Rich>{t.def}</Rich>
-        </p>
+        <TermBody key={key} k={key} />
       </div>
     </div>
+  );
+}
+
+/** The rule in one line, and the full text (its exceptions and edge cases) under More. Short terms show whole. */
+function TermBody(props: { k: string }) {
+  const [more, setMore] = useState(false);
+  const short = SHORT[props.k];
+  const def = TERMS[props.k].def;
+  if (!short) {
+    return (
+      <p className="small">
+        <Rich>{def}</Rich>
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="small term-short">
+        <Rich>{short}</Rich>
+      </p>
+      {more ? (
+        <p className="small muted">
+          <Rich>{def}</Rich>
+        </p>
+      ) : (
+        <button className="linkish small" aria-expanded={false} onClick={() => setMore(true)}>
+          The full rule ▾
+        </button>
+      )}
+    </>
   );
 }

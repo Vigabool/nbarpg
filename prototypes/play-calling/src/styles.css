@@ -1049,6 +1049,14 @@ body::before {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  /* The title and Close stay in view while a long pop-up scrolls (the Guide opened at one rule). */
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  background: var(--bg);
+  margin-top: -14px;
+  padding-top: 14px;
+  padding-bottom: 4px;
 }
 
 /* Scouting and lists */
@@ -2560,6 +2568,13 @@ th {
 .termpop p {
   margin: 6px 0 0;
 }
+.termpop .term-short {
+  font-size: 0.95rem;
+}
+.termpop > .linkish {
+  margin-top: 6px;
+  padding: 6px 0;
+}
 /* The hit that breaks the Barrier in a replay */
 .barrier.hit {
   animation: shatter 0.5s ease-out;
@@ -3824,4 +3839,24 @@ details.more[open] summary {
 .stat-key {
   font-weight: 700;
   color: var(--ball);
+}
+
+/* Horde calls: a scoring row your defense can't stop. Quieter than the called play's stop badge. */
+.cbadge.nostop {
+  background: transparent;
+  border: 1px dashed currentColor;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* The Guide opened from the ? overlay on one area: that rule stands out. */
+.list .li.focus,
+.guide-enc.focus {
+  outline: 2px solid var(--ball);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.help-links {
+  flex-wrap: wrap;
+  margin: 4px 0 6px;
 }
