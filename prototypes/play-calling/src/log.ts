@@ -122,14 +122,10 @@ function hordeLabel(b: LogBeat): string {
   const t = b.tag;
   switch (t.ev) {
     case 'hit': {
-      const verbs = ['strike', 'punch', 'Death Bolt', 'Wail', 'toll', 'Rampage'];
+      const verbs = ['strike', 'Death Bolt', 'Wail', 'toll', 'Rampage'];
       if (!verbs.includes(t.how)) return `${t.who} · ${t.how}`;
       const what =
-        t.how === 'strike' || t.how === 'punch'
-          ? `${t.who} hits the ${hero(t.hero)}`
-          : t.how === 'toll'
-            ? `Troll’s toll on the ${hero(t.hero)}`
-            : `${t.how} on the ${hero(t.hero)}`;
+        t.how === 'strike' ? `${t.who} hits the ${hero(t.hero)}` : t.how === 'toll' ? `Troll’s toll on the ${hero(t.hero)}` : `${t.how} on the ${hero(t.hero)}`;
       return t.heroDown ? `${what}, ${hero(t.hero)} down` : what;
     }
     case 'ritual':

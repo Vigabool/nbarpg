@@ -272,7 +272,7 @@ export function hordeRow(tag: Tag, text: string, pts: number): Row {
     case 'quake-charge':
       return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
     case 'summon':
-      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: t.rally ? 'Rally' : 'Call the Pack', c: 'fx' }] };
+      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: 'Rally', c: 'fx' }] };
     case 'ram-stalls':
       return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
     case 'pillage':
@@ -494,7 +494,6 @@ function hordeLabel(text: string): string {
   if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
   if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
   if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
-  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return `${short(x[1])}: Call the Pack (+${x[2]})`;
   if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
   if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
   if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;

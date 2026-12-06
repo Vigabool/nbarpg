@@ -45,7 +45,6 @@ export {
   wakesNow,
 } from './encounters/dragon-lair/rules';
 export { gorgerTarget } from './encounters/dragon-lair/turn';
-import { summon } from './encounters/goblin-raid/turn';
 import {
   piles,
   wight,
@@ -1093,8 +1092,6 @@ function triggered(g: Game, p: HordePlay): boolean {
       return Object.values(g.last.crewDowns).some((n) => (n ?? 0) >= 2);
     case 'healer':
       return g.last.clericHealed >= 10 && activeHeroes(g).some((h) => h.cls === 'cleric');
-    case 'toss':
-      return activeHeroes(g).some((h) => h.hp < h.maxHp / 3);
     default:
       return true;
   }
@@ -2045,12 +2042,6 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       }
       const mult = tm(actor.tier ?? 'average');
       switch (s.kind) {
-        case 'callPack': {
-          const n = tierIndex(actor.tier ?? 'average') >= tierIndex('great') ? 3 : 2;
-          summon(g, n, frames, actor);
-          bonus = 3;
-          break;
-        }
         case 'command':
           // The encounter may hold a Command back (the Goblin Raid: the Chieftain Commands on the turns he doesn't Rally).
           if (enc.commandHeld?.(g, actor)) {
@@ -2104,23 +2095,12 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           });
           break;
         }
-        case 'hit':
-        case 'toss': {
-          let label = s.kind === 'toss' ? 'Goblin Toss' : 'strike';
+        case 'hit': {
           let extra = 0;
-          if (s.kind === 'toss') {
-            const thrown = freeGoblins(g)[0] ?? crew(g)[0];
-            if (thrown) {
-              thrown.hp = 0;
-              thrown.down = true;
-              thrown.onRam = false;
-              extra = 3;
-            } else label = 'punch';
-          }
           const target = call!.target ?? heroTarget(g, 'lowest');
           // The encounter's own bonus on a strike (the Goblin Raid's Chieftain puts his Command behind it).
           extra += enc.strikeBonus?.(g, actor) ?? 0;
-          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, label);
+          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, 'strike');
           bonus = 0;
           break;
         }
@@ -2380,7 +2360,7 @@ export interface Projection {
 /**
  * How the bots (and Suggest) score a play. `seeHorde`: play out the horde's turn that follows, as if its play lands
  * (no stop roll), so its hits, hero takedowns, Death Bolt and Wail and the destroy-the-horde bonus count (the ram, the
- * ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, Call the Pack refills the ram
+ * ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, the Chieftain's Rally refills the ram
  * and clearing its crew looked worthless). The horde's points count at `hordeWeight` (half): a called play is stopped
  * 30–60% of the time, and at full weight the one-turn view outweighed long-term targets like the Goblin Shaman. `killCount`: minions count by
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
@@ -2437,7 +2417,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;
-  const swings = callPlay ? callPlay.steps.filter((s, i) => (s.kind === 'hit' || s.kind === 'toss') && g.call!.actors[i]).length : 0;
+  const swings = callPlay ? callPlay.steps.filter((s, i) => s.kind === 'hit' && g.call!.actors[i]).length : 0;
   // Armor the play leaves on the called hero counts toward the stop (armorStop), so read it after the play.
   const defenseValue = stopChance(g.tuning.armorStop ? partyGame : g, new Set(play.steps.map((s) => s.cls)), g.call) * (swings * (hitPts + 1) + 1.5);
   // Seeing the horde's turn already counts a broken call (its points go missing), so only the takedown race adds to it.

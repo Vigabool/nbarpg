@@ -2729,7 +2729,6 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
   firepot: 'Firepot',
   enervate: 'Enervate +2',
   command: 'Command +3',
-  callPack: 'Pack +3',
 };
 
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
@@ -2771,9 +2770,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
       ))}
       {last && (
         <span className="cattack">
-          {name(last.id)}
-          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span>{' '}
-          {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
+          {name(last.id)} <span aria-label="attacks">⚔</span> {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
         </span>
       )}
     </span>

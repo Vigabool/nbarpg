@@ -795,7 +795,7 @@ export const moveBadge = (id: string, encounter?: string) => ENCOUNTER_CONTENT[e
 
 export interface HordeStep {
   actors: EnemyKind[];
-  kind: 'callPack' | 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'toss';
+  kind: 'command' | 'hex' | 'enervate' | 'firepot' | 'hit';
   /** A pass the play can do without: with no one to make it, the finisher acts alone. */
   optional?: boolean;
 }

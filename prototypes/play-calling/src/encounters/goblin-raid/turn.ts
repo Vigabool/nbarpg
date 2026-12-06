@@ -192,7 +192,7 @@ export function raidObjective(g: Game, t: TurnCtx) {
   wolfTurn(g, frames);
 }
 
-/** A Rally or the Shaman's pack: n goblins join the ram (or the pillage). */
+/** The Chieftain's Rally: n goblins join the ram (or the pillage). */
 export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
   const who = by.name;
   for (let i = 0; i < n; i++) {
@@ -205,9 +205,7 @@ export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
   const rally = by.kind === 'chieftain';
   frames.push({
     game: clone(g),
-    text: rally
-      ? `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`
-      : `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`,
+    text: `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`,
     side: 'horde',
     actor: by.id,
     tag: { ev: 'summon', who, n, rally },

@@ -34,10 +34,6 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     def: 'Out of the horde’s next play, and loses its Taunt or Dodge. A Disabled Wight gives no Unholy Vigor and raises no dead. In the Goblin Raid a Disabled Sapper plants nothing, a Disabled Shaman doesn’t charge its bolt, and a Disabled Troll takes no toll and doesn’t Rampage.',
   },
   slowed: { name: 'Slowed', def: 'Loses Dodge, and its next hit deals half.' },
-  callPack: {
-    name: 'Call the Pack',
-    def: 'The Shaman summons 2 goblins (3 if Great or better) when fewer than 4 are on the ram. The Chieftain calls 2 every other turn.',
-  },
   toll: {
     name: 'The toll',
     def: 'The Troll guards the Goblin Chieftain: every finisher that damages the Chieftain or the Troll is hit back once that possession (a horde hit: it scores, and it can take the hero down). Dodge can’t avoid it. Disable the Troll to skip it, Taunt it to send the hit to the Warrior, or take the Troll down first.',
@@ -300,7 +296,6 @@ const FORMS: [string, string][] = [
   ['Fast break', 'fastBreak'],
   ['fast break', 'fastBreak'],
   ['Steal', 'steal'],
-  ['Call the Pack', 'callPack'],
   ['the toll', 'toll'],
   ['The toll', 'toll'],
   ['top scorer', 'hunt'],
@@ -349,7 +344,6 @@ const FORMS: [string, string][] = [
   ['defuses', 'charge'],
   ['defused', 'charge'],
   ['pillages', 'pillage'],
-  ['calls the pack', 'callPack'],
   ['Split', 'split'],
   ['Sure', 'sure'],
   ['Crit', 'crit'],

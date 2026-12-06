@@ -63,7 +63,7 @@ export type Tag =
   | { ev: 'turnover'; split: PointSplit }
   // ---- The horde's turn: hits on heroes ----
   /**
-   * A horde hit on a hero. how: strike, punch, Goblin Toss, toll, Rampage, Death Bolt, Wail, bite, springs, erupts.
+   * A horde hit on a hero. how: strike, toll, Rampage, Death Bolt, Wail, bite, springs, erupts.
    * dodged: the hero Dodged it (a stop, no damage).
    */
   | {
@@ -91,7 +91,7 @@ export type Tag =
   | { ev: 'enervate'; who: string; hero?: Cls; claws: boolean; drained: boolean; loseDodge: boolean }
   /** The Hexer's Hex (the Lair's Scorch). */
   | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch'; hero?: Cls; loseDodge: boolean }
-  /** The Chieftain's Rally, or a Shaman calling the pack. */
+  /** The Chieftain's Rally. */
   | { ev: 'summon'; who: string; n: number; rally: boolean }
   | { ev: 'held'; what: HeldWhat; hero?: Cls }
   // ---- The Goblin Raid ----
