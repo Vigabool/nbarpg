@@ -222,6 +222,6 @@ The user's book with no path is +14.1 / −2.3. The user beat it on Hard by +1, 
 - If the Gorger feels routine, make it rear on the turn it rises, or have it join the horde's called plays (as the awake dragon does).
 - Loud books meet a capped 80-HP Gorger; `gorgerCap` is the dial.
 
-**Still open:** a tell for the Mimic; whether the vents earn their place; what gold buys; whether the meter should drain on a quiet possession; the Powers List doc and Smart pick weights for the Lair's roles.
+**Still open:** tracked in [action-items.md](action-items.md) (the Mimic's tell, the vents, what gold buys, the meter draining, the Powers List and Smart pick weights).
 
-**Open after the first pass:** whether the meter should drain on a quiet possession; a tell for the Mimic; whether the vents earn their place; what gold buys; the Powers List doc and Smart pick weights for the Lair's roles.
+**Open after the first pass:** since moved to [action-items.md](action-items.md).

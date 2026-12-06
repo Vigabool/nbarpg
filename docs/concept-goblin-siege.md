@@ -246,10 +246,7 @@ Targets (since Nov 29): +16 / +6 for the suggested book. Where the horde's point
 
 Sample week (smart bot, Hold the Gate): 62–57 on Normal, 61–55 on Hard. With a cold Wizard: 60–70 and 55–56.
 
-**Still open:**
-- Behead and Troll First are thin for the bots. The bots chip the Chieftain over several possessions and pay the toll each time; a player who takes him in two big hits (or makes the finisher Quick) should do much better. Watch it in playtests.
-- Double Trouble books are far ahead (+19 on Hard): its Quick dodges both the toll and the Rampage.
-- The name on screen ("Goblin Siege"?).
+Open questions from this pass are tracked in [action-items.md](action-items.md).
 
 ### After the first playtest (Nov 30)
 
@@ -309,7 +306,7 @@ Smart bot, 32 built rosters, Normal / Hard (Hard games destroyed early, at which
 
 - With no gate torch at all (riders only raid), Hold the Gate gains (+18.1 / +9.1: more takedowns) and Behead still drops to −7.9: the raids and the lost early finish are what hit Behead; the torch is the dial for everyone else. Without Quick (9 HP, gate 2) Behead is −0.5 instead of −8.3: Quick is most of the riders' bite for books that don't splash first.
 - Sample week (Hold the Gate): 62–54 and 62–44, unchanged on Hard. Cold Wizard: 65–55 and 59–78 (was 63–37 and 54–75).
-- **Watch in playtests:** whether the riders and the berserk Troll together are too much after an early rout (the bots spend P8–P10 on the riders while the Rampage lands every turn), and whether Quick riders read clearly (the summary doesn't show a rider evading).
+- What to watch in playtests (the riders with the berserk Troll, Dodge riders) is in [action-items.md](action-items.md).
 
 ### The Chieftain out of reach, the Bugbear Brute and a smaller breach (Dec 1)
 
@@ -332,7 +329,7 @@ Smart bot, 32 built rosters, Normal / Hard (gate falls; Hard rout possession):
 | Troll First | +7.9 / −1.0 | +2.7 / −7.2 | +4.9 / −5.0 | +2.5 / −10.6 | −6.2 / −18.5 |
 
 - Sample week (Hold the Gate): 67–66 and 68–49. Cold Wizard: 63–85 and 65–78.
-- **Watch:** whether the Brute's Taunt reads clearly (the builder warns when it redirects your finisher), whether the Chieftain stepping in feels like a payoff, and Troll First (the bots never reach the rout on it).
+- What to watch in playtests (the Brute's Taunt, the Chieftain stepping in, Troll First) is in [action-items.md](action-items.md).
 - **He never strikes from out of reach** (Dec 1, the user's call): in the first build, a play that took out the last hitter made the horde switch mid-turn, and the Chieftain struck with no warning. Now a mid-turn switch can't make an out-of-reach Chieftain the finisher: the horde has no play that turn and calls him at its end. Smart bot, Hard: Hold the Gate −3.6 → −3.4, Street Fight −4.3 → −2.4, Troll First −10.6 → −10.3, Behead −7.3 → −6.7, the user's Behead book −18.2 → −11.8 (it clears the last hitter in its own play most often). Sample week unchanged (67–66, 68–49).
 
 ### Three more Hard playtests (Dec 3)
@@ -370,7 +367,7 @@ The user's idea: a splash enemy, the horde's Spacing, arriving with the Brute to
 
 - The sample week is the same at 2 and 3 (single games; no takedown changed hands) and the party gains the Firebomber's takedown points. Off nights don't get worse.
 - Street Fight takes the most (−6 on Hard): its book leaves the Firebomber standing longest.
-- **Watch:** whether firepot plus strike makes the Wizard (22 HP) a takedown every landed play, and whether Screen (Armor +2 to all) starts earning a slot.
+- What to watch in playtests (the Firepot on the Wizard, Screen) is in [action-items.md](action-items.md).
 
 ### The reference game (Dec 4)
 

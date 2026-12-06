@@ -1,10 +1,10 @@
 # Action Items
 
-**The one list of things to build, check or test later.** If you note something to come back to, it goes here, not in the handoff, the backlog or a concept doc. Those docs explain *why* (the design, the numbers, the history); this file says *what's left to do*. Current as of Dec 6, 2026.
+**The one list of things to build, check, test or decide later, and the ideas to try.** If you note something to come back to, it goes here, not in the handoff, the backlog or a concept doc. Those docs explain *why* (the design, the numbers, the history); this file says *what's left to do*. Current as of Dec 6, 2026.
 
 - **Adding an item:** put it under the right heading with what to do, where it came from (a doc section, a playtest, a date) and, if it isn't obvious, when it's done.
 - **Finishing an item:** delete it here in the same commit as the work, and record the result where it belongs (the handoff's state of play, the design history, the tracker).
-- **Ideas aren't action items.** Design ideas nobody has decided to build stay in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). An idea moves here once the user says to build or test it.
+- **Ideas** the user hasn't decided to build go under "Ideas to try" at the end; move one up when the user says to build or test it.
 - **The legacy app** (`src/ui/`, frozen) has no items here. Its plans stay in `docs/backlog.md` until the user asks for legacy work.
 
 ## 1. The encounter refactor: what's left
@@ -58,12 +58,13 @@ Questions the next playtests should answer. Note the answer here (or move the it
 - [ ] **The hunt:** does the second half going after your top scorer (+3 a hit) feel fair and readable?
 - [ ] **The free window:** clearing the Hexer and Sharpshooter by P2 leaves the horde with no play until the Brute arrives at P4. `bruteEarly` closes it but cost an average Ranger night the most.
 - [ ] **Behead and Troll First** are thin for the bots, which never complete Troll First's rout. Does a player who plans it (Troll, hitters, Chieftain) do better?
-- [ ] **The Wolf Riders and the berserk Troll** together after an early rout: too much?
+- [ ] **The Chieftain stepping in:** does it feel like a payoff? And does the Brute's Taunt read clearly (the builder warns when it redirects your finisher)?
+- [ ] **The Wolf Riders and the berserk Troll** together after an early rout: too much? Do the riders' Dodges read clearly?
 
 **The Crypt** (called good on Nov 30, pending more testing)
 - [ ] **The loose dead at 8 a turn:** a fair clock, or too punishing for casual players? The last playtest lost 73–75 with 32 loose-dead points.
 - [ ] **Reknit:** does "wounded skeletons heal at the end of each possession" read clearly?
-- [ ] **Q4:** do the free possessions after the Lich and the Death Knight fall need a Q4 hitter (backlog idea 13)?
+- [ ] **Q4:** do the free possessions after the Lich and the Death Knight fall feel empty? If so, try the Q4 hitter (Ideas to try).
 - [ ] **The Death Bolt and the Wail** cause most Crypt takedowns, both aimed at the lowest-HP hero. If it feels like "protect the Wizard", aim them elsewhere (the last scorer?).
 
 **The Dragon's Lair** (called "a pretty good place" on Dec 5)
@@ -80,7 +81,18 @@ Questions the next playtests should answer. Note the answer here (or move the it
 
 ## 7. Waiting on a decision from the user
 
-- [ ] **The horde's halftime adjustment** (backlog idea 11): what should it be, and how does the player see it coming? Only "Protect the lead", "Dig in" and the Raid's "All hands on the ram" remain.
+- [ ] **The horde's halftime adjustment:** what should it be, and how does the player see it coming? Only "Protect the lead", "Dig in" and the Raid's "All hands on the ram" remain.
 - [ ] **What gold buys.** The Lair's gold is a tally; nothing spends it yet.
 - [ ] **How the weekly data reaches the friends' link.** `playtest` doesn't follow the Monday job; today it's a manual ship.
 - [ ] **The next encounter to build.** Ten concept docs are written (the handoff's "Proposed encounters"); step 3 of the refactor waits on it.
+
+## 8. Ideas to try
+
+Not decided. Each says what it is and when to try it.
+
+- [ ] **A Q4 hitter in the Crypt** (the user's idea, Nov 29): a new scoring threat in Q4 for the free possessions once the Lich and the Death Knight are down, possibly only once the Lich has fallen. Try it if reknit and the loose dead at 8 still leave Q4 empty.
+- [ ] **A phylactery that hardens before halftime** (the user's idea, Nov 28): it starts around 25 HP and gains 3 max HP each enemy turn to 40 at halftime (damage stays), so early focus is cheap and waiting moves it out of easy Smite range. Variant: it starts at 40 and heals 3–4 each enemy turn until halftime. The bots never go for the phylactery before halftime, so only playtests can judge it. The 40-HP phylactery had one playtest; the user set it back to 30 to try four graves alone.
+- [ ] **The Mass's spill:** a weapon kill on the Shambling Mass spills its absorbed skeletons as bone piles, rebuilding the guard. Proposed as a second step after the Mass and not built.
+- [ ] **Full-court press:** run a possession with all five heroes and no defenders for big offense and an unopposed horde turn. Sanctuary is the safe version.
+- [ ] **Specials as plans:** each double-double or triple-double special unlocks a plan, not just a bigger hit (Volley as the Ranger's own crew clear, Chain Lightning Exposing every Champion…).
+- [ ] **The Giant's Hall's Hearth:** an objective for the Giant's Hall (designed in `concept-play-calling.md`, not built), a tug-of-war that scores at the end of each quarter.

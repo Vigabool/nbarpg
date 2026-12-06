@@ -1,6 +1,6 @@
 # Backlog
 
-Planned work, roughly in priority order. Each item says why it matters, what to build, and when it's done. Design details live in [design-doc.md](design-doc.md); balance numbers come from the simulators (`npm run data:simulate`, `npm run data:season`, `--smart` / `--smart-bot` for the lookahead bot).
+The legacy app's planned work, roughly in priority order (the game's open work is in [action-items.md](action-items.md)). Each item says why it matters, what to build, and when it's done. Design details live in [design-doc.md](design-doc.md); balance numbers come from the simulators (`npm run data:simulate`, `npm run data:season`, `--smart` / `--smart-bot` for the lookahead bot).
 
 ## 1. Code health before new encounters ✅ Done
 
@@ -38,8 +38,6 @@ Getting the game ready for outside testers, in this order.
 
 **The game (Nov 29):** the same changes are now in the game's setup screens (`prototypes/play-calling/src/setup/Setup.tsx`), in its own style: sticky, tappable step strip; class-first signing with auto-draft up front; Heroes skipped when every hero plays; Smart picks applied on arrival at Pick games, with compact cards, a Box scores toggle and a horde line in the footer; shorter encounter cards with Foes and rules, and one "Coming later" line for unplayable encounters. The section below was the legacy app's version.
 
-**Open decisions for the user:** switch the friends' link (`pages.yml`) to build the game instead of the legacy app; add the game's type-check to CI.
-
 ### Legacy app
 
 **Done ✅:** a sticky step strip and one footer layout for all four setup screens; class-first signing with auto-draft up front on Roster; Smart pick applied on arrival at Games, with compact game cards and a live horde line; Heroes skipped before the first battle when every hero plays; shorter Encounter cards (design doc: Setup screens).
@@ -59,10 +57,10 @@ Getting the game ready for outside testers, in this order.
 **Still to do.**
 1. **Schedule ✅:** `main` now carries everything on `possession-prototype` (the working branch, renamed from `milestones-1-3` on Nov 18), so the Monday run is live. GitHub starts it late when busy (6 hours late on Oct 26), still the same day. Since Dec 4, 2026 `main` is the working branch and the job commits there; `possession-prototype` is retired.
 2. **First real fetch ✅:** the CDN answers GitHub's servers. On week 1's data: 389 players, 281 signable, a normal tier mix.
-3. **Ship to friends (TBD):** decide how the weekly data reaches `playtest` (the workflow pushes to `main` only; a deploy needs a push to `playtest`).
+3. **Ship to friends (TBD):** how the weekly data reaches `playtest` is tracked in [action-items.md](action-items.md).
 4. **2024–25 data ✅:** in `data/raw/`. The live season reaches back to it for players who missed most of 2025–26 (16 more players signable on week 1), and the measurement of last season against this one is in the design doc. It also shows up as a replay season.
 5. **Simulators on the live season:** the season simulator still rates players on whole-season averages; switch it to form views before tuning on 2026–27.
-6. **Recalibration:** after 6–8 weeks, `npm run data:calibrate` on 2026–27; adopt at a chapter boundary if the tier mix moved.
+6. **Recalibration:** tracked in [action-items.md](action-items.md) (`npm run data:calibrate` on 2026–27 after 6–8 weeks; adopt at a chapter boundary if the tier mix moved).
 
 **Done when.**
 - A new run starts in the latest finished week of 2026–27, and the next week unlocks on its own after the refresh.
@@ -173,27 +171,9 @@ For a wider test beyond close friends, who send feedback by text.
 
 **Finding (Oct 30).** GitHub's servers can't reach stats.nba.com: the **Probe hustle stats** workflow (`scripts/probe-hustle.ts`) timed out on every request, the plain game log included. So hustle stats can't ride the Monday refresh. Options: a script on Nick's Mac each week, or a self-hosted GitHub runner on that Mac so the Monday job runs there. Counts are small and noisy, so a bonus or trait fits better than a class's main stat; calibrate before it touches balance.
 
-## Play-calling prototype: ideas to come back to
+## The game (play-calling): ideas and action items
 
-Parked from design discussions (see `docs/concept-play-calling.md` and the Play Calling Strategy Tracker artifact, https://claude.ai/artifact/Edp1qkTxp68y8mNRUidMYH). Each one supports "several ways to win" and "scoring versus defending".
-
-1. **Stops score.** Replaced by defense by count (Nov 28): each hero off the ball adds to a capped chance of stopping the horde's play. Watch in playtests whether the dice feel fair, and whether Lockdown (+1.3 / −13.0) should be viable.
-2. **Full-court press.** Choose to run with all five heroes and no defenders for one possession: big offense, an unopposed horde turn. Sanctuary is the safe version.
-3. **Specials as plans.** Each double-double/triple-double special should unlock a plan, not just hit harder: Volley as the Ranger's own crew clear, Chain Lightning Exposing every Champion, and so on (Sanctuary now freezes the objective).
-4. **A Lich that matters.** Done in the Crypt rework: it's the halftime payoff, with 2.5× the boss's HP, a Death Bolt every turn and the phylactery's shield.
-5. **A cold shooter in the Crypt.** Answered by Holy Chain: with a cold Wizard on the sample week it wins 56–28 (Normal) and 56–46 (Hard), where the default book loses 52–76 and 50–86. Keep checking with `OFFNIGHT=wizard`.
-6. **Objectives for the other encounters:** the Dragon's Lair is done as a heist (Dec 4–5: the sleep meter, chests, live fury, the Gorger; called "a pretty good place" on Dec 5, see `docs/concept-dragons-lair.md`). Left: the Giant's Hall's Hearth (a tug-of-war that scores at the end of each quarter).
-7. **Possession time.** Playtests ran 80–120 seconds a possession, then 42–76 in the Nov 29 Crypt games, and 26 in the last one after stacked minions, play chips with projections and the tuckable plan bar. The Goblin Siege's games went from 104–140 seconds (Nov 30) to 39–51 (Dec 3) after the tap-to-add builder. The old goal of about 20 may not be the right one; keep streamlining the UI and cutting what players must track.
-8. **Critical Taunt is in five of six plans.** With Backstab ×2.5 against a Taunt, the Rogue scores 22–29 a game in every book that has it. Without it, the best Goblin Horde book is +13 on Normal and +1 on Hard. Consider ×2 or other strong Goblin Horde finishers.
-9. **The runaway Ritual:** superseded by the Crypt rework (Nov 28). The ritual is now a flat clock to halftime.
-10. **The Crypt, to watch in playtests** (called good on Nov 29, pending more testing): whether the loose dead (each skeleton beyond the first 3 scores 1 a turn, up to 8, once the ritual is over) are a fair clock for players who leave skeletons standing, or too punishing for casual players (the last playtest lost 73–75 with 32 loose-dead points); whether reknit (wounded skeletons heal at the end of each possession) reads clearly; and whether the free possessions after the Lich and the Death Knight fall need a Q4 hitter (item 13).
-11. **Horde halftime adjustments.** The double-team (the top scorer's first hit each possession smothered unless Sure) was too obscure and is gone (Nov 28). What's left is "Protect the lead" or "Dig in" (Champions Armor +1) and the Goblin Horde's "All hands on the ram". What should the horde's halftime adjustment be, and how does the player see it coming?
-12. **A phylactery that hardens before halftime** (the user's idea, Nov 28; the phylactery is back at 30 HP with four graves for now). It starts around 25 HP and gains 3 max HP at each enemy turn until it reaches 40 at halftime; damage done stays. Early focus is cheap at the cost of other threats, and waiting moves it out of easy Smite range. Variant: it starts at 40 and heals 3–4 each enemy turn until halftime, which mostly punishes chipping at it with side splits. The simulator can't judge either: the bots never go for the phylactery before halftime.
-13. **A Q4 hitter in the Crypt** (the user's idea, Nov 29): a new scoring threat arriving in Q4, for the free possessions once the Lich and the Death Knight are down. Possibly only once the Lich has fallen. Try it if reknit and the loose dead at 8 still leave Q4 empty.
-14. **The Goblin Siege, to watch in playtests** (Dec 3): whether the Firebomber's Firepot plus a strike makes the Wizard (22 HP) a takedown too often; whether the hunt (the second half goes after your top scorer, +3 a hit) feels fair and readable; the free window when the Hexer and Sharpshooter fall before the Brute arrives in Q2 (`bruteEarly` closes it but cost an average Ranger night the most); and Troll First, which the bots never complete.
-15. **Split Crit Shot** (Spacing → Empower → Aimed Shot with Split) takes out two Champions a possession. Held: it burns the Ranger's touches. If it still dominates, halve Split's second target on single-target finishers (a global rule: it moves the Crypt too).
-16. **The Dragon's Lair, to watch in playtests** (Dec 5): whether the Gorger stays a threat once it's familiar (the bots let it swallow and cut the hero out next play, +2 to them; `cutPoints` and `cutOut` are the levers); whether chests feel worth it at 25 gold with live fury; a tell for the Mimic (it took the Wizard down twice in late Spacing reveals); whether the vents earn their place; and possession time (38–53 seconds with the Gorger, up from 27–46).
-17. **Teaching new players: test with new players** (Dec 5; all three phases are built: the first-game title screen, the Practice game, the coach, the ? overlay, the scouting report, first-sight cards, Why? on Suggest, the two-tab Guide and the Simple board; see the handoff's "Teaching new players"). Watch someone who has never played. Left to try if they still stall: Horde calls above the objective panel, a lighter objective panel, encounter complexity labels on the title screen, and a shorter Practice game (the game's length is hardcoded at 12).
+The game's ideas to try, playtest questions and open work now live in [action-items.md](action-items.md). This file keeps the legacy app's plans.
 
 ## Later / parked
 
