@@ -12,7 +12,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   armor: {
     name: 'Armor',
-    def: 'Each hit on this target deals that much less. Pierce ignores it. As a buff, Armor protects the finisher through the enemy turn.',
+    def: 'Each hit on this target deals that much less. Pierce ignores it. On a hero it lasts through the enemy turn, and Armor on the hero the horde’s play is aimed at adds 5% a point to the stop chance. Provoke’s Armor +3 goes to that hero (the Warrior, if the striker is Taunted).',
   },
   taunt: {
     name: 'Taunt',
@@ -172,7 +172,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   finisher: { name: 'Finisher', def: 'The last move of a possession and the only one that scores a bucket. Every helper’s buff goes to it.' },
   stop: {
     name: 'Stop',
-    def: 'The horde’s play held to nothing. Each hero off the ball adds to the chance (about 12% each, more with a better defensive night, up to 60%): a steal or a block. Armor at least as big as a hit, or a Dodge, also stops that hit. Each stop starts a fast break.',
+    def: 'The horde’s play held to nothing. Each hero off the ball adds to the chance (about 12% each, more with a better defensive night, up to 60%): a steal or a block. Armor on the hero the play is aimed at adds 5% a point. Armor at least as big as a hit, or a Dodge, also stops that hit. Each stop starts a fast break.',
   },
   fastBreak: {
     name: 'Fast break',
@@ -282,7 +282,7 @@ export const SHORT: Record<string, string> = {
   consecrate: 'Close an open grave with holy damage (+3) before it raises more skeletons.',
   touches: 'How many more plays this hero can be in this game. Each play uses one.',
   turnover: 'Your finisher misses (an enemy with Dodge, for one): the horde scores 2.',
-  stop: 'Your defense holds the horde’s play to nothing. Each hero off the ball adds to the chance.',
+  stop: 'Your defense holds the horde’s play to nothing. Each hero off the ball adds to the chance, and so does Armor on the hero it’s aimed at.',
   fastBreak: 'After a stop, your next finisher gets Crit.',
   noise: 'Loud moves fill the sleep meter. At 30 the Dragon wakes.',
   sleepMeter: 'How close the Dragon is to waking: noise so far, out of 30.',

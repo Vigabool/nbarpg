@@ -86,7 +86,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 - `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Raid's suggested book (Hold the Gate path) and the Crypt's suggested book. Good for sweeping a grid in parallel.
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
 
-**Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance). Per-encounter levers:
+**Tuning knobs** are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`. Bump `TUNING_VERSION` in `App.tsx` whenever defaults change, or players' saved tuning overrides them. Most knobs are global across encounters (Champion HP, stop chance, `armorStop` and `armorGuard`). Per-encounter levers:
 - Goblin Raid: `ramPer`, `pushPoints`, `gateHp`, `ramCap`, `goblinHp`, `sappers`, `sapperHp`, `sapperPoints`, `chargeGate`, `chargeHp`, `sapperReplant`, `boltCharge`, `boltGate`, `trollHp`, `tollMult`, `tollOnTroll`, `tollEnablers`, `rampageMult`, `rallyGoblins`, `pillageCap`, `bossPoints`, `boltBreak`, `sharpQ`, `chiefStrikes`, `chiefBonus`, `berserkImmune`, `routGoblins`, `trollSure`, and the Wolf Riders: `wolfRiders`, `wolfQ`, `wolfHp`, `wolfGate`, `wolfRaid`, `wolfPoints`, `wolfQuick`, the Chieftain out of reach `chiefAloof`, the Bugbear Brute `brute`, `bruteQ`, `bruteHp`, `bruteArmor`, `bruteEarly`, the hunt `huntStar` and `huntBonus`, the Firebomber `firebomber`, `fbHp`, `fbSplash`, and `breachBonus` (each minion type has its own HP: the user asked for that).
 - Crypt: `skeletonHp` (7), `reknit` (1: wounded skeletons heal to full at the end of every possession), `restless` (0: every kill sticks; 1 = bone piles, 2 = only fire and holy touch skeletons, both kept only for measuring, and the UI no longer explains them), `clearBonus` (both encounters), `ritualClock`, `hardClock`, `vigor`, `wardMin`, `skeletonPer`, `lichHp`, `boltMult`, `lichPoints`, `necroBounty`, `phylacteryHp`, `wraithReform`, `wailMult`, `massStart`, `massGrowth`.
 
@@ -111,6 +111,7 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 **Both encounters** use defense by count:
 - Each hero off the ball adds 12% × defensive tier to the chance of stopping the horde's called play, capped at 60%, in one seeded roll per possession. Previews show the play "if it lands".
 - A stop gives the next finisher Crit (the fast break).
+- **Armor counts toward the stop (Dec 6, `armorStop` 0.05, `armorGuard` 1):** Armor on the hero the horde's play is aimed at (`calledHero`: the call's target, or the Warrior if the striker is Taunted) adds 5% a point, under the same cap, and Provoke's Armor goes to that hero instead of the finisher. Screen, Bulwark and Sanctuary give everyone Armor, so they raise it too. The UI reads the stop after the play (`simulateBuild` uses `l.ctx.g`), so the builder's Defense line shows "(🛡 +N%)" and Horde calls explains it. With no hero off the ball, Armor alone can still make a stop; it's credited to the armored hero. Before this, hero Armor was worth about 1 point a game (a hit scores the same whatever its size); the numbers are in the design history ("Armor joins the stop"). The Crypt's Death Bolt and Wail still ignore Armor. The Powers List says so (Stops, Provoke, the Troll row). Not yet done: the tracker's plan rows (they need a `plans.sh` run).
 - The objective (the siege on the gate, the ritual), the Troll's toll and Rampage, the Death Bolt and the Wail can't be stopped.
 - Protect, Ward, Close Out, the Steal, Strip the Ball, Triage and Manual defense are gone.
 - **Hits are sized to score, not to kill:** horde damage is ×0.75 (`hordeDamage`), so a landed hit takes a hero down about 25–40% of the time instead of 40–57%. The user wants takedowns to be a threat, not an every-turn event: the tension is the score.
@@ -161,6 +162,26 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - Goblin Raid (Dec 4: Wolf Riders, out-of-reach Chieftain, Brute, +5 breach, the hunt, the Firebomber), each on its own bot path: Hold the Gate (`gate`, suggested) +5.4 / −6.8, Behead the Horde (`behead`) +1.8 / −8.3, Street Fight (`street`) +6.2 / −11.8, Troll First (`troll`) −1.8 / −12.1, the user's book (`gh-user`) −0.2 / −8.3, and the user's playtest book on the Behead path (Critical Taunt, Kick Out, Double Trouble, Spread the Floor standing in for their Quick Clear and Stab) +3.8 / −7.2. Smart bot, 32 built rosters; the tracker has these (Dec 4). Every plan is below the +16 / +6 targets on purpose: the user asked for a harder siege and beats the bots by 15–25 on Hard. The bots never get Troll First's rout: they don't plan the Troll, then the hitters, then the Chieftain.
 - Dragon's Lair (Dec 4, second pass), smart bot, 32 built rosters: Clean heist (`dl-heist`, path `heist`) +15.0 / −1.7, 0.8 chests, 7.5 gold kept (2.1 chests and 22 gold without roaming kobolds); Smash and grab (`dl-grab`, `grab`) +16.7 / +0.4, 2.1 chests; Dragonslayer (`dl-slayer`, `slayer`) −7.1 / −21.6 but wins 26 of 32 on Normal: it slays the dragon in 73% of Normal and 66% of Hard games (about P9) and loses big otherwise. Read the slayer's margin with its win rate: a slay wins by as little as 1.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
+
+## Proposed encounters (Dec 6, not built)
+
+From a brainstorm of classic RPG encounters, the user picked four to write up. Each concept doc follows the pattern of the three built encounters (a clock defense can't stop, telegraphed threats offense can cut short, called plays, a halftime turn, three plans with bot paths) and ends with knobs and open questions:
+
+- [`concept-caravan-run.md`](concept-caravan-run.md): **entry level** (the user's ask). Escort a wagon; raiders plunder its cargo, the delivery pays at the buzzer; one new idea a quarter.
+- [`concept-standing-stones.md`](concept-standing-stones.md): the **Hold** objective at last. One shared control meter (the Sway) both sides fill; whoever fills it claims the circle and scores every turn. The user likes the control meter most.
+- [`concept-colossus.md`](concept-colossus.md): a boss in parts; **each part is a way it scores** (legs walk the clock, arms strike and grab, the head aims), and breaking a part removes it (the user's direction).
+- [`concept-hydras-fen.md`](concept-hydras-fen.md): **advanced** (the user's ask). Heads regrow two for one unless seared with fire or Pierce; venom scores per head standing.
+
+The rest of the brainstorm's top ten, written up the same day at the user's ask:
+
+- [`concept-shadow-party.md`](concept-shadow-party.md): man-to-man. Each hero is guarded by a shadow built from the opposing player in that role; a guarded finisher scores 1, an open one 2. The Mirror Queen plays your last play back at you.
+- [`concept-coven-of-three.md`](concept-coven-of-three.md): break up a Big Three. A fallen hag rises unless the other two fall before she does; the cauldron's brew sizes the halftime Crone.
+- [`concept-stolen-relic.md`](concept-stolen-relic.md): the **Carry** type, a second ball. Deliveries score, steals knock it loose, and holding it stops the horde's clock.
+- [`concept-gladiator-pit.md`](concept-gladiator-pit.md): a crowd needle that starts on the horde's side (the road game); highlights swing it, and it pays whoever it favors. The Emperor's decree at halftime.
+- [`concept-until-dawn.md`](concept-until-dawn.md): vampires. Bites fill thrall pips and charm heroes; the Count hides in a masquerade; dawn at the buzzer Exposes everything.
+- [`concept-tavern-brawl.md`](concept-tavern-brawl.md): a second entry-level encounter. Loose items (the **Loose ball** type) both sides race to grab; nobody dies.
+
+Giant's Hall, already designed in `concept-play-calling.md`, wasn't written up again.
 
 ## Suggested plays (Dec 5)
 

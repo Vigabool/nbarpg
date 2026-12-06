@@ -20,7 +20,7 @@ const plans = [
     'Behead the Horde',
     'Clear the three hitters until the Chieftain steps in (he’s out of reach until then), pay the Troll’s toll for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Not working',
+    'Thin on Hard',
     'behead',
   ],
   [
@@ -110,7 +110,7 @@ const plans = [
     'Your book, facing the Lich',
     'The same playbook on the bots’ Lich path.',
     'critical-taunt,kick-out,twin-smite,spread-the-floor',
-    'Thin on Hard',
+    'Works',
     'lich',
   ],
 ];
@@ -177,6 +177,12 @@ const meta = [
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
+  [
+    'Armor counts toward the stop (Dec 6)',
+    'Hero Armor was worth about 1 point a game: a horde hit scores the same whatever its size, and Provoke’s Armor went to the finisher, rarely the horde’s target. Now Armor on the hero the horde’s play is aimed at adds 5% a point to the stop chance (armorStop), and Provoke’s Armor goes to that hero, the Warrior if the striker is Taunted (armorGuard). Smart bot, Normal / Hard: suggested books Goblin Raid +6.5 / −4.9 → +9.0 / −2.3, Crypt +15.5 / +8.3 → +17.5 / +8.5, Lair +14.3 / −0.5 → +17.5 / +2.8; the plans here (all with Critical Taunt) gained more, Hold the Gate −6.8 → +0.3 and Face the Lich +8.1 → +14.4 on Hard. Watch: the Crypt plans are now well over the +16 / +6 targets, and the Lair’s close games fell from 45% to 34%.',
+    'Hold the Gate',
+    'Testing',
+  ],
   [
     'Suggested books per encounter, built from the user’s plays (Dec 5)',
     'Each encounter starts on its own suggested book (the player’s own for it once they change a play; Suggest plays goes back). Critical Taunt, Kick Out and Split Crit Shot in all three, Twin Smite only in the Crypt (holy damage), plus one play for the encounter. Smart bot, 32 built rosters, Normal / Hard: Goblin Raid + Provocative +4.9 / −6.8 (was +5.4 / −6.8); Crypt + Twin Smite +15.5 / +8.3 (was +12.8 / +7.9); Lair + Shut It Down +14.3 / −0.5 (was +18.0 / +3.2). Split Crit Shot and Provocative are now library plays. The plans here keep their own books.',
