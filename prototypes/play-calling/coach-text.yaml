@@ -116,15 +116,16 @@ run0:
 
 summary-offense:
   title: What happened
+  button: Next
   text: >-
-    After running a play you'll get a summary of what happened on both offense and defense. The offense screen shows the
-    outcome of your play, including scoring. More on that later. Tap Next ▸.
+    After every possession you get a summary on one screen. The top half is your play: a line for everything that
+    scored, then, in grey, what else it did.
 
 summary-defense:
   title: What happened
   text: >-
-    The defense screen shows what the horde did on its possession, including damage done to your heroes, upcoming
-    threats, and an explanation of how they scored. Tap Next ▸ to move on.
+    The bottom half is the horde's turn: whether your defense stopped its play, then what it scored. The Next line, when
+    there is one, is what carries into your next possession. Tap Next ▸ to move on.
 
 # ── Possession 2: timeouts, reading the horde, Lockdown ───────────────────────────────────────────────────────────────
 
@@ -189,35 +190,28 @@ run1:
   text: >-
     Tap Run to play it.
 
-# The possession 2 summary, one step card at a time.
-off1-spacing:
-  title: Lockdown, step by step
-  button: Next
-  text: >-
-    Each card is one hero's step. The Wizard's Spacing hit every enemy for 2, except the Sharpshooter: it has Dodge, so
-    it dodged the hit and took no damage, but that used up its Dodge (Loses Dodge). That's the point: now the Anchor
-    can't miss it. Spacing then passed Split and Dodge on down the play.
-
-# {hp}: the Wizard's HP after the heal.
-off1-heal:
-  title: Lockdown, step by step
-  button: Next
-  text: >-
-    The Cleric's Empower healed the most injured hero: your Wizard, back up to {hp} HP. It passed Crit (+50% damage) on
-    to the Warrior's Anchor, along with Spacing's Split and Dodge.
-
-# {total}: the Anchor's points. {bucket} and {takedowns}: the lines below, filled in when they apply.
+# The possession 2 summary, read line by line. {total}: Lockdown's points. {hp}: the Wizard's HP after the heal.
+# {bucket} and {takedowns}: the lines below, filled in when they apply.
 off1-score:
-  title: Lockdown, step by step
+  title: Lockdown, line by line
+  button: Next
   text: >-
-    The Warrior's Anchor is the finisher, and it scored +{total}. {bucket} {takedowns} It also Taunted every enemy. Tap
-    Next ▸ for the horde's turn.
+    Lockdown scored +{total}. {takedowns} {bucket} The grey line is what it did that doesn't score: your Wizard is
+    healed back up to {hp} HP, and every enemy is Taunted, so the horde's hitters have to go through the Warrior.
   # {points}: the bucket's points.
   bucket: >-
     A hit on its target is a bucket: +{points}.
   # {list}: each takedown, like "+6 for the Sharpshooter and +1 for the charge".
   takedowns: >-
-    Each takedown scores too: {list}.
+    Each takedown scores: {list}.
+
+off1-why:
+  title: Why it worked
+  button: Next
+  text: >-
+    The Wizard's Spacing used up the Sharpshooter's Dodge, so the Anchor couldn't miss it, and the Cleric's Empower
+    healed your Wizard and added Crit. Want a card for each hero's step? After this game, switch Menu → Summary to
+    Detailed.
 
 # {how}: one of the two lines below, by how the stop happened.
 summary-stop:
