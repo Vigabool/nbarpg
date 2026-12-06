@@ -1,6 +1,8 @@
 # Play-calling prototype: handoff notes
 
-For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 5, 2026.
+For a new thread picking up the game (`prototypes/play-calling/`). **The play-calling version is now the game** (since Nov 28, 2026): it began as a prototype, and the original turn-based app in `src/ui/` is the frozen legacy app. See `CLAUDE.md`. The design history and every tuning result are in `docs/concept-play-calling.md`; open ideas are in `docs/backlog.md` ("Play-calling prototype: ideas to come back to"). This file holds what those don't: how the user likes to work, where things live, how the numbers are made, and what's unresolved. Current as of Dec 6, 2026.
+
+**The game's name is Box Score Heroes: A Fantasy Basketball RPG** (chosen Dec 6, 2026; the user has the domain boxscoreheroes.com in mind). It's on the title screen, the page title and the log header. The repo, folder and package names still say nbarpg / play-calling and stay that way. Keep "NBA" out of the public name: it's a trademark.
 
 **Keep this file current.** When work on the prototype changes something recorded here (a link, a convention, the tuning targets or method, the state of play, an open decision, or a rejected option), update this file in the same commit. Change the "Current as of" date when you do.
 
@@ -23,7 +25,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 ## How the user works
 
 - **Asks for recommendations before builds.** "Brainstorm", "what do you think", "review and recommend" means analysis and a recommendation, not code. "Build it", "go ahead" or "let's try it" means build. Lay out options with numbers, and say which you'd pick and why.
-- **Playtests and pastes game logs** (from the Log button's **Every beat** tab: `Play Calling prototype · <encounter> · <difficulty> · final A–B`, then a Playbook line; the Recap tab starts `The Crypt · Hard · Heroes A, Horde B`). Analyze them by possession. Say where the horde's points came from (hits, takedowns, objective), what made it easy or hard, and back it with simulator numbers.
+- **Playtests and pastes game logs** (from the Log button's **Every beat** tab: `Box Score Heroes · <encounter> · <difficulty> · final A–B`, then a Playbook line; the Recap tab starts `The Crypt · Hard · Heroes A, Horde B`). Analyze them by possession. Say where the horde's points came from (hits, takedowns, objective), what made it easy or hard, and back it with simulator numbers.
 - **"Don't change any code" means exactly that.** They want to finish a game first: answer, and hold the fix.
 - **Wants numbers.** Every balance change gets before/after margins from the simulator (see "Tuning method"), plus the sample week and usually the cold-Wizard off night.
 - **Keep the tracker and the Powers List current** after rule or plan changes, and mention them in the reply.

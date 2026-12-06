@@ -72,7 +72,7 @@ const status = (m: LogMeta) =>
 export function detailText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
-    `Play Calling prototype · ${m.practice ? 'Practice (Goblin Raid)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Horde'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
+    `Box Score Heroes · ${m.practice ? 'Practice (Goblin Raid)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Horde'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
     ...(g.lair
       ? [
           `Lair: noise ${g.lair.meter}/${g.lair.max}${g.lair.awake ? `, woke at P${(g.lair.wokeAt ?? 0) + 1}` : ', asleep'} · gold held ${g.lair.loot}, stolen ${g.lair.stolen}${g.lair.kept !== undefined ? `, kept ${g.lair.kept}` : ''}`,

@@ -1413,9 +1413,9 @@ function Intro(props: {
   return (
     <div className="wrap">
       <div className="hero-title">
-        <span className="eyebrow">NBA Fantasy RPG</span>
+        <span className="eyebrow">A Fantasy Basketball RPG</span>
         <h1>
-          Play <span>Calling</span>
+          Box Score <span>Heroes</span>
         </h1>
         <p>
           The Goblin Horde, the Crypt and the Dragon’s Lair, played as a basketball game: four quarters, twelve possessions. Read the horde’s call, build your
