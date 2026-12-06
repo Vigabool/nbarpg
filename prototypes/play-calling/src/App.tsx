@@ -125,6 +125,7 @@ import {
   type SetupState,
 } from './setup/Setup';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
+import { OFFENSE_STAT, defenseSum, offenseKeys, offenseSum, usageSum } from './statLink';
 
 type Screen = 'intro' | 'roster' | 'encounter' | 'assign' | 'games' | 'plan' | 'game' | 'halftime' | 'final';
 type Modal =
@@ -855,7 +856,7 @@ export function App() {
     {
       sel: '.enemies',
       label: 'The horde',
-      text: 'Each card: HP, 🏀 points for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
+      text: 'Each card: HP, the points (pts) for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
     },
     {
       sel: '.panel.goblins',
@@ -866,7 +867,7 @@ export function App() {
       sel: '.planbar',
       label: 'Your play',
       frame: true,
-      text: '✨ Suggest builds a good play from your heroes’ moves. Your saved plays show +you / +horde on their best target. Build makes your own. Then Run.',
+      text: '✨ Suggest builds a good play from your heroes’ moves. Your saved plays show what they’d score on their best target: + for you, then + for them (the horde’s turn after). Build makes your own. Then Run.',
     },
   ];
 
@@ -1618,14 +1619,23 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   const finMove = fin ? MOVE[fin.move] : null;
   const ready = !!fin && (!needsTarget(finMove!) || !!primary);
   let l = beginLive(g);
-  // An enabler evaded by Quick (the Sharpshooter) lands nothing: no damage and no status. Say so, since it cancels the move.
+  // An enabler evaded by Quick (the Sharpshooter) lands nothing on it: no damage and no status. Warn only when that enemy
+  // is the one the move was aimed at. A move that reaches several enemies (Spacing) using up a Quick on the way is the
+  // point of it: say so (✓) when the finisher goes on to hit that enemy, and say nothing otherwise.
   const evaded: string[] = [];
+  const quickUsed: string[] = [];
   for (const st of slots.slice(0, 3))
     if (st) {
-      l = liveStepFast(l, { cls: st.cls, move: st.move }, st.target ?? primary);
+      const aimedId = st.target ?? primary;
+      l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
       const who = l.ctx.frames.map((f) => /the (\w+) evades/.exec(f.result ?? f.text)?.[1]).find(Boolean);
-      if (who) {
-        const m = MOVE[st.move];
+      const m = MOVE[st.move];
+      const aimed = l.ctx.g.enemies.find((e) => e.id === aimedId);
+      const atAimed = !!who && m.targets !== 'all' && !!aimed && aimed.name.split(' ').includes(who);
+      const finIds = fin?.picks?.length ? fin.picks : primary ? [primary] : [];
+      const forFinisher = !!who && l.ctx.g.enemies.some((e) => finIds.includes(e.id) && e.name.split(' ').includes(who));
+      if (who && !atAimed && forFinisher) quickUsed.push(`${m.name} uses up the ${who}’s Quick, so the next hit on it lands.`);
+      if (who && atAimed) {
         const status = ({ taunt: 'Taunt', expose: 'Exposed', mark: 'Mark', strip: 'Disable', slow: 'Slow' } as Record<string, string>)[m.effect ?? ''];
         evaded.push(
           `${m.name} misses: the ${who} is Quick (the first hit on it each possession misses)${status ? `, so no ${status}` : ''}. Hit it first with another move, Slow it, or use a Sure pass.`,
@@ -1658,6 +1668,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   // Notes on the defenses in the way, and what handles them.
   const notes: { t: string; ok: boolean }[] = [];
   for (const t of evaded) notes.push({ t, ok: false });
+  for (const t of quickUsed) notes.push({ t, ok: true });
   const order = slots.map((s, i) => (s ? { s, i, m: MOVE[s.move] } : null)).filter((x): x is { s: BuildStep; i: number; m: Move } => !!x);
   const deals = (m: Move) => (m.damage ?? 0) > 0 && (m.targets ?? 'none') !== 'none';
   let afterBarrier = order;
@@ -1849,7 +1860,9 @@ function PlayChip(props: { game: Game; play: Play; proj?: Projection; on: boolea
       <span className="pc-name">{p.name}</span>
       {proj ? (
         <span className="pc-proj num">
-          <b>+{proj.points}</b> / <span className="pc-horde">+{proj.horde}</span>
+          <b>+{proj.points}</b>
+          <small>you</small> <span className="pc-horde">+{proj.horde}</span>
+          <small>them</small>
         </span>
       ) : (
         !avail && <span className="pc-proj">no touches</span>
@@ -1996,7 +2009,7 @@ function BuilderSheet(props: {
         <div className="shotpanel">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span>
-              🏀 <strong>{fin ? MOVE[fin.move].name : 'No finisher yet'}</strong>
+              🏁 <strong>{fin ? MOVE[fin.move].name : 'No finisher yet'}</strong>
               {fin && primary ? ` → ${fin.picks?.length ? fin.picks.map(name).join(', ') : name(primary)}` : ''}
             </span>
             {sim.ready && (
@@ -2230,10 +2243,10 @@ function PlayStrip(props: {
     <div className="qstrip" aria-label="The play">
       {props.slots.slice(0, 3).map((st, i) => (st ? chip(st, i, `${i + 1}`) : null))}
       {fin ? (
-        chip(fin, 3, '🏀')
+        chip(fin, 3, '🏁')
       ) : (
         <button className="qchip empty" onClick={props.onFinisher}>
-          🏀 Finisher
+          🏁 Finisher
         </button>
       )}
     </div>
@@ -2491,7 +2504,7 @@ function PlanScreen(props: {
                     arrives in Q{openChamp.quarter}
                   </span>
                   <span className="small num">
-                    {openChamp.maxHp} HP · hits for {openChamp.damage} · worth 🏀 {openChamp.points}
+                    {openChamp.maxHp} HP · hits for {openChamp.damage} · worth {openChamp.points} pts
                   </span>
                   <span className="small">
                     <Rich>{enemyInfo(openChamp.kind, g.encounter).job}</Rich>
@@ -2511,7 +2524,7 @@ function PlanScreen(props: {
                     ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
-                  <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 🏀 1</span>
+                  <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 1 pt</span>
                   <span className="small">
                     <Rich>{enemyInfo('goblin', g.encounter).job}</Rich>
                   </span>
@@ -3013,7 +3026,7 @@ function Scoreboard(props: {
               <span className="team">Heroes</span>
               {props.next && (
                 <span className="next num" aria-label={`Your play scores ${props.next.party}`}>
-                  +{props.next.party}
+                  +{props.next.party} <small>next</small>
                 </span>
               )}
             </span>
@@ -3034,7 +3047,7 @@ function Scoreboard(props: {
               <span className="team">Horde</span>
               {props.next && (
                 <span className="next num" aria-label={`The horde scores ${props.next.horde} on its turn`}>
-                  +{props.next.horde}
+                  +{props.next.horde} <small>next</small>
                 </span>
               )}
             </span>
@@ -4210,9 +4223,9 @@ function Board(props: {
               <span className="nm">
                 {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 ? `${graveSet.length} open graves` : e.name.replace('Goblin ', '')}
               </span>
-              <span className={`who ${props.simple && e.player ? 'simple-hide' : ''}`}>
+              <span className="who">
                 {e.player
-                  ? `${lastName(e.player)}${e.tier ? ` · ${tierLabel(e.tier)}` : ''}`
+                  ? `${lastName(e.player)}${e.tier && !props.simple ? ` · ${tierLabel(e.tier)}` : ''}`
                   : e.kind === 'grave'
                     ? graveForecast(g)
                       ? graveSet.length > 1
@@ -4252,7 +4265,7 @@ function Board(props: {
                 <span>
                   {e.hp}/{e.maxHp}
                 </span>
-                <span>🏀 {e.points}</span>
+                <span className="pts-val">{e.points} pts</span>
               </div>
               <div className="chips">
                 {(() => {
@@ -5334,7 +5347,7 @@ const LEARN: [string, string, string][] = [
   [
     '2',
     'Score',
-    'Your finisher scores 2 for damaging a Champion, plus the 🏀 value of every enemy it takes down. Clear the whole horde early and you get a bonus for each possession left.',
+    'Your finisher scores 2 for damaging a Champion, plus the points (pts) of every enemy it takes down. Clear the whole horde early and you get a bonus for each possession left.',
   ],
   [
     '3',
@@ -5374,7 +5387,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'Scoring',
-      'Only finishers score: 2 if the finisher damages a Champion or the boss after their defenses (goblins and skeletons make no bucket). Takedowns add each enemy’s value (🏀). Enablers break defenses and set up takedowns.',
+      'Only finishers score: 2 if the finisher damages a Champion or the boss after their defenses (goblins and skeletons make no bucket). Takedowns add each enemy’s value (its pts). Enablers break defenses and set up takedowns.',
     ],
     [
       'Defenses',
@@ -5384,7 +5397,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
       'Passes',
       'Armor (protects the next hero), Sure (can’t be evaded or Blocked), Crit (+50% damage), Pierce (ignores Armor), Split (+1 target; on Smite, a second hero healed too), Guided (the finisher ignores Taunt).',
     ],
-    ['Takedowns', 'Each enemy shows its point value (🏀). Taking it down scores it, and stops it scoring.'],
+    ['Takedowns', 'Each enemy shows its point value (pts). Taking it down scores it, and stops it scoring.'],
     [
       'Destroy the horde',
       `Take down every enemy, with none left to arrive, and the game ends there: +${DEFAULT_TUNING.clearBonus} for each possession left (at least +${DEFAULT_TUNING.clearBonus}). The objectives panel says when you're down to the last two.`,
@@ -5505,7 +5518,7 @@ function EnemyDetail(props: { game: Game; id: string; onClose: () => void }) {
         </p>
       )}
       <p className="num">
-        {e.hp}/{e.maxHp} HP · hits for {e.damage} · armor {e.armor} · 🏀 {e.points}
+        {e.hp}/{e.maxHp} HP · hits for {e.damage} · armor {e.armor} · worth {e.points} pts
       </p>
       {statusChips(props.game, e).length > 0 && (
         <div className="chips">
@@ -5526,13 +5539,14 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
   const l = h.line;
   const enc = props.game.encounter;
   const locked = (m: Move) => (m.kind === 'signature' && !h.dd) || (m.kind === 'legendary' && !h.td);
-  const night: [number, string][] = [
-    [l.pts, 'Pts'],
-    [l.reb, 'Reb'],
-    [l.ast, 'Ast'],
-    [l.stl, 'Stl'],
-    [l.blk, 'Blk'],
-    [l.fg3m, '3PM'],
+  // The third field: the rating stats it shows (bolded when they set this class's Offense).
+  const night: [number, string, string[]?][] = [
+    [l.pts, 'Pts', ['pts']],
+    [l.reb, 'Reb', ['dreb', 'oreb']],
+    [l.ast, 'Ast', ['ast']],
+    [l.stl, 'Stl', ['stl']],
+    [l.blk, 'Blk', ['blk']],
+    [l.fg3m, '3PM', ['fg3m']],
     [l.tov, 'Tov'],
     [l.min, 'Min'],
   ];
@@ -5540,7 +5554,15 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
       <div className="sum-step">
         <span className="small num">
-          vs <strong>{h.opp}</strong> · {night.map(([v, cap]) => `${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`).join(', ')}
+          vs <strong>{h.opp}</strong> ·{' '}
+          {night.map(([v, cap, key], i) => (
+            <span key={cap}>
+              {i > 0 && ', '}
+              <span
+                className={key && offenseKeys(props.cls).some((k) => key.includes(k)) ? 'stat-key' : ''}
+              >{`${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`}</span>
+            </span>
+          ))}
         </span>
         <span className="sum-boxes four">
           <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
@@ -5548,6 +5570,19 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
           <BoxView b={{ v: `${h.touches}/${h.touchesMax}`, cap: 'Touches', c: 'dmg' }} />
           <BoxView b={{ v: `${h.hp}/${h.maxHp}`, cap: 'HP', c: h.hp < h.maxHp ? 'hit' : 'dmg' }} />
         </span>
+        {!h.out && (
+          <div className="powers small" aria-label="What powers this hero">
+            <span>
+              <b>Offense</b> · the {CLASS_INFO[props.cls].name} is rated on {OFFENSE_STAT[props.cls]}: <span className="num">{offenseSum(props.cls, l)}</span>
+            </span>
+            <span>
+              <b>Defense</b> · steals and blocks count triple, plus defensive rebounds: <span className="num">{defenseSum(l)}</span>
+            </span>
+            <span>
+              <b>Touches</b> · from how much the player had the ball: <span className="num">{usageSum(l)}</span>
+            </span>
+          </div>
+        )}
       </div>
       {MOVES.filter((m) => m.cls === props.cls).map((m) => (
         <div className={`sum-step ${locked(m) ? 'locked' : ''}`} key={m.id}>

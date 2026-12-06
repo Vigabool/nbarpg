@@ -437,6 +437,11 @@ body::before {
   font-weight: 700;
   opacity: 0.9;
 }
+.sidelabel .next small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
 .side .team {
   font-size: 0.85rem;
   letter-spacing: 0.08em;
@@ -3090,7 +3095,7 @@ details.more[open] summary {
 }
 
 .chipbtn.playchip {
-  width: 92px;
+  width: 104px;
   min-height: 56px;
   white-space: normal;
   text-align: left;
@@ -3104,6 +3109,13 @@ details.more[open] summary {
 .playchip .pc-proj {
   font-size: 0.85rem;
   font-weight: 700;
+}
+/* "+6 you +4 them": the labels the builder uses, small beside the numbers. */
+.playchip .pc-proj small {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 3px 0 1px;
 }
 
 /* The plan bar tucks into a PLAN button in the bottom-right corner. */
@@ -3720,9 +3732,6 @@ details.more[open] summary {
 }
 
 /* ---------- Teaching, phase 3: the Simple board and the board's visual order ---------- */
-.ecard .who.simple-hide {
-  display: none;
-}
 .chips .chip.more {
   background: var(--surface-2);
   color: var(--muted);
@@ -3799,4 +3808,20 @@ details.more[open] summary {
     animation: none;
     outline: 3px solid var(--ball);
   }
+}
+
+/* The hero pop-up: which stats power the hero (statLink.ts), and those stats bolded in the night's line. */
+.powers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.powers b {
+  color: var(--ink, inherit);
+}
+.stat-key {
+  font-weight: 700;
+  color: var(--ball);
 }

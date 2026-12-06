@@ -82,7 +82,7 @@ tour-enemy:
   title: Enemy cards
   button: Next
   text: >-
-    Each enemy card shows its HP and its 🏀 value: what a takedown scores. The chips are its traits (tap one for its
+    Each enemy card shows its HP and its points (pts): what a takedown scores. The chips are its traits (tap one for its
     rule): the Sharpshooter is Quick, so the first hit on it each possession misses. The red number is its part in the
     horde's called play.
 
@@ -107,7 +107,7 @@ play0:
     Wizard's Spacing adds a second target and clears the Sharpshooter's Quick, and the Cleric's Empower adds Crit, so
     the Ranger's Aimed Shot hits both of them hard. It scores +{points} now and leaves the Sharpshooter {sharpshooter}
     and the Hexer {hexer}, ready to finish next possession. Each play button shows what it projects: points for you,
-    then points for the horde after its turn.
+    then points for them (the horde) after its turn.
 
 run0:
   title: Run it

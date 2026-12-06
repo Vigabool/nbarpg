@@ -151,7 +151,7 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
       ))}
       <div ref={bubble} className={`coach-bubble ${side}`} style={pos} role="dialog" aria-label="Coach’s tip">
         <div className="coach-head">
-          <span className="eyebrow">🏀 Coach{step.title ? ` · ${step.title}` : ''}</span>
+          <span className="eyebrow">📋 Coach{step.title ? ` · ${step.title}` : ''}</span>
           <button className="linkish small" onClick={props.onSkip}>
             Skip tips
           </button>

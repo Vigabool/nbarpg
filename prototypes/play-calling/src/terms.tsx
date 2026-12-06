@@ -167,7 +167,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   bucket: { name: 'Bucket', def: '2 points for a finisher that damages a Champion or the boss. One per finisher, however many it hits.' },
   takedown: {
     name: 'Takedown',
-    def: 'Each enemy taken down scores its 🏀 value: goblins, skeletons and kobolds 1, Champions 4 or more, the boss most.',
+    def: 'Each enemy taken down scores the points (pts) on its card: goblins, skeletons and kobolds 1, Champions 4 or more, the boss most.',
   },
   finisher: { name: 'Finisher', def: 'The last move of a possession and the only one that scores a bucket. Every helper’s buff goes to it.' },
   stop: {
