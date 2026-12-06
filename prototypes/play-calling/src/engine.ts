@@ -53,6 +53,10 @@ export interface Tuning {
   stopBase: number;
   /** The most that defense can reach. */
   stopCap: number;
+  /** Armor on the hero the horde's play is aimed at adds this to the stop chance per point (0 = off; the cap still holds). */
+  armorStop?: number;
+  /** Provoke's Armor goes to the hero the horde's play is aimed at (the Warrior if its striker is Taunted), not the finisher (1 = on). */
+  armorGuard?: number;
   /** The Hexer's Hex (Enervate in the Crypt) takes away a hero's Quick. */
   hexClearsQuick?: boolean;
   /** The horde's fast break when your finisher is stopped. */
@@ -279,6 +283,8 @@ export const DEFAULT_TUNING: Tuning = {
   champReturn: 0,
   stopBase: 0.12,
   stopCap: 0.6,
+  armorStop: 0,
+  armorGuard: 0,
   hexClearsQuick: true,
   turnoverPoints: 2,
   ritualClock: 4,
@@ -1748,7 +1754,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     g.fastBreak = false;
     fastBreak = true;
   }
-  if (buff.armor) h.armor += buff.armor;
+  if (buff.armor) {
+    const guard = g.tuning.armorGuard ? calledHero(g) : null;
+    (guard && guard.benched === 0 && guard.hp > 0 ? guard : h).armor += buff.armor;
+  }
   if (buff.quick) h.quick = true;
   if (m.kind === 'signature' || m.kind === 'legendary') h.usedSpecial.push(m.id);
   const scoreBefore = g.score.party;
@@ -2337,9 +2346,25 @@ export function autoDefense(g: Game, inPlay: Set<Cls>): Defense {
   return {};
 }
 
-/** The chance the heroes off the ball stop the horde's play: stopBase × each defender's tier, capped at stopCap. */
-export function stopChance(g: Game, inPlay: Set<Cls>): number {
-  const sum = defenders(g, inPlay).reduce((s, c) => s + g.tuning.stopBase * tm(g.heroes[c].defTier), 0);
+/** The hero the horde's called play will strike: its target, or the Warrior if the striker is Taunted. */
+export function calledHero(g: Game, call: HordeCall | null = g.call): Hero | null {
+  if (!call) return null;
+  const play = hordePlays(g.encounter).find((p) => p.id === call.playId);
+  const i = play ? play.steps.findIndex((s) => s.kind === 'hit') : -1;
+  const striker = i >= 0 ? g.enemies.find((e) => e.id === call.actors[i] && e.hp > 0) : undefined;
+  const w = g.heroes.warrior;
+  if (striker?.taunted && w.benched === 0 && w.hp > 0) return w;
+  const cls = call.target ?? heroTarget(g, 'lowest');
+  return cls ? g.heroes[cls] : null;
+}
+
+/** The stop chance Armor on the called hero adds (armorStop per point). */
+export const armorStopBonus = (g: Game, call: HordeCall | null = g.call): number =>
+  g.tuning.armorStop ? (calledHero(g, call)?.armor ?? 0) * g.tuning.armorStop : 0;
+
+/** The chance the heroes off the ball stop the horde's play: stopBase × each defender's tier, plus Armor on the called hero (armorStop), capped at stopCap. */
+export function stopChance(g: Game, inPlay: Set<Cls>, call: HordeCall | null = g.call): number {
+  const sum = defenders(g, inPlay).reduce((s, c) => s + g.tuning.stopBase * tm(g.heroes[c].defTier), 0) + armorStopBonus(g, call);
   return Math.min(g.tuning.stopCap, sum);
 }
 
@@ -2569,7 +2594,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   }
   let ramBoost = 0;
   // Defense: the heroes off the ball may stop the horde's play (a steal or a block). Previews don't roll: they show the play landing.
-  const chance = call ? stopChance(g, inPlay) : 0;
+  const chance = call ? stopChance(g, inPlay, call) : 0;
   let stopped = false;
   if (call && chance > 0) {
     if (roll && defenseRoll(g) < chance) {
@@ -3683,7 +3708,8 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;
   const swings = callPlay ? callPlay.steps.filter((s, i) => (s.kind === 'hit' || s.kind === 'toss') && g.call!.actors[i]).length : 0;
-  const defenseValue = stopChance(g, new Set(play.steps.map((s) => s.cls))) * (swings * (hitPts + 1) + 1.5);
+  // Armor the play leaves on the called hero counts toward the stop (armorStop), so read it after the play.
+  const defenseValue = stopChance(g.tuning.armorStop ? partyGame : g, new Set(play.steps.map((s) => s.cls)), g.call) * (swings * (hitPts + 1) + 1.5);
   // Seeing the horde's turn already counts a broken call (its points go missing), so only the takedown race adds to it.
   const brokeValue = BOT.seeHorde ? (path === 'takedown' ? 2 : 0) : path === 'takedown' ? 5 : 3;
   const value = points - given * (BOT.seeHorde ? BOT.hordeWeight : 1) + damage * 0.12 + minionKills * 1 + objective + broke * brokeValue + defenseValue;
