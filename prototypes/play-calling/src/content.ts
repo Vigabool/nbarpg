@@ -1,5 +1,8 @@
 /** The prototype's content: class kits, the Goblin Raid's playbook, and suggested plays. Numbers are at Average tier. */
 
+import { LAIR_CONTENT, LAIR_PLANS } from './encounters/dragon-lair/content';
+import type { EncounterContent } from './encounters/types';
+
 export type Cls = 'warrior' | 'cleric' | 'rogue' | 'wizard' | 'ranger';
 export type Tier = 'cold' | 'average' | 'good' | 'great' | 'elite';
 export const TIERS: Tier[] = ['cold', 'average', 'good', 'great', 'elite'];
@@ -72,8 +75,6 @@ export interface Move {
   note?: string;
   /** The action in the Crypt, where it does more (holy or fire against the dead). */
   cryptAction?: string;
-  /** The Dragon's Lair's wording, where the move works differently there. */
-  lairAction?: string;
   /** The pass in the Crypt, when it differs. */
   cryptEnabler?: string;
 }
@@ -211,8 +212,6 @@ export const MOVES: Move[] = [
     action: '8 damage; for this and the next enemy turn the horde’s objective is frozen and every hero has Armor +3',
     cryptAction:
       '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail, and the loose dead',
-    lairAction:
-      '8 damage; for this and the next enemy turn every hero has Armor +3 and the Dragon’s sleeping breath is held back. Once it’s awake, Fire Breath still comes, less the Armor',
     note: 'Two possessions to go all in on offense: put your defenders in the play.',
   }),
   M({
@@ -739,46 +738,17 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'spread-the-floor'],
     path: 'lich',
   },
-  {
-    id: 'dl-heist',
-    encounter: 'dragon-lair',
-    name: 'Clean heist',
-    idea: 'Stay quiet and let the dragon sleep: single-target plays on the guards, the chests and the guardians, interrupt the Scale Priest’s chant, and keep the Wyrmling off your gold.',
-    playbook: ['critical-taunt', 'marked-man', 'shut-it-down', 'twin-smite'],
-    path: 'heist',
-  },
-  {
-    id: 'dl-grab',
-    encounter: 'dragon-lair',
-    name: 'Smash and grab',
-    idea: 'Play loud for takedowns: Fireball and Spacing clear the kobolds, and the dragon wakes when it wakes. Survive its Fire Breath on the lead.',
-    playbook: ['critical-taunt', 'kick-out', 'spread-the-floor', 'twin-smite'],
-    path: 'grab',
-  },
-  {
-    id: 'dl-slayer',
-    encounter: 'dragon-lair',
-    name: 'Dragonslayer',
-    idea: 'Ambush the sleeping dragon with your biggest single-target plays and keep hitting it until it falls: slaying it wins the game and the hoard.',
-    playbook: ['critical-taunt', 'marked-man', 'frost-bolt', 'crack-the-shell'],
-    path: 'slayer',
-  },
-  {
-    id: 'dl-user',
-    encounter: 'dragon-lair',
-    name: 'Your book',
-    idea: 'The user’s playbook (Dec 5: Critical Taunt, Provocative, Kick Out, Split Crit Shot), played loud for takedowns: Spacing and Fireball on the guards, the Gorger and the dragon after halftime.',
-    playbook: ['critical-taunt', 'provocative', 'kick-out', 'split-crit-shot'],
-    path: 'grab',
-  },
+  ...LAIR_PLANS,
 ];
 /** The fire moves: in the Crypt they destroy the dead; in the Dragon's Lair, dragonkin take half from them (Dragonscale). */
 export const FIRE_MOVES = ['fireball', 'meteor'];
 /** A move's action as this encounter plays it (the Crypt adds holy and fire; the Lair's dragonkin shrug off fire). */
 export const moveAction = (m: Move, encounter?: string) =>
   (encounter === 'crypt' && m.cryptAction) ||
-  (encounter === 'dragon-lair' && m.lairAction) ||
-  (encounter === 'dragon-lair' && FIRE_MOVES.includes(m.id) ? `${m.action} (half against dragonkin)` : m.action);
+  (encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.actions?.[m.id]) ||
+  (encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.fireNote && FIRE_MOVES.includes(m.id)
+    ? `${m.action} (${ENCOUNTER_CONTENT[encounter as Encounter]!.fireNote})`
+    : m.action);
 /** A move's pass as this encounter plays it. */
 export const moveEnabler = (m: Move, encounter?: string) => (encounter === 'crypt' && m.cryptEnabler) || m.enablerText;
 /** A pass in a word or two, for move cards: Split + Dodge for Spacing, Guided + Blessed in the Crypt. */
@@ -801,10 +771,8 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
 /** The Goblin Raid: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
 export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
-/** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play. +14.3 / −0.5 (+18.0 / +3.2). */
-export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'split-crit-shot'];
 export const suggestedPlaybook = (encounter?: string) =>
-  encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK;
+  encounter === 'crypt' ? CRYPT_PLAYBOOK : (ENCOUNTER_CONTENT[encounter as Encounter]?.playbook ?? GOBLIN_PLAYBOOK);
 
 /** The Goblin Raid's playbook, in priority order. */
 export type EnemyKind =
@@ -830,6 +798,8 @@ export type EnemyKind =
   | 'trap'
   | 'vent'
   | 'gorger';
+/** Each encounter's own words and plays, kept with its definition in encounters/ (the Goblin Raid's and the Crypt's still live here). */
+const ENCOUNTER_CONTENT: Partial<Record<Encounter, EncounterContent>> = { 'dragon-lair': LAIR_CONTENT };
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -908,76 +878,6 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   gorger: { name: 'Gorger', icon: '🪱', job: 'A cave worm that swallows heroes.' },
 };
 
-/** The Dragon's Lair's cast: the same roles, guarding a sleeping dragon's hoard. */
-export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
-    name: 'Kobold',
-    icon: '🦎',
-    job: 'Guards a treasure chest: the chest can’t be touched until its kobolds are down. Every takedown makes noise.',
-  },
-  shaman: {
-    name: 'Scale Priest',
-    icon: '🛐',
-    mirrors: 'assists leader',
-    job: 'Chants to wake the dragon: a turn to begin, then the chant fills the sleep meter. Any damage breaks the chant and it starts over. Disabled, it doesn’t chant.',
-  },
-  hexer: {
-    name: 'Kobold Firecaller',
-    icon: '🔥',
-    mirrors: 'top scorer',
-    job: 'Setup: Scorch Exposes a hero for the hit after it, and takes away its Dodge. Hits when no one else can.',
-  },
-  sharpshooter: {
-    name: 'Kobold Trapper',
-    icon: '🪤',
-    mirrors: 'second scorer',
-    job: 'Arrives in Q2 and sets a snare every other turn: it springs on the next enemy turn on the hero who finished your play, unless a hit disarms it first. Kill the Trapper and the snares stop.',
-  },
-  cutthroat: {
-    name: 'Wyrmling',
-    icon: '🦖',
-    mirrors: 'steals leader',
-    job: 'Shiny Thief: once you have gold, it snatches some and runs for the hoard. Take it down before the next enemy turn or that gold is gone. Dodge: the first hit on it each possession misses. Dragonkin: fire deals half.',
-  },
-  ogre: {
-    name: 'Magma Drake',
-    icon: '🌋',
-    mirrors: 'leading rebounder',
-    job: 'The guardians’ muscle: the horde’s main hitter. Armor 1. Dragonkin: fire deals half.',
-  },
-  dragon: {
-    name: 'Dragon',
-    icon: '🐉',
-    mirrors: 'best opposing performance',
-    job: 'Asleep on its hoard. Its sleeping breath scorches the floor every turn, hotter as the sleep meter fills. Area attacks pass it by. A hit while it sleeps is an ambush (bonus damage) and wakes it. Awake, it breathes fire on every hero every turn, hotter for the gold you took. Huge HP; dragonkin take half from fire. Slay it and the heroes win, with the hoard.',
-  },
-  chest: {
-    name: 'Treasure chest',
-    icon: '🧰',
-    job: 'Locked while its kobold guards stand. Break it open for a few points and gold: you keep the gold only if you win or slay the dragon. Opening it is loud.',
-  },
-  mimic: {
-    name: 'Mimic',
-    icon: '👅',
-    job: 'A chest with teeth. It bit the hero who opened it, and now it fights with the horde: a hitter in its plays.',
-  },
-  trap: {
-    name: 'Snare',
-    icon: '🪤',
-    job: 'A Kobold Trapper’s snare: it springs on the next enemy turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t. Dodge can’t avoid it.',
-  },
-  vent: {
-    name: 'Fire vent',
-    icon: '♨️',
-    job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Dodge can’t avoid it.',
-  },
-  gorger: {
-    name: 'Gorger',
-    icon: '🪱',
-    job: 'A cave worm from under the lair, drawn up by the fighting at halftime: bigger for every body the first half left on the floor. It rears at the biggest meal (the hero with the most HP) and swallows them next turn unless a hit of 12 or more lands on it or it’s Disabled. Inside, the hero is out of the game and digested every turn until 15 damage on the Gorger cuts them out.',
-  },
-};
-
 /** The Crypt's cast: the same roles as the Goblin Raid, with the dead's own rules. */
 export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   goblin: {
@@ -1046,7 +946,7 @@ export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): st
 }
 
 export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo =>
-  (encounter === 'crypt' ? CRYPT_INFO[kind] : encounter === 'dragon-lair' ? LAIR_INFO[kind] : undefined) ?? ENEMY_INFO[kind];
+  (encounter === 'crypt' ? CRYPT_INFO[kind] : ENCOUNTER_CONTENT[encounter]?.info[kind]) ?? ENEMY_INFO[kind];
 
 export interface HordeStep {
   actors: EnemyKind[];
@@ -1138,41 +1038,5 @@ export const CRYPT_PLAYS: HordePlay[] = [
     ],
   },
 ];
-/** The Dragon's Lair's playbook: the guardians defend the hoard. */
-export const LAIR_PLAYS: HordePlay[] = [
-  {
-    id: 'hunt',
-    short: 'you open a chest',
-    name: 'Stop, Thief!',
-    when: 'a hero opened a chest or took down 2 or more guards last possession',
-    target: 'disruptor',
-    steps: [
-      { actors: ['hexer'], kind: 'hex', optional: true },
-      { actors: ['ogre', 'mimic', 'hexer', 'sharpshooter'], kind: 'hit' },
-    ],
-  },
-  {
-    id: 'healer',
-    short: 'Cleric heals 10+',
-    name: 'Cut Off the Healer',
-    when: 'the Cleric healed 10 or more last possession',
-    target: 'cleric',
-    steps: [
-      { actors: ['hexer'], kind: 'hex', optional: true },
-      { actors: ['ogre', 'mimic', 'hexer', 'sharpshooter'], kind: 'hit' },
-    ],
-  },
-  {
-    id: 'pound',
-    short: 'default',
-    name: 'Guard the Hoard',
-    when: 'otherwise',
-    target: 'lowest',
-    steps: [
-      { actors: ['hexer'], kind: 'hex', optional: true },
-      { actors: ['ogre', 'mimic', 'hexer', 'sharpshooter'], kind: 'hit' },
-    ],
-  },
-];
 export const hordePlays = (encounter: Encounter = 'goblin-horde') =>
-  encounter === 'crypt' ? CRYPT_PLAYS : encounter === 'dragon-lair' ? LAIR_PLAYS : HORDE_PLAYS;
+  encounter === 'crypt' ? CRYPT_PLAYS : (ENCOUNTER_CONTENT[encounter]?.plays ?? HORDE_PLAYS);

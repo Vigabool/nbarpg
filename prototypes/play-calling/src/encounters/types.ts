@@ -1,5 +1,5 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
-import type { BotPath, Cls, Encounter, EnemyKind, HordePlay, Move } from '../content';
+import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
 import type { Defense, Enemy, Frame, Game, Tuning } from '../engine';
 
 /** The enemy turn as an encounter's objective sees it. */
@@ -75,4 +75,18 @@ export interface EncounterDef {
   wonOutright?(g: Game): string | undefined;
   /** The final buzzer, before the last frame. */
   final?(g: Game): void;
+}
+
+/** An encounter's words and plays, apart from its rules: data only, so content.ts can read it without the engine. */
+export interface EncounterContent {
+  /** Its cast: the roles it renames and re-describes (the rest fall back to the Goblin Raid's). */
+  info: Partial<Record<EnemyKind, EnemyInfo>>;
+  /** The horde's plays, in priority order. */
+  plays: HordePlay[];
+  /** The suggested book a new game of it starts on. */
+  playbook: string[];
+  /** A move's action in its words, where the move works differently there. */
+  actions?: Record<string, string>;
+  /** Added to the fire moves' action (in the Lair, dragonkin take half). */
+  fireNote?: string;
 }
