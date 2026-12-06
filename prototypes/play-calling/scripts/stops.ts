@@ -20,11 +20,8 @@ import {
   type Difficulty,
 } from '../src/engine';
 import { loadSeasonFile } from '../../../scripts/load-season';
-import { buildWeek } from '../src/setup/buildWeek';
+import { builtRosters } from '../src/setup/auto';
 import { setWeek } from '../src/week';
-import { formView } from '../../../src/data/form';
-import { autoDraft } from '../../../src/app/autoDraft';
-import { smartPicks, suggestHeroes } from '../src/setup/picks';
 
 const ENC = process.env.ENC ?? 'goblin-horde';
 const book = (process.env.BOOK?.split(',') ?? DEFAULT_PLAYBOOK).map((id) => TEMPLATES.find((t) => t.id === id)!);
@@ -38,54 +35,49 @@ const add = (k: string, stop: boolean) => {
 };
 let games = 0;
 let margin = 0;
-for (const w of full.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8))
-  for (const mode of ['balance', 'offense', 'defense', 'flexibility'] as const) {
-    const view = formView(full, w.index);
-    const dr = autoDraft(view, w, mode);
-    if (!dr) continue;
-    const a = suggestHeroes(view, full, w.index, [...Object.values(dr.slots), ...dr.reserves]);
-    setWeek(buildWeek(full, w.index, a, smartPicks(full, w.index, a, undefined, ENC), ENC));
-    for (const diff of ['normal', 'hard'] as Difficulty[]) {
-      let g = newGame(tuning, diff);
-      games++;
-      while (g.phase !== 'final') {
-        if (g.phase === 'halftime') {
-          g = startSecondHalf(g, halftimeAdjustment(g, book));
-          continue;
-        }
-        let pool = book.filter((p) => playAvailable(g, p).ok);
-        if (!pool.length)
-          pool = activeHeroes(g)
-            .map((h) => isoPlay(h.cls))
-            .filter((p) => playAvailable(g, p).ok);
-        const best = pool.length ? bestCall(g, pool) : null;
-        if (!best) {
-          g = holdPossession(g, autoDefense(g, new Set())).game;
-          continue;
-        }
-        const play = pool.find((p) => p.id === best.playId)!;
-        const inPlay = new Set(play.steps.map((s) => s.cls));
-        const def = autoDefense(g, inPlay);
-        const off = new Set(defenders(g, inPlay));
-        const r = runPossession(g, play, best.targetId, def);
-        for (const f of r.frames) {
-          const h = f.tag;
-          if (h.ev !== 'hit') continue;
-          if (h.dodged) add('Dodge (Spacing)', true);
-          if (f.side !== 'horde' || h.dodged) continue;
-          const t = h.hero;
-          const tags: string[] = [];
-          if (off.has('warrior') && def.protect === t) tags.push('Protect');
-          if (off.has('wizard') && def.ward === t) tags.push('Ward');
-          if (h.slowed) tags.push('Slowed');
-          if (h.armor && !tags.includes('Protect') && !tags.includes('Ward')) tags.push('play Armor');
-          add(tags.length ? tags.join(' + ') : 'nothing', h.dmg === 0);
-        }
-        g = r.game;
+for (const set of builtRosters(full, ENC, { assign: 'suggest' })) {
+  setWeek(set.week);
+  for (const diff of ['normal', 'hard'] as Difficulty[]) {
+    let g = newGame(tuning, diff);
+    games++;
+    while (g.phase !== 'final') {
+      if (g.phase === 'halftime') {
+        g = startSecondHalf(g, halftimeAdjustment(g, book));
+        continue;
       }
-      margin += g.score.party - g.score.horde;
+      let pool = book.filter((p) => playAvailable(g, p).ok);
+      if (!pool.length)
+        pool = activeHeroes(g)
+          .map((h) => isoPlay(h.cls))
+          .filter((p) => playAvailable(g, p).ok);
+      const best = pool.length ? bestCall(g, pool) : null;
+      if (!best) {
+        g = holdPossession(g, autoDefense(g, new Set())).game;
+        continue;
+      }
+      const play = pool.find((p) => p.id === best.playId)!;
+      const inPlay = new Set(play.steps.map((s) => s.cls));
+      const def = autoDefense(g, inPlay);
+      const off = new Set(defenders(g, inPlay));
+      const r = runPossession(g, play, best.targetId, def);
+      for (const f of r.frames) {
+        const h = f.tag;
+        if (h.ev !== 'hit') continue;
+        if (h.dodged) add('Dodge (Spacing)', true);
+        if (f.side !== 'horde' || h.dodged) continue;
+        const t = h.hero;
+        const tags: string[] = [];
+        if (off.has('warrior') && def.protect === t) tags.push('Protect');
+        if (off.has('wizard') && def.ward === t) tags.push('Ward');
+        if (h.slowed) tags.push('Slowed');
+        if (h.armor && !tags.includes('Protect') && !tags.includes('Ward')) tags.push('play Armor');
+        add(tags.length ? tags.join(' + ') : 'nothing', h.dmg === 0);
+      }
+      g = r.game;
     }
+    margin += g.score.party - g.score.horde;
   }
+}
 const total = Object.values(by).reduce((s, b) => s + b.n, 0);
 const stopped = Object.values(by).reduce((s, b) => s + b.stopped, 0);
 console.log(

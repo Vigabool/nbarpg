@@ -131,7 +131,9 @@ if (process.env.ROSTERS) {
   const { smartGames } = await import('../../../src/app/smartPick');
   const { newGame: newSave } = await import('../../../src/app/game');
   const { buildWeek } = await import('../src/setup/buildWeek');
-  const { smartPicks, suggestHeroes, PICK_WEIGHTS } = await import('../src/setup/picks');
+  const { PICK_WEIGHTS } = await import('../src/setup/picks');
+  const { autoSetup } = await import('../src/setup/auto');
+  type WeekData = import('../src/week').WeekData;
   // PICKW='{"touch":1.5}' tries other pick weights.
   const pw = { ...PICK_WEIGHTS, ...JSON.parse(process.env.PICKW ?? '{}') };
   // PICKS=main uses the main game's energy-based Suggest and Smart pick, for comparison.
@@ -147,14 +149,22 @@ if (process.env.ROSTERS) {
   const touchTotals: number[] = [];
   for (const w of weeks)
     for (const mode of modes) {
-      const view = formView(full, w.index);
-      const d = autoDraft(view, w, mode);
-      if (!d) continue;
+      const enc = process.env.ENC ?? 'goblin-horde';
+      let week: WeekData;
+      if (mainPicks) {
+        const view = formView(full, w.index);
+        const d = autoDraft(view, w, mode);
+        if (!d) continue;
+        const save = { ...newSave(season, w.index), roster: [...Object.values(d.slots), ...d.reserves], encounter: enc };
+        save.assignments = autoAssign(save, view);
+        save.gamePicks = smartGames(save, view);
+        week = buildWeek(full, w.index, save.assignments, save.gamePicks, enc);
+      } else {
+        const set = autoSetup(full, w.index, mode, enc, { assign: 'suggest', pickWeights: pw });
+        if (!set) continue;
+        week = set.week;
+      }
       games++;
-      const save = { ...newSave(season, w.index), roster: [...Object.values(d.slots), ...d.reserves], encounter: process.env.ENC ?? 'goblin-horde' };
-      save.assignments = mainPicks ? autoAssign(save, view) : suggestHeroes(view, full, w.index, save.roster, pw);
-      save.gamePicks = mainPicks ? smartGames(save, view) : smartPicks(full, w.index, save.assignments, pw, process.env.ENC ?? 'goblin-horde');
-      const week = buildWeek(full, w.index, save.assignments, save.gamePicks, process.env.ENC ?? 'goblin-horde');
       setWeek(week);
       const tuning = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
       const touches = week.heroes.reduce((s2, h) => s2 + (h.out ? 0 : Math.max(2, Math.round(h.trueUsage / tuning.usagePerTouch))), 0);

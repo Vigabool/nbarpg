@@ -14,21 +14,10 @@ import {
   wardCount,
 } from '../src/engine';
 import { loadSeasonFile } from '../../../scripts/load-season';
-import { buildWeek } from '../src/setup/buildWeek';
 import { setWeek, type WeekData } from '../src/week';
 const full = loadSeasonFile('2025-26');
-const { formView } = await import('../../../src/data/form');
-const { autoDraft } = await import('../../../src/app/autoDraft');
-const { smartPicks, suggestHeroes } = await import('../src/setup/picks');
-const weeks: WeekData[] = [];
-for (const w of full.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8))
-  for (const mode of ['balance', 'offense', 'defense', 'flexibility'] as const) {
-    const view = formView(full, w.index);
-    const d = autoDraft(view, w, mode);
-    if (!d) continue;
-    const a = suggestHeroes(view, full, w.index, [...Object.values(d.slots), ...d.reserves]);
-    weeks.push(buildWeek(full, w.index, a, smartPicks(full, w.index, a, undefined, 'crypt'), 'crypt'));
-  }
+const { builtRosters } = await import('../src/setup/auto');
+const weeks: WeekData[] = builtRosters(full, 'crypt', { assign: 'suggest' }).map((s) => s.week);
 const runs: [string, string, BotPath][] = JSON.parse(process.env.RUNS!);
 const tune = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
 for (const [name, ids, path] of runs) {

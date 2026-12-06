@@ -48,7 +48,6 @@ import {
 import { detailText, logEntry, recapText, type LogEntry } from '../src/log';
 import { Compact, Defense, Offense, type SummaryReplay } from '../src/summary';
 import { setWeek } from '../src/week';
-import { buildWeek } from '../src/setup/buildWeek';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
 const args = process.argv.slice(2);
@@ -267,9 +266,7 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
 // ---------- The run ----------
 
 const season = loadSeasonFile('2025-26');
-const { formView } = await import('../../../src/data/form');
-const { autoDraft } = await import('../../../src/app/autoDraft');
-const { smartPicks, suggestHeroes } = await import('../src/setup/picks');
+const { autoSetup } = await import('../src/setup/auto');
 const ENCOUNTERS = ['goblin-horde', 'crypt', 'dragon-lair'] as const;
 const MODES = ['balance', 'offense', 'defense', 'flexibility'] as const;
 const weeks = season.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8);
@@ -284,11 +281,9 @@ for (let i = 0; i < GAMES; i++) {
   const d: Difficulty = r() < 0.5 ? 'normal' : 'hard';
   const w = pick(r, weeks);
   const mode = pick(r, [...MODES]);
-  const view = formView(season, w.index);
-  const dr = autoDraft(view, w, mode);
-  if (!dr) continue;
-  const a = suggestHeroes(view, season, w.index, [...Object.values(dr.slots), ...dr.reserves]);
-  setWeek(buildWeek(season, w.index, a, smartPicks(season, w.index, a, undefined, enc), enc));
+  const set = autoSetup(season, w.index, mode, enc, { assign: 'suggest' });
+  if (!set) continue;
+  setWeek(set.week);
   const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
   const salt = Math.floor(r() * 0x100000000);
   const key = `${i} ${enc}/${d}/w${w.index}-${mode}`;

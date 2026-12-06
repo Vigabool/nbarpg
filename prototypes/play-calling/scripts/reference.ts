@@ -48,7 +48,7 @@ import { PRACTICE_SALT, PRACTICE_TUNING } from '../src/practice';
 import { Defense, Offense, type SummaryReplay } from '../src/summary';
 import { setWeek, type WeekData } from '../src/week';
 import { splitOf, type Ev, type PointSplit } from '../src/events';
-import { buildWeek, sampleWeek } from '../src/setup/buildWeek';
+import { sampleWeek } from '../src/setup/buildWeek';
 import { callRows, presetSlots, simulateBuild, type BuildStep } from '../src/App';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
@@ -391,25 +391,18 @@ for (const enc of ENCOUNTERS) {
 
 // Built rosters: the same weeks and drafts as books.ts and sim.ts (8 weeks × balance, offense, defense, flexibility).
 {
-  const { formView } = await import('../../../src/data/form');
-  const { autoDraft } = await import('../../../src/app/autoDraft');
-  const { smartPicks, suggestHeroes } = await import('../src/setup/picks');
+  const { builtRosters } = await import('../src/setup/auto');
   for (const enc of ENCOUNTERS) {
     const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
-    for (const w of season.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8))
-      for (const mode of ['balance', 'offense', 'defense', 'flexibility'] as const) {
-        const view = formView(season, w.index);
-        const dr = autoDraft(view, w, mode);
-        if (!dr) continue;
-        const a = suggestHeroes(view, season, w.index, [...Object.values(dr.slots), ...dr.reserves]);
-        setWeek(buildWeek(season, w.index, a, smartPicks(season, w.index, a, undefined, enc), enc));
-        for (const d of DIFFS) {
-          const rec = record(newGame(tune(), d), book, smart(book));
-          rosters[`${enc}/${d}/w${w.index}-${mode}`] = rec.possessions
-            .map((p) => `P${p.n} ${p.score} ${p.state} ${sha(p)}`)
-            .concat(`final ${rec.final} ${sha(rec.recap)}`);
-        }
+    for (const set of builtRosters(season, enc, { assign: 'suggest' })) {
+      setWeek(set.week);
+      for (const d of DIFFS) {
+        const rec = record(newGame(tune(), d), book, smart(book));
+        rosters[`${enc}/${d}/w${set.weekIndex}-${set.mode}`] = rec.possessions
+          .map((p) => `P${p.n} ${p.score} ${p.state} ${sha(p)}`)
+          .concat(`final ${rec.final} ${sha(rec.recap)}`);
       }
+    }
   }
 }
 

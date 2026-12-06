@@ -26,7 +26,7 @@ import {
 // BOT='{"seeHorde":false}' turns parts of the bots' play scoring off (see BOT in the engine).
 Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { loadSeasonFile } from '../../../scripts/load-season';
-import { sampleWeek, buildWeek } from '../src/setup/buildWeek';
+import { sampleWeek } from '../src/setup/buildWeek';
 import { setWeek, FIXED_WEEK, type WeekData } from '../src/week';
 
 const ENC = process.env.ENC ?? 'goblin-horde';
@@ -96,22 +96,9 @@ const scored = books.map((b) => {
 scored.sort((a, b) => b.sample - a.sample);
 const top = scored.slice(0, Number(process.env.TOP ?? 30));
 
-// Built rosters: the same weeks and drafts as sim.ts ROSTERS (balance, offense, defense, flexibility).
-const { formView } = await import('../../../src/data/form');
-const { autoDraft } = await import('../../../src/app/autoDraft');
-const { newGame: newSave } = await import('../../../src/app/game');
-const { smartPicks, suggestHeroes } = await import('../src/setup/picks');
-const weeks: WeekData[] = [];
-for (const w of full.weeks.filter((x) => x.gameIds.length > 0).slice(0, Number(process.env.ROSTERS ?? 8)))
-  for (const mode of ['balance', 'offense', 'defense', 'flexibility'] as const) {
-    const view = formView(full, w.index);
-    const d = autoDraft(view, w, mode);
-    if (!d) continue;
-    const roster = [...Object.values(d.slots), ...d.reserves];
-    void newSave;
-    const a = suggestHeroes(view, full, w.index, roster);
-    weeks.push(buildWeek(full, w.index, a, smartPicks(full, w.index, a, undefined, ENC), ENC));
-  }
+// Built rosters: the same weeks and drafts as sim.ts ROSTERS (balance, offense, defense, flexibility), set up as the app does.
+const { builtRosters } = await import('../src/setup/auto');
+const weeks: WeekData[] = builtRosters(full, ENC, { weeks: Number(process.env.ROSTERS ?? 8), assign: 'suggest' }).map((s) => s.week);
 
 for (const t of top) {
   let n = 0;

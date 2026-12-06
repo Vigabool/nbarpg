@@ -23,6 +23,7 @@ import { ROLE_OF, type Difficulty } from '../engine';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
 import { minionsFrom, mostTouches, smartPicks, suggestHeroes } from './picks';
+import { everyHeroPlays } from './auto';
 import { PICK_WEIGHTS } from './picks';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
@@ -156,13 +157,8 @@ function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
 
 /** Every hero has a player, and every one of them plays this week: the Heroes screen has nothing to add. */
 export function skipsAssign(state: SetupState): boolean {
-  const full = seasonData(state.season);
-  const week = full.weeks.find((w) => w.index === state.weekIndex);
-  if (!week) return false;
-  return SETUP_CLASSES.every((c) => {
-    const id = state.slots[c];
-    return id !== undefined && playerGamesInWeek(full, week, id).length > 0;
-  });
+  // The same rule the simulators' rosters follow (autoSetup in ./auto).
+  return everyHeroPlays(seasonData(state.season), state.weekIndex, state.slots);
 }
 
 /** Fills in a Smart pick for every hero who plays but has no game picked, so Pick games opens ready. Picks already made stay. */
