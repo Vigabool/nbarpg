@@ -1,17 +1,17 @@
 # The Practice game's coach: the words of every tip, in the order the walkthrough shows them.
 #
-# Edit the words freely, then rebuild (node prototypes/play-calling/build.mjs) to see them.
-# - title: the tip's heading, after "Coach ·".
-# - text: the tip. Write it on as many lines as you like: the lines are joined into one paragraph.
-# - button: the label of the tip's button, on tips that have one (Next, Got it, Close). Tips without one wait for the
-#   tap they ask for, so adding a button here doesn't add one to the game.
-# - {name} is filled in by the game, so keep the braces (the comment above each tip lists what it fills in).
-# - Game terms in the text (Crit, Quick, Taunt, fast break, bucket, 🏀 touches...) become underlined and tappable on
-#   their own.
-# - Don't rename the keys (overview-heroes:, plan: ...): the game looks each tip up by its key. The build stops with
-#   a message if a tip the game needs is missing.
+# Don't edit this file by hand: it's made from the "Practice coach text" doc, where the user edits the words:
+# https://claude.ai/artifact/VNGgsmYsr7nsTXAqnPChsS
+# To apply the doc's words: read the doc, save its text as markdown, run
+#   node prototypes/play-calling/coach-doc.mjs yaml <that file>
+# then check the diff, build and republish (see docs/play-calling-handoff.md, "Coach text").
+#
+# - title: the tip's heading, after "Coach ·". text: the tip. button: the label of the tip's button, on tips that have
+#   one. Other fields are variants the game picks between, or pieces it slots into the text.
+# - {name} is filled in by the game; the comment above a tip lists what each one becomes.
+# - The game looks each tip up by its key, and the build stops with a message if a tip it needs is missing.
 
-# ── The plan screen: an overview of the game ─────────────────────────────────────────────────────────────────────────
+# ── The plan screen: an overview of the game ──────────────────────────────────────────────────────────────────────────
 
 overview-heroes:
   title: Your heroes
@@ -47,7 +47,7 @@ plan:
     your playbook. We've chosen a starting playbook to get right into the action. Tip: tap any underlined word in a tip
     for its rule. Tap Tip off to start the game.
 
-# ── Possession 1: the cards, then the coach's first call ─────────────────────────────────────────────────────────────
+# ── Possession 1: the cards, then the coach's first call ──────────────────────────────────────────────────────────────
 
 tour-hero:
   title: Hero cards
@@ -64,7 +64,7 @@ tour-hero-tap:
 
 # {player}: the Warrior's real player. {specials}: one of the lines below, by the player's week.
 tour-detail:
-  title: Your Warrior's night
+  title: "Your Warrior's night"
   button: Close
   text: >-
     This is {player}'s real game this week, rated for Offense and Defense, with the Warrior's touches and HP. Below are
@@ -102,11 +102,11 @@ play0:
   title: Split Crit Shot
   button: Next
   text: >-
-    The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde's two hitters.
-    The Wizard's Spacing adds a second target and clears the Sharpshooter's Quick, and the Cleric's Empower adds Crit,
-    so the Ranger's Aimed Shot hits both of them hard. It scores +{points} now and leaves the Sharpshooter
-    {sharpshooter} and the Hexer {hexer}, ready to finish next possession. Each play button shows what it projects:
-    points for you, then points for the horde after its turn.
+    The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde's two hitters. The
+    Wizard's Spacing adds a second target and clears the Sharpshooter's Quick, and the Cleric's Empower adds Crit, so
+    the Ranger's Aimed Shot hits both of them hard. It scores +{points} now and leaves the Sharpshooter {sharpshooter}
+    and the Hexer {hexer}, ready to finish next possession. Each play button shows what it projects: points for you,
+    then points for the horde after its turn.
 
 run0:
   title: Run it
@@ -116,8 +116,8 @@ run0:
 summary-offense:
   title: What happened
   text: >-
-    After running a play you'll get a summary of what happened on both offense and defense. The offense screen shows
-    the outcome of your play, including scoring. More on that later. Tap Next ▸.
+    After running a play you'll get a summary of what happened on both offense and defense. The offense screen shows the
+    outcome of your play, including scoring. More on that later. Tap Next ▸.
 
 summary-defense:
   title: What happened
@@ -125,16 +125,16 @@ summary-defense:
     The defense screen shows what the horde did on its possession, including damage done to your heroes, upcoming
     threats, and an explanation of how they scored. Tap Next ▸ to move on.
 
-# ── Possession 2: timeouts, reading the horde, Lockdown ──────────────────────────────────────────────────────────────
+# ── Possession 2: timeouts, reading the horde, Lockdown ───────────────────────────────────────────────────────────────
 
 # {timeouts}: timeouts left.
 timeouts:
   title: Timeouts
   button: Next
   text: >-
-    Your Wizard took a big hit. When a possession goes wrong, a timeout takes it back so you can call a different
-    play. You get {timeouts} a game, here at the top left. The dice don't change, so the same play gets the same
-    result. We'll play on from here.
+    Your Wizard took a big hit. When a possession goes wrong, a timeout takes it back so you can call a different play.
+    You get {timeouts} a game, here at the top left. The dice don't change, so the same play gets the same result. We'll
+    play on from here.
 
 calls:
   title: Read the horde
@@ -157,8 +157,8 @@ calls-attack:
   title: Read the horde
   button: Next
   text: >-
-    The horde also runs a play to target one of your heroes. A hit scores points. A takedown, reducing your hero to
-    zero health, scores even more. Here, the {striker} is targeting your {hero}.
+    The horde also runs a play to target one of your heroes. A hit scores points. A takedown, reducing your hero to zero
+    health, scores even more. Here, the {striker} is targeting your {hero}.
 
 calls-stop:
   title: Read the horde
@@ -229,7 +229,7 @@ summary-stop:
   defense: >-
     Your defense stopped the horde's strike.
 
-# ── Possession 3: build a play with the fast break ───────────────────────────────────────────────────────────────────
+# ── Possession 3: build a play with the fast break ────────────────────────────────────────────────────────────────────
 
 build2:
   title: Build a play
@@ -246,8 +246,8 @@ build-spacing:
 build-finisher:
   title: Build a play
   text: >-
-    Now the finisher, the move that scores. Tap Pick the finisher, then the Ranger's Aimed Shot: 18 damage that
-    Pierces, and the fast break's Crit adds 50%.
+    Now the finisher, the move that scores. Tap Pick the finisher, then the Ranger's Aimed Shot: 18 damage that Pierces,
+    and the fast break's Crit adds 50%.
 
 build-aim:
   title: Aim
@@ -267,14 +267,14 @@ build-run:
     Spacing → Aimed Shot: +{points}. The fast break's Crit is on the finisher (the green banner at the top), and with
     only two heroes in the play, {defenders} are on defense: {stop}% to stop the horde. Tap Run ▸.
 
-# ── Possession 4 and halftime ────────────────────────────────────────────────────────────────────────────────────────
+# ── Possession 4 and halftime ─────────────────────────────────────────────────────────────────────────────────────────
 
 help:
-  title: You've got it
+  title: "You've got it"
   button: Got it
   text: >-
-    That's the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is.
-    You're on your own from here (one more tip at halftime).
+    That's the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is. You're
+    on your own from here (one more tip at halftime).
 
 half:
   title: Halftime
@@ -283,7 +283,7 @@ half:
     A box score, the horde's adjustment for the second half, and up to two changes to your playbook. Fallen heroes come
     back. Keep the plan for now.
 
-# ── Fallbacks: shown only if the player gets off the script (say, after a timeout) ───────────────────────────────────
+# ── Fallbacks: shown only if the player gets off the script (say, after a timeout) ────────────────────────────────────
 
 # {why}: the coach's reason for its play.
 run-why:
