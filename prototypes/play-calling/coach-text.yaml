@@ -17,14 +17,15 @@ overview-heroes:
   title: Your heroes
   button: Next
   text: >-
-    These five heroes are NBA players, and their real games this week decide what they can do tonight. A player who had
-    the ball a lot has more 🏀 touches (plays they can be in), a good defensive night makes them better off the ball,
-    and a double-double or triple-double unlocks a special move.
+    These five heroes are powered by NBA players, and their real games this week decide what they can do in the
+    encounter. A player who had the ball a lot has more 🏀 touches (plays they can be in), a good defensive night makes
+    them better off the ball, and a double-double or triple-double unlocks a special move.
 
 overview-horde-tab:
   title: The horde
   text: >-
-    Tonight's opponent is a goblin raid on the town gate. Tap the Horde tab to scout it.
+    Your opponent is the horde. The horde has a different objective in each encounter. In this encounter a goblin horde
+    seeks to raid a town. Tap the Horde tab to scout it.
 
 overview-scout:
   title: The horde
