@@ -1,5 +1,5 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
-import type { BotPath, Cls, Encounter } from '../content';
+import type { BotPath, Cls, Encounter, EnemyKind, HordePlay, Move } from '../content';
 import type { Defense, Enemy, Frame, Game, Tuning } from '../engine';
 
 /** The enemy turn as an encounter's objective sees it. */
@@ -33,6 +33,34 @@ export interface EncounterDef {
   initialState?(t: Tuning): Partial<Game>;
   /** An enemy takes the floor (each quarter's arrivals). */
   onArrive?(g: Game, e: Enemy): void;
+  // ---- The horde's call ----
+  /** The kinds that can act in a step of a horde play, in order of preference (default: the step's own). */
+  stepActors?(g: Game, s: HordePlay['steps'][number]): EnemyKind[];
+  /** A helper on an optional pass steps in when the play's attacker is missing (the Goblin Raid, the Dragon's Lair). */
+  standIns?: boolean;
+  // ---- The party's play ----
+  /** Words for Sanctuary's effect in this encounter (default: the objective is frozen). */
+  sanctuaryText?(g: Game): string | undefined;
+  /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
+  locked?(g: Game, e: Enemy): boolean;
+  /** Why a hit can't land on this enemy (the note), or undefined. */
+  guarded?(g: Game, e: Enemy): string | undefined;
+  /** A played step strikes an enemy (not in the builder's preview). */
+  onStruck?(g: Game, e: Enemy, by: Cls, note: (s: string) => void): void;
+  /** A hit's damage, before it's rounded and dealt. */
+  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): number;
+  /** A hit that dealt damage. */
+  afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): void;
+  /** A step that scored, before its takedowns are swept. `deals`: it dealt damage. */
+  afterScoredStep?(g: Game, m: Move, deals: boolean): void;
+  /** After a scoring step's takedowns and the Troll's toll. */
+  afterStep?(g: Game, frames: Frame[]): void;
+  /** The hero who finished the play. */
+  onFinisher?(g: Game, cls: Cls): void;
+  /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */
+  takedownOf?(g: Game, e: Enemy, by: Cls, pts: number): string | undefined;
+  /** What any takedown also does in this encounter: returns words to add to the log line (or ''). */
+  afterTakedown?(g: Game, e: Enemy, by: Cls): string;
   // ---- The enemy turn ----
   /** The start of the enemy turn, before the horde's casters. Return true to end the turn there. */
   turnStart?(g: Game, frames: Frame[]): boolean | void;

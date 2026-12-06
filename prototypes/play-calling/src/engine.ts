@@ -27,7 +27,6 @@ import {
 import { getWeek, type WeekLine } from './week';
 import type { DisabledWhat, PointSplit, Tag } from './events';
 import { encounterDef, type TurnCtx } from './encounters';
-import { chestLocked, guardsOf, isDragonkin, makeNoise } from './encounters/dragon-lair/rules';
 // The Dragon's Lair's rules, for the code that has always imported them from here.
 export {
   breathDamage,
@@ -1270,12 +1269,6 @@ function triggered(g: Game, p: HordePlay): boolean {
 /** The horde's hitters: the Champions who strike in its plays before the Chieftain has to. */
 const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];
 
-/** The Dragon's Lair: once awake, the dragon strikes in the horde's plays (first, or after the other hitters: dragonCalls). */
-function lairActors(g: Game, s: HordePlay['steps'][number]): EnemyKind[] {
-  if (!g.lair || s.kind !== 'hit' || !g.tuning.dragonCalls) return s.actors;
-  return g.tuning.dragonCalls === 2 ? ['dragon', ...s.actors] : [...s.actors, 'dragon'];
-}
-
 /** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
 function callHorde(g: Game) {
   g.call = chooseCall(g);
@@ -1300,14 +1293,15 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
       // The Goblin Raid's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
-      const a = actorFor(g, lairActors(g, s), taken, s.kind === 'hit' && !!g.siege ? benched : g.lair ? (e) => !!e.asleep : undefined);
+      // A sleeping enemy (the Dragon's Lair's dragon) isn't in any play.
+      const a = actorFor(g, encounterDef(g.encounter).stepActors?.(g, s) ?? s.actors, taken, s.kind === 'hit' && !!g.siege ? benched : (e) => !!e.asleep);
       if (a) taken.add(a.id);
       return a ?? null;
     });
     // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Raid's
     // Chieftain strikes himself when no other Champion can).
     p.steps.forEach((s, i) => {
-      if (actors[i] || s.optional || (!g.siege && !g.lair)) return;
+      if (actors[i] || s.optional || !encounterDef(g.encounter).standIns) return;
       const j = p.steps.findIndex((o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !benched(actors[k]!));
       if (j >= 0) {
         actors[i] = actors[j];
@@ -1388,6 +1382,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   e.onRam = false;
   let pts = e.points;
   let text = `${e.name} goes down: +${pts}`;
+  // The encounter's own objects and bosses (the Dragon's Lair: chests, traps, the dragon) score their own way.
+  let own: string | undefined;
   /** What the recap needs to know about this takedown. */
   const ko: { forGood?: boolean; bounty?: string; ritualBreaks?: boolean; routs?: boolean } = {};
   if (e.kind === 'wagon') {
@@ -1400,20 +1396,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   } else if (e.kind === 'charge') {
     g.stats.party.objectives += pts;
     text = `The charge is defused: +${pts}`;
-  } else if (e.kind === 'chest' && g.lair) {
-    g.stats.party.objectives += pts;
-    g.lair.loot += g.tuning.chestGold;
-    g.lair.opened += 1;
-    makeNoise(g, g.tuning.noiseChest, 'chest');
-    g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 2;
-    text = `The chest bursts open: +${pts} and ${g.tuning.chestGold} gold (loud: noise +${g.tuning.noiseChest})`;
-  } else if (e.kind === 'trap' || e.kind === 'vent') {
-    g.stats.party.objectives += pts;
-    text = e.kind === 'trap' ? `The snare is disarmed: +${pts}` : `The fire vent is blocked for good: +${pts}`;
-  } else if (e.kind === 'dragon' && g.lair) {
-    g.stats.party.takedowns += pts;
-    g.lair.slain = true;
-    text = `The Dragon is slain: +${pts}. The hoard is yours, and the heroes win`;
+  } else if ((own = encounterDef(g.encounter).takedownOf?.(g, e, by, pts)) !== undefined) {
+    text = own;
   } else if (e.kind === 'phylactery') {
     g.stats.party.objectives += pts;
     const wr = g.enemies.find((x) => x.kind === 'wraith');
@@ -1498,25 +1482,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   }
   // Crew takedowns (and Sappers and charges in the Goblin Raid) provoke the horde's Hunt.
   if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
-  // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
-  if (g.lair && !isObject(e) && e.kind !== 'dragon' && e.kind !== 'gorger' && quarterOf(g.possession) <= 2)
-    g.lair.meals = (g.lair.meals ?? 0) + (e.kind === 'goblin' ? 1 : 2);
-  if (g.lair?.gorger && e.kind === 'gorger') g.lair.gorger.downAt = g.possession;
-  if (g.lair && e.kind === 'gorger' && e.inside) {
-    const h = g.heroes[e.inside];
-    h.swallowed = false;
-    text += ` and the ${CLASS_INFO[e.inside].name} climbs out`;
-    e.inside = undefined;
-  }
-  if (g.lair && !isObject(e) && e.kind !== 'dragon') {
-    makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion, e.kind === 'goblin' ? 'kobold' : 'guardian');
-    if (e.kind === 'goblin' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
-    if (e.carrying) {
-      g.lair.loot += e.carrying;
-      text += ` and drops the ${e.carrying} gold it was carrying`;
-      e.carrying = 0;
-    }
-  }
+  // The encounter's own consequences of any takedown (the Dragon's Lair: noise, the Gorger's meals, dropped gold).
+  text += encounterDef(g.encounter).afterTakedown?.(g, e, by) ?? '';
   award(g, by, pts, playId);
   if (rec)
     frames.push({
@@ -1574,30 +1541,6 @@ function rout(g: Game, by: Cls): string {
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
   const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
   return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
-}
-
-/** A chest that's really a Mimic: it turns into a guardian with its own HP, and bites the hero who struck it after the step. */
-function revealMimic(g: Game, e: Enemy, by: Cls, note: (s: string) => void) {
-  const mult = g.difficulty === 'normal' ? 1 : g.tuning.hardMult;
-  e.kind = 'mimic';
-  e.name = enemyInfo('mimic', g.encounter).name;
-  e.maxHp = Math.round(g.tuning.mimicHp * mult);
-  e.hp = e.maxHp;
-  e.damage = Math.round(g.tuning.mimicDamage * mult);
-  e.points = g.tuning.championPoints;
-  e.tier = 'average';
-  if (g.lair) g.lair.bite = by;
-  note('it’s a Mimic');
-}
-
-/** The Mimic's bite on the hero who opened it (Dodge can't avoid it). */
-function mimicBite(g: Game, frames: Frame[]) {
-  const by = g.lair?.bite;
-  if (!g.lair || !by) return;
-  g.lair.bite = undefined;
-  const m = onField(g).find((e) => e.kind === 'mimic');
-  if (!m) return;
-  hordeHit(g, m, by, 0, {}, new Set(), frames, 'bite', { sure: true });
 }
 
 /** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
@@ -1731,13 +1674,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     }
     case 'sanctuary':
       g.sanctuary = 2;
-      parts.push(
-        g.lair
-          ? g.lair.awake
-            ? 'every hero has Armor +3 against Fire Breath and the horde’s play, this enemy turn and the next'
-            : 'the sleeping breath is held back and every hero has Armor +3, this enemy turn and the next'
-          : 'the horde’s objective is frozen and every hero has Armor +3, this enemy turn and the next',
-      );
+      parts.push(encounterDef(g.encounter).sanctuaryText?.(g) ?? 'the horde’s objective is frozen and every hero has Armor +3, this enemy turn and the next');
       break;
     case 'lastStand':
       h.lastStand = true;
@@ -1806,7 +1743,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     let targets: Enemy[] = [];
     const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
     const n = maxPicks(m, buff);
-    if (m.targets === 'all') targets = onField(g).filter((e) => !e.asleep && !chestLocked(g, e));
+    if (m.targets === 'all') targets = onField(g).filter((e) => !e.asleep && !encounterDef(g.encounter).locked?.(g, e));
     else if (picked.length && n > 1) {
       // The player's own picks; a Taunting big must be one of them.
       targets = picked.slice(0, n);
@@ -1836,9 +1773,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         note(`the ${short(e)} is out of reach`);
         return -1;
       }
-      if (chestLocked(g, e)) {
-        const n = guardsOf(g, e).length;
-        note(`the chest is guarded by ${n} kobold${n > 1 ? 's' : ''}`);
+      // The encounter's own reasons a hit can't land (the Dragon's Lair: a chest's guards).
+      const why = encounterDef(g.encounter).guarded?.(g, e);
+      if (why) {
+        note(why);
         return -1;
       }
       if (crypt) {
@@ -1887,9 +1825,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         }
       }
       e.quickUsed = true;
-      // The Dragon's Lair: a chest that's really a Mimic shows its teeth (and bites back after this step).
-      // Only a played step reveals it: the builder's preview and the bots see a chest like any other.
-      if (e.mimic && e.kind === 'chest' && rec) revealMimic(g, e, h.cls, note);
+      // The encounter's own reaction to being struck (the Dragon's Lair: a Mimic shows its teeth, on a played step only).
+      if (rec) encounterDef(g.encounter).onStruck?.(g, e, h.cls, note);
       let d = base * mult;
       // The Crypt: holy damage is ×1.5 against the dead.
       if (crypt && holy && isDead(g, e)) d *= 1.5;
@@ -1902,56 +1839,14 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         d = d / 2;
         note(`the phylactery shields the ${e.name}: half damage`);
       }
-      // The Dragon's Lair: Dragonscale halves fire; a hit on the sleeping dragon is an ambush, and it wakes.
-      if (g.lair) {
-        if (fire && isDragonkin(g, e)) {
-          d = d / 2;
-          note(`Dragonscale: the ${short(e)} takes half from fire`);
-        }
-        if (e.asleep) {
-          d *= g.tuning.ambushMult;
-          g.lair.ambushed = true;
-          note(`an ambush on the sleeping Dragon (×${g.tuning.ambushMult}): it wakes after your play`);
-        }
-      }
+      // The encounter's own damage rules (the Dragon's Lair: Dragonscale against fire, the ambush on the sleeping dragon).
+      const adjust = encounterDef(g.encounter).damageTo;
+      if (adjust) d = adjust(g, e, d, { fire, holy, spell, note });
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
       if (crypt) e.pureHit = fire || holy;
-      // The Scale Priest: any damage breaks its chant, and it starts over.
-      if (g.lair && dealt > 0 && e.kind === 'shaman' && e.hp > 0 && (e.fuse ?? 0) <= 1 && e.fuse !== undefined) {
-        e.fuse = g.tuning.chantCharge;
-        note(`the ${short(e)}’s chant breaks`);
-        g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
-      }
-      // The Wyrmling: any damage makes it drop the gold it's running off with.
-      if (g.lair && dealt > 0 && e.kind === 'cutthroat' && e.hp > 0 && e.carrying) {
-        g.lair.loot += e.carrying;
-        note(`the ${short(e)} drops the ${e.carrying} gold it was carrying`);
-        e.carrying = 0;
-        g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
-      }
-      // The Gorger: a big enough hit breaks its rear; any damage cuts toward a swallowed hero.
-      if (g.lair && dealt > 0 && e.kind === 'gorger' && e.hp > 0) {
-        if (e.rearAt && dealt >= g.tuning.gorgerBreak) {
-          note(`the Gorger’s lunge at the ${CLASS_INFO[e.rearAt].name} breaks`);
-          if (g.lair.gorger) g.lair.gorger.breaks += 1;
-          e.rearAt = undefined;
-        } else if (e.rearAt) note(`too light to break the Gorger’s lunge (${g.tuning.gorgerBreak} in one hit)`);
-        if (e.inside) {
-          e.cut = (e.cut ?? 0) + dealt;
-          if (e.cut >= g.tuning.cutOut) {
-            const freed = e.inside;
-            if (g.lair.gorger) g.lair.gorger.cuts += 1;
-            g.heroes[freed].swallowed = false;
-            e.inside = undefined;
-            e.cut = 0;
-            g.score.party += g.tuning.cutPoints;
-            g.stats.party.objectives += g.tuning.cutPoints;
-            g.stats.heroes[h.cls].pts += g.tuning.cutPoints;
-            note(`the ${CLASS_INFO[freed].name} is cut out of the Gorger (+${g.tuning.cutPoints})`);
-          } else note(`${e.cut} of ${g.tuning.cutOut} to cut the ${CLASS_INFO[e.inside].name} out`);
-        }
-      }
+      // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger).
+      if (dealt > 0) encounterDef(g.encounter).afterHit?.(g, e, dealt, h.cls, note);
       if (g.siege && dealt > 0) {
         e.lastHitBy = h.cls;
         // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
@@ -1990,7 +1885,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         if (m.spread) e = targets[idx % Math.max(1, targets.length)];
         else e = targets[Math.min(k, targets.length - 1)];
         // Leftover hits find another foe, but never a sleeping dragon (it's only hit on purpose) or a locked chest.
-        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => x.kind !== 'wagon' && !x.asleep && !chestLocked(g, x));
+        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => x.kind !== 'wagon' && !x.asleep && !encounterDef(g.encounter).locked?.(g, x));
         if (!e) break;
         const r = hit(e, m.damage!);
         if (r >= 0) {
@@ -2099,11 +1994,12 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       tag: { ...tag, split: splitSince(g, from) },
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
-    // The Dragon's Lair: an area move is loud.
-    if (g.lair && deals && m.targets === 'all') makeNoise(g, g.tuning.noiseArea, m.name);
+    // The encounter's own consequences of a step that scored (the Dragon's Lair: an area move is loud).
+    encounterDef(g.encounter).afterScoredStep?.(g, m, deals);
     sweep(g, h.cls, frames, rec, ctx.playId);
     if (tolled && (fin || g.tuning.tollEnablers)) payToll(g, h.cls, frames);
-    if (g.lair?.bite) mimicBite(g, frames);
+    // After the step's takedowns and the toll (the Dragon's Lair: the Mimic bites).
+    encounterDef(g.encounter).afterStep?.(g, frames);
   } else {
     frames.push({
       game: snap(),
@@ -2116,8 +2012,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     });
   }
 
-  // The Dragon's Lair: snares and vents spring on the hero who finished the play.
-  if (fin && g.lair) g.lair.finisher = h.cls;
+  // Who finished the play (the Dragon's Lair: snares and vents spring on them).
+  if (fin) encounterDef(g.encounter).onFinisher?.(g, h.cls);
   // Pass on.
   ctx.carry = fin ? emptyCarry() : addBuff(carry, m.enabler, mult, h.cls);
   void scouted;
@@ -3243,7 +3139,7 @@ export function enemiesLeft(g: Game): number {
 }
 
 /** The objects on the field (graves, the phylactery, the loot wagon): not enemies when destroying the horde. */
-function isObject(e: Enemy) {
+export function isObject(e: Enemy) {
   return ['grave', 'phylactery', 'wagon', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
 }
 /**

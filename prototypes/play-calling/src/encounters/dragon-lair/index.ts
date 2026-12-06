@@ -3,7 +3,8 @@ import { enemyInfo } from '../../content';
 import { goblin, type Enemy } from '../../engine';
 import type { EncounterDef } from '../types';
 import { lairValue } from './bot';
-import { gorgerSize, makeNoise, noiseFrame, wakesNow } from './rules';
+import { afterHit, afterScoredStep, afterTakedown, damageTo, guarded, lairActors, mimicBite, onStruck, takedownOf } from './play';
+import { chestLocked, gorgerSize, makeNoise, noiseFrame, wakesNow } from './rules';
 import { chantTurn, lairTurn, settleLoot, wake } from './turn';
 
 export const dragonLair: EncounterDef = {
@@ -84,6 +85,30 @@ export const dragonLair: EncounterDef = {
     e.damage = g.tuning.gorgerDmg + Math.floor(meals / g.tuning.gorgerDmgStep);
     makeNoise(g, g.tuning.gorgerNoise, 'the Gorger rising');
   },
+  // The horde's call: once awake, the dragon strikes in its plays; a helper on an optional pass stands in for a missing attacker.
+  stepActors: lairActors,
+  standIns: true,
+  // The party's play.
+  sanctuaryText: (g) =>
+    g.lair?.awake
+      ? 'every hero has Armor +3 against Fire Breath and the horde’s play, this enemy turn and the next'
+      : 'the sleeping breath is held back and every hero has Armor +3, this enemy turn and the next',
+  locked: chestLocked,
+  guarded,
+  onStruck,
+  damageTo,
+  afterHit,
+  afterScoredStep,
+  // The Mimic bites the hero who opened it.
+  afterStep: (g, frames) => {
+    if (g.lair?.bite) mimicBite(g, frames);
+  },
+  // Snares and vents spring on the hero who finished the play.
+  onFinisher: (g, cls) => {
+    if (g.lair) g.lair.finisher = cls;
+  },
+  takedownOf,
+  afterTakedown,
   // Slaying the dragon wins.
   wonOutright: (g) => (g.lair?.slain ? 'Dragonslayers: the lair is yours' : undefined),
   turnStart(g, frames) {
