@@ -162,6 +162,17 @@ Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard,
 - Dragon's Lair (Dec 4, second pass), smart bot, 32 built rosters: Clean heist (`dl-heist`, path `heist`) +15.0 / −1.7, 0.8 chests, 7.5 gold kept (2.1 chests and 22 gold without roaming kobolds); Smash and grab (`dl-grab`, `grab`) +16.7 / +0.4, 2.1 chests; Dragonslayer (`dl-slayer`, `slayer`) −7.1 / −21.6 but wins 26 of 32 on Normal: it slays the dragon in 73% of Normal and 66% of Hard games (about P9) and loses big otherwise. Read the slayer's margin with its win rate: a slay wins by as little as 1.
 - Crypt (the user's four strategies, Nov 29): Face the Lich (`lich`), Face a Wraith (`break`), Stop the Ritual, i.e. shooting the moon (`moon`), and a Takedown race (`takedown`, now with Spread the Floor), plus the user's own book on two paths. Fire Volume was dropped from the list.
 
+## Proposed encounters (Dec 6, not built)
+
+From a brainstorm of classic RPG encounters, the user picked four to write up. Each concept doc follows the pattern of the three built encounters (a clock defense can't stop, telegraphed threats offense can cut short, called plays, a halftime turn, three plans with bot paths) and ends with knobs and open questions:
+
+- [`concept-caravan-run.md`](concept-caravan-run.md): **entry level** (the user's ask). Escort a wagon; raiders plunder its cargo, the delivery pays at the buzzer; one new idea a quarter.
+- [`concept-standing-stones.md`](concept-standing-stones.md): the **Hold** objective at last. One shared control meter (the Sway) both sides fill; whoever fills it claims the circle and scores every turn. The user likes the control meter most.
+- [`concept-colossus.md`](concept-colossus.md): a boss in parts; **each part is a way it scores** (legs walk the clock, arms strike and grab, the head aims), and breaking a part removes it (the user's direction).
+- [`concept-hydras-fen.md`](concept-hydras-fen.md): **advanced** (the user's ask). Heads regrow two for one unless seared with fire or Pierce; venom scores per head standing.
+
+Not picked, from the same brainstorm: the Shadow Party (man-to-man shadows), the Coven of Three, the Stolen Relic (the Carry type), the Gladiator Pit, Until Dawn (vampires), the Tavern Brawl; and Giant's Hall, already designed in `concept-play-calling.md`.
+
 ## Suggested plays (Dec 5)
 
 **Each encounter starts on its own suggested book**, so a player can tip off without building one. The plan screen says whether the book is the suggested one; change a play there and that encounter keeps the player's book (`books` in the save, per encounter); **Suggest plays** goes back to the suggested four and forgets it. A halftime swap lasts for that game only. The Guide has a "Your playbook" entry. Before this, the book carried over from game to game and started on `DEFAULT_PLAYBOOK` (Frost Bolt, Spread the Floor), which no encounter suggests.
