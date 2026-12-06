@@ -20,6 +20,7 @@ import { rules, tierIndex, type HeroClass } from '../../../../src/rules';
 import { CLASS_INFO, enemyInfo, type Cls, type Encounter, type EnemyKind } from '../content';
 import { DEFAULT_TUNING, ROLE_OF, ramDamageFromFg, type Difficulty } from '../engine';
 import { Rich } from '../terms';
+import { OFFENSE_STAT, offenseSum } from '../statLink';
 import { mostTouches, smartPicks, suggestHeroes } from './picks';
 import { PICK_WEIGHTS } from './picks';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
@@ -530,7 +531,12 @@ export function RosterScreen(props: {
             </button>
           )}
         </div>
-        {!picking && <p className="small muted">Tap a hero chip to put the player on that hero. Chips show their season tier in each class.</p>}
+        {!picking && (
+          <p className="small muted">
+            Tap a hero chip to put the player on that hero. Chips show their season tier in each class, from one part of the box score:{' '}
+            {SETUP_CLASSES.map((c) => `${CLASS_INFO[c as Cls].icon} ${OFFENSE_STAT[c as Cls]}`).join(' · ')}.
+          </p>
+        )}
         {list.slice(0, shown).map(({ p, salary, games }) => (
           <div key={p.id} className="playerrow">
             <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
@@ -666,7 +672,7 @@ export function EncounterScreen(props: {
                 </span>
               ) : (
                 <span className="small">
-                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and lightning
+                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and the Earthquake
                 </span>
               )}
               <details className="more" onClick={(ev) => ev.stopPropagation()}>
@@ -696,7 +702,7 @@ export function EncounterScreen(props: {
                       </Rich>
                     ) : (
                       <Rich>
-                        The ram, the Sappers’ charges and the Shaman’s lightning all hit the gate; your offense stops them, your defense stops the horde’s
+                        The ram, the Sappers’ charges and the Shaman’s Earthquake all hit the gate; your offense stops them, your defense stops the horde’s
                         plays. If the gate falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every
                         finisher on him. Take him down and the army routs, but the Troll goes berserk. In Q2 a Bugbear Brute and a Goblin Firebomber arrive; at
                         halftime, Wolf Riders ride in whatever happened.
@@ -961,6 +967,7 @@ export function GamesScreen(props: {
                 </button>
               )}
             </span>
+            {gids.length > 0 && <span className="small muted">Offense is rated on {OFFENSE_STAT[c as Cls]}.</span>}
             {gids.length === 0 && <span className="small err">No game this week: the {info.name} sits out the whole game.</span>}
             {gids.map((gid) => {
               const h = heroFromGame(full, c, pid, gid);
@@ -979,7 +986,10 @@ export function GamesScreen(props: {
                         {shortDate(h.date)} · {h.home ? 'vs' : '@'} {h.opp}
                       </strong>
                     </span>
-                    <TierChip t={h.tier} />
+                    <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                      <span className="small muted num">{offenseSum(c as Cls, h.line)}</span>
+                      <TierChip t={h.tier} />
+                    </span>
                   </span>
                   {open[c] && <span className="small muted num">{statText(playerLine(full, gid, pid)!)}</span>}
                   <span className="row" style={{ gap: 6 }}>

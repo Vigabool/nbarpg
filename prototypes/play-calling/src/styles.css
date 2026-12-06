@@ -437,6 +437,11 @@ body::before {
   font-weight: 700;
   opacity: 0.9;
 }
+.sidelabel .next small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
 .side .team {
   font-size: 0.85rem;
   letter-spacing: 0.08em;
@@ -1044,6 +1049,14 @@ body::before {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  /* The title and Close stay in view while a long pop-up scrolls (the Guide opened at one rule). */
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  background: var(--bg);
+  margin-top: -14px;
+  padding-top: 14px;
+  padding-bottom: 4px;
 }
 
 /* Scouting and lists */
@@ -2555,6 +2568,13 @@ th {
 .termpop p {
   margin: 6px 0 0;
 }
+.termpop .term-short {
+  font-size: 0.95rem;
+}
+.termpop > .linkish {
+  margin-top: 6px;
+  padding: 6px 0;
+}
 /* The hit that breaks the Barrier in a replay */
 .barrier.hit {
   animation: shatter 0.5s ease-out;
@@ -3090,7 +3110,7 @@ details.more[open] summary {
 }
 
 .chipbtn.playchip {
-  width: 92px;
+  width: 104px;
   min-height: 56px;
   white-space: normal;
   text-align: left;
@@ -3104,6 +3124,13 @@ details.more[open] summary {
 .playchip .pc-proj {
   font-size: 0.85rem;
   font-weight: 700;
+}
+/* "+6 you +4 them": the labels the builder uses, small beside the numbers. */
+.playchip .pc-proj small {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 3px 0 1px;
 }
 
 /* The plan bar tucks into a PLAN button in the bottom-right corner. */
@@ -3720,9 +3747,6 @@ details.more[open] summary {
 }
 
 /* ---------- Teaching, phase 3: the Simple board and the board's visual order ---------- */
-.ecard .who.simple-hide {
-  display: none;
-}
 .chips .chip.more {
   background: var(--surface-2);
   color: var(--muted);
@@ -3799,4 +3823,47 @@ details.more[open] summary {
     animation: none;
     outline: 3px solid var(--ball);
   }
+}
+
+/* The hero pop-up: which stats power the hero (statLink.ts), and those stats bolded in the night's line. */
+.powers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.powers b {
+  color: var(--ink, inherit);
+}
+.stat-key {
+  font-weight: 700;
+  color: var(--ball);
+}
+
+/* Horde calls: a scoring row your defense can't stop. Quieter than the called play's stop badge. */
+.cbadge.nostop {
+  background: transparent;
+  border: 1px dashed currentColor;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* The Guide opened from the ? overlay on one area: that rule stands out. */
+.list .li.focus,
+.guide-enc.focus {
+  outline: 2px solid var(--ball);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.help-links {
+  flex-wrap: wrap;
+  margin: 4px 0 6px;
+}
+
+/* Coach's Call on the Simple board: a line under it says the coach picks the play. */
+.playchip .pc-sub {
+  font-size: 0.66rem;
+  color: var(--muted);
+  font-weight: 500;
 }

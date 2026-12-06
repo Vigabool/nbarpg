@@ -125,7 +125,7 @@ function hordeLabel(b: LogBeat): string {
   if (/^The ritual/.test(t)) return 'ritual';
   if (/^The ram hits/.test(t)) return 'ram';
   if (/A charge blows/.test(t)) return 'charge';
-  if (/Lightning Bolt strikes/.test(t)) return 'lightning';
+  if (/Earthquake strikes/.test(t)) return 'lightning';
   if (/Wolf Riders? torch/.test(t)) return 'wolf riders on the gate';
   if (/Wolf Riders? raid/.test(t)) return 'wolf rider raid';
   if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;

@@ -82,8 +82,8 @@ tour-enemy:
   title: Enemy cards
   button: Next
   text: >-
-    Each enemy card shows its HP and its 🏀 value: what a takedown scores. The chips are its traits (tap one for its
-    rule): the Sharpshooter is Quick, so the first hit on it each possession misses. The red number is its part in the
+    Each enemy card shows its HP and its points (pts): what a takedown scores. The chips are its traits (tap one for its
+    rule): the Sharpshooter has Dodge, so the first hit on it each possession misses. The red number is its part in the
     horde's called play.
 
 tour-chief:
@@ -96,7 +96,7 @@ tour-chief:
 suggest0:
   title: Your first call
   text: >-
-    Time for your first call. Let the coach call it: tap ✨ Suggest.
+    Time for your first call. Let the coach call it: tap ✨ Coach's Call.
 
 # {points}: what the play scores. {sharpshooter} and {hexer}: what it leaves them at ("at 11 HP" or "down").
 play0:
@@ -104,10 +104,10 @@ play0:
   button: Next
   text: >-
     The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde's two hitters. The
-    Wizard's Spacing adds a second target and clears the Sharpshooter's Quick, and the Cleric's Empower adds Crit, so
+    Wizard's Spacing adds a second target and clears the Sharpshooter's Dodge, and the Cleric's Empower adds Crit, so
     the Ranger's Aimed Shot hits both of them hard. It scores +{points} now and leaves the Sharpshooter {sharpshooter}
     and the Hexer {hexer}, ready to finish next possession. Each play button shows what it projects: points for you,
-    then points for the horde after its turn.
+    then points for them (the horde) after its turn.
 
 run0:
   title: Run it
@@ -149,8 +149,8 @@ calls-objective:
   button: Next
   text: >-
     The horde always has an objective. In this case, they're trying to batter down the city gate with a ram, an
-    explosive charge planted by the Sapper, and a lightning bolt cast by the Shaman. To stop the ram, defeat the goblins
-    pushing it. To stop the charge from blowing, destroy it. And you can stop the lightning bolt by hitting and
+    explosive charge planted by the Sapper, and an Earthquake called up by the Shaman. To stop the ram, defeat the
+    goblins pushing it. To stop the charge from blowing, destroy it. And you can stop the Earthquake by hitting and
     disrupting the Shaman.
 
 # {striker}: the horde's hitter. {hero}: the hero it's after.
@@ -172,17 +172,17 @@ calls-stop:
 suggest1:
   title: Answer the read
   text: >-
-    Your Wizard is hurt and the horde is after it, the charge blows next turn, and both hitters are low. Tap ✨ Suggest
-    for a play that answers that.
+    Your Wizard is hurt and the horde is after it, the charge blows next turn, and both hitters are low. Tap ✨ Coach's
+    Call for a play that answers that.
 
 play1:
   title: Lockdown
   button: Next
   text: >-
     The coach picked Lockdown, aimed at the Sharpshooter and the charge. The Wizard's Spacing clears the Sharpshooter's
-    Quick and adds the second target. The Cleric's Empower heals the most injured hero (your Wizard) and adds Crit. The
+    Dodge and adds the second target. The Cleric's Empower heals the most injured hero (your Wizard) and adds Crit. The
     Warrior's Anchor finishes the Sharpshooter, destroys the charge, and Taunts every enemy, so the horde's hitters
-    can't target your Wizard. One play can't answer everything: the Shaman's bolt gets through this time.
+    can't target your Wizard. One play can't answer everything: the Shaman's Earthquake gets through this time.
 
 run1:
   title: Run it
@@ -194,9 +194,9 @@ off1-spacing:
   title: Lockdown, step by step
   button: Next
   text: >-
-    Each card is one hero's step. The Wizard's Spacing hit every enemy for 2, except the Sharpshooter: it's Quick, so it
-    dodged the hit and took no damage, but that used up its Quick (Loses Quick). That's the point: now the Anchor can't
-    miss it. Spacing then passed Split and Quick on down the play.
+    Each card is one hero's step. The Wizard's Spacing hit every enemy for 2, except the Sharpshooter: it has Dodge, so
+    it dodged the hit and took no damage, but that used up its Dodge (Loses Dodge). That's the point: now the Anchor
+    can't miss it. Spacing then passed Split and Dodge on down the play.
 
 # {hp}: the Wizard's HP after the heal.
 off1-heal:
@@ -204,7 +204,7 @@ off1-heal:
   button: Next
   text: >-
     The Cleric's Empower healed the most injured hero: your Wizard, back up to {hp} HP. It passed Crit (+50% damage) on
-    to the Warrior's Anchor, along with Spacing's Split and Quick.
+    to the Warrior's Anchor, along with Spacing's Split and Dodge.
 
 # {total}: the Anchor's points. {bucket} and {takedowns}: the lines below, filled in when they apply.
 off1-score:
@@ -226,7 +226,8 @@ summary-stop:
     {how} That's a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. It works both
     ways: if your finisher is stopped, that's a turnover, and the horde scores on the fast break. Tap Next ▸.
   dodged: >-
-    Anchor's Taunt sent the horde's strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.
+    Anchor's Taunt sent the horde's strike to the Warrior, and Spacing had given the Warrior Dodge, so it dodged the
+    hit.
   defense: >-
     Your defense stopped the horde's strike.
 
@@ -253,8 +254,8 @@ build-finisher:
 build-aim:
   title: Aim
   text: >-
-    Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who's charging another bolt. Tap both.
-    While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.
+    Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who's charging another Earthquake. Tap
+    both. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.
 
 build-aim-done:
   title: Aim
@@ -275,7 +276,7 @@ help:
   button: Got it
   text: >-
     That's the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is. You're
-    on your own from here (one more tip at halftime).
+    on your own from here (one more tip at halftime), and ✨ Coach's Call is there every possession if you want it.
 
 half:
   title: Halftime

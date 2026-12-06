@@ -57,7 +57,7 @@ export interface Tuning {
   armorStop?: number;
   /** Provoke's Armor goes to the hero the horde's play is aimed at (the Warrior if its striker is Taunted), not the finisher (1 = on). */
   armorGuard?: number;
-  /** The Hexer's Hex (Enervate in the Crypt) takes away a hero's Quick. */
+  /** The Hexer's Hex (Enervate in the Crypt) takes away a hero's Dodge. */
   hexClearsQuick?: boolean;
   /** The horde's fast break when your finisher is stopped. */
   turnoverPoints: number;
@@ -130,7 +130,7 @@ export interface Tuning {
   /** What the Chieftain adds to his own strike. */
   chiefBonus: number;
   /**
-   * The Wolf Riders: this many outriders arrive in quarter wolfQ (0 = none), with wolfHp HP, Quick, worth wolfPoints.
+   * The Wolf Riders: this many outriders arrive in quarter wolfQ (0 = none), with wolfHp HP, Dodge, worth wolfPoints.
    * The rout doesn't send them home. Each torches the gate for wolfGate a turn while it stands, then raids for wolfRaid.
    */
   wolfRiders: number;
@@ -164,7 +164,7 @@ export interface Tuning {
   fbSplash: number;
   /** A called strike that lands on the hunted top scorer scores this much more. */
   huntBonus: number;
-  /** The Wolf Riders are Quick (1 = on). */
+  /** The Wolf Riders are Dodge (1 = on). */
   wolfQuick: number;
   /** At the rout, the goblins on the field flee too unless the gate has fallen (1 = on). */
   routGoblins: number;
@@ -172,7 +172,7 @@ export interface Tuning {
   berserkImmune: number;
   /** A hit of at least this much on the Shaman about to strike breaks its spell (a splash doesn't). */
   boltBreak: number;
-  /** The Shaman's Lightning Bolt: strikes every this many enemy turns, for this much gate damage (× its tier). */
+  /** The Shaman's Earthquake: strikes every this many enemy turns, for this much gate damage (× its tier). */
   boltCharge: number;
   boltGate: number;
   /** The Troll's HP × (over its Champion's), and its toll: this × its hit on each finisher that damages the Chieftain. */
@@ -184,7 +184,7 @@ export interface Tuning {
   tollEnablers: number;
   /** The berserk Troll's Rampage: this × its hit, every enemy turn, ignoring Armor. */
   rampageMult: number;
-  /** The Troll's toll and Rampage can't be dodged by a Quick hero (1 = on). */
+  /** The Troll's toll and Rampage can't be dodged by a hero with Dodge (1 = on). */
   trollSure: number;
   /** The Chieftain's Rally: this many goblins every other enemy turn. */
   rallyGoblins: number;
@@ -428,7 +428,7 @@ export interface Hero {
   untargetable: boolean;
   /** The Dragon's Lair: inside the Gorger (out of the game until cut out). */
   swallowed?: boolean;
-  /** Quick (Spacing's pass): dodges the first horde hit this turn. */
+  /** Dodge (Spacing's pass): dodges the first horde hit this turn. */
   quick: boolean;
   lastStand: boolean;
 }
@@ -459,9 +459,9 @@ export interface Enemy {
   disabled: boolean;
   /** Knocked off the ram by Strip the Ball for this enemy turn. */
   stripped: boolean;
-  /** Loses Quick, and its next hit deals half. */
+  /** Loses Dodge, and its next hit deals half. */
   slowed: boolean;
-  /** Defenses: Taunt, Quick, casting the horde's Barrier, and Block. */
+  /** Defenses: Taunt, Dodge, casting the horde's Barrier, and Block. */
   taunts: boolean;
   quick: boolean;
   quickUsed: boolean;
@@ -492,7 +492,7 @@ export interface Enemy {
   enraged?: boolean;
   /**
    * The Goblin Raid's countdowns, in enemy turns: a Sapper plants when it reaches 1 (then waits sapperReplant); the
-   * Shaman's Lightning Bolt strikes when it reaches 1 (then charges again). A charge blows on the next enemy turn.
+   * Shaman's Earthquake strikes when it reaches 1 (then charges again). A charge blows on the next enemy turn.
    */
   fuse?: number;
   /** A Sapper (it plants charges at the gate). */
@@ -973,7 +973,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       });
     }
   }
-  // The Goblin Raid's Wolf Riders: outriders at halftime, Quick.
+  // The Goblin Raid's Wolf Riders: outriders at halftime, Dodge.
   if (siege)
     for (let i = 0; i < tuning.wolfRiders; i++)
       enemies.push({ ...object('wolf', tuning.wolfQ, tuning.wolfHp, 0, tuning.wolfPoints), damage: 3, quick: !!tuning.wolfQuick });
@@ -1243,7 +1243,7 @@ export const lootHeld = (g: Game) => g.lair?.loot ?? 0;
 export const charges = (g: Game) => onField(g).filter((e) => e.kind === 'charge');
 /** The siege's fuses still matter: the gate stands and the army hasn't routed. */
 export const siegeOn = (g: Game) => !!g.siege && !g.gate.breached && !g.siege.routed;
-/** What a charge or the Shaman's Lightning Bolt would deal to the gate. */
+/** What a charge or the Shaman's Earthquake would deal to the gate. */
 export const chargeDamage = (g: Game, sapper: Enemy) => Math.round(g.tuning.chargeGate * tm(sapper.tier ?? 'average'));
 export const boltDamage = (g: Game, shaman: Enemy) => Math.round(g.tuning.boltGate * tm(shaman.tier ?? 'average'));
 /** The points a hit on the gate scores: 1 per ramPer of damage (counting what's already been dealt), +breachBonus if it falls. */
@@ -1441,7 +1441,7 @@ export interface Carry {
   split: boolean;
   /** Guided: the finisher ignores Taunt. */
   guided: boolean;
-  /** Quick (Spacing): the finisher dodges the first horde hit this turn. */
+  /** Dodge (Spacing): the finisher dodges the first horde hit this turn. */
   quick?: boolean;
   /** Heroes whose buffs are in the shot (credited with assists if it scores). */
   helpers: Cls[];
@@ -1672,7 +1672,7 @@ function revealMimic(g: Game, e: Enemy, by: Cls, note: (s: string) => void) {
   note('it’s a Mimic');
 }
 
-/** The Mimic's bite on the hero who opened it (Quick can't dodge it). */
+/** The Mimic's bite on the hero who opened it (Dodge can't avoid it). */
 function mimicBite(g: Game, frames: Frame[]) {
   const by = g.lair?.bite;
   if (!g.lair || !by) return;
@@ -1763,7 +1763,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
   const scoreBefore = g.score.party;
   const parts: string[] = [];
   if (fastBreak) parts.push(buff.sure && carry.crit ? 'fast break: Sure' : 'fast break: Crit');
-  if (buff.quick) parts.push(`the ${CLASS_INFO[h.cls].name} is Quick`);
+  if (buff.quick) parts.push(`the ${CLASS_INFO[h.cls].name} has Dodge`);
   if (buff.armor && armored !== h) parts.push(`the ${CLASS_INFO[armored.cls].name} has Armor +${buff.armor}`);
   const chosen = g.enemies.find((e) => e.id === primaryId && e.hp > 0 && e.arrived) ?? onField(g)[0];
 
@@ -2023,7 +2023,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
           note(`too light to break the ${short(e)}’s spell (${g.tuning.boltBreak} needed)`);
         else if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
           e.fuse = g.tuning.boltCharge;
-          note(`the ${short(e)}’s Lightning Bolt is broken`);
+          note(`the ${short(e)}’s Earthquake is broken`);
           g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
         }
         if (e.kind === 'chieftain' || (e.troll && g.tuning.tollOnTroll)) tolled = true;
@@ -2288,7 +2288,7 @@ export function describeCarry(c: Carry): string[] {
   if (c.pierce) out.push('Pierce');
   if (c.split) out.push('Split (+1 target)');
   if (c.guided) out.push('Guided (ignores Taunt)');
-  if (c.quick) out.push('Quick (dodges the first hit)');
+  if (c.quick) out.push('Dodge (dodges the first hit)');
   return out;
 }
 
@@ -2414,14 +2414,14 @@ function hordeHit(
     cls = alt.cls;
   }
   const notes: string[] = [];
-  // Quick (Spacing's pass): the hero dodges the first hit, a stop.
-  // The Troll's swing (toll and Rampage) is Sure when trollSure is on: a Quick hero keeps Quick for the next hit.
+  // Dodge (Spacing's pass): the hero dodges the first hit, a stop.
+  // The Troll's swing (toll and Rampage) is Sure when trollSure is on: a hero with Dodge keeps Dodge for the next hit.
   if (h.quick && !opts.sure) {
     h.quick = false;
     recordStop(g, []);
     frames.push({
       game: clone(g),
-      text: `${actor.name} · ${label}: the ${CLASS_INFO[cls].name} is Quick and dodges it: a stop`,
+      text: `${actor.name} · ${label}: the ${CLASS_INFO[cls].name} Dodges it: a stop`,
       side: 'party',
       actor: actor.id,
       target: cls,
@@ -2476,8 +2476,8 @@ function hordeHit(
 }
 
 /**
- * The Goblin Firebomber's Firepot: fbSplash to every hero on the floor (Armor counts; Quick doesn't dodge it, and it
- * doesn't spend Quick). It scores nothing unless it takes a hero down (+4), like Spacing's damage for the party.
+ * The Goblin Firebomber's Firepot: fbSplash to every hero on the floor (Armor counts; Dodge doesn't avoid it, and it
+ * doesn't spend Dodge). It scores nothing unless it takes a hero down (+4), like Spacing's damage for the party.
  */
 function firepot(g: Game, actor: Enemy, frames: Frame[]) {
   const downs: Cls[] = [];
@@ -2668,7 +2668,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           bonus = 2;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Paralyzing Claws' : 'Enervate'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} ${drained ? 'loses a touch' : 'has no touch to lose'}${unquick ? ' and loses Quick' : ''}, and the next hit +2.`,
+            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Paralyzing Claws' : 'Enervate'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} ${drained ? 'loses a touch' : 'has no touch to lose'}${unquick ? ' and loses Dodge' : ''}, and the next hit +2.`,
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
@@ -2687,7 +2687,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.lair ? 'Scorch' : 'Hex'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} is Exposed${unquick ? ' and loses Quick' : ''}.`,
+            text: `${actor.name} · ${g.lair ? 'Scorch' : 'Hex'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} is Exposed${unquick ? ' and loses Dodge' : ''}.`,
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
@@ -2782,7 +2782,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       deadTurn(g, frames);
     } else if (deadPoints(g) > 0) frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party' });
   }
-  // The siege: charges, Sappers, the Shaman's Lightning Bolt and the ram on the gate; once it falls, the pillage.
+  // The siege: charges, Sappers, the Shaman's Earthquake and the ram on the gate; once it falls, the pillage.
   else if (!g.gate.breached) siegeTurn(g, ramBoost, frames);
   else {
     const pillagers = onField(g).filter((e) => e.kind === 'goblin' && !e.summonedThisTurn);
@@ -3089,7 +3089,7 @@ function lairTurn(g: Game, frames: Frame[]) {
     });
     return;
   }
-  // Fire Breath: every hero takes it (Armor counts; Quick doesn't dodge it). It scores breathPoints, and takedowns.
+  // Fire Breath: every hero takes it (Armor counts; Dodge doesn't avoid it). It scores breathPoints, and takedowns.
   const splash = breathDamage(g);
   const downs: Cls[] = [];
   const shielded: string[] = [];
@@ -3203,7 +3203,7 @@ function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, f
 
 /**
  * The siege's enemy turn, while the gate stands: last turn's charges blow, the Sappers plant (each every
- * sapperReplant turns), the Shaman's Lightning Bolt charges or strikes, and the ram hits. A routed army does none of it.
+ * sapperReplant turns), the Shaman's Earthquake charges or strikes, and the ram hits. A routed army does none of it.
  */
 function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   if (g.siege?.routed) return;
@@ -3247,20 +3247,19 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   }
   const shaman = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (shaman && !g.gate.breached) {
-    if (shaman.disabled)
-      frames.push({ game: clone(g), text: `${shaman.name} is Disabled: the Lightning Bolt doesn’t charge.`, side: 'party', actor: shaman.id });
+    if (shaman.disabled) frames.push({ game: clone(g), text: `${shaman.name} is Disabled: the Earthquake doesn’t charge.`, side: 'party', actor: shaman.id });
     else if ((shaman.fuse ?? 1) > 1) {
       shaman.fuse = (shaman.fuse ?? 1) - 1;
       frames.push({
         game: clone(g),
-        text: `${shaman.name} charges a Lightning Bolt: it strikes the gate next turn unless a hit breaks the spell.`,
+        text: `${shaman.name} charges an Earthquake: it strikes the gate next turn unless a hit breaks the spell.`,
         side: 'horde',
         actor: shaman.id,
         target: 'gate',
       });
     } else {
       shaman.fuse = g.tuning.boltCharge;
-      hitGate(g, boltDamage(g, shaman), frames, `⚡ ${shaman.name} · Lightning Bolt strikes the gate for {d}`, 0, true);
+      hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true);
     }
   }
   if (g.gate.breached) return;
@@ -3652,7 +3651,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // looking a few turns ahead: dead that stay down stop feeding it (a weapon kill only leaves a bone pile that
   // still feeds it and rises again), setbacks now, and closed graves that raise no more skeletons.
   let objective = crewBroken * 4;
-  // The fuses are one turn ahead: a charge that would blow, or a Lightning Bolt about to strike, counts in full.
+  // The fuses are one turn ahead: a charge that would blow, or an Earthquake about to strike, counts in full.
   const fuseGiven = BOT.seeHorde ? (game.stats.horde.fuses ?? 0) - (g.stats.horde.fuses ?? 0) : 0;
   if (g.siege) objective += siegeValue(g, partyGame, path) - fuseGiven;
   if (g.lair) objective = lairValue(g, partyGame, path);

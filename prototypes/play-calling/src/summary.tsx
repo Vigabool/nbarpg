@@ -78,8 +78,8 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     if (e.exposed > b.exposed) boxes.push({ cap: e.exposed > 1 ? 'Marked' : 'Exposed', c: 'fx' });
     if (e.disabled && !b.disabled) boxes.push({ cap: 'Disabled', c: 'fx' });
     if (e.taunted && !b.taunted) boxes.push({ cap: 'Taunted', c: 'fx' });
-    // A hit that a Quick enemy dodges deals nothing, but it uses up the Quick: say so, so the enemy isn't missing.
-    if (b.quick && e.quickUsed && !b.quickUsed) boxes.push({ cap: 'Loses Quick', c: 'fx' });
+    // A hit that an enemy with Dodge dodges deals nothing, but it uses up the Dodge: say so, so the enemy isn't missing.
+    if (b.quick && e.quickUsed && !b.quickUsed) boxes.push({ cap: 'Loses Dodge', c: 'fx' });
     if (e.stripped && !b.stripped) boxes.push({ cap: 'Off the ram', c: 'fx' });
     if (e.pile && !b.pile) boxes.push({ cap: 'Bone pile', c: 'fx' });
     const pts: Box[] = [];
@@ -116,7 +116,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     else rows.push({ name: '', boxes: [{ cap: 'No bucket', c: 'note' }] });
   }
 
-  // Heroes: heals, Armor, Quick, returns.
+  // Heroes: heals, Armor, Dodge, returns.
   for (const c of CLASSES) {
     const b = pre.heroes[c];
     const h = post.heroes[c];
@@ -124,7 +124,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     if (b.benched > 0 && h.benched === 0 && !h.out) boxes.push({ v: `${h.hp}`, cap: 'Returns', c: 'heal' });
     else if (h.hp > b.hp) boxes.push({ v: `+${h.hp - b.hp}`, cap: `Heal · ${h.hp}/${h.maxHp}`, c: 'heal' });
     if (h.armor > b.armor) boxes.push({ v: `+${h.armor - b.armor}`, cap: 'Armor', c: 'fx' });
-    if (h.quick && !b.quick) boxes.push({ cap: 'Quick', c: 'fx' });
+    if (h.quick && !b.quick) boxes.push({ cap: 'Dodge', c: 'fx' });
     if (boxes.length) rows.push({ name: CLASS_INFO[c].name, boxes });
   }
 
@@ -132,7 +132,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   const next = r.play?.steps[si + 1];
   const en = st && next ? moveEnabler(MOVE[st.move], r.before.encounter) : null;
   if (en && next && st) {
-    // One box per keyword ("Armor +3", "Split", "Quick"): each term's pop-up explains it.
+    // One box per keyword ("Armor +3", "Split", "Dodge"): each term's pop-up explains it.
     const armor = /Armor \+\d+/.exec(en)?.[0] ?? 'Armor';
     const keys = buffShort(MOVE[st.move], r.before.encounter)
       .split(' + ')
@@ -244,14 +244,14 @@ export function hordeLabel(text: string): string {
   if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
   if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
   if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
-  if ((x = m(/Lightning Bolt strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Lightning breaks the gate' : `Lightning Bolt (${x[1]})`;
+  if ((x = m(/Earthquake strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Earthquake breaks the gate' : `Earthquake (${x[1]})`;
   if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
     return /The gate falls/.test(text) ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${x[1]})`;
   if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/))) return `Wolf Riders raid (${x[1] === 'A' ? 1 : x[1]})`;
   if (/plants a charge/.test(text)) return 'Sapper plants a charge';
-  if (/charges a Lightning Bolt/.test(text)) return 'Shaman charges a bolt';
+  if (/charges an Earthquake/.test(text)) return 'Shaman charges an Earthquake';
   if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
-  if ((x = m(/^(.+?) is Disabled: (no charge|the Lightning Bolt|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
+  if ((x = m(/^(.+?) is Disabled: (no charge|the Earthquake|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
   if (/The gate falls/.test(text)) return 'Ram breaks the gate';
   if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
   if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
@@ -297,9 +297,9 @@ export function hordeRow(text: string, pts: number): Row {
       name: 'Charge',
       boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
     };
-  if ((x = m(/Lightning Bolt strikes the gate for (\d+)/)))
+  if ((x = m(/Earthquake strikes the gate for (\d+)/)))
     return {
-      name: 'Lightning',
+      name: 'Earthquake',
       boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
     };
   if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
@@ -310,7 +310,7 @@ export function hordeRow(text: string, pts: number): Row {
   if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/)))
     return { name: 'Wolf Riders', boxes: [{ v: x[1] === 'A' ? '1' : x[1], cap: 'Raiding', c: 'fx' }, ...P('Raid')] };
   if (/plants a charge/.test(text)) return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
-  if (/charges a Lightning Bolt/.test(text)) return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
+  if (/charges an Earthquake/.test(text)) return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
   if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2] === 'a goblin' ? 1 : x[2]}`, cap: 'Rally', c: 'fx' }] };
   if (/The gate falls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Gate falls', c: 'fx' }, ...P('Gate')] };
   if ((x = m(/^The ram hits the gate for (\d+)/))) return { name: 'Ram', boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
@@ -353,8 +353,8 @@ function Defense(props: { r: SummaryReplay }) {
   const turnovers = r.frames.filter((f) => f.phase === 'party' && isTurnover(f));
   const stop = horde.find((x) => x.f.stop)?.f.stop;
   const fastBreak = horde.find((x) => isFastBreak(x.f));
-  // A Quick hero (Spacing's pass) dodging the strike is a stop too, even when the defense didn't contest the play away.
-  const dodge = horde.find((x) => /is Quick and dodges it: a stop/.test(x.f.text))?.f;
+  // A hero with Dodge (Spacing's pass) dodging the strike is a stop too, even when the defense didn't contest the play away.
+  const dodge = horde.find((x) => /Dodges it: a stop/.test(x.f.text))?.f;
   const call = r.before.call?.name;
   const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
   const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
@@ -396,7 +396,7 @@ function Defense(props: { r: SummaryReplay }) {
     const [who, how = 'strike'] = f.text.split(':')[0].split(' · ');
     const boxes: Box[] = [];
     const lost = Math.max(0, pre.hp - post.hp);
-    if (f.side === 'party') boxes.push({ cap: 'Dodged', c: 'stop' }, { cap: 'Quick', c: 'note' });
+    if (f.side === 'party') boxes.push({ cap: 'Dodged', c: 'stop' }, { cap: 'Dodge', c: 'note' });
     else if (lost > 0 || /\bto the\b/.test(f.text)) {
       const ko = post.benched > 0 && pre.benched === 0;
       boxes.push(ko ? { v: `${lost}`, cap: 'Down', c: 'hitko' } : { v: `${lost}`, cap: `${post.hp}/${post.maxHp} HP`, c: 'hit' });
@@ -404,9 +404,9 @@ function Defense(props: { r: SummaryReplay }) {
       if (hitPts > 0) boxes.push({ v: `+${hitPts}`, cap: 'Hit', c: 'pts' });
       if (ko) boxes.push({ v: '+4', cap: 'Takedown', c: 'pts' });
     } else {
-      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Quick/.test(f.text) ? 'Loses Quick' : how;
+      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Dodge/.test(f.text) ? 'Loses Dodge' : how;
       boxes.push({ cap: what, c: 'fx' });
-      if (/loses Quick/.test(f.text) && what !== 'Loses Quick') boxes.push({ cap: 'Loses Quick', c: 'fx' });
+      if (/loses Dodge/.test(f.text) && what !== 'Loses Dodge') boxes.push({ cap: 'Loses Dodge', c: 'fx' });
     }
     const row: Row = { name: `${CLASS_INFO[f.target].icon} ${CLASS_INFO[f.target].name}`, boxes };
     const last = cards[cards.length - 1];
@@ -435,7 +435,7 @@ function Defense(props: { r: SummaryReplay }) {
             {stop.stopped
               ? `${stop.call} is stopped (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%).`
               : dodge
-                ? `The defense didn’t stop ${stop.call} (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%), but the ${CLASS_INFO[dodge.target as Cls].name} was Quick and dodged the strike.`
+                ? `The defense didn’t stop ${stop.call} (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%), but the ${CLASS_INFO[dodge.target as Cls].name} Dodged the strike.`
                 : `${stop.call} lands (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}% to stop).`}
           </span>
           {fastBreak && (

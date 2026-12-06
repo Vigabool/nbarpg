@@ -127,13 +127,15 @@ import {
   type SetupState,
 } from './setup/Setup';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
+import { OFFENSE_STAT, defenseSum, offenseKeys, offenseSum, usageSum } from './statLink';
 
 type Screen = 'intro' | 'roster' | 'encounter' | 'assign' | 'games' | 'plan' | 'game' | 'halftime' | 'final';
 type Modal =
   | { kind: 'designer'; play?: Play; slot?: number }
   | { kind: 'library'; slot: number }
   | { kind: 'menu' }
-  | { kind: 'guide' }
+  | { kind: 'guide'; focus?: string }
+  | { kind: 'scout' }
   | { kind: 'enemy'; id: string }
   | { kind: 'hero'; cls: Cls }
   | { kind: 'recap' }
@@ -710,7 +712,7 @@ export function App() {
           };
         }
         if (!replay.after.fastBreak) return null;
-        const dodged = replay.frames.some((f) => /is Quick and dodges/.test(f.result ?? f.text));
+        const dodged = replay.frames.some((f) => /Dodges it/.test(f.result ?? f.text));
         return {
           id: 'summary-stop',
           sel: '.sum-stop',
@@ -830,23 +832,27 @@ export function App() {
       sel: '.board-inner',
       label: 'Score',
       frame: true,
+      guide: 'Scoring',
       text: 'Heroes against the horde, four quarters of three possessions (12 in all; halftime after 6). The small +N under each side is what the play you’ve set scores, and what the horde’s turn after it would score.',
     },
     {
       sel: '.board-tools',
       label: 'Timeouts · Log · Menu',
       frame: true,
+      guide: 'Timeouts',
       text: 'A timeout takes back your last possession (two a game). Log is the play-by-play. Menu has How it works, difficulty and starting over.',
     },
     {
       sel: '.board-heroes',
       label: 'Your heroes',
       frame: true,
+      guide: 'Touches',
       text: 'Each hero’s HP and 🏀 touches left: every play a hero is in uses one, and out of touches they can’t play. Ball = in your play, D = on defense, 🎯 = the horde’s target. Tap a hero for their moves.',
     },
     {
       sel: '.objectives',
       label: game.lair ? 'The heist' : game.encounter === 'crypt' ? 'The ritual' : 'The gate',
+      guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
       text: game.lair
         ? 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.'
         : game.encounter === 'crypt'
@@ -856,23 +862,27 @@ export function App() {
     {
       sel: '.call',
       label: 'Horde calls',
+      guide: 'Defense',
       text: 'What the horde will do on its turn, and what each part scores. Its called play (a Champion’s strike) can be stopped: heroes not in your play defend, and the % is their chance. Tap a row for details.',
     },
     {
       sel: '.enemies',
       label: 'The horde',
-      text: 'Each card: HP, 🏀 points for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
+      guide: 'Defenses',
+      text: 'Each card: HP, the points (pts) for taking it down, and its statuses. Your finisher scores 2 for damaging a Champion, plus each takedown. Tap a card for details.',
     },
     {
       sel: '.panel.goblins',
       label: game.encounter === 'crypt' ? 'Skeletons' : 'Minions',
+      guide: 'Takedowns',
       text: 'Small enemies, stacked by HP. Hitting them makes no bucket, but each takedown scores, and some of them feed the horde’s objective.',
     },
     {
       sel: '.planbar',
       label: 'Your play',
       frame: true,
-      text: '✨ Suggest builds a good play from your heroes’ moves. Your saved plays show +you / +horde on their best target. Build makes your own. Then Run.',
+      guide: 'A possession',
+      text: '✨ Coach’s Call: the coach builds a good play from your heroes’ moves, and you can use it every possession. Your saved plays show what they’d score on their best target: + for you, then + for them (the horde’s turn after). Build makes your own. Then Run.',
     },
   ];
 
@@ -1033,7 +1043,7 @@ export function App() {
                 {whyOpen && fromSuggest && sim.ready && (
                   <div className="whypop" role="status">
                     <span className="small">
-                      <Rich>{playWhy(game, slots, sim)}</Rich>
+                      <Rich>{simple ? playWhyShort(game, slots, sim) : playWhy(game, slots, sim)}</Rich>
                     </span>
                     <button className="x" onClick={() => setWhyOpen(false)} aria-label="Close why">
                       ✕
@@ -1061,14 +1071,15 @@ export function App() {
                   </button>
                 ) : (
                   <div className="planrow">
-                    <div className="presetrow" aria-label="Suggest or a saved play">
+                    <div className="presetrow" aria-label="Coach’s Call or a saved play">
                       <button
                         className="chipbtn suggest playchip"
                         onClick={suggest}
                         disabled={suggesting}
-                        aria-label="Suggest: build the best play from your heroes’ moves"
+                        aria-label="Coach’s Call: the coach builds the best play from your heroes’ moves"
                       >
-                        <span className="pc-name">{suggesting ? '✨ Thinking…' : '✨ Suggest'}</span>
+                        <span className="pc-name">{suggesting ? '✨ Thinking…' : '✨ Coach’s Call'}</span>
+                        {simple && !suggesting && <span className="pc-sub small">the coach picks</span>}
                       </button>
                       {playbook.map((p) => (
                         <PlayChip key={p.id} game={game} play={p} proj={chipProj.get(p.id)} on={presetName === p.name} onPick={() => pickChip(p)} />
@@ -1250,7 +1261,12 @@ export function App() {
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} encounter={screen === 'intro' ? undefined : game.encounter} />}
+      {modal?.kind === 'guide' && <Guide onClose={() => setModal(null)} encounter={screen === 'intro' ? undefined : game.encounter} focus={modal.focus} />}
+      {modal?.kind === 'scout' && (
+        <ModalShell title="Scouting report" onClose={() => setModal(null)}>
+          <ScoutingReport game={game} practice={practice} />
+        </ModalShell>
+      )}
       {modal?.kind === 'calls' && (
         <ModalShell title="Horde calls" onClose={() => setModal(null)}>
           <CallBanner game={game} horde={sim.horde} closed={false} onToggle={() => undefined} onRules={() => setModal({ kind: 'horde' })} />
@@ -1263,7 +1279,7 @@ export function App() {
               [
                 [
                   `+${game.difficulty === 'hard' && tuning.hardHitPoints ? tuning.hardHitPoints : tuning.hordeHitPoints} for a hit on a hero`,
-                  `When the horde’s finisher damages a hero${tuning.hardHitPoints && tuning.hardHitPoints !== tuning.hordeHitPoints ? ` (${tuning.hordeHitPoints} on Normal, ${tuning.hardHitPoints} on Hard)` : ''}. A stopped hit (Armor at least as big as the hit, a Quick dodge or a Steal) scores nothing.`,
+                  `When the horde’s finisher damages a hero${tuning.hardHitPoints && tuning.hardHitPoints !== tuning.hordeHitPoints ? ` (${tuning.hordeHitPoints} on Normal, ${tuning.hardHitPoints} on Hard)` : ''}. A stopped hit (Armor at least as big as the hit, a Dodge or a Steal) scores nothing.`,
                 ],
                 ['+4 for a takedown', 'When the horde takes a hero down.'],
                 [
@@ -1271,8 +1287,8 @@ export function App() {
                   game.encounter === 'crypt'
                     ? 'When your finisher is evaded or passes through the Wraith, the horde scores on the fast break.'
                     : game.lair
-                      ? 'When your finisher is evaded (the Wyrmling is Quick) or hits a guarded chest, the horde scores on the fast break.'
-                      : 'When your finisher is evaded (the Sharpshooter is Quick), the horde scores on the fast break.',
+                      ? 'When your finisher is evaded (the Wyrmling has Dodge) or hits a guarded chest, the horde scores on the fast break.'
+                      : 'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.',
                 ],
                 ...((game.lair
                   ? [
@@ -1282,11 +1298,11 @@ export function App() {
                       ],
                       [
                         `+${tuning.breathPoints} a turn from Fire Breath, once it wakes`,
-                        `Awake, the Dragon breathes fire on every hero every turn (Armor counts; Quick doesn’t dodge it), +4 for each hero it takes down. It wakes when the meter fills or when you hit it.`,
+                        `Awake, the Dragon breathes fire on every hero every turn (Armor counts; Dodge doesn’t avoid it), +4 for each hero it takes down. It wakes when the meter fills or when you hit it.`,
                       ],
                       [
                         'Snares and fire vents',
-                        `They spring on the hero who finished your play: a hit, and it can take one down. Disarm them with a real hit. Quick can’t dodge them.`,
+                        `They spring on the hero who finished your play: a hit, and it can take one down. Disarm them with a real hit. Dodge can’t avoid them.`,
                       ],
                       ['The Mimic', 'One chest is a Mimic: it bites the hero who opens it, then joins the horde’s plays.'],
                     ]
@@ -1308,7 +1324,7 @@ export function App() {
                     : [
                         [
                           `+1 for every ${tuning.ramPer} gate damage`,
-                          `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Lightning Bolt every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
+                          `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Earthquake every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
                         ],
                         [
                           `+${tuning.breachBonus} when the gate falls`,
@@ -1379,10 +1395,30 @@ export function App() {
         <HelpLayer
           regions={helpRegions}
           onClose={() => setHelpOpen(false)}
-          onGuide={() => {
+          onGuide={(focus) => {
             setHelpOpen(false);
-            setModal({ kind: 'guide' });
+            setModal({ kind: 'guide', focus });
           }}
+          links={[
+            {
+              label: '🔎 Scouting report',
+              run: () => {
+                setHelpOpen(false);
+                setModal({ kind: 'scout' });
+              },
+            },
+            ...(lastReplay
+              ? [
+                  {
+                    label: '↺ Last possession',
+                    run: () => {
+                      setHelpOpen(false);
+                      setModal({ kind: 'recap' });
+                    },
+                  },
+                ]
+              : []),
+          ]}
           footer={simple ? <span className="small muted">You’re on the Simple board: Menu → Board → Full shows every detail.</span> : undefined}
         />
       )}
@@ -1587,6 +1623,18 @@ const barrierBrokenBefore = (slots: (BuildStep | null)[], i: number) =>
 
 /** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
 /** The coach's reason for a play: what sets up whom, what it scores, and who stays back on defense. */
+/** Why? on the Simple board: one sentence, the finisher, what it scores and takes down, and the defense left back. */
+function playWhyShort(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
+  const fin = slots[3];
+  if (!fin) return '';
+  const target = g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target));
+  const count = new Map<string, number>();
+  for (const h of sim.hits) if (h.ko) count.set(h.name.replace(/^Goblin /, ''), (count.get(h.name.replace(/^Goblin /, '')) ?? 0) + 1);
+  const downs = [...count].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`));
+  const back = sim.horde ? `, with ${sim.horde.defenders.length} back on defense (${Math.round(sim.horde.stop * 100)}% to stop)` : '';
+  return `${MOVE[fin.move].name}${target ? ` on the ${target.name.replace(/^Goblin /, '')}` : ''}: +${sim.shot.points}${downs.length ? `, taking down ${downs.join(' and ')}` : ''}${back}.`;
+}
+
 function playWhy(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
   const fin = slots[3];
   if (!fin) return '';
@@ -1627,17 +1675,26 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   const finMove = fin ? MOVE[fin.move] : null;
   const ready = !!fin && (!needsTarget(finMove!) || !!primary);
   let l = beginLive(g);
-  // An enabler evaded by Quick (the Sharpshooter) lands nothing: no damage and no status. Say so, since it cancels the move.
+  // An enabler evaded by Dodge (the Sharpshooter) lands nothing on it: no damage and no status. Warn only when that enemy
+  // is the one the move was aimed at. A move that reaches several enemies (Spacing) using up a Dodge on the way is the
+  // point of it: say so (✓) when the finisher goes on to hit that enemy, and say nothing otherwise.
   const evaded: string[] = [];
+  const quickUsed: string[] = [];
   for (const st of slots.slice(0, 3))
     if (st) {
-      l = liveStepFast(l, { cls: st.cls, move: st.move }, st.target ?? primary);
+      const aimedId = st.target ?? primary;
+      l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
       const who = l.ctx.frames.map((f) => /the (\w+) evades/.exec(f.result ?? f.text)?.[1]).find(Boolean);
-      if (who) {
-        const m = MOVE[st.move];
+      const m = MOVE[st.move];
+      const aimed = l.ctx.g.enemies.find((e) => e.id === aimedId);
+      const atAimed = !!who && m.targets !== 'all' && !!aimed && aimed.name.split(' ').includes(who);
+      const finIds = fin?.picks?.length ? fin.picks : primary ? [primary] : [];
+      const forFinisher = !!who && l.ctx.g.enemies.some((e) => finIds.includes(e.id) && e.name.split(' ').includes(who));
+      if (who && !atAimed && forFinisher) quickUsed.push(`${m.name} uses up the ${who}’s Dodge, so the next hit on it lands.`);
+      if (who && atAimed) {
         const status = ({ taunt: 'Taunt', expose: 'Exposed', mark: 'Mark', strip: 'Disable', slow: 'Slow' } as Record<string, string>)[m.effect ?? ''];
         evaded.push(
-          `${m.name} misses: the ${who} is Quick (the first hit on it each possession misses)${status ? `, so no ${status}` : ''}. Hit it first with another move, Slow it, or use a Sure pass.`,
+          `${m.name} misses: the ${who} has Dodge (the first hit on it each possession misses)${status ? `, so no ${status}` : ''}. Hit it first with another move, Slow it, or use a Sure pass.`,
         );
       }
     }
@@ -1667,6 +1724,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   // Notes on the defenses in the way, and what handles them.
   const notes: { t: string; ok: boolean }[] = [];
   for (const t of evaded) notes.push({ t, ok: false });
+  for (const t of quickUsed) notes.push({ t, ok: true });
   const order = slots.map((s, i) => (s ? { s, i, m: MOVE[s.move] } : null)).filter((x): x is { s: BuildStep; i: number; m: Move } => !!x);
   const deals = (m: Move) => (m.damage ?? 0) > 0 && (m.targets ?? 'none') !== 'none';
   let afterBarrier = order;
@@ -1786,7 +1844,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     if (defused) notes.push({ t: `Defuses ${defused > 1 ? `${defused} charges` : 'the charge'} before it blows.`, ok: true });
     const sh = onField(g).find((e) => e.kind === 'shaman');
     const sh2 = sh && l.ctx.g.enemies.find((x) => x.id === sh.id);
-    if (sh && sh2 && sh2.hp > 0 && sh.fuse === 1 && sh2.fuse !== 1) notes.push({ t: 'Breaks the Shaman’s Lightning Bolt.', ok: true });
+    if (sh && sh2 && sh2.hp > 0 && sh.fuse === 1 && sh2.fuse !== 1) notes.push({ t: 'Breaks the Shaman’s Earthquake.', ok: true });
     const sappers = onField(g).filter((e) => e.sapper && gone(e)).length;
     if (sappers && !l.ctx.g.siege?.routed) notes.push({ t: `Stops ${sappers > 1 ? `${sappers} Sappers’` : 'a Sapper’s'} charges for good.`, ok: true });
     if (l.ctx.g.siege?.routed && !g.siege.routed) {
@@ -1863,7 +1921,9 @@ function PlayChip(props: { game: Game; play: Play; proj?: Projection; on: boolea
       <span className="pc-name">{p.name}</span>
       {proj ? (
         <span className="pc-proj num">
-          <b>+{proj.points}</b> / <span className="pc-horde">+{proj.horde}</span>
+          <b>+{proj.points}</b>
+          <small>you</small> <span className="pc-horde">+{proj.horde}</span>
+          <small>them</small>
         </span>
       ) : (
         !avail && <span className="pc-proj">no touches</span>
@@ -1982,7 +2042,7 @@ function BuilderSheet(props: {
         {playsOpen && (
           <div className="presetrow" aria-label="Saved plays">
             <button className="chipbtn suggest" onClick={props.onSuggest} disabled={props.suggesting}>
-              {props.suggesting ? '✨ Thinking…' : '✨ Suggest'}
+              {props.suggesting ? '✨ Thinking…' : '✨ Coach’s Call'}
             </button>
             {props.playbook.map((p) => (
               <PlayChip key={p.id} game={g} play={p} proj={props.chipProj.get(p.id)} on={props.presetName === p.name} onPick={() => props.onPreset(p)} />
@@ -2010,7 +2070,7 @@ function BuilderSheet(props: {
         <div className="shotpanel">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span>
-              🏀 <strong>{fin ? MOVE[fin.move].name : 'No finisher yet'}</strong>
+              🏁 <strong>{fin ? MOVE[fin.move].name : 'No finisher yet'}</strong>
               {fin && primary ? ` → ${fin.picks?.length ? fin.picks.map(name).join(', ') : name(primary)}` : ''}
             </span>
             {sim.ready && (
@@ -2247,10 +2307,10 @@ function PlayStrip(props: {
     <div className="qstrip" aria-label="The play">
       {props.slots.slice(0, 3).map((st, i) => (st ? chip(st, i, `${i + 1}`) : null))}
       {fin ? (
-        chip(fin, 3, '🏀')
+        chip(fin, 3, '🏁')
       ) : (
         <button className="qchip empty" onClick={props.onFinisher}>
-          🏀 Finisher
+          🏁 Finisher
         </button>
       )}
     </div>
@@ -2508,7 +2568,7 @@ function PlanScreen(props: {
                     arrives in Q{openChamp.quarter}
                   </span>
                   <span className="small num">
-                    {openChamp.maxHp} HP · hits for {openChamp.damage} · worth 🏀 {openChamp.points}
+                    {openChamp.maxHp} HP · hits for {openChamp.damage} · worth {openChamp.points} pts
                   </span>
                   <span className="small">
                     <Rich>{enemyInfo(openChamp.kind, g.encounter).job}</Rich>
@@ -2528,7 +2588,7 @@ function PlanScreen(props: {
                     ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
-                  <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 🏀 1</span>
+                  <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 1 pt</span>
                   <span className="small">
                     <Rich>{enemyInfo('goblin', g.encounter).job}</Rich>
                   </span>
@@ -2536,148 +2596,151 @@ function PlanScreen(props: {
               )}
             </section>
 
-            {lairOn ? (
-              <LairPlan game={g} open={open} toggle={toggle} />
-            ) : crypt ? (
-              <section className="stack">
-                <span className="eyebrow">Objectives</span>
-                <div className="mini-grid">
-                  <button className={`mini ${open === 'ritual' ? 'on' : ''}`} aria-expanded={open === 'ritual'} onClick={() => toggle('ritual')}>
-                    <span>🕯</span>
-                    <strong>Stop the ritual</strong>
-                    <span className="small muted">
-                      {g.ritual.phase === 'ritual'
-                        ? `theirs · +${ritualPoints(g)} a turn to halftime`
-                        : g.ritual.phase === 'broken'
-                          ? 'broken'
-                          : 'the Lich has risen'}
-                    </span>
-                  </button>
-                  <button className={`mini ${open === 'bounty' ? 'on' : ''}`} aria-expanded={open === 'bounty'} onClick={() => toggle('bounty')}>
-                    <span>🎯</span>
-                    <strong>Wight bounty</strong>
-                    <span className="small muted">+{g.tuning.bountyPoints} by end of Q1</span>
-                  </button>
-                  <button className={`mini ${open === 'graves' ? 'on' : ''}`} aria-expanded={open === 'graves'} onClick={() => toggle('graves')}>
-                    <span>🪦</span>
-                    <strong>Consecrate the graves</strong>
-                    <span className="small muted">
-                      {g.tuning.graves} graves · +3 each{g.tuning.graveSink ? ' before halftime' : ''}
-                    </span>
-                  </button>
-                  <button className={`mini ${open === 'phylactery' ? 'on' : ''}`} aria-expanded={open === 'phylactery'} onClick={() => toggle('phylactery')}>
-                    <span>⚱️</span>
-                    <strong>Break the phylactery</strong>
-                    <span className="small muted">{phylactery(g) ? `${phylactery(g)!.hp} HP · +${g.tuning.phylacteryPoints}` : 'broken'}</span>
-                  </button>
-                </div>
-                {open === 'ritual' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`The Necromancer is turning himself into a Lich. Until halftime the ritual scores ${g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0)} each enemy turn (${g.tuning.vigor} more while the Wight stands). He never attacks, and he can’t be hit while ${g.tuning.wardMin} or more skeletons stand (fire clears them fastest). Take him down before halftime and the ritual breaks: +${g.tuning.necroBounty}, but his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich: a Death Bolt every turn, worth ${g.tuning.lichPoints}.`}
-                      </Rich>
-                    </span>
+            {/* Practice: the objectives and the horde's playbook fold away, so a first game starts on the scouting report and the cards. */}
+            <MaybeFold on={!!props.practice} label="More on this horde: objectives and their playbook">
+              {lairOn ? (
+                <LairPlan game={g} open={open} toggle={toggle} />
+              ) : crypt ? (
+                <section className="stack">
+                  <span className="eyebrow">Objectives</span>
+                  <div className="mini-grid">
+                    <button className={`mini ${open === 'ritual' ? 'on' : ''}`} aria-expanded={open === 'ritual'} onClick={() => toggle('ritual')}>
+                      <span>🕯</span>
+                      <strong>Stop the ritual</strong>
+                      <span className="small muted">
+                        {g.ritual.phase === 'ritual'
+                          ? `theirs · +${ritualPoints(g)} a turn to halftime`
+                          : g.ritual.phase === 'broken'
+                            ? 'broken'
+                            : 'the Lich has risen'}
+                      </span>
+                    </button>
+                    <button className={`mini ${open === 'bounty' ? 'on' : ''}`} aria-expanded={open === 'bounty'} onClick={() => toggle('bounty')}>
+                      <span>🎯</span>
+                      <strong>Wight bounty</strong>
+                      <span className="small muted">+{g.tuning.bountyPoints} by end of Q1</span>
+                    </button>
+                    <button className={`mini ${open === 'graves' ? 'on' : ''}`} aria-expanded={open === 'graves'} onClick={() => toggle('graves')}>
+                      <span>🪦</span>
+                      <strong>Consecrate the graves</strong>
+                      <span className="small muted">
+                        {g.tuning.graves} graves · +3 each{g.tuning.graveSink ? ' before halftime' : ''}
+                      </span>
+                    </button>
+                    <button className={`mini ${open === 'phylactery' ? 'on' : ''}`} aria-expanded={open === 'phylactery'} onClick={() => toggle('phylactery')}>
+                      <span>⚱️</span>
+                      <strong>Break the phylactery</strong>
+                      <span className="small muted">{phylactery(g) ? `${phylactery(g)!.hp} HP · +${g.tuning.phylacteryPoints}` : 'broken'}</span>
+                    </button>
                   </div>
-                )}
-                {open === 'bounty' && (
-                  <div className="panel detail small">
-                    Take down the Wight before the end of the first quarter for +{g.tuning.bountyPoints} on top of its takedown. It also stops Unholy Vigor.
+                  {open === 'ritual' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`The Necromancer is turning himself into a Lich. Until halftime the ritual scores ${g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0)} each enemy turn (${g.tuning.vigor} more while the Wight stands). He never attacks, and he can’t be hit while ${g.tuning.wardMin} or more skeletons stand (fire clears them fastest). Take him down before halftime and the ritual breaks: +${g.tuning.necroBounty}, but his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich: a Death Bolt every turn, worth ${g.tuning.lichPoints}.`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                  {open === 'bounty' && (
+                    <div className="panel detail small">
+                      Take down the Wight before the end of the first quarter for +{g.tuning.bountyPoints} on top of its takedown. It also stops Unholy Vigor.
+                    </div>
+                  )}
+                  {open === 'graves' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each.${g.tuning.graveSink ? ' At halftime the open graves sink, and closing them scores nothing after that.' : ''} Hitting one without holy damage is a turnover.`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                  {open === 'phylactery' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`It holds the Necromancer’s soul. Only holy damage touches it (${g.tuning.phylacteryHp} HP, +${g.tuning.phylacteryPoints} when it breaks). While it stands the Lich and the Death Knight take half damage, and the Wraith re-forms ${g.tuning.wraithReform === 1 ? 'the possession' : `${g.tuning.wraithReform} possessions`} after each takedown, worth nothing.`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <section className="stack">
+                  <span className="eyebrow">Objectives</span>
+                  <div className="mini-grid">
+                    <button className={`mini ${open === 'gate' ? 'on' : ''}`} aria-expanded={open === 'gate'} onClick={() => toggle('gate')}>
+                      <span>🚪</span>
+                      <strong>Storm the Gate</strong>
+                      <span className="small muted">theirs · {g.gate.max} HP</span>
+                    </button>
+                    <button className={`mini ${open === 'fuses' ? 'on' : ''}`} aria-expanded={open === 'fuses'} onClick={() => toggle('fuses')}>
+                      <span>💣</span>
+                      <strong>Sappers and the Earthquake</strong>
+                      <span className="small muted">stop them with offense</span>
+                    </button>
+                    <button className={`mini ${open === 'chief' ? 'on' : ''}`} aria-expanded={open === 'chief'} onClick={() => toggle('chief')}>
+                      <span>👑</span>
+                      <strong>The Chieftain</strong>
+                      <span className="small muted">his fall routs the army</span>
+                    </button>
                   </div>
-                )}
-                {open === 'graves' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each.${g.tuning.graveSink ? ' At halftime the open graves sink, and closing them scores nothing after that.' : ''} Hitting one without holy damage is a turnover.`}
-                      </Rich>
-                    </span>
-                  </div>
-                )}
-                {open === 'phylactery' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`It holds the Necromancer’s soul. Only holy damage touches it (${g.tuning.phylacteryHp} HP, +${g.tuning.phylacteryPoints} when it breaks). While it stands the Lich and the Death Knight take half damage, and the Wraith re-forms ${g.tuning.wraithReform === 1 ? 'the possession' : `${g.tuning.wraithReform} possessions`} after each takedown, worth nothing.`}
-                      </Rich>
-                    </span>
-                  </div>
-                )}
-              </section>
-            ) : (
-              <section className="stack">
-                <span className="eyebrow">Objectives</span>
-                <div className="mini-grid">
-                  <button className={`mini ${open === 'gate' ? 'on' : ''}`} aria-expanded={open === 'gate'} onClick={() => toggle('gate')}>
-                    <span>🚪</span>
-                    <strong>Storm the Gate</strong>
-                    <span className="small muted">theirs · {g.gate.max} HP</span>
-                  </button>
-                  <button className={`mini ${open === 'fuses' ? 'on' : ''}`} aria-expanded={open === 'fuses'} onClick={() => toggle('fuses')}>
-                    <span>💣</span>
-                    <strong>Sappers and lightning</strong>
-                    <span className="small muted">stop them with offense</span>
-                  </button>
-                  <button className={`mini ${open === 'chief' ? 'on' : ''}`} aria-expanded={open === 'chief'} onClick={() => toggle('chief')}>
-                    <span>👑</span>
-                    <strong>The Chieftain</strong>
-                    <span className="small muted">his fall routs the army</span>
-                  </button>
-                </div>
-                {open === 'gate' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Lightning Bolt${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
-                      </Rich>
-                    </span>
-                  </div>
-                )}
-                {open === 'fuses' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`Your defense can’t stop the siege: your offense can. A Sapper plants a charge the turn after it arrives, and another every ${g.tuning.sapperReplant} turns: kill it and the charges stop, or hit the charge before it blows next turn (a real hit defuses it, +1; a splash won’t). The Shaman charges a Lightning Bolt for a turn, then strikes the gate: a hit of 6 or more while it’s about to strike (⚡ 1) breaks the spell; a splash won’t. ${g.tuning.sappers} Sappers come, one a quarter.`}
-                      </Rich>
-                    </span>
-                  </div>
-                )}
-                {open === 'chief' && (
-                  <div className="panel detail small">
-                    <span>
-                      <Rich>
-                        {`${g.tuning.firebomber ? `A Goblin Firebomber arrives with the Brute: its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike. ` : ''}The Goblin Chieftain holds the army together from behind the lines${g.tuning.chiefAloof ? ', out of reach: he comes into reach only when the horde has no one else to strike, and calls him as its finisher (Horde calls shows it a possession ahead)' : ''}. ${g.tuning.brute ? 'A Bugbear Brute arrives in Q2 to shield the horde with Taunt and Armor. ' : ''}Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Quick can’t dodge it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
-                      </Rich>
-                    </span>
-                  </div>
-                )}
-              </section>
-            )}
-            <section className="stack">
-              <span className="eyebrow">Their playbook</span>
-              <div className="stack" style={{ gap: 4 }}>
-                {hordePlays(g.encounter).map((p, i) => (
-                  <button
-                    key={p.id}
-                    className={`linerow ${open === `hp-${p.id}` ? 'on' : ''}`}
-                    aria-expanded={open === `hp-${p.id}`}
-                    onClick={() => toggle(`hp-${p.id}`)}
-                  >
-                    <span className="num muted">{i + 1}</span>
-                    <strong>{p.name}</strong>
-                    <span className="small muted">{p.short}</span>
-                  </button>
-                ))}
-              </div>
-              {openPlay && (
-                <div className="panel detail small">
-                  Called {openPlay.when === 'otherwise' ? 'when nothing else fits' : `when ${openPlay.when}`}:{' '}
-                  {openPlay.steps.map((s) => s.actors.map((a) => enemyInfo(a, g.encounter).name.replace('Goblin ', '')).join(' or ')).join(' → ')}. Only their
-                  call shows during the game; if your play breaks it, they switch to the next play that fits, in this order. Horde calls shows the switch as you
-                  build the play.
-                </div>
+                  {open === 'gate' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                  {open === 'fuses' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`Your defense can’t stop the siege: your offense can. A Sapper plants a charge the turn after it arrives, and another every ${g.tuning.sapperReplant} turns: kill it and the charges stop, or hit the charge before it blows next turn (a real hit defuses it, +1; a splash won’t). The Shaman charges an Earthquake for a turn, then strikes the gate: a hit of 6 or more while it’s about to strike (🌋 1) breaks the spell; a splash won’t. ${g.tuning.sappers} Sappers come, one a quarter.`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                  {open === 'chief' && (
+                    <div className="panel detail small">
+                      <span>
+                        <Rich>
+                          {`${g.tuning.firebomber ? `A Goblin Firebomber arrives with the Brute: its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike. ` : ''}The Goblin Chieftain holds the army together from behind the lines${g.tuning.chiefAloof ? ', out of reach: he comes into reach only when the horde has no one else to strike, and calls him as its finisher (Horde calls shows it a possession ahead)' : ''}. ${g.tuning.brute ? 'A Bugbear Brute arrives in Q2 to shield the horde with Taunt and Armor. ' : ''}Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Dodge can’t avoid it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+                        </Rich>
+                      </span>
+                    </div>
+                  )}
+                </section>
               )}
-            </section>
+              <section className="stack">
+                <span className="eyebrow">Their playbook</span>
+                <div className="stack" style={{ gap: 4 }}>
+                  {hordePlays(g.encounter).map((p, i) => (
+                    <button
+                      key={p.id}
+                      className={`linerow ${open === `hp-${p.id}` ? 'on' : ''}`}
+                      aria-expanded={open === `hp-${p.id}`}
+                      onClick={() => toggle(`hp-${p.id}`)}
+                    >
+                      <span className="num muted">{i + 1}</span>
+                      <strong>{p.name}</strong>
+                      <span className="small muted">{p.short}</span>
+                    </button>
+                  ))}
+                </div>
+                {openPlay && (
+                  <div className="panel detail small">
+                    Called {openPlay.when === 'otherwise' ? 'when nothing else fits' : `when ${openPlay.when}`}:{' '}
+                    {openPlay.steps.map((s) => s.actors.map((a) => enemyInfo(a, g.encounter).name.replace('Goblin ', '')).join(' or ')).join(' → ')}. Only their
+                    call shows during the game; if your play breaks it, they switch to the next play that fits, in this order. Horde calls shows the switch as
+                    you build the play.
+                  </div>
+                )}
+              </section>
+            </MaybeFold>
           </>
         )}
         {tab === 'heroes' && (
@@ -2820,7 +2883,7 @@ function scouting(g: Game, practice?: boolean): [string, string][] {
   return [
     [
       'How they score',
-      `${practice ? 'The ram, a Sapper’s charge' : 'The ram, the Sappers’ charges'} and the Shaman’s Lightning Bolt batter the gate: 1 point for every ${t.ramPer} damage, +${t.breachBonus} if it falls, then the goblins pillage. Their Champions run a called play too: ${g.difficulty === 'hard' && t.hardHitPoints ? t.hardHitPoints : t.hordeHitPoints} for a hit on a hero, 4 for a takedown.`,
+      `${practice ? 'The ram, a Sapper’s charge' : 'The ram, the Sappers’ charges'} and the Shaman’s Earthquake batter the gate: 1 point for every ${t.ramPer} damage, +${t.breachBonus} if it falls, then the goblins pillage. Their Champions run a called play too: ${g.difficulty === 'hard' && t.hardHitPoints ? t.hardHitPoints : t.hordeHitPoints} for a hit on a hero, 4 for a takedown.`,
     ],
     [
       'How you stop it',
@@ -2829,11 +2892,24 @@ function scouting(g: Game, practice?: boolean): [string, string][] {
     [
       'Watch for',
       practice
-        ? 'The Troll hits back every finisher that damages the Chieftain or the Troll (Disable it to skip that, or Taunt it onto the Warrior), and goes berserk if the Chieftain falls while it stands. The Sharpshooter is Quick: the first hit on it misses.'
+        ? 'The Sharpshooter has Dodge: the first hit on it each possession misses, so lead with Spacing. The Chieftain is out of reach until the horde calls him as its finisher; a card says what to do when he steps in.'
         : 'The Chieftain stays out of reach until the horde calls him: clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute first. The Troll hits back every finisher on the Chieftain or itself. Wolf Riders ride in at halftime, and in the second half the horde hunts your top scorer.',
     ],
   ];
 }
+/** Its children, folded under a summary line when `on` (the Practice game's plan screen); otherwise as they are. */
+function MaybeFold(props: { on: boolean; label: string; children: ReactNode }) {
+  if (!props.on) return <>{props.children}</>;
+  return (
+    <details className="panel guide-enc fold">
+      <summary>
+        <strong>{props.label}</strong>
+      </summary>
+      <div className="stack">{props.children}</div>
+    </details>
+  );
+}
+
 function ScoutingReport(props: { game: Game; practice?: boolean }) {
   return (
     <section className="panel scout" aria-label="Scouting report">
@@ -2864,7 +2940,7 @@ function LairPlan(props: { game: Game; open: string | null; toggle: (id: string)
   const text: Record<string, string> = {
     noise: `The Dragon sleeps on its hoard. Every loud thing you do fills its sleep meter (${t.sleepMax}): opening a chest ${t.noiseChest}, a kobold taken down ${t.noiseKobold}, a guardian ${t.noiseChampion}, an area move (Spacing, Chain Lightning, Volley, Meteor) ${t.noiseArea}, and the Scale Priest’s chant ${t.chantNoise}. While it sleeps its breath scorches the floor every turn: ${t.snoreBase}, +1 for every ${t.snoreStep} noise. When the meter fills, it wakes.`,
     chests: `${t.chests} treasure chests: two at tip-off, one in Q2 and one in Q3. Each is locked until its kobold guards are down. Breaking one open scores ${t.chestPoints} and ${t.chestGold} gold, and it’s loud. One of them is a Mimic: it bites the hero who opens it and fights with the horde. The getaway: you keep your gold only if you win (or slay the Dragon). Lose and it’s all gone. The Wyrmling steals from you, too.`,
-    traps: `Fire vents are built into the lair: each erupts every ${t.ventEvery} turns on the hero who finished your play. From Q2 the Kobold Trapper sets a snare every ${t.snareEvery} turns that springs the turn after, on the same hero. Quick can’t dodge them and your defense can’t stop them; a real hit disarms a snare or blocks a vent for good (+1).`,
+    traps: `Fire vents are built into the lair: each erupts every ${t.ventEvery} turns on the hero who finished your play. From Q2 the Kobold Trapper sets a snare every ${t.snareEvery} turns that springs the turn after, on the same hero. Dodge can’t avoid them and your defense can’t stop them; a real hit disarms a snare or blocks a vent for good (+1).`,
     gorger: `It rises at halftime (+${t.gorgerNoise} noise), fed on the first half’s bodies: ${t.gorgerHp} HP, +${t.gorgerPerMeal} per meal (each takedown before halftime: a kobold is one meal, any other foe two), at most ${t.gorgerCap}. Each enemy turn it rears at the biggest meal (the hero with the most HP, or a Taunter) and swallows them the next. A single hit of ${t.gorgerBreak}+ on it, or a Disable, breaks the lunge. Inside, a hero sits out your plays and is digested every turn (+${t.digestPoints} for the horde); any damage to the Gorger, splash too, cuts them out at ${t.cutOut} (+${t.cutPoints}). Take it down for +${t.gorgerPoints}. Every takedown in the first half makes it bigger.`,
     dragon: `${d ? `${d.maxHp} HP. ` : ''}It never has to be fought: you can win while it sleeps. A hit while it sleeps is an ambush (×${t.ambushMult} damage), and it wakes after your play. Awake, it breathes fire on every hero every turn (about a third of its hit, less Armor, +1 for every ${t.furyPer} gold you hold, counted live), strikes in the horde’s plays, and the Scale Priest’s chant heals it. Dragonkin (the Dragon, the Magma Drake and the Wyrmling) take half from fire. Slay it (+${t.dragonPoints}) and the heroes win on the spot, with the ${t.hoardGold}-gold hoard.`,
   };
@@ -3030,7 +3106,7 @@ function Scoreboard(props: {
               <span className="team">Heroes</span>
               {props.next && (
                 <span className="next num" aria-label={`Your play scores ${props.next.party}`}>
-                  +{props.next.party}
+                  +{props.next.party} <small>next</small>
                 </span>
               )}
             </span>
@@ -3051,7 +3127,7 @@ function Scoreboard(props: {
               <span className="team">Horde</span>
               {props.next && (
                 <span className="next num" aria-label={`The horde scores ${props.next.horde} on its turn`}>
-                  +{props.next.horde}
+                  +{props.next.horde} <small>next</small>
                 </span>
               )}
             </span>
@@ -3105,7 +3181,7 @@ function SiegeLine(props: { game: Game }) {
     const planting = onField(g).filter((e) => e.sapper && (e.fuse ?? 1) <= 1).length;
     if (planting) out.push(`🧨 ${planting === 1 ? 'A Sapper plants' : `${planting} Sappers plant`} this turn`);
     const sh = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
-    if (sh) out.push(sh.fuse === 1 ? '⚡ Lightning strikes next turn' : '⚡ Shaman charging');
+    if (sh) out.push(sh.fuse === 1 ? '🌋 Earthquake next turn' : '🌋 Shaman charging');
   }
   const coming = g.enemies.filter((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0).length;
   if (coming) out.push(`🐺 ${coming} Wolf Riders at halftime`);
@@ -3316,10 +3392,10 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
 };
 
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
-/** The hero a projected horde line hits ("… to the Warrior", or a Quick dodge), so rows follow Taunts and new lowest-HP heroes. */
+/** The hero a projected horde line hits ("… to the Warrior", or a Dodge), so rows follow Taunts and new lowest-HP heroes. */
 function heroHit(lines: HordeLine[]): string | undefined {
   for (const x of [...lines].reverse()) {
-    const m = /(?:to|on) the (Warrior|Cleric|Rogue|Wizard|Ranger)\b|the (Warrior|Cleric|Rogue|Wizard|Ranger) is Quick/.exec(x.t);
+    const m = /(?:to|on) the (Warrior|Cleric|Rogue|Wizard|Ranger)\b|the (Warrior|Cleric|Rogue|Wizard|Ranger) Dodges/.exec(x.t);
     if (m) return m[1] ?? m[2];
   }
   return undefined;
@@ -3361,7 +3437,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
 }
 
 /**
- * The Goblin Raid's rows: charges blowing, Sappers planting, the Shaman's Lightning Bolt, and the berserk Troll's
+ * The Goblin Raid's rows: charges blowing, Sappers planting, the Shaman's Earthquake, and the berserk Troll's
  * Rampage. With a projection they read the projected turn; without one, the board as it stands.
  */
 function siegeRows(
@@ -3401,17 +3477,17 @@ function siegeRows(
     });
   const sh = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (sh && siegeOn(g)) {
-    const strike = horde ? ls.boltLines.find((x) => /Lightning Bolt strikes/.test(x.t)) : sh.fuse === 1 ? ({} as HordeLine) : undefined;
+    const strike = horde ? ls.boltLines.find((x) => /Earthquake strikes/.test(x.t)) : sh.fuse === 1 ? ({} as HordeLine) : undefined;
     rows.push({
       key: 'bolt',
-      label: `⚡ Shaman → ${strike ? 'Lightning Bolt → Gate' : 'charging'}`,
+      label: `🌋 Shaman → ${strike ? 'Earthquake → Gate' : 'charging'}`,
       value: strike ? `+${horde ? pts(ls.boltLines) : gatePoints(g, boltDamage(g, sh))}` : sh.disabled ? '—' : 'CHARGING',
       effect: !strike,
       detail: [
         ...(horde ? ls.boltLines.map((x) => x.t) : []),
         strike
-          ? `The Lightning Bolt strikes the gate this turn for ${boltDamage(g, sh)}. A hit of 6 or more on the Shaman now breaks the spell (a splash won’t), and it starts charging again.`
-          : 'The Shaman spends this turn charging. Next turn it’s about to strike (⚡ 1): that’s when a hit of 6 or more breaks the spell.',
+          ? `The Earthquake strikes the gate this turn for ${boltDamage(g, sh)}. A hit of 6 or more on the Shaman now breaks the spell (a splash won’t), and it starts charging again.`
+          : 'The Shaman spends this turn charging. Next turn it’s about to strike (🌋 1): that’s when a hit of 6 or more breaks the spell.',
       ],
     });
   }
@@ -3423,7 +3499,7 @@ function siegeRows(
       value: `+${pts(toll)}`,
       detail: [
         ...toll.map((x) => x.t),
-        'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Quick can’t dodge it. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
+        'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Dodge can’t avoid it. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
       ],
     });
   const rampage = take((x) => /Rampage/.test(x.t));
@@ -3435,7 +3511,7 @@ function siegeRows(
       value: horde ? `+${pts(rampage)}` : '⚔',
       detail: [
         ...rampage.map((x) => x.t),
-        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it and Quick can’t dodge it. Take it down to end it.',
+        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it and Dodge can’t avoid it. Take it down to end it.',
       ],
     });
   return rows;
@@ -3494,7 +3570,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       effect: true,
       detail: [
         ...woke.map((x) => x.t),
-        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn, less each hero’s Armor (Quick doesn’t dodge it), plus 1 for every ${g.tuning.furyPer} gold you hold (counted every turn, so robbing chests after it wakes costs you). It also strikes in the horde’s plays. Slay it to win, or outlast it.`,
+        `It breathes fire from this turn on: ${breathDamage(g) || '?'} to every hero each turn, less each hero’s Armor (Dodge doesn’t avoid it), plus 1 for every ${g.tuning.furyPer} gold you hold (counted every turn, so robbing chests after it wakes costs you). It also strikes in the horde’s plays. Slay it to win, or outlast it.`,
       ],
     });
   if (d && !lair.awake && !woke.length && (snore.length || !horde))
@@ -3514,7 +3590,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
       value: horde ? `+${pts(breath)}` : `+${g.tuning.breathPoints}`,
       detail: [
         ...breath.map((x) => x.t),
-        `Every enemy turn: ${breathDamage(g)} to every hero (Armor counts; Quick doesn’t dodge it). It scores ${g.tuning.breathPoints}, and 4 for each hero it takes down. Your defense can’t stop it. Slay the Dragon to end it.`,
+        `Every enemy turn: ${breathDamage(g)} to every hero (Armor counts; Dodge doesn’t avoid it). It scores ${g.tuning.breathPoints}, and 4 for each hero it takes down. Your defense can’t stop it. Slay the Dragon to end it.`,
       ],
     });
   const live = traps(g);
@@ -3529,7 +3605,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
         : `+${due.length * (g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints)}`,
       detail: [
         ...springs.map((x) => x.t),
-        'Snares and fire vents spring on the hero who finishes your play (the one with the least HP if no one did). Quick can’t dodge them, and your defense can’t stop them. A real hit disarms a snare or blocks a vent for good (+1); a splash won’t.',
+        'Snares and fire vents spring on the hero who finishes your play (the one with the least HP if no one did). Dodge can’t avoid them, and your defense can’t stop them. A real hit disarms a snare or blocks a vent for good (+1); a splash won’t.',
       ],
     });
   } else if (horde && due.length)
@@ -3598,7 +3674,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
         ...wyrm.map((x) => x.t),
         w?.carrying
           ? `The Wyrmling is running off with ${w.carrying} gold: hit it this possession (any damage) and it drops the gold; otherwise it’s gone on the next enemy turn.`
-          : `Shiny Thief: the Wyrmling snatches up to ${g.tuning.stealGold} of your gold and runs for the hoard. Hit it before the next enemy turn and it drops the gold. Quick: the first hit on it each possession misses.`,
+          : `Shiny Thief: the Wyrmling snatches up to ${g.tuning.stealGold} of your gold and runs for the hoard. Hit it before the next enemy turn and it drops the gold. Dodge: the first hit on it each possession misses.`,
       ],
     });
   return rows;
@@ -3625,10 +3701,10 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const pound = call?.playId === 'pound';
   const crypt = g.encounter === 'crypt';
 
-  // The Goblin Raid's fuses: last turn's charges, the Sappers planting, the Shaman's Lightning Bolt.
+  // The Goblin Raid's fuses: last turn's charges, the Sappers planting, the Shaman's Earthquake.
   const blastLines = take((x) => /A charge blows/.test(x.t));
   const plantLines = take((x) => /plants a charge|no charge this turn/.test(x.t));
-  const boltLines = take((x) => /Lightning Bolt (strikes|doesn’t charge)|charges a Lightning Bolt/.test(x.t));
+  const boltLines = take((x) => /Earthquake (strikes|doesn’t charge)|charges an Earthquake/.test(x.t));
   // The Dragon's Lair: its own lines, taken before the ram's (the snore is a gate line).
   const lairRowsList = g.lair ? lairRows(g, horde, take) : [];
   // The Wolf Riders: they torch the gate (a gate line) or raid, so they're taken before the ram's lines.
@@ -3752,7 +3828,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
           raid
             ? `Each Wolf Rider standing raids the town for ${g.tuning.wolfRaid} a turn. They don’t flee at the rout: take them down to stop it.`
             : `Each Wolf Rider standing torches the gate for ${g.tuning.wolfGate} a turn (the horde scores 1 per ${g.tuning.ramPer} gate damage). Once the gate falls or the army routs, they raid the town for ${g.tuning.wolfRaid} each instead.`,
-          'Quick: the first hit on each one every possession misses. A splash (Spacing) spends it, so the finisher after it lands. Your defense can’t stop them.',
+          'Dodge: the first hit on each one every possession misses. A splash (Spacing) spends it, so the finisher after it lands. Your defense can’t stop them.',
         ],
       });
     } else if (siegeOn(g) || g.siege) {
@@ -3764,7 +3840,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
           value: '—',
           effect: true,
           detail: [
-            `${coming} Wolf Riders ride in at halftime, whatever happens to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands each torches it for ${g.tuning.wolfGate} a turn; once it falls or the army routs, each raids the town for ${g.tuning.wolfRaid}. Quick.`,
+            `${coming} Wolf Riders ride in at halftime, whatever happens to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands each torches it for ${g.tuning.wolfGate} a turn; once it falls or the army routs, each raids the town for ${g.tuning.wolfRaid}. Dodge.`,
           ],
         });
     }
@@ -3908,6 +3984,9 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   return rows;
 }
 
+/** A scoring row that isn't the called play: your defense can't stop it (the objective, the toll, the Wail…). */
+const unstoppable = (r: CallRow) => !r.badge && !r.effect && !!r.value && /^\+[1-9]/.test(r.value) && r.key !== 'turnover' && r.key !== 'other';
+
 function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; onToggle: () => void; onRules: () => void }) {
   const g = props.game;
   const [open, setOpen] = useState<string | null>(null);
@@ -3961,6 +4040,11 @@ function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; 
                 <span className="cl">{r.label}</span>
                 <span className="cvwrap">
                   {r.badge && <span className="cbadge">{r.badge}</span>}
+                  {unstoppable(r) && (
+                    <span className="cbadge nostop" title="Your defense can’t stop this: only your offense can">
+                      unstoppable
+                    </span>
+                  )}
                   {r.value && <span className={`cv num ${r.effect ? 'effect' : /^\+0$/.test(r.value) ? 'zero' : ''}`}>{r.value}</span>}
                 </span>
                 <span className="chev" aria-hidden="true">
@@ -3990,14 +4074,14 @@ function statusChips(g: Game, e: Enemy) {
   if (e.taunts && !e.disabled) out.push({ t: '🛡 Taunt', c: 'cont' });
   const armor = armorOf(g, e);
   if (armor > 0) out.push({ t: `Armor ${armor}`, c: 'cont' });
-  if (hasQuick(e)) out.push({ t: '💨 Quick', c: 'cont' });
+  if (hasQuick(e)) out.push({ t: '💨 Dodge', c: 'cont' });
   if (e.barrier && !e.disabled) out.push({ t: '🥁 War Drum', c: 'cont' }, { t: '✨ Barrier or Pack', c: 'cont' });
   if (e.block && blockUp(g)) out.push({ t: '✋ Block', c: 'cont' });
   // The Goblin Raid's fuses and guard.
   if (e.kind === 'charge') out.push({ t: `💣 Blows next turn (${e.gateDmg ?? 0})`, c: 'cont' });
   if (e.sapper && siegeOn(g) && !e.disabled) out.push({ t: (e.fuse ?? 1) <= 1 ? '🧨 Plants this turn' : `🧨 Plants in ${e.fuse}`, c: 'cont' });
   if (e.kind === 'shaman' && e.fuse !== undefined && siegeOn(g) && !e.disabled)
-    out.push(e.fuse === 1 ? { t: '⚡ Strikes this turn', c: 'cont' } : { t: '⚡ Charging', c: 'cont' });
+    out.push(e.fuse === 1 ? { t: '🌋 Strikes this turn', c: 'cont' } : { t: '🌋 Charging', c: 'cont' });
   if (e.troll && !e.berserk && !e.disabled) out.push({ t: '🧌 Toll', c: 'cont' });
   if (e.berserk) out.push({ t: '💢 Berserk', c: 'cont' });
   if (e.kind === 'wolf' && !e.disabled)
@@ -4234,9 +4318,9 @@ function Board(props: {
               <span className="nm">
                 {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 ? `${graveSet.length} open graves` : e.name.replace('Goblin ', '')}
               </span>
-              <span className={`who ${props.simple && e.player ? 'simple-hide' : ''}`}>
+              <span className="who">
                 {e.player
-                  ? `${lastName(e.player)}${e.tier ? ` · ${tierLabel(e.tier)}` : ''}`
+                  ? `${lastName(e.player)}${e.tier && !props.simple ? ` · ${tierLabel(e.tier)}` : ''}`
                   : e.kind === 'grave'
                     ? graveForecast(g)
                       ? graveSet.length > 1
@@ -4254,7 +4338,7 @@ function Board(props: {
                             : e.kind === 'firebomber'
                               ? `Firepot ${g.tuning.fbSplash} to all · ${tierLabel(e.tier!)}`
                               : e.kind === 'wolf'
-                                ? 'Outrider · Quick'
+                                ? 'Outrider · Dodge'
                                 : e.kind === 'chest'
                                   ? chestLocked(g, e)
                                     ? `Locked: ${guardsOf(g, e).length} kobold guard${guardsOf(g, e).length > 1 ? 's' : ''}`
@@ -4276,7 +4360,7 @@ function Board(props: {
                 <span>
                   {e.hp}/{e.maxHp}
                 </span>
-                <span>🏀 {e.points}</span>
+                <span className="pts-val">{e.points} pts</span>
               </div>
               <div className="chips">
                 {(() => {
@@ -5197,7 +5281,7 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
                 ? '✓ The finisher gets through and scores a bucket.'
                 : preview.target.kind === 'goblin'
                   ? 'Goblins make no bucket: only their takedowns score.'
-                  : 'No bucket: the defenses stop the finisher (Armor, or the Sharpshooter’s Quick).'}
+                  : 'No bucket: the defenses stop the finisher (Armor, or the Sharpshooter’s Dodge).'}
               {preview.target.kind === 'chieftain' || preview.target.kind === 'ogre' ? ' The Troll hits the finisher back (the toll).' : ''}
             </p>
           </>
@@ -5239,12 +5323,12 @@ function Menu(props: {
     { k: 'sapperHp', label: 'Sapper HP', step: 1 },
     { k: 'chargeGate', label: 'Charge gate damage', step: 1 },
     { k: 'sapperReplant', label: 'Sapper replants every (turns)', step: 1 },
-    { k: 'boltGate', label: 'Lightning Bolt gate damage', step: 1 },
+    { k: 'boltGate', label: 'Earthquake gate damage', step: 1 },
     { k: 'trollHp', label: 'Troll HP ×', step: 0.25 },
     { k: 'tollMult', label: 'Troll toll × its hit', step: 0.1 },
     { k: 'tollEnablers', label: 'Enablers pay the toll (1 = on)', step: 1 },
     { k: 'rampageMult', label: 'Berserk Rampage × its hit', step: 0.1 },
-    { k: 'trollSure', label: 'Quick can’t dodge the Troll (1 = on)', step: 1 },
+    { k: 'trollSure', label: 'Dodge can’t avoid the Troll (1 = on)', step: 1 },
     { k: 'chiefAloof', label: 'Chieftain out of reach until called (1 = on)', step: 1 },
     { k: 'brute', label: 'Bugbear Brute in Q2 (1 = on)', step: 1 },
     { k: 'bruteEarly', label: 'Brute comes when the hitters fall (1 = on)', step: 1 },
@@ -5355,12 +5439,12 @@ const LEARN: [string, string, string][] = [
   [
     '1',
     'Call a play',
-    'Each possession you call one play: up to three enablers pass buffs (Crit, Split, Pierce…) to a finisher, who shoots at one enemy. ✨ Suggest builds a good one for you, and Why? says what it’s doing. Then tap Run.',
+    'Each possession you call one play: up to three enablers pass buffs (Crit, Split, Pierce…) to a finisher, who shoots at one enemy. ✨ Coach’s Call builds a good one for you (use it as often as you like), and Why? says what it’s doing. Then tap Run.',
   ],
   [
     '2',
     'Score',
-    'Your finisher scores 2 for damaging a Champion, plus the 🏀 value of every enemy it takes down. Clear the whole horde early and you get a bonus for each possession left.',
+    'Your finisher scores 2 for damaging a Champion, plus the points (pts) of every enemy it takes down. Clear the whole horde early and you get a bonus for each possession left.',
   ],
   [
     '3',
@@ -5379,16 +5463,26 @@ const LEARN: [string, string, string][] = [
   ],
 ];
 
-function Guide(props: { onClose: () => void; encounter?: Encounter }) {
-  const [tab, setTab] = useState<'learn' | 'rules'>('learn');
+function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: string }) {
+  // Opened from the ? overlay on one area: the Rules tab, scrolled to that area's rule.
+  const [tab, setTab] = useState<'learn' | 'rules'>(props.focus ? 'rules' : 'learn');
+  useEffect(() => {
+    if (!props.focus) return;
+    // Scroll the pop-up's body (not the page), keeping its title and Close in view.
+    const el = document.querySelector(`[data-rule="${CSS.escape(props.focus)}"]`);
+    const box = el?.closest('.modal');
+    if (!el || !box) return;
+    const head = box.querySelector('.modal-head')?.getBoundingClientRect().height ?? 0;
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - head - 12;
+  }, [props.focus]);
   const rows: [string, string][] = [
     [
       'Help',
-      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a goblin skirmish with the coach’s tips for your first possessions.',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is and open its rule. The ? overlay also opens the scouting report and your last possession. The game plan’s Horde tab has the scouting report too, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a goblin skirmish with the coach’s tips for your first possessions.',
     ],
     [
       'A possession',
-      'The bar at the bottom holds ✨ Suggest, your saved plays and Build. ✨ Suggest builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; Why? beside the play says what it does. Then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
+      'The bar at the bottom holds ✨ Coach’s Call, your saved plays and Build. ✨ Coach’s Call builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; Why? beside the play says what it does. Then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
     ],
     [
       'Buffs',
@@ -5396,21 +5490,21 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'Order',
-      'Enablers run in the order you add them, then the finisher. Order matters against Quick (the first hit on it misses), so a cheap hit early clears the way. The panel under the moves warns when a defense will spoil your play.',
+      'Enablers run in the order you add them, then the finisher. Order matters against Dodge (the first hit on it misses), so a cheap hit early clears the way. The panel under the moves warns when a defense will spoil your play.',
     ],
     [
       'Scoring',
-      'Only finishers score: 2 if the finisher damages a Champion or the boss after their defenses (goblins and skeletons make no bucket). Takedowns add each enemy’s value (🏀). Enablers break defenses and set up takedowns.',
+      'Only finishers score: 2 if the finisher damages a Champion or the boss after their defenses (goblins and skeletons make no bucket). Takedowns add each enemy’s value (its pts). Enablers break defenses and set up takedowns.',
     ],
     [
       'Defenses',
-      'Armor: each hit deals less (the Chieftain has 2). Quick: the first hit on it each possession misses (the Sharpshooter). The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once (Quick can’t dodge it); Disable the Troll to skip it, or Taunt it to send the hit to the Warrior. In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
+      'Armor: each hit deals less (the Chieftain has 2). Dodge: the first hit on it each possession misses (the Sharpshooter). The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once (Dodge can’t avoid it); Disable the Troll to skip it, or Taunt it to send the hit to the Warrior. In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
     ],
     [
       'Passes',
       'Armor (Provoke’s goes to the hero the horde is aiming at, and adds to the stop chance), Sure (can’t be evaded or Blocked), Crit (+50% damage), Pierce (ignores Armor), Split (+1 target; on Smite, a second hero healed too), Guided (the finisher ignores Taunt).',
     ],
-    ['Takedowns', 'Each enemy shows its point value (🏀). Taking it down scores it, and stops it scoring.'],
+    ['Takedowns', 'Each enemy shows its point value (pts). Taking it down scores it, and stops it scoring.'],
     [
       'Destroy the horde',
       `Take down every enemy, with none left to arrive, and the game ends there: +${DEFAULT_TUNING.clearBonus} for each possession left (at least +${DEFAULT_TUNING.clearBonus}). The objectives panel says when you're down to the last two.`,
@@ -5426,11 +5520,11 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'Statuses',
-      'Taunted: attacks the Warrior. Exposed: +3 from every hit this possession (Marked: through the next one too). Disabled: out of the horde’s next play, and loses its Taunt or Quick. Slowed: loses Quick, and its next hit deals half.',
+      'Taunted: attacks the Warrior. Exposed: +3 from every hit this possession (Marked: through the next one too). Disabled: out of the horde’s next play, and loses its Taunt or Dodge. Slowed: loses Dodge, and its next hit deals half.',
     ],
     [
       'The Goblin Raid',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
+      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Earthquake (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Dodge Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
     ],
     [
       'The Crypt',
@@ -5489,7 +5583,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
             {rows
               .filter(([k]) => !GUIDE_ENCOUNTERS.some(([, name]) => name === k) && k !== 'Help')
               .map(([k, v]) => (
-                <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
+                <div className={`li ${k === props.focus ? 'focus' : ''}`} key={k} data-rule={k} style={{ gridTemplateColumns: '1fr' }}>
                   <strong>{k}</strong>
                   <span className="small">
                     <Rich>{v}</Rich>
@@ -5501,7 +5595,12 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
           {[...GUIDE_ENCOUNTERS]
             .sort(([a], [b]) => Number(b === props.encounter) - Number(a === props.encounter))
             .map(([id, name]) => (
-              <details key={id} className="panel guide-enc" open={id === props.encounter}>
+              <details
+                key={id}
+                className={`panel guide-enc ${name === props.focus ? 'focus' : ''}`}
+                data-rule={name}
+                open={id === props.encounter || name === props.focus}
+              >
                 <summary>
                   <strong>{name}</strong>
                   {id === props.encounter && <span className="small muted"> · this game</span>}
@@ -5531,7 +5630,7 @@ function EnemyDetail(props: { game: Game; id: string; onClose: () => void }) {
         </p>
       )}
       <p className="num">
-        {e.hp}/{e.maxHp} HP · hits for {e.damage} · armor {e.armor} · 🏀 {e.points}
+        {e.hp}/{e.maxHp} HP · hits for {e.damage} · armor {e.armor} · worth {e.points} pts
       </p>
       {statusChips(props.game, e).length > 0 && (
         <div className="chips">
@@ -5552,13 +5651,14 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
   const l = h.line;
   const enc = props.game.encounter;
   const locked = (m: Move) => (m.kind === 'signature' && !h.dd) || (m.kind === 'legendary' && !h.td);
-  const night: [number, string][] = [
-    [l.pts, 'Pts'],
-    [l.reb, 'Reb'],
-    [l.ast, 'Ast'],
-    [l.stl, 'Stl'],
-    [l.blk, 'Blk'],
-    [l.fg3m, '3PM'],
+  // The third field: the rating stats it shows (bolded when they set this class's Offense).
+  const night: [number, string, string[]?][] = [
+    [l.pts, 'Pts', ['pts']],
+    [l.reb, 'Reb', ['dreb', 'oreb']],
+    [l.ast, 'Ast', ['ast']],
+    [l.stl, 'Stl', ['stl']],
+    [l.blk, 'Blk', ['blk']],
+    [l.fg3m, '3PM', ['fg3m']],
     [l.tov, 'Tov'],
     [l.min, 'Min'],
   ];
@@ -5566,7 +5666,15 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
       <div className="sum-step">
         <span className="small num">
-          vs <strong>{h.opp}</strong> · {night.map(([v, cap]) => `${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`).join(', ')}
+          vs <strong>{h.opp}</strong> ·{' '}
+          {night.map(([v, cap, key], i) => (
+            <span key={cap}>
+              {i > 0 && ', '}
+              <span
+                className={key && offenseKeys(props.cls).some((k) => key.includes(k)) ? 'stat-key' : ''}
+              >{`${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`}</span>
+            </span>
+          ))}
         </span>
         <span className="sum-boxes four">
           <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
@@ -5574,6 +5682,19 @@ function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void }) {
           <BoxView b={{ v: `${h.touches}/${h.touchesMax}`, cap: 'Touches', c: 'dmg' }} />
           <BoxView b={{ v: `${h.hp}/${h.maxHp}`, cap: 'HP', c: h.hp < h.maxHp ? 'hit' : 'dmg' }} />
         </span>
+        {!h.out && (
+          <div className="powers small" aria-label="What powers this hero">
+            <span>
+              <b>Offense</b> · the {CLASS_INFO[props.cls].name} is rated on {OFFENSE_STAT[props.cls]}: <span className="num">{offenseSum(props.cls, l)}</span>
+            </span>
+            <span>
+              <b>Defense</b> · steals and blocks count triple, plus defensive rebounds: <span className="num">{defenseSum(l)}</span>
+            </span>
+            <span>
+              <b>Touches</b> · from how much the player had the ball: <span className="num">{usageSum(l)}</span>
+            </span>
+          </div>
+        )}
       </div>
       {MOVES.filter((m) => m.cls === props.cls).map((m) => (
         <div className={`sum-step ${locked(m) ? 'locked' : ''}`} key={m.id}>
