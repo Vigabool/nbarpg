@@ -183,7 +183,7 @@ export function Rows(props: { rows: Row[] }) {
   );
 }
 
-function Offense(props: { r: SummaryReplay }) {
+export function Offense(props: { r: SummaryReplay }) {
   const { r } = props;
   const steps = (r.play?.steps ?? []).map((_, si) => stepSummary(r, si)).filter((x): x is StepSum => !!x);
   const notes = r.frames.filter((f) => f.phase === 'party' && f.step === undefined && f.side === 'info');
@@ -346,7 +346,7 @@ export function hordeRow(text: string, pts: number): Row {
   return { name: '', boxes: [{ cap: hordeLabel(text), c: 'note', wide: true }, ...P('Points')] };
 }
 
-function Defense(props: { r: SummaryReplay }) {
+export function Defense(props: { r: SummaryReplay }) {
   const { r } = props;
   // The Troll's toll lands during your possession, but it's the horde's hit: it goes with the defense.
   const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde' || / · toll:/.test(x.f.text));

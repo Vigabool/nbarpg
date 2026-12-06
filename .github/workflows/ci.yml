@@ -16,6 +16,8 @@ jobs:
       - run: npm ci
       - name: Type-check
         run: npm run typecheck
+      - name: Type-check the game
+        run: npx tsc -p prototypes/play-calling/tsconfig.json
       - name: Formatting
         run: npm run format:check
       - name: Tests
@@ -26,3 +28,5 @@ jobs:
         run: npm run build
       - name: Golden baseline (battle results unchanged)
         run: npm run check:golden
+      - name: The game's reference run (play unchanged)
+        run: npm run check:game
