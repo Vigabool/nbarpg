@@ -681,7 +681,6 @@ export type EnemyKind =
   | 'cutthroat'
   | 'ogre'
   | 'chieftain'
-  | 'wagon'
   | 'lich'
   | 'phylactery'
   | 'grave'
@@ -696,74 +695,30 @@ export type EnemyKind =
   | 'trap'
   | 'vent'
   | 'gorger';
-/** Each encounter's own words and plays, kept with its definition in encounters/ (the Goblin Raid's cast is ENEMY_INFO, the shared one). */
+/** Each encounter's own words and plays, kept with its definition in encounters/. */
 const ENCOUNTER_CONTENT: Record<Encounter, EncounterContent> = { 'goblin-horde': RAID_CONTENT, crypt: CRYPT_CONTENT, 'dragon-lair': LAIR_CONTENT };
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
+/** The encounters, in the order the title screen, the Guide and setup list them. */
+export const ENCOUNTERS = Object.keys(ENCOUNTER_CONTENT) as Encounter[];
+export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
+/**
+ * The shared fallback for an enemy kind an encounter's cast doesn't name: a neutral role, never another encounter's
+ * words. Every encounter names the kinds it uses (the Goblin Raid's cast is in encounters/goblin-raid/content.ts).
+ */
 export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
-  goblin: {
-    name: 'Goblin',
-    icon: '👺',
-    job: 'Pushes the ram: each one pushing adds a quarter of its hit on the gate. Once the gate falls, every goblin on the field pillages for 1 a turn. A finisher that only hits goblins scores no bucket, just their takedowns.',
-  },
-  shaman: {
-    name: 'Goblin Shaman',
-    icon: '🌋',
-    mirrors: 'assists leader',
-    job: 'Earthquake: it charges for an enemy turn, then shakes the gate on the next. A hit of 6 or more while it’s about to strike (🌋 1) breaks the spell and it starts over; a splash won’t. Disabled, it doesn’t charge.',
-  },
-  hexer: {
-    name: 'Goblin Hexer',
-    icon: '🔮',
-    mirrors: 'top scorer',
-    job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Dodge. Hits when no one else can.',
-  },
-  sharpshooter: {
-    name: 'Goblin Sharpshooter',
-    icon: '🎯',
-    mirrors: 'second scorer',
-    job: 'The horde’s main hitter, from tip-off. Dodge: the first hit on it each possession misses.',
-  },
-  cutthroat: {
-    name: 'Goblin Sapper',
-    icon: '🧨',
-    mirrors: 'steals leader',
-    job: 'Plants a charge at the gate on the enemy turn after it arrives, and another every other turn after that. Kill it and the charges stop. Disabled, it doesn’t plant.',
-  },
-  ogre: {
-    name: 'Troll',
-    icon: '🧌',
-    mirrors: 'leading rebounder',
-    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once, and Dodge can’t avoid it. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
-  },
-  chieftain: {
-    name: 'Goblin Chieftain',
-    icon: '👑',
-    mirrors: 'best opposing performance',
-    job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike or is still to come (the Bugbear Brute arrives in Q2): then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
-  },
-  firebomber: {
-    name: 'Goblin Firebomber',
-    icon: '🔥',
-    job: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. Firepot: in the horde’s play, before the strike, 3 damage to every hero (Armor counts; Dodge doesn’t avoid it). It scores nothing unless it takes a hero down, but it turns strikes into takedowns. A stop cancels it with the rest of the play.',
-  },
-  brute: {
-    name: 'Bugbear Brute',
-    icon: '🐻',
-    job: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, unless Guided; a wider one must include it) and Armor 1. A hitter in the horde’s plays. Disable it to drop the Taunt.',
-  },
-  wolf: {
-    name: 'Wolf Rider',
-    icon: '🐺',
-    job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Dodge: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
-  },
-  wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
-  charge: {
-    name: 'Charge',
-    icon: '💣',
-    job: 'A Sapper’s explosive at the gate. It blows on the next enemy turn, damaging the gate. Take its HP down first to defuse it (+1): a real hit will, a splash like Spacing’s won’t. No bucket.',
-  },
+  goblin: { name: 'Minion', icon: '👺', job: 'The horde’s minions.' },
+  shaman: { name: 'Caster', icon: '🌋', mirrors: 'assists leader', job: 'A caster.' },
+  hexer: { name: 'Hexer', icon: '🔮', mirrors: 'top scorer', job: 'Sets up the horde’s hits.' },
+  sharpshooter: { name: 'Sharpshooter', icon: '🎯', mirrors: 'second scorer', job: 'The horde’s main hitter.' },
+  cutthroat: { name: 'Raider', icon: '🧨', mirrors: 'steals leader', job: 'Goes after the objective.' },
+  ogre: { name: 'Guard', icon: '🧌', mirrors: 'leading rebounder', job: 'Guards the boss.' },
+  chieftain: { name: 'Chieftain', icon: '👑', mirrors: 'best opposing performance', job: 'The boss.' },
+  firebomber: { name: 'Firebomber', icon: '🔥', job: 'Burns every hero in the horde’s play.' },
+  brute: { name: 'Brute', icon: '🐻', job: 'Shields the horde with its Taunt.' },
+  wolf: { name: 'Outrider', icon: '🐺', job: 'Arrives at halftime.' },
+  charge: { name: 'Charge', icon: '💣', job: 'An explosive.' },
   lich: { name: 'Lich', icon: '☠️', mirrors: 'best opposing performance', job: 'The Crypt’s boss.' },
   wraith: { name: 'Wraith', icon: '👻', job: 'The Crypt’s Necromancer after an early takedown.' },
   phylactery: { name: 'Phylactery', icon: '⚱️', job: 'The Lich’s soul jar.' },
@@ -797,7 +752,7 @@ export const moveBadge = (id: string, encounter?: string) => ENCOUNTER_CONTENT[e
 
 export interface HordeStep {
   actors: EnemyKind[];
-  kind: 'callPack' | 'warDrum' | 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'toss';
+  kind: 'command' | 'hex' | 'enervate' | 'firepot' | 'hit';
   /** A pass the play can do without: with no one to make it, the finisher acts alone. */
   optional?: boolean;
 }

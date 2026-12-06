@@ -16,6 +16,8 @@
     "data:fit-picks": "tsx scripts/fit-pick-weights.ts",
     "check:golden": "tsx scripts/golden.ts",
     "check:game": "tsx --tsconfig prototypes/play-calling/tsconfig.json --import ./prototypes/play-calling/scripts/virtual-modules.mjs prototypes/play-calling/scripts/reference.ts",
+    "check:random": "tsx --tsconfig prototypes/play-calling/tsconfig.json --import ./prototypes/play-calling/scripts/virtual-modules.mjs prototypes/play-calling/scripts/random-play.ts",
+    "check:page": "node prototypes/play-calling/scripts/page-check.mjs",
     "data:synthetic": "tsx scripts/make-synthetic-season.ts",
     "build:artifact": "node scripts/build-artifact.mjs",
     "format": "prettier --write .",

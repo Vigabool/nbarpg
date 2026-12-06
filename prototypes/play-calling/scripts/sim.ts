@@ -66,7 +66,7 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
       g = b
         ? runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls)))).game
         : holdPossession(g, autoDefense(g, new Set())).game;
-      if (g.gate.breached && breachAt < 0) breachAt = g.possession;
+      if (g.siege?.gate.breached && breachAt < 0) breachAt = g.possession;
       continue;
     }
     const avail = (bot === 'expert' ? fullBook : book).filter((p) => playAvailable(g, p).ok);
@@ -103,7 +103,7 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
     const inPlay = new Set(choice.play.steps.map((s) => s.cls));
     const defense = bot === 'expert' ? bestDefense(g, choice.play, choice.target) : autoDefense(g, inPlay);
     g = runPossession(g, choice.play, choice.target, defense).game;
-    if (g.gate.breached && breachAt < 0) breachAt = g.possession;
+    if (g.siege?.gate.breached && breachAt < 0) breachAt = g.possession;
   }
   let changes = 0;
   for (let i = 1; i < bestIds.length; i++) if (bestIds[i] !== bestIds[i - 1]) changes++;

@@ -8,7 +8,7 @@ export interface TurnCtx {
   /** The heroes off the ball (on defense). */
   off: Set<Cls>;
   defense: Defense;
-  /** What the horde's play added to the ram (War Drum, Command). */
+  /** What the horde's play added to the ram (Command). */
   ramBoost: number;
   frames: Frame[];
 }
@@ -142,7 +142,7 @@ export interface EncounterDef {
 
 /** An encounter's words and plays, apart from its rules: data only, so content.ts can read it without the engine. */
 export interface EncounterContent {
-  /** Its cast: the roles it renames and re-describes (the rest fall back to the Goblin Raid's). */
+  /** Its cast: every enemy kind it uses, named and described (a kind left out falls back to a neutral role, ENEMY_INFO). */
   info: Partial<Record<EnemyKind, EnemyInfo>>;
   /** The horde's plays, in priority order. */
   plays: HordePlay[];

@@ -14,7 +14,6 @@ const start = beginLive(newGame(undefined, difficulty));
 function aims(l: Live, m: Move): (string[] | undefined)[] {
   const g = l.ctx.g;
   if ((m.targets ?? 'none') === 'none' || m.targets === 'all') return [undefined];
-  if (g.barrierUp) return [[onField(g)[0].id]]; // Every aim hits the Barrier.
   const ids = onField(g).map((e) => e.id);
   const n = maxPicks(m, l.ctx.carry);
   if (n <= 1) return ids.map((id) => [id]);
@@ -50,8 +49,6 @@ function key(l: Live): string {
       .sort(),
     Object.values(g.heroes).map((h) => [h.hp, h.touches, h.armor, h.untargetable, h.lastStand, h.usedSpecial]),
     l.ctx.carry,
-    g.barrierUp,
-    g.blockUsed,
     g.last,
     l.steps.length,
     last,
@@ -94,8 +91,6 @@ function explore(l: Live): Tally {
       if (m.kind === 'legendary' && !h.td) continue;
       if (h.usedSpecial.includes(m.id)) continue;
       if (opts.finishersOnly && !isFinisher(m)) continue;
-      // The live panel greys out moves that only apply a status while the Barrier is up.
-      if (l.ctx.g.barrierUp && (m.targets ?? 'none') !== 'none' && !(m.damage ?? 0)) continue;
       for (const picks of aims(l, m)) {
         const next = liveStepFast(l, { cls, move: m.id }, picks?.[0], picks);
         const sub = explore(next);
@@ -113,7 +108,7 @@ function explore(l: Live): Tally {
 }
 
 const g0 = start.ctx.g;
-console.log(`Difficulty: ${difficulty}. Horde's call: ${g0.call?.name} (${g0.call?.text}). Barrier up: ${g0.barrierUp}.`);
+console.log(`Difficulty: ${difficulty}. Horde's call: ${g0.call?.name} (${g0.call?.text}).`);
 console.log(
   `On the floor: ${onField(g0)
     .map((e) => e.name.replace('Goblin ', ''))

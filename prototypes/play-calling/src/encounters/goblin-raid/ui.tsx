@@ -1,12 +1,15 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
-import { blockUp, freeGoblins, onField, opponentsFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { freeGoblins, huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { CLASS_INFO, enemyInfo } from '../../content';
+import { onKind } from '../../firsts';
+import { rules } from '../../../../../src/rules';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';
-import { boltDamage, chargeDamage, charges, gatePoints, pushing, ramHit, riders, shamanCast, siegeOn, siegeRally, troll, warDrum, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, gateOf, gatePoints, pushing, ramHit, riders, siegeOn, siegeRally, troll, wolfRaiding } from './rules';
 
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
@@ -42,10 +45,10 @@ function RaidObjectives(props: { game: Game }) {
     <div className="panel objectives">
       <div className="gate">
         <span title="The city gate">🚪 Gate</span>
-        <div className={`bar gate`} role="meter" aria-valuenow={g.gate.hp} aria-valuemin={0} aria-valuemax={g.gate.max} aria-label="Gate HP">
-          <i style={{ width: `${(g.gate.hp / g.gate.max) * 100}%` }} />
+        <div className={`bar gate`} role="meter" aria-valuenow={gateOf(g).hp} aria-valuemin={0} aria-valuemax={gateOf(g).max} aria-label="Gate HP">
+          <i style={{ width: `${(gateOf(g).hp / gateOf(g).max) * 100}%` }} />
         </div>
-        <span className="num small">{g.gate.breached ? 'Broken: pillage!' : `${g.gate.hp}/${g.gate.max}`}</span>
+        <span className="num small">{gateOf(g).breached ? 'Broken: pillage!' : `${gateOf(g).hp}/${gateOf(g).max}`}</span>
       </div>
       <div className="objline">
         <SiegeLine game={g} />
@@ -186,7 +189,7 @@ function raidCallRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Ho
 /** The ram's row (or, once the gate is down, the pillage). */
 function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: HordeLine[]) {
   const detail: string[] = [];
-  if (g.gate.breached) detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
+  if (gateOf(g).breached) detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
   else if (g.siege?.routed) detail.push('The army has routed: nobody pushes the ram any more.');
   else if (!horde) detail.push('Each goblin pushing the ram adds a quarter of its hit on the gate.');
   else {
@@ -199,38 +202,18 @@ function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: Ho
       detail.push(
         `With ${n === 1 ? 'one goblin' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] ?? n} goblins`} pushing, the ram deals ${d} damage to the gate and scores ${scored} point${scored === 1 ? '' : 's'}.`,
       );
-      if (warDrum(g)) detail.push('The Shaman’s War Drum adds 2 to the full hit while it stands.');
       detail.push('Knock goblins off the ram to slow it: each one pushing adds a quarter of its hit. Your defense can’t stop the siege.');
       if (isGate(hitLine.tag, 'ram') && hitLine.tag.gateFalls) detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
     }
   }
-  return { label: g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
+  return { label: gateOf(g).breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
 }
 
-/** The board's rows after the called play: the Shaman's cast and the Chieftain's call. */
+/** The board's rows after the called play: the Chieftain's call. */
 function raidLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
   const rows: CallRow[] = [];
   const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
-  // The Shaman's cast and the Chieftain's call.
-  const shaman = onField(g).find((e) => e.barrier);
-  if (shaman) {
-    const ls = take((x) => x.actor === shaman.id && (x.tag.ev === 'barrier' || (x.tag.ev === 'summon' && !x.tag.rally)));
-    const cast = horde ? (ls.some((x) => x.tag.ev === 'barrier') ? 'barrier' : ls.length ? 'pack' : null) : shamanCast(g);
-    if (cast)
-      rows.push({
-        key: 'shaman',
-        label: `${name(shaman.id)} →`,
-        value: cast === 'barrier' ? 'BARRIER' : 'PACK',
-        effect: true,
-        detail: [
-          cast === 'barrier'
-            ? 'The Barrier stands in front of the horde for your next possession: the first damaging move breaks it. If your play leaves fewer than 4 goblins on the ram, the Shaman Calls the Pack instead.'
-            : 'Fewer than 4 goblins are on the ram, so the Shaman calls more.',
-          'Disable the Shaman or take it down to stop it.',
-        ],
-      });
-    else if (shaman.disabled) rows.push({ key: 'shaman', label: `${name(shaman.id)} is Disabled`, value: '—', detail: ['No cast and no War Drum this turn.'] });
-  }
+  // The Chieftain's call.
   const chief = take((x) => x.tag.ev === 'summon');
   const rally = chief[0]?.tag.ev === 'summon' && chief[0].tag.rally;
   if (chief.length)
@@ -268,7 +251,7 @@ function raidOutcomeNotes(g: Game, after: Game, frames: Frame[], prior: { t: str
   if (sappers && !after.siege?.routed) notes.push({ t: `Stops ${sappers > 1 ? `${sappers} Sappers’` : 'a Sapper’s'} charges for good.`, ok: true });
   if (after.siege?.routed && !g.siege?.routed) {
     notes.push({
-      t: g.gate.breached
+      t: gateOf(g).breached
         ? 'Takes down the Chieftain: the army routs. The Sappers and the Shaman flee and no more waves come; the goblins in the town keep pillaging.'
         : 'Takes down the Chieftain: the army routs. The goblins, the Sappers and the Shaman flee, and no more waves come.',
       ok: true,
@@ -313,23 +296,26 @@ function RaidPanel(props: {
   return (
     <div className="panel goblins">
       <div className="gob-head">
-        <strong>{g.gate.breached ? '🔥 Pillage' : '🪵 Ram'}</strong>
-        {!g.gate.breached && (
+        <strong>{gateOf(g).breached ? '🔥 Pillage' : '🪵 Ram'}</strong>
+        {!gateOf(g).breached && (
           <span className="small muted">
             {(() => {
               // The projection for your play and defense; in a replay, the ram as the board stands.
               if (g.sanctuary > 0) return 'frozen by Sanctuary';
-              const d = projected ? projected.d : Math.min(ramHit(g, pushing(g).length), g.gate.hp);
+              const d = projected ? projected.d : Math.min(ramHit(g, pushing(g).length), gateOf(g).hp);
               if (d <= 0) return 'stalled';
               const pts = projected
                 ? projected.pts
-                : Math.floor((g.gate.dmg + d) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + g.tuning.pushPoints + (d >= g.gate.hp ? 10 : 0);
+                : Math.floor((gateOf(g).dmg + d) / g.tuning.ramPer) -
+                  Math.floor(gateOf(g).dmg / g.tuning.ramPer) +
+                  g.tuning.pushPoints +
+                  (d >= gateOf(g).hp ? 10 : 0);
               return `hits the gate for ${d} (${pts} point${pts === 1 ? '' : 's'})`;
             })()}
           </span>
         )}
       </div>
-      {!g.gate.breached && (
+      {!gateOf(g).breached && (
         <div className="gob-row">
           <span className="small" style={{ minWidth: 70 }}>
             On the ram
@@ -339,17 +325,13 @@ function RaidPanel(props: {
       )}
       <div className="gob-row">
         <span className="small" style={{ minWidth: 70 }}>
-          {g.gate.breached ? 'Pillaging' : 'Off the ram'}
+          {gateOf(g).breached ? 'Pillaging' : 'Off the ram'}
         </span>
         {free.length ? stacks(free).map(stack) : <span className="small muted">none</span>}
       </div>
       {(() => {
         const t = taunter(g);
-        const b = blockUp(g);
-        const bits = [
-          t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : '',
-          b ? 'The Chieftain’s Block cancels the first hit this possession.' : '',
-        ].filter(Boolean);
+        const bits = [t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : ''].filter(Boolean);
         return bits.length ? (
           <span className="small muted">
             <Rich>{bits.join(' ')}</Rich>
@@ -370,7 +352,7 @@ function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string)
         <button className={`mini ${open === 'gate' ? 'on' : ''}`} aria-expanded={open === 'gate'} onClick={() => toggle('gate')}>
           <span>🚪</span>
           <strong>Storm the Gate</strong>
-          <span className="small muted">theirs · {g.gate.max} HP</span>
+          <span className="small muted">theirs · {gateOf(g).max} HP</span>
         </button>
         <button className={`mini ${open === 'fuses' ? 'on' : ''}`} aria-expanded={open === 'fuses'} onClick={() => toggle('fuses')}>
           <span>💣</span>
@@ -387,7 +369,7 @@ function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string)
         <div className="panel detail small">
           <span>
             <Rich>
-              {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+              {`The goblins attack the ${gateOf(g).max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
             </Rich>
           </span>
         </div>
@@ -464,6 +446,99 @@ function raidScoringRules(tuning: Tuning): [string, string][] {
 }
 
 export const raidUI: EncounterUI = {
+  tile: { icon: '👺', name: 'Goblin Raid', line: 'Hold the town gate' },
+  guide: {
+    name: 'The Goblin Raid',
+    text: 'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Earthquake (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Dodge Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
+  },
+  pick: {
+    blurb: 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.',
+    boss: () => (
+      <>
+        Boss: {enemyInfo('chieftain', 'goblin-horde').icon} <strong>{enemyInfo('chieftain', 'goblin-horde').name}</strong> · the gate, the ram, Sappers and the
+        Earthquake
+      </>
+    ),
+    rules: () => (
+      <Rich>
+        The ram, the Sappers’ charges and the Shaman’s Earthquake all hit the gate; your offense stops them, your defense stops the horde’s plays. If the gate
+        falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every finisher on him. Take him down and the
+        army routs, but the Troll goes berserk. In Q2 a Bugbear Brute and a Goblin Firebomber arrive; at halftime, Wolf Riders ride in whatever happened.
+      </Rich>
+    ),
+    horde: (minions, fg) => (
+      <>
+        👺 {minions} goblins (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🪵 the ram hits for {ramDamageFromFg(fg)} (opponents shot{' '}
+        {(fg * 100).toFixed(1)}%)
+      </>
+    ),
+  },
+  firsts: [
+    {
+      id: 'charge',
+      title: '🧨 A charge is planted',
+      when: (g) => charges(g).length > 0,
+      text: (g) =>
+        `It blows next turn and hits the gate hard, and defense can’t stop it. Hit the charge (${g.tuning.chargeHp} HP; a splash won’t do it) or take down its Sapper first.`,
+    },
+    {
+      id: 'bolt',
+      title: '🌋 Earthquake next turn',
+      when: (g) => !!onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1),
+      text: () => 'The Shaman’s Earthquake hits the gate next turn. A hit of 6 or more on the Shaman this possession breaks it.',
+    },
+    {
+      id: 'breach',
+      title: '🚪 The gate has fallen',
+      when: (g) => gateOf(g).breached,
+      text: (g) =>
+        `The horde scored +${g.tuning.breachBonus}, and the fight moves into the streets: every goblin on the field pillages for 1 a turn (at most ${g.tuning.pillageCap}). Clear goblins, and keep scoring. The game isn’t over.`,
+    },
+    {
+      id: 'brute',
+      title: '🐻 The Bugbear Brute has Taunt',
+      when: (g) => !!onKind(g, 'brute'),
+      text: () =>
+        'Your single-target hits must go to it unless the finisher is Guided, and wider ones must include it. It shields everything behind it, the Firebomber too. It’s the last hitter to clear before the Chieftain steps in.',
+    },
+    {
+      id: 'firebomber',
+      title: '🔥 The Goblin Firebomber',
+      when: (g) => !!onKind(g, 'firebomber'),
+      text: (g) =>
+        `Its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike (Armor counts). It’s part of the horde’s called play, so a stop cancels it.`,
+    },
+    {
+      id: 'chief-reach',
+      title: '👑 The Chieftain steps in',
+      when: (g) => !!g.tuning.chiefAloof && !!onField(g).find((e) => e.kind === 'chieftain' && !e.aloof),
+      text: () =>
+        'He’s the horde’s called finisher now, so you can hit him. Take him down and the army routs. The Troll hits back every finisher that damages him (Disable the Troll to skip it, or Taunt it onto the Warrior), and if he falls while the Troll stands, it goes berserk: take the Troll down first, or be ready for it.',
+    },
+    {
+      id: 'rout',
+      title: '🏳 The army routs',
+      when: (g) => !!g.siege?.routed,
+      text: () =>
+        'The siege stops and no more goblins come. If the Troll still stands it goes berserk: a Rampage every turn on whoever hit it last, ignoring Armor, until it falls.',
+    },
+    {
+      id: 'wolves',
+      title: '🐺 Wolf Riders',
+      when: (g) => riders(g).length > 0,
+      text: (g) =>
+        `Dodge (the first hit on each misses) and ${g.tuning.wolfHp} HP. While the gate stands they torch it; after a breach or a rout they raid the town every turn. They don’t leave in a rout, so the game isn’t won until they’re down.`,
+    },
+    {
+      id: 'hunt',
+      title: '🎯 The hunt',
+      when: (g) => !!huntStarOf(g),
+      text: (g) => {
+        const star = huntStarOf(g);
+        return `In the second half the horde goes after your top scorer${star ? `, the ${CLASS_INFO[star].name}` : ''}, and a hit on them scores +${g.tuning.huntBonus}. Spread your scoring to move the hunt, or keep more heroes back to stop it.`;
+      },
+    },
+  ],
   scouting: raidScouting,
   Objectives: RaidObjectives,
   help: {
@@ -486,7 +561,7 @@ export const raidUI: EncounterUI = {
     g.siege?.routed
       ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
       : undefined,
-  halftime: (g) => (g.gate.breached ? ' The gate is down.' : ` The gate is at ${g.gate.hp}/${g.gate.max}.`),
+  halftime: (g) => (gateOf(g).breached ? ' The gate is down.' : ` The gate is at ${gateOf(g).hp}/${gateOf(g).max}.`),
   headline: (_g, won) => (won ? 'The heroes hold the city.' : 'The goblins take the city.'),
   objectiveRow: raidObjectiveRow,
   laterRows: raidLaterRows,

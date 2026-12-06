@@ -61,25 +61,23 @@ const season = loadSeasonFile('2025-26');
 // ---------- What gets recorded ----------
 
 /** Game fields that belong to one encounter. They're read by encDigest, not the core checksum. */
-const ENC_FIELDS = [
-  'encounter',
-  'gate',
-  'ramBase',
-  'ramBonus',
-  'bounty',
-  'gold',
-  'chieftainTurns',
-  'barrierUp',
-  'ritual',
-  'sanctuary',
-  'siege',
-  'lair',
-] as const;
+const ENC_FIELDS = ['encounter', 'ramBase', 'ramBonus', 'bounty', 'gold', 'chieftainTurns', 'ritual', 'sanctuary', 'siege', 'lair'] as const;
 
-/** The encounter's own state, readable. Step 2 moves these off Game: keep this returning the same values. */
+/**
+ * The encounter's own state, readable. When a refactor moves these, keep this returning the same values. The gate
+ * moved into the Goblin Raid's siege (step 4d); before that every game had one, unused outside the Raid, so the other
+ * encounters still record it at full HP.
+ */
 function encDigest(g: Game): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k of ENC_FIELDS) if (g[k] !== undefined) out[k] = g[k];
+  for (const k of ENC_FIELDS) {
+    if (k === 'ramBase') out.gate = g.siege?.gate ?? { hp: g.tuning.gateHp, max: g.tuning.gateHp, breached: false, dmg: 0 };
+    if (k === 'siege' && g.siege) {
+      const { gate, ...rest } = g.siege;
+      void gate;
+      out.siege = rest;
+    } else if (g[k] !== undefined) out[k] = g[k];
+  }
   return out;
 }
 
@@ -440,12 +438,10 @@ if (tagProblems.length) facts.push('FAIL tags');
     contest: true,
     'fast-break': true,
     disabled: true,
-    'war-drum': true,
     command: true,
     enervate: true,
     hex: true,
     summon: true,
-    barrier: true,
     held: true,
     gate: true,
     'ram-stalls': true,

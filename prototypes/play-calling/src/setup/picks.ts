@@ -9,7 +9,8 @@ import { buildHorde, playerLine } from '../../../../src/engine/horde';
 import { computePool, seasonTier } from '../../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../../src/engine/week';
 import { rules, tierIndex as mainTierIndex, type HeroClass } from '../../../../src/rules';
-import type { EnemyKind } from '../content';
+import { isEncounter, type EnemyKind } from '../content';
+import { encounterDef } from '../encounters';
 import { DEFAULT_TUNING, ROLE_OF } from '../engine';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, teamOf, touchesOf } from './buildWeek';
 
@@ -77,12 +78,13 @@ export function hordeThreat(
   if (!list.length) return 0;
   const h = buildHorde(list, data, rules, encounter);
   const champs = h.champions.reduce((s, m) => s + (w.threat[ROLE_OF[m.kind]] ?? 0.8) * tierStep(m.tier ?? 'average'), 0);
-  // The Crypt raises 1 skeleton per DEFAULT_TUNING.skeletonPer opposing points (the Goblin Raid, 1 goblin per 40).
-  const goblins = list.reduce((s, p) => {
-    const t = teamOf(data, p.playerId, p.gameId);
-    return s + (encounter === 'crypt' ? Math.floor(t.pts / DEFAULT_TUNING.skeletonPer) : t.goblins);
-  }, 0);
+  const goblins = list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0);
   return champs + w.boss * tierStep(h.warlord.tier ?? 'average') + w.goblin * goblins;
+}
+
+/** The minions an opposing team brings in this encounter (its minionCount; the Goblin Raid's: 1 per 40 points, the team's goblins). */
+export function minionsFrom(encounter: string, team: { pts: number; goblins: number }): number {
+  return (isEncounter(encounter) ? encounterDef(encounter).minionCount?.([team], DEFAULT_TUNING) : undefined) ?? team.goblins;
 }
 
 const totalValue = (data: SeasonData, a: Partial<Record<HeroClass, number>>, picks: Picks, w: PickWeights, encounter: string) =>

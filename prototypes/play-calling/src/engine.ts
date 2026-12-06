@@ -23,6 +23,7 @@ import {
   type Tier,
   enemyInfo,
   hordePlays,
+  isEncounter,
 } from './content';
 import { getWeek, type WeekLine } from './week';
 import type { DisabledWhat, PointSplit, Tag } from './events';
@@ -45,7 +46,6 @@ export {
   wakesNow,
 } from './encounters/dragon-lair/rules';
 export { gorgerTarget } from './encounters/dragon-lair/turn';
-import { summon } from './encounters/goblin-raid/turn';
 import {
   piles,
   wight,
@@ -89,29 +89,11 @@ import {
   boltDamage,
   gatePoints,
   freeGoblins,
-  warDrum,
-  shamanCast,
   riders,
   wolfRaiding,
   siegeRally,
 } from './encounters/goblin-raid/rules';
-export {
-  crew,
-  pushing,
-  ramHit,
-  troll,
-  charges,
-  siegeOn,
-  chargeDamage,
-  boltDamage,
-  gatePoints,
-  freeGoblins,
-  warDrum,
-  shamanCast,
-  riders,
-  wolfRaiding,
-  siegeRally,
-};
+export { crew, pushing, ramHit, troll, charges, siegeOn, chargeDamage, boltDamage, gatePoints, freeGoblins, riders, wolfRaiding, siegeRally };
 import type { LairState } from './encounters/dragon-lair/state';
 export type { LairState };
 export type { TurnCtx } from './encounters';
@@ -551,13 +533,10 @@ export interface Enemy {
   stripped: boolean;
   /** Loses Dodge, and its next hit deals half. */
   slowed: boolean;
-  /** Defenses: Taunt, Dodge, casting the horde's Barrier, and Block. */
+  /** Defenses: Taunt and Dodge. */
   taunts: boolean;
   quick: boolean;
   quickUsed: boolean;
-  /** Raises the Barrier at the start of each party possession (the Shaman). */
-  barrier: boolean;
-  block: boolean;
   summonedThisTurn: boolean;
   /** Taken down and already scored. */
   down: boolean;
@@ -668,6 +647,14 @@ export interface Wave {
   others: string[];
 }
 
+/** The Goblin Raid's city gate. */
+export interface Gate {
+  hp: number;
+  max: number;
+  breached: boolean;
+  dmg: number;
+}
+
 export interface Game {
   /** Arrivals that just landed this possession (Q2 and Q3 waves). */
   wave?: Wave | null;
@@ -678,7 +665,6 @@ export interface Game {
   score: { party: number; horde: number };
   heroes: Record<Cls, Hero>;
   enemies: Enemy[];
-  gate: { hp: number; max: number; breached: boolean; dmg: number };
   ramBase: number;
   ramBonus: number;
   bounty: 'open' | 'won' | 'lost';
@@ -694,10 +680,6 @@ export interface Game {
   chieftainTurns: number;
   /** An Elite Protect has blocked a hit this enemy turn. */
   blocked: boolean;
-  /** The horde's Block has been used this possession. */
-  blockUsed: boolean;
-  /** The Shaman's Barrier stands in front of the whole horde until a hit breaks it. */
-  barrierUp: boolean;
   encounter: Encounter;
   /**
    * The Crypt's ritual: 'ritual' while the Necromancer works it (to halftime), 'broken' once he falls before halftime,
@@ -720,7 +702,8 @@ export interface Game {
    * The Goblin Raid: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
    * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
    */
-  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
+  /** The Goblin Raid's siege: the gate, the rout and the tolls paid. */
+  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[]; gate: Gate };
   /** The Dragon's Lair: the heist (see LairState). */
   lair?: LairState;
 }
@@ -823,7 +806,7 @@ export const opponentsFg = () => {
  */
 export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
-  const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : week.encounter === 'dragon-lair' ? 'dragon-lair' : 'goblin-horde';
+  const enc: Encounter = week.encounter && isEncounter(week.encounter) ? week.encounter : 'goblin-horde';
   const def = encounterDef(enc);
   const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;
@@ -886,8 +869,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       taunts: false,
       quick: false,
       quickUsed: false,
-      barrier: false,
-      block: false,
       summonedThisTurn: false,
       down: false,
     } as Enemy;
@@ -930,7 +911,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     score: { party: 0, horde: 0 },
     heroes,
     enemies,
-    gate: { hp: tuning.gateHp, max: tuning.gateHp, breached: false, dmg: 0 },
     ramBase: ramDamageFromFg(opponentsFg()),
     ramBonus: 0,
     bounty: 'lost',
@@ -945,8 +925,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     log: [],
     chieftainTurns: 0,
     blocked: false,
-    blockUsed: false,
-    barrierUp: false,
     encounter: enc,
     ritual: { phase: 'ritual', scored: 0 },
     seed,
@@ -984,8 +962,6 @@ export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encount
     taunts: false,
     quick: false,
     quickUsed: false,
-    barrier: false,
-    block: false,
     summonedThisTurn: false,
     down: false,
   };
@@ -1021,6 +997,8 @@ function arrive(g: Game) {
 
 // ---------- Queries ----------
 
+/** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
+export const shortName = (e: Enemy) => e.name.replace('Goblin ', '');
 export const onField = (g: Game) => g.enemies.filter((e) => e.arrived && e.hp > 0);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
 const isChampion = (e: Enemy) => e.kind !== 'goblin' && !isObject(e);
@@ -1032,7 +1010,6 @@ export const taunter = (g: Game) => onField(g).find((e) => e.taunts && !e.disabl
 /** Whether this enemy will evade the next hit. */
 export const hasQuick = (e: Enemy) => e.quick && !e.quickUsed && !e.slowed && !e.disabled;
 /** Whether the horde's Block is still up this possession. */
-export const blockUp = (g: Game) => !g.blockUsed && onField(g).some((e) => e.block);
 /** Everything that reduces a hit on this enemy. */
 export const armorOf = (g: Game, e: Enemy) => e.armor + (adjusting(g, 'lead') && isChampion(e) ? 1 : 0);
 
@@ -1125,8 +1102,6 @@ function triggered(g: Game, p: HordePlay): boolean {
       return Object.values(g.last.crewDowns).some((n) => (n ?? 0) >= 2);
     case 'healer':
       return g.last.clericHealed >= 10 && activeHeroes(g).some((h) => h.cls === 'cleric');
-    case 'toss':
-      return activeHeroes(g).some((h) => h.hp < h.maxHp / 3);
     default:
       return true;
   }
@@ -1215,7 +1190,7 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
     .filter(
       (e) =>
         e.id !== primary.id &&
-        !['wagon', 'grave', 'phylactery', 'chest'].includes(e.kind) &&
+        !['grave', 'phylactery', 'chest'].includes(e.kind) &&
         !(e.necro && warded(g)) &&
         !e.aloof &&
         // The Dragon's Lair: a sleeping dragon is only hit on purpose.
@@ -1249,11 +1224,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   let own: string | undefined;
   /** What the recap needs to know about this takedown. */
   const ko: { forGood?: boolean; bounty?: string; ritualBreaks?: boolean; routs?: boolean } = {};
-  if (e.kind === 'wagon') {
-    g.gold += 5;
-    g.stats.party.objectives += pts;
-    text = `The loot wagon breaks open: +${pts} and 5 gold`;
-  } else if ((own = encounterDef(g.encounter).takedownOf?.(g, e, by, pts)) !== undefined) {
+  if ((own = encounterDef(g.encounter).takedownOf?.(g, e, by, pts)) !== undefined) {
     text = own;
   } else g.stats.party.takedowns += pts;
   // The encounter's own word on the takedown (the Crypt: the Restless Dead, the ritual breaking, the Wraith, the Lich's phylactery;
@@ -1428,35 +1399,12 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
 
   if (m.enabler?.kind === 'guided') parts.push('lights a lane: the finisher ignores Taunt');
 
-  if (chosen && g.barrierUp && (m.targets ?? 'none') !== 'none') {
-    // The Barrier stands in front of everyone: whatever a move aims at, the Barrier takes it, and the first damaging move breaks it.
-    const deals = (m.damage ?? 0) > 0;
-    if (deals) {
-      g.barrierUp = false;
-      parts.push('the Barrier absorbs it and breaks');
-    } else parts.push('the Barrier takes it: no effect gets through');
-    if (fin) {
-      parts.push('no bucket');
-      tag.noBucket = true;
-    }
-    tag.barrier = true;
-    frames.push({
-      game: snap(),
-      text: `${CLASS_INFO[h.cls].name} · ${m.name}: ${parts.join(', ')}`,
-      side: 'party',
-      actor: h.cls,
-      target: 'barrier',
-      kind: 'step',
-      result: parts.join(', '),
-      tag,
-    });
-    if (fin && deals) turnover(g, frames, rec, 'the Barrier swallowed the shot');
-  } else if (chosen) {
+  if (chosen) {
     const sure = !!m.sure || buff.sure;
     const pierce = !!m.pierce || buff.pierce;
     const deals = (m.damage ?? 0) > 0;
     const extra = buff.split ? 1 : 0;
-    const short = (e: Enemy) => e.name.replace('Goblin ', '');
+    const short = shortName;
     // Fire (Fireball, Meteor), and holy damage where the encounter has it (the Crypt: a Cleric hit, or a Blessed finisher, Guide passed to it).
     const enc = encounterDef(g.encounter);
     const fire = FIRE_MOVES.includes(m.id);
@@ -1513,12 +1461,6 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       }
       // Backstab is Sure against a target that's Taunted (looking at the Warrior) or Disabled.
       if (!sure && !(m.doubleVsShaken && (e.taunted || e.disabled))) {
-        if (blockUp(g)) {
-          g.blockUsed = true;
-          const blocker = onField(g).find((x) => x.block);
-          note(`Blocked by the ${blocker ? short(blocker) : 'horde'}${blocker && blocker.id !== e.id ? ` (aimed at the ${short(e)})` : ''}`);
-          return -1;
-        }
         if (hasQuick(e)) {
           e.quickUsed = true;
           note(`the ${short(e)} evades`);
@@ -1570,7 +1512,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         if (m.spread) e = targets[idx % Math.max(1, targets.length)];
         else e = targets[Math.min(k, targets.length - 1)];
         // Leftover hits find another foe, but never a sleeping dragon (it's only hit on purpose) or a locked chest.
-        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => x.kind !== 'wagon' && !x.asleep && !encounterDef(g.encounter).locked?.(g, x));
+        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => !x.asleep && !encounterDef(g.encounter).locked?.(g, x));
         if (!e) break;
         const r = hit(e, m.damage!);
         if (r >= 0) {
@@ -2050,7 +1992,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (enc.turnStart?.(g, frames)) return;
   // Sanctuary: every hero has Armor +3 while it holds.
   if (g.sanctuary > 0) for (const h of activeHeroes(g)) h.armor += 3;
-  // The encounter's setups before the called play (the Dragon's Lair: the chant, and the dragon waking; the Crypt: Raise Dead; the Goblin Raid: the Shaman's cast).
+  // The encounter's setups before the called play (the Dragon's Lair: the chant, and the dragon waking; the Crypt: Raise Dead).
   enc.setups?.(g, frames);
 
   // The called play, or a new one if its actors are gone.
@@ -2110,23 +2052,6 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       }
       const mult = tm(actor.tier ?? 'average');
       switch (s.kind) {
-        case 'callPack': {
-          const n = tierIndex(actor.tier ?? 'average') >= tierIndex('great') ? 3 : 2;
-          summon(g, n, frames, actor);
-          bonus = 3;
-          break;
-        }
-        case 'warDrum':
-          ramBoost += 2;
-          bonus = 2;
-          frames.push({
-            game: clone(g),
-            text: `${actor.name} · War Drum: the ram and the next hit +2.`,
-            side: 'horde',
-            actor: actor.id,
-            tag: { ev: 'war-drum', who: actor.name },
-          });
-          break;
         case 'command':
           // The encounter may hold a Command back (the Goblin Raid: the Chieftain Commands on the turns he doesn't Rally).
           if (enc.commandHeld?.(g, actor)) {
@@ -2180,23 +2105,12 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           });
           break;
         }
-        case 'hit':
-        case 'toss': {
-          let label = s.kind === 'toss' ? 'Goblin Toss' : 'strike';
+        case 'hit': {
           let extra = 0;
-          if (s.kind === 'toss') {
-            const thrown = freeGoblins(g)[0] ?? crew(g)[0];
-            if (thrown) {
-              thrown.hp = 0;
-              thrown.down = true;
-              thrown.onRam = false;
-              extra = 3;
-            } else label = 'punch';
-          }
           const target = call!.target ?? heroTarget(g, 'lowest');
           // The encounter's own bonus on a strike (the Goblin Raid's Chieftain puts his Command behind it).
           extra += enc.strikeBonus?.(g, actor) ?? 0;
-          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, label);
+          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, 'strike');
           bonus = 0;
           break;
         }
@@ -2223,7 +2137,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
 }
 
 /** Sanctuary freezes the horde's objective this turn: no ram, no pillage, no Ritual. */
-export function sanctuaryHolds(g: Game, frames: Frame[], what = g.gate.breached ? 'the pillage is' : 'the ram is') {
+export function sanctuaryHolds(g: Game, frames: Frame[], what = g.siege?.gate.breached ? 'the pillage is' : 'the ram is') {
   frames.push({
     game: clone(g),
     text: `Sanctuary holds: ${what} frozen this turn.`,
@@ -2295,7 +2209,6 @@ function endPossession(g: Game, frames: Frame[]) {
       tag: { ev: 'piles-rise', n: rising.length },
     });
   if (g.sanctuary > 0) g.sanctuary -= 1;
-  g.blockUsed = false;
   for (const c of CLASSES) {
     const h = g.heroes[c];
     h.armor = 0;
@@ -2384,9 +2297,9 @@ export function enemiesLeft(g: Game): number {
   }).length;
 }
 
-/** The objects on the field (graves, the phylactery, the loot wagon): not enemies when destroying the horde. */
+/** The objects on the field (graves, the phylactery, chests, traps, charges): not enemies when destroying the horde. */
 export function isObject(e: Enemy) {
-  return ['grave', 'phylactery', 'wagon', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
+  return ['grave', 'phylactery', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
 }
 /**
  * Destroying the horde: no enemy standing, none due to arrive (a later wave, the Death Knight, a Wraith waiting to
@@ -2457,7 +2370,7 @@ export interface Projection {
 /**
  * How the bots (and Suggest) score a play. `seeHorde`: play out the horde's turn that follows, as if its play lands
  * (no stop roll), so its hits, hero takedowns, Death Bolt and Wail and the destroy-the-horde bonus count (the ram, the
- * ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, Call the Pack refills the ram
+ * ritual and the loose dead stay with the multi-turn objective terms: one turn ahead, the Chieftain's Rally refills the ram
  * and clearing its crew looked worthless). The horde's points count at `hordeWeight` (half): a called play is stopped
  * 30–60% of the time, and at full weight the one-turn view outweighed long-term targets like the Goblin Shaman. `killCount`: minions count by
  * the kill (a flat value), not by the HP they had. `massCredit`: taking the Shambling Mass down before halftime costs
@@ -2514,7 +2427,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;
-  const swings = callPlay ? callPlay.steps.filter((s, i) => (s.kind === 'hit' || s.kind === 'toss') && g.call!.actors[i]).length : 0;
+  const swings = callPlay ? callPlay.steps.filter((s, i) => s.kind === 'hit' && g.call!.actors[i]).length : 0;
   // Armor the play leaves on the called hero counts toward the stop (armorStop), so read it after the play.
   const defenseValue = stopChance(g.tuning.armorStop ? partyGame : g, new Set(play.steps.map((s) => s.cls)), g.call) * (swings * (hitPts + 1) + 1.5);
   // Seeing the horde's turn already counts a broken call (its points go missing), so only the takedown race adds to it.

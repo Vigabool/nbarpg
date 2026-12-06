@@ -1,12 +1,12 @@
 // The Goblin Raid's bots: the objective term of a play's projection (engine.ts `project`).
 import { BOT, onField, type Enemy, type Game } from '../../engine';
 import type { BotPath } from '../../content';
-import { boltDamage, chargeDamage, pushing, ramHit, riders, siegeOn, troll, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, gateOf, pushing, ramHit, riders, siegeOn, troll, wolfRaiding } from './rules';
 
 /** Clearing the ram's crew, the siege's terms below, less the fuses about to go off (`seen`: after the horde's turn). */
 export function raidValue(g: Game, after: Game, path: BotPath | undefined, seen: Game): number {
   let crewBroken = 0;
-  if (!g.gate.breached) {
+  if (!gateOf(g).breached) {
     const pushNow = pushing(g).length;
     const pushAfter = pushing(after).length;
     crewBroken = (Math.min(pushNow, 4) - Math.min(pushAfter, 4)) / 4;

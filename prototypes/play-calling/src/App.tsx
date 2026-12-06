@@ -4,7 +4,6 @@ import {
   CLASSES,
   DEFAULT_PLAYBOOK,
   suggestedPlaybook,
-  ENEMY_INFO,
   hordePlays,
   encounterWords,
   minionWord,
@@ -25,6 +24,8 @@ import {
   moveAction,
   moveEnabler,
   buffShort,
+  ENCOUNTERS,
+  isEncounter,
 } from './content';
 import {
   DEFAULT_TUNING,
@@ -42,7 +43,6 @@ import {
   liveStepFast,
   maxPicks,
   armorOf,
-  blockUp,
   hasQuick,
   taunter,
   defenders,
@@ -418,10 +418,7 @@ export function App() {
     return hit ? (hit.toLowerCase() as Cls) : undefined;
   }, [game, sim]);
   const aimMove = aimSlot !== null && slots[aimSlot] ? MOVE[slots[aimSlot]!.move] : null;
-  // The finisher can pick several targets unless the Barrier will still be up when it fires.
-  const barrierOnFinisher = (ss: (BuildStep | null)[]) =>
-    game.barrierUp && !ss.slice(0, 3).some((st) => st && (MOVE[st.move].damage ?? 0) > 0 && (MOVE[st.move].targets ?? 'none') !== 'none');
-  const aimMax = aimSlot === 3 && aimMove && !barrierOnFinisher(slots) ? maxPicks(aimMove, sim.buffs) : 1;
+  const aimMax = aimSlot === 3 && aimMove ? maxPicks(aimMove, sim.buffs) : 1;
   const aimTaunter = aimSlot === 3 && aimMove && (aimMove.damage ?? 0) > 0 && !sim.buffs.guided ? taunter(game) : undefined;
   // While aiming the finisher at one target, each enemy shows what the shot would do to it.
   const aimProjections = useMemo(() => {
@@ -817,7 +814,7 @@ export function App() {
     {
       sel: '.objectives',
       label: encounterUI(game.encounter)?.help?.label ?? 'Objectives',
-      guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
+      guide: encounterUI(game.encounter)?.guide.name,
       text: encounterUI(game.encounter)?.help?.text ?? '',
     },
     {
@@ -976,7 +973,6 @@ export function App() {
               simple={simple}
               projections={aimProjections}
               picking={aimSlot !== null && !frames}
-              barrierHidden={aimSlot !== null && barrierBrokenBefore(slots, aimSlot)}
               target={aimSlot !== null ? (slots[aimSlot]?.target ?? null) : null}
               picks={aimSlot === 3 && aimMax > 1 ? (finisher?.picks ?? (aimTaunter ? [aimTaunter.id] : [])) : undefined}
               pickRoom={aimSlot === 3 && aimMax > 1 ? (finisher?.picks?.length ?? (aimTaunter ? 1 : 0)) < aimMax : false}
@@ -1082,13 +1078,10 @@ export function App() {
                 // A helper passing Split gives an aimed finisher one more target: ask for it.
                 const fin = slots[3];
                 if (i < 3 && MOVE[step.move].enabler?.kind === 'split' && fin && needsTarget(MOVE[fin.move])) {
-                  const next = slots.map((x, j) => (j === i ? step : x));
-                  if (!barrierOnFinisher(next)) {
-                    const have = fin.picks ?? (fin.target ? [fin.target] : []);
-                    setSlots((ss) => ss.map((x, j) => (j === i ? step : j === 3 ? { ...fin, picks: have, target: have[0] } : x)));
-                    setAimPrompt(`${MOVE[step.move].name} adds Split: pick one more target for ${MOVE[fin.move].name}.`);
-                    setAimSlot(3);
-                  }
+                  const have = fin.picks ?? (fin.target ? [fin.target] : []);
+                  setSlots((ss) => ss.map((x, j) => (j === i ? step : j === 3 ? { ...fin, picks: have, target: have[0] } : x)));
+                  setAimPrompt(`${MOVE[step.move].name} adds Split: pick one more target for ${MOVE[fin.move].name}.`);
+                  setAimSlot(3);
                 }
               }}
               onRemove={(i) => {
@@ -1355,7 +1348,7 @@ function Intro(props: {
       </button>
     </div>
   );
-  const sample = SAMPLE_ENCOUNTERS.find((e) => e.id === props.sampleEncounter) ?? SAMPLE_ENCOUNTERS[0];
+  const sample = (encounterUI(isEncounter(props.sampleEncounter) ? props.sampleEncounter : ENCOUNTERS[0]) ?? encounterUI(ENCOUNTERS[0])!).tile;
   return (
     <div className="wrap intro">
       <header className="title-hero">
@@ -1444,15 +1437,18 @@ function Intro(props: {
           No setup: {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')} and their {seasonLabel(SAMPLE_SEASON)} games are ready. Pick where they play.
         </p>
         <div className="enc-tiles" role="radiogroup" aria-label="Sample week encounter">
-          {SAMPLE_ENCOUNTERS.map((e) => (
-            <button key={e.id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === e.id} onClick={() => props.setSampleEncounter(e.id)}>
-              <span className="et-icon" aria-hidden="true">
-                {e.icon}
-              </span>
-              <strong>{e.name}</strong>
-              <span className="et-line">{e.line}</span>
-            </button>
-          ))}
+          {ENCOUNTERS.map((id) => {
+            const e = encounterUI(id)!.tile;
+            return (
+              <button key={id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === id} onClick={() => props.setSampleEncounter(id)}>
+                <span className="et-icon" aria-hidden="true">
+                  {e.icon}
+                </span>
+                <strong>{e.name}</strong>
+                <span className="et-line">{e.line}</span>
+              </button>
+            );
+          })}
         </div>
         <button className="btn big" onClick={props.onSample}>
           Play {sample.name}
@@ -1466,13 +1462,6 @@ function Intro(props: {
     </div>
   );
 }
-
-/** The sample week's encounters, as the title screen shows them. */
-const SAMPLE_ENCOUNTERS = [
-  { id: 'goblin-horde', icon: '👺', name: 'Goblin Raid', line: 'Hold the town gate' },
-  { id: 'crypt', icon: '💀', name: 'The Crypt', line: 'Stop the ritual' },
-  { id: 'dragon-lair', icon: '🐉', name: 'Dragon’s Lair', line: 'Rob a sleeping dragon' },
-] as const;
 
 // ---------- The possession builder ----------
 
@@ -1493,8 +1482,6 @@ export interface Sim {
   ready: boolean;
   /** Every enemy the whole play damages: HP before and after. */
   hits: { id: string; name: string; before: number; after: number; max: number; ko: boolean }[];
-  /** The Barrier soaks the play's first damaging move. */
-  barrierBroken: boolean;
   /** The horde's turn that would follow this play (with the current defenders). */
   horde?: {
     points: number;
@@ -1513,9 +1500,6 @@ export interface Sim {
     call: HordeCall | null;
   };
 }
-/** Whether a move earlier than slot i breaks the Barrier, so slot i can aim past it. */
-const barrierBrokenBefore = (slots: (BuildStep | null)[], i: number) =>
-  slots.slice(0, i).some((st) => st && (MOVE[st.move].damage ?? 0) > 0 && (MOVE[st.move].targets ?? 'none') !== 'none');
 
 /** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
 /** The coach's reason for a play: what sets up whom, what it scores, and who stays back on defense. */
@@ -1614,7 +1598,6 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       return { id: e.id, name: e.name.replace('Goblin ', ''), before: e.hp, after, max: e.maxHp, ko: after <= 0 };
     })
     .filter((x) => x.after < x.before);
-  const barrierBroken = g.barrierUp && !l.ctx.g.barrierUp;
   const points = l.ctx.g.score.party - g.score.party;
   const bucket = l.ctx.g.stats.party.shots > shotsBefore;
 
@@ -1622,26 +1605,6 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
   const notes: { t: string; ok: boolean }[] = [];
   for (const t of evaded) notes.push({ t, ok: false });
   for (const t of quickUsed) notes.push({ t, ok: true });
-  const order = slots.map((s, i) => (s ? { s, i, m: MOVE[s.move] } : null)).filter((x): x is { s: BuildStep; i: number; m: Move } => !!x);
-  const deals = (m: Move) => (m.damage ?? 0) > 0 && (m.targets ?? 'none') !== 'none';
-  let afterBarrier = order;
-  if (g.barrierUp) {
-    const first = order.find((x) => deals(x.m));
-    order
-      .filter((x) => (!first || x.i < first.i) && (x.m.targets ?? 'none') !== 'none' && !deals(x.m))
-      .forEach((x) => notes.push({ t: `${x.m.name} is stopped by the Barrier: put a damaging move before it.`, ok: false }));
-    if (!first) notes.push({ t: 'The Barrier is up: a damaging move has to break it first.', ok: false });
-    else if (first.i === 3) notes.push({ t: `The Barrier will absorb your finisher (no bucket). Put a damaging move in Start.`, ok: false });
-    else notes.push({ t: `${first.m.name} breaks the Barrier.`, ok: true });
-    afterBarrier = first ? order.filter((x) => x.i > first.i) : [];
-  }
-  if (blockUp(g)) {
-    const first = afterBarrier.find((x) => deals(x.m));
-    if (first && first.i === 3) {
-      if (first.m.sure || buffs.sure) notes.push({ t: 'Sure: the finisher gets through the Block.', ok: true });
-      else notes.push({ t: `The Block will cancel your finisher’s first hit. Add a cheap hit before it, or a Sure pass.`, ok: false });
-    } else if (first) notes.push({ t: `${first.m.name} takes the Block.`, ok: true });
-  }
   const t = taunter(g);
   if (t && fin && buffs.guided && (finMove?.damage ?? 0) > 0)
     notes.push({ t: `Guided: your finisher goes past the ${t.name.replace('Goblin ', '')}’s Taunt.`, ok: true });
@@ -1653,17 +1616,15 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       t:
         target?.kind === 'goblin'
           ? `No bucket: ${minionWord(g.encounter)} only score their takedowns.`
-          : target?.kind === 'wagon'
-            ? 'No bucket: the Loot wagon is treasure, not a Champion. Breaking it scores 3 and 5 gold.'
-            : target?.kind === 'grave'
-              ? 'No bucket for a grave: consecrating it scores 3.'
-              : target?.kind === 'charge'
-                ? 'No bucket for a charge: defusing it scores 1 and saves the gate.'
-                : target?.kind === 'chest'
-                  ? `No bucket: a chest is treasure. Opening it scores ${g.tuning.chestPoints} and ${g.tuning.chestGold} gold.`
-                  : target?.kind === 'trap' || target?.kind === 'vent'
-                    ? `No bucket for a trap: disarming it scores 1.`
-                    : 'No bucket: the finisher doesn’t get damage through.',
+          : target?.kind === 'grave'
+            ? 'No bucket for a grave: consecrating it scores 3.'
+            : target?.kind === 'charge'
+              ? 'No bucket for a charge: defusing it scores 1 and saves the gate.'
+              : target?.kind === 'chest'
+                ? `No bucket: a chest is treasure. Opening it scores ${g.tuning.chestPoints} and ${g.tuning.chestGold} gold.`
+                : target?.kind === 'trap' || target?.kind === 'vent'
+                  ? `No bucket for a trap: disarming it scores 1.`
+                  : 'No bucket: the finisher doesn’t get damage through.',
       ok: false,
     });
   }
@@ -1704,7 +1665,7 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       call,
     };
   }
-  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, barrierBroken, horde };
+  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, horde };
 }
 
 /** A stop on the horde's last turn: the next finisher gets Crit (Sure too if the play already gives it Crit). */
@@ -1792,9 +1753,6 @@ function BuilderSheet(props: {
   const name = (id?: string) => (id ? (g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '') : '');
   const targetText = (st: BuildStep, i: number) => {
     const m = MOVE[st.move];
-    // With the Barrier still up when this step fires, whatever it aims at, the Barrier takes it.
-    if (g.barrierUp && (m.targets ?? 'none') !== 'none' && !barrierBrokenBefore(slots, i))
-      return (m.damage ?? 0) > 0 ? '→ ✨ Barrier (breaks it)' : '→ ✨ Barrier (stopped)';
     if (!needsTarget(m)) return m.targets === 'all' ? 'every enemy' : '';
     if (i === 3) return st.picks?.length ? `→ ${st.picks.map(name).join(', ')}` : st.target ? `→ ${name(st.target)}` : 'pick a target';
     return st.target ? `→ ${name(st.target)}` : '→ finisher’s target';
@@ -1914,15 +1872,9 @@ function BuilderSheet(props: {
               {n.ok ? '✓' : '⚠'} <Rich>{n.t}</Rich>
             </span>
           ))}
-          {(sim.hits.length > 0 || sim.barrierBroken) && (
+          {sim.hits.length > 0 && (
             <div className="dmglist" aria-label="Damage by target">
               <span className="eyebrow">Damage by target</span>
-              {sim.barrierBroken && (
-                <span className="dmgrow">
-                  <span>✨ Barrier</span>
-                  <span className="ok">broken</span>
-                </span>
-              )}
               {sim.hits.map((h) => (
                 <span key={h.id} className="dmgrow">
                   <span>{h.name}</span>
@@ -2296,10 +2248,8 @@ function PlanScreen(props: {
       return plays >= 3 || n > h.touchesMax / 2 ? `${CLASS_INFO[c].name} is in ${plays} of ${props.playbook.length} plays with ${h.touchesMax} touches.` : null;
     })
     .filter(Boolean) as string[];
-  // Champions and the boss: everything with a player behind it (not the goblins, the wagon, graves or the Phylactery).
-  const champs = g.enemies
-    .filter((e) => !['goblin', 'wagon', 'grave', 'phylactery', 'chest', 'vent', 'trap'].includes(e.kind))
-    .sort((a, b) => a.quarter - b.quarter);
+  // Champions and the boss: everything with a player behind it (not the goblins, graves, the Phylactery or the Lair's objects).
+  const champs = g.enemies.filter((e) => !['goblin', 'grave', 'phylactery', 'chest', 'vent', 'trap'].includes(e.kind)).sort((a, b) => a.quarter - b.quarter);
   const OwnPlan = encounterUI(g.encounter)?.Plan;
   const goblins = g.enemies.filter((e) => e.kind === 'goblin');
   const openChamp = champs.find((e) => e.id === open);
@@ -2776,8 +2726,6 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
   firepot: 'Firepot',
   enervate: 'Enervate +2',
   command: 'Command +3',
-  warDrum: 'War Drum +2',
-  callPack: 'Pack +3',
 };
 
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
@@ -2819,9 +2767,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
       ))}
       {last && (
         <span className="cattack">
-          {name(last.id)}
-          {last.st.kind === 'toss' ? ' tosses a goblin' : ''} <span aria-label="attacks">⚔</span>{' '}
-          {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
+          {name(last.id)} <span aria-label="attacks">⚔</span> {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
         </span>
       )}
     </span>
@@ -2851,7 +2797,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   // The encounter's own lines, taken before the ram's (the Dragon's Lair's snore and the Goblin Raid's fuses and Wolf Riders are gate lines).
   const lairRowsList = encounterUI(g.encounter)?.callRows?.(g, horde, take) ?? [];
   // The ram (or, once the gate is down, the pillage).
-  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && x.game.gate.breached));
+  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && !!x.game.siege?.gate.breached));
   const ownObj = encounterUI(g.encounter)?.objectiveRow?.(g, horde, ramLines);
   const ramRow: CallRow = {
     key: 'ram',
@@ -3034,8 +2980,6 @@ function statusChips(g: Game, e: Enemy) {
   const armor = armorOf(g, e);
   if (armor > 0) out.push({ t: `Armor ${armor}`, c: 'cont' });
   if (hasQuick(e)) out.push({ t: '💨 Dodge', c: 'cont' });
-  if (e.barrier && !e.disabled) out.push({ t: '🥁 War Drum', c: 'cont' }, { t: '✨ Barrier or Pack', c: 'cont' });
-  if (e.block && blockUp(g)) out.push({ t: '✋ Block', c: 'cont' });
   out.push(...(encounterUI(g.encounter)?.chips?.(g, e) ?? []));
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
   if (e.disabled) out.push({ t: 'Disabled', c: 'ball' });
@@ -3091,8 +3035,6 @@ function Board(props: {
   projections: Map<string, Proj>;
   picking: boolean;
   target: string | null;
-  /** An earlier move in the play breaks the Barrier, so for this step it's already gone. */
-  barrierHidden?: boolean;
   /** Targets picked for a multi-target move, in order. */
   picks?: string[];
   /** A multi-target move can take another target. */
@@ -3115,7 +3057,7 @@ function Board(props: {
   const gob = (e: Enemy) => (
     <button
       key={e.id}
-      className={`gob ${shielded ? 'shielded' : ''} ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${isPicked(e.id) ? 'picked' : ''} ${hit(e.id) ? 'hit' : ''}`}
+      className={`gob ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${isPicked(e.id) ? 'picked' : ''} ${hit(e.id) ? 'hit' : ''}`}
       onClick={() => props.onPick(e.id)}
       aria-label={`${e.name}, ${e.hp} HP${e.onRam && g.encounter !== 'crypt' ? ', on the ram' : ''}`}
     >
@@ -3123,7 +3065,7 @@ function Board(props: {
       {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp} HP</span>
       {e.stripped && <span className="chip ball">Stripped</span>}
       {e.exposed > 0 && <span className="chip ball">Exp</span>}
-      {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
+      {props.picking && !props.picks && <span className="proj">+{props.projections.get(e.id)?.points ?? 0}</span>}
     </button>
   );
   const OwnPanel = encounterUI(g.encounter)?.MinionPanel;
@@ -3154,7 +3096,7 @@ function Board(props: {
     return (
       <button
         key={e.id}
-        className={`gob gobstack ${shielded ? 'shielded' : ''} ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${picked.length ? 'picked' : ''} ${members.some((x) => hit(x.id)) ? 'hit' : ''}`}
+        className={`gob gobstack ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${picked.length ? 'picked' : ''} ${members.some((x) => hit(x.id)) ? 'hit' : ''}`}
         onClick={tap}
         aria-label={`${members.length} ${noun}, ${e.hp} HP each${picked.length ? `, ${picked.length} picked` : ''}`}
       >
@@ -3163,37 +3105,12 @@ function Board(props: {
         <span className="num stackn">×{members.length}</span>
         {e.stripped && <span className="chip ball">Stripped</span>}
         {e.exposed > 0 && <span className="chip ball">Exp</span>}
-        {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
+        {props.picking && !props.picks && <span className="proj">+{props.projections.get(e.id)?.points ?? 0}</span>}
       </button>
     );
   };
-  const caster = field.find((e) => e.barrier);
-  const blocker = blockUp(g) ? field.find((e) => e.block) : undefined;
-  // The Barrier stands in front of the horde: cards stay readable, and any aim at them goes to the Barrier.
-  const shielded = g.barrierUp && !props.barrierHidden;
-  const aimLabel = (proj: ReactNode) => (shielded ? '✨ Barrier takes it' : proj);
   return (
     <div className="stack boardwrap">
-      {blocker && !g.barrierUp && (
-        <div className="blockbanner" role="note">
-          <strong>✋ Block</strong>
-          <span className="small">The {blocker.name.replace('Goblin ', '')} cancels the first hit on any enemy this possession. Sure moves get through.</span>
-        </div>
-      )}
-      {shielded && (
-        <button
-          className={`barrier ${props.picking ? 'target' : ''} ${props.frame?.target === 'barrier' ? 'hit' : ''}`}
-          onClick={() => props.onPick(caster?.id ?? field[0]?.id ?? '')}
-          aria-label="The Barrier: it takes the first damaging hit, then breaks"
-        >
-          <span className="barrier-title">✨ Barrier</span>
-          <span className="small">
-            {props.picking
-              ? 'Tap it or any enemy: the Barrier takes this hit. A damaging move breaks it.'
-              : 'In front of the whole horde: it takes the first damaging hit, then breaks.'}
-          </span>
-        </button>
-      )}
       <div className="enemies">
         {(() => {
           // Open graves are identical: one card with a count. A tap aims at the next one (or unpicks, as with minions).
@@ -3213,7 +3130,7 @@ function Board(props: {
           return (
             <button
               key={e.id}
-              className={`ecard ${shielded ? 'shielded' : ''} ${props.picking ? 'target' : ''} ${gPicked.length ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${graveSet.some((x) => hit(x.id)) ? 'hit' : ''}`}
+              className={`ecard ${props.picking ? 'target' : ''} ${gPicked.length ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${graveSet.some((x) => hit(x.id)) ? 'hit' : ''}`}
               onClick={tapCard}
               data-kind={e.kind}
               disabled={!!props.picking && ((!!e.necro && warded(g)) || !!e.aloof)}
@@ -3268,7 +3185,7 @@ function Board(props: {
                                           ? 'A chest with teeth'
                                           : 'Treasure'}
               </span>
-              <div className={`bar ${e.kind === 'wagon' || e.kind === 'chest' ? 'gate' : 'horde'}`}>
+              <div className={`bar ${e.kind === 'chest' ? 'gate' : 'horde'}`}>
                 <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
               </div>
               <div className="meta num">
@@ -3299,7 +3216,7 @@ function Board(props: {
                   );
                 })()}
               </div>
-              {props.picking && !props.picks && <span className="proj">{aimLabel(projText(props.projections.get(e.id)))}</span>}
+              {props.picking && !props.picks && <span className="proj">{projText(props.projections.get(e.id))}</span>}
             </button>
           );
         })}
@@ -3720,12 +3637,7 @@ function Final(props: {
         </p>
       )}
       {OwnEnd && <OwnEnd game={g} />}
-      {(!PLAYTEST || (!!g.gold && !g.lair)) && (
-        <p className="muted">
-          {!PLAYTEST && `Average ${avg.toFixed(1)} seconds per possession (target: about 20). `}
-          {g.gold && !g.lair ? `${g.gold} gold from the loot wagon.` : ''}
-        </p>
-      )}
+      {!PLAYTEST && <p className="muted">{`Average ${avg.toFixed(1)} seconds per possession (target: about 20). `}</p>}
       {props.practice && props.onBuild && (
         <div className="panel firstgame">
           <span className="eyebrow">Practice done</span>
@@ -3844,7 +3756,7 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
     const play: Play = { id: 'preview', name, steps, tags: [] };
     const base = newGame(props.tuning, props.difficulty);
     for (const e of base.enemies) {
-      e.arrived = e.kind !== 'wagon';
+      e.arrived = true;
       e.onRam = false;
     }
     base.enemies.filter((e) => e.kind === 'goblin').forEach((gb, i) => (gb.onRam = i < 4));
@@ -3939,7 +3851,7 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
           <select id="preview-vs" value={vs} onChange={(e) => setVs(e.target.value)} style={{ padding: 4, borderRadius: 6 }}>
             {(['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'goblin'] as const).map((k) => (
               <option key={k} value={k}>
-                {ENEMY_INFO[k].name}
+                {enemyInfo(k).name}
               </option>
             ))}
           </select>
@@ -4131,12 +4043,8 @@ function Menu(props: {
   );
 }
 
-/** The Guide's encounter entries, by encounter id and the row's name. */
-const GUIDE_ENCOUNTERS: [Encounter, string][] = [
-  ['goblin-horde', 'The Goblin Raid'],
-  ['crypt', 'The Crypt'],
-  ['dragon-lair', 'The Dragon’s Lair'],
-];
+/** The Guide's encounter entries (each encounter's ui.tsx: `guide`), by encounter id and the row's name. */
+const GUIDE_ENCOUNTERS: [Encounter, string][] = ENCOUNTERS.map((id) => [id, encounterUI(id)!.guide.name]);
 /** The Guide's How to play cards: the core loop in five short steps (Dec 5, teaching phase 2). The Rules tab has the rest. */
 const LEARN: [string, string, string][] = [
   [
@@ -4225,18 +4133,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
       'Statuses',
       'Taunted: attacks the Warrior. Exposed: +3 from every hit this possession (Marked: through the next one too). Disabled: out of the horde’s next play, and loses its Taunt or Dodge. Slowed: loses Dodge, and its next hit deals half.',
     ],
-    [
-      'The Goblin Raid',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Earthquake (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Dodge Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
-    ],
-    [
-      'The Crypt',
-      'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
-    ],
-    [
-      'The Dragon’s Lair',
-      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
-    ],
+    ...ENCOUNTERS.map((id): [string, string] => [encounterUI(id)!.guide.name, encounterUI(id)!.guide.text]),
     [
       'Your playbook',
       'Four saved plays, set before tip-off. Each encounter starts on plays suggested for it; change one and that encounter keeps your book next time. Suggest plays goes back to the suggested four.',

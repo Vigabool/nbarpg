@@ -1,6 +1,71 @@
-/** The Goblin Raid's own plays: the horde's plays, the suggested book and the bots' plans. Its cast is the shared one (ENEMY_INFO in content.ts). Data only. */
+/** The Goblin Raid's own words and plays: its cast, the horde's plays, the suggested book and the bots' plans. Data only. */
 import type { EncounterContent } from '../types';
-import type { BotPath, HordePlay } from '../../content';
+import type { BotPath, EnemyInfo, EnemyKind, HordePlay } from '../../content';
+
+/** The Goblin Raid's cast. */
+export const RAID_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
+  goblin: {
+    name: 'Goblin',
+    icon: '👺',
+    job: 'Pushes the ram: each one pushing adds a quarter of its hit on the gate. Once the gate falls, every goblin on the field pillages for 1 a turn. A finisher that only hits goblins scores no bucket, just their takedowns.',
+  },
+  shaman: {
+    name: 'Goblin Shaman',
+    icon: '🌋',
+    mirrors: 'assists leader',
+    job: 'Earthquake: it charges for an enemy turn, then shakes the gate on the next. A hit of 6 or more while it’s about to strike (🌋 1) breaks the spell and it starts over; a splash won’t. Disabled, it doesn’t charge.',
+  },
+  hexer: {
+    name: 'Goblin Hexer',
+    icon: '🔮',
+    mirrors: 'top scorer',
+    job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Dodge. Hits when no one else can.',
+  },
+  sharpshooter: {
+    name: 'Goblin Sharpshooter',
+    icon: '🎯',
+    mirrors: 'second scorer',
+    job: 'The horde’s main hitter, from tip-off. Dodge: the first hit on it each possession misses.',
+  },
+  cutthroat: {
+    name: 'Goblin Sapper',
+    icon: '🧨',
+    mirrors: 'steals leader',
+    job: 'Plants a charge at the gate on the enemy turn after it arrives, and another every other turn after that. Kill it and the charges stop. Disabled, it doesn’t plant.',
+  },
+  ogre: {
+    name: 'Troll',
+    icon: '🧌',
+    mirrors: 'leading rebounder',
+    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once, and Dodge can’t avoid it. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
+  },
+  chieftain: {
+    name: 'Goblin Chieftain',
+    icon: '👑',
+    mirrors: 'best opposing performance',
+    job: 'The boss, holding the army together from behind the lines. Rally: a goblin joins the ram every other enemy turn. Command: +3 to the horde’s play. Out of reach until no other Champion can strike or is still to come (the Bugbear Brute arrives in Q2): then the horde calls him as its finisher (+3), a possession before he strikes, and he stays in reach. Take him down and the army routs. Armor 2.',
+  },
+  firebomber: {
+    name: 'Goblin Firebomber',
+    icon: '🔥',
+    job: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. Firepot: in the horde’s play, before the strike, 3 damage to every hero (Armor counts; Dodge doesn’t avoid it). It scores nothing unless it takes a hero down, but it turns strikes into takedowns. A stop cancels it with the rest of the play.',
+  },
+  brute: {
+    name: 'Bugbear Brute',
+    icon: '🐻',
+    job: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, unless Guided; a wider one must include it) and Armor 1. A hitter in the horde’s plays. Disable it to drop the Taunt.',
+  },
+  wolf: {
+    name: 'Wolf Rider',
+    icon: '🐺',
+    job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Dodge: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
+  },
+  charge: {
+    name: 'Charge',
+    icon: '💣',
+    job: 'A Sapper’s explosive at the gate. It blows on the next enemy turn, damaging the gate. Take its HP down first to defuse it (+1): a real hit will, a splash like Spacing’s won’t. No bucket.',
+  },
+};
 
 /** The horde's plays, in priority order. */
 const RAID_PLAYS: HordePlay[] = [
@@ -46,7 +111,7 @@ const RAID_PLAYS: HordePlay[] = [
 const RAID_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 
 export const RAID_CONTENT: EncounterContent = {
-  info: {},
+  info: RAID_INFO,
   plays: RAID_PLAYS,
   playbook: RAID_PLAYBOOK,
   words: { name: 'Goblin Raid', nameIn: 'Goblin Raid', minionJob: 'crew the ram', toObjective: 'to the ram', objective: 'ram', minionScore: 'pillage' },

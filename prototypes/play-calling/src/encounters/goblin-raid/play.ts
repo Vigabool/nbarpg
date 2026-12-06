@@ -1,10 +1,8 @@
 // The Goblin Raid's part in the party's play: the Shaman's spell broken, the Troll's toll, the charges defused and the rout.
 import type { Cls } from '../../content';
-import { clone, hordeHit, type Enemy, type Frame, type Game } from '../../engine';
+import { clone, hordeHit, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
 import type { TakedownNote } from '../types';
-import { siegeOn, troll } from './rules';
-
-const short = (e: Enemy) => e.name.replace('Goblin ', '');
+import { gateOf, siegeOn, troll } from './rules';
 
 /** A hit that lands: the Shaman's spell breaks; a hit on the Chieftain (or the Troll) provokes the toll. */
 export function raidAfterHit(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean {
@@ -46,12 +44,12 @@ export function raidOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
  * Shaman flee (their charges with them), and so do the goblins unless the gate has fallen; no more waves come, and a standing Troll goes berserk. Returns the log's words.
  */
 export function rout(g: Game, by: Cls): string {
-  g.siege = { ...(g.siege ?? { tolled: [] }), routed: true, avenger: by };
+  g.siege = { ...g.siege!, routed: true, avenger: by };
   let sappers = 0;
   let shaman = false;
   let goblins = 0;
   // Before a breach the goblins flee with the rest (routGoblins); inside the town they keep pillaging.
-  const scatter = !g.gate.breached && !!g.tuning.routGoblins;
+  const scatter = !gateOf(g).breached && !!g.tuning.routGoblins;
   for (const x of g.enemies) {
     // The Wolf Riders answer to no one: the rout doesn't stop them coming, or send them home.
     if (x.kind === 'wolf') continue;
@@ -82,7 +80,7 @@ export function rout(g: Game, by: Cls): string {
   ].filter(Boolean);
   const many = goblins + sappers + (shaman ? 1 : 0) > 1;
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
-  const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
+  const lead = `${gateOf(g).breached ? '' : 'the ram is abandoned, '}${flee}`;
   return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
 }
 

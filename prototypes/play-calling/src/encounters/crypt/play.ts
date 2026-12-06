@@ -1,6 +1,6 @@
 /** The Crypt in the party's play: its objects' takedowns, and what a takedown does to the ritual and the dead. */
 import { enemyInfo, type Cls, type Move } from '../../content';
-import { goblin, onField, type Enemy, type Game } from '../../engine';
+import { goblin, onField, shortName as short, type Enemy, type Game } from '../../engine';
 import type { TakedownNote } from '../types';
 import { isDead, phylWarded, phylactery, wardCount, warded } from './rules';
 
@@ -83,7 +83,6 @@ export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
 }
 
 type Strike = { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void };
-const short = (e: Enemy) => e.name.replace('Goblin ', '');
 
 /** Why a hit can't land in the Crypt: graves and the phylactery take only holy damage, the ward, and the Wraith (only spells and holy hits touch it; the first makes it solid). */
 export function cryptGuarded(g: Game, e: Enemy, s: Strike): string | undefined {
