@@ -1398,37 +1398,78 @@ function Intro(props: {
   firstTime: boolean;
   onPractice: () => void;
 }) {
-  const practicePanel = (
-    <div className={`panel ${props.firstTime ? 'firstgame' : ''}`}>
-      <span className="eyebrow">{props.firstTime ? 'New here? Start here' : 'Practice game'}</span>
-      {props.firstTime && <h2>Play your first game</h2>}
-      <span className="small muted">
+  const practicePanel = props.firstTime ? (
+    <section className="panel mode firstgame">
+      <span className="mode-tag">New here? Start here</span>
+      <h2>Play your first game</h2>
+      <p className="small muted">
         A practice game against a smaller goblin raid, on Normal, with the coach’s tips for the first few possessions. Five heroes are ready to go: no setup.
-      </span>
-      <button className={`btn big ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
-        {props.firstTime ? 'Play your first game' : 'Practice with tips'}
+      </p>
+      <button className="btn big primary" onClick={props.onPractice}>
+        Play your first game
+      </button>
+    </section>
+  ) : (
+    <div className="practice-row">
+      <span className="small muted">Want a refresher? A small goblin raid with the coach’s tips.</span>
+      <button className="btn" onClick={props.onPractice}>
+        Practice with tips
       </button>
     </div>
   );
+  const sample = SAMPLE_ENCOUNTERS.find((e) => e.id === props.sampleEncounter) ?? SAMPLE_ENCOUNTERS[0];
   return (
-    <div className="wrap">
-      <div className="hero-title">
-        <span className="eyebrow">A Fantasy Basketball RPG</span>
+    <div className="wrap intro">
+      <header className="title-hero">
+        <svg className="title-court" viewBox="0 0 400 260" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <circle cx="200" cy="0" r="70" />
+          <circle cx="200" cy="0" r="22" />
+          <path d="M120 260 V170 H280 V260" />
+          <path d="M150 170 A50 50 0 0 1 250 170" />
+          <path d="M40 260 V215 A165 165 0 0 1 360 215 V260" />
+        </svg>
+        <span className="title-kicker">A Fantasy Basketball RPG</span>
         <h1>
           Box Score <span>Heroes</span>
         </h1>
-        <p>
-          The Goblin Horde, the Crypt and the Dragon’s Lair, played as a basketball game: four quarters, twelve possessions. Read the horde’s call, build your
-          possession around one big finish, and outscore them.
-        </p>
-        <p className="muted small">
-          Build a roster from the {seasonLabel(CURRENT_SEASON)} season, pick the week’s games, and play the horde they bring. Or jump straight in with the
-          sample week ({FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')}, from {seasonLabel(SAMPLE_SEASON)}).
-        </p>
-        {liveNote(CURRENT_SEASON) && <p className="muted small">{liveNote(CURRENT_SEASON)}</p>}
-      </div>
+        <p className="title-pitch">Real NBA box scores power your heroes. Draw up the plays, read the horde, and win the game.</p>
+        <div className="title-board" aria-hidden="true">
+          <span className="tb-side party">Heroes</span>
+          <span className="tb-clock">Q1 · 12 possessions</span>
+          <span className="tb-side horde">Horde</span>
+        </div>
+      </header>
+
+      <ol className="title-steps">
+        <li>
+          <span className="ts-icon" aria-hidden="true">
+            📊
+          </span>
+          <span>
+            <strong>Real games, real power.</strong> Each hero is an NBA player, as strong as their box scores from this week’s games.
+          </span>
+        </li>
+        <li>
+          <span className="ts-icon" aria-hidden="true">
+            📋
+          </span>
+          <span>
+            <strong>Call the play.</strong> Chain your heroes’ moves into set plays, each passing a bonus to the next, then pick a target and run it.
+          </span>
+        </li>
+        <li>
+          <span className="ts-icon" aria-hidden="true">
+            🏆
+          </span>
+          <span>
+            <strong>Outscore the horde.</strong> Four quarters against goblins, the undead or a dragon. Read the horde’s call and answer it.
+          </span>
+        </li>
+      </ol>
+
       {props.firstTime && practicePanel}
-      <div className="panel">
+
+      <div className="difficulty-row">
         <span className="eyebrow">Difficulty</span>
         <div className="opt-group">
           {(['normal', 'hard'] as Difficulty[]).map((d) => (
@@ -1437,41 +1478,49 @@ function Intro(props: {
             </button>
           ))}
         </div>
-        <span className="small muted">
-          On Hard, a Champion’s hit on a hero scores 3 instead of 2, the Crypt’s ritual scores 1 more a turn, and the horde’s halftime adjustment lasts the
-          whole second half (on Normal, only the third quarter).
-        </span>
+        <details className="more">
+          <summary>What Hard changes</summary>
+          <span className="small muted">
+            A Champion’s hit on a hero scores 3 instead of 2, the Crypt’s ritual scores 1 more a turn, and the horde’s halftime adjustment lasts the whole
+            second half (on Normal, only the third quarter).
+          </span>
+        </details>
       </div>
-      <button className={`btn big ${props.firstTime ? '' : 'primary'}`} onClick={props.onBuild}>
-        Build your roster
-      </button>
-      <div className="panel">
-        <span className="eyebrow">Sample week</span>
-        <span className="small muted">The same five heroes and games, against the encounter you pick.</span>
-        <div className="opt-group" role="radiogroup" aria-label="Sample week encounter">
-          {(
-            [
-              ['goblin-horde', '👺 Goblin Horde'],
-              ['crypt', '💀 The Crypt'],
-              ['dragon-lair', '🐉 Dragon’s Lair'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              className="opt"
-              role="radio"
-              aria-checked={props.sampleEncounter === id}
-              aria-pressed={props.sampleEncounter === id}
-              onClick={() => props.setSampleEncounter(id)}
-            >
-              {label}
+
+      <section className="panel mode mode-full">
+        <span className="mode-tag">The full game</span>
+        <h2>Build your team</h2>
+        <p className="small">
+          Sign your heroes from the {seasonLabel(CURRENT_SEASON)} season, choose where they play, pick this week’s games, and face the horde those games bring.
+        </p>
+        {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
+        <button className={`btn big ${props.firstTime ? '' : 'primary'}`} onClick={props.onBuild}>
+          Build your roster
+        </button>
+      </section>
+
+      <section className="panel mode mode-quick">
+        <span className="mode-tag">Quick game</span>
+        <h2>Play the sample week</h2>
+        <p className="small muted">
+          No setup: {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')} and their {seasonLabel(SAMPLE_SEASON)} games are ready. Pick where they play.
+        </p>
+        <div className="enc-tiles" role="radiogroup" aria-label="Sample week encounter">
+          {SAMPLE_ENCOUNTERS.map((e) => (
+            <button key={e.id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === e.id} onClick={() => props.setSampleEncounter(e.id)}>
+              <span className="et-icon" aria-hidden="true">
+                {e.icon}
+              </span>
+              <strong>{e.name}</strong>
+              <span className="et-line">{e.line}</span>
             </button>
           ))}
         </div>
         <button className="btn big" onClick={props.onSample}>
-          Play the sample week
+          Play {sample.name}
         </button>
-      </div>
+      </section>
+
       {!props.firstTime && practicePanel}
       <button className="btn quiet" onClick={props.onGuide}>
         How it works
@@ -1479,6 +1528,13 @@ function Intro(props: {
     </div>
   );
 }
+
+/** The sample week's encounters, as the title screen shows them. */
+const SAMPLE_ENCOUNTERS = [
+  { id: 'goblin-horde', icon: '👺', name: 'Goblin Horde', line: 'Hold the town gate' },
+  { id: 'crypt', icon: '💀', name: 'The Crypt', line: 'Stop the ritual' },
+  { id: 'dragon-lair', icon: '🐉', name: 'Dragon’s Lair', line: 'Rob a sleeping dragon' },
+] as const;
 
 // ---------- The possession builder ----------
 
