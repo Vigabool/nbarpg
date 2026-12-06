@@ -1,8 +1,21 @@
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram), the pillage, and the Wolf Riders. */
-import { enemyInfo } from '../../content';
-import { addSplit, clone, disabledTag, goblin, onField, quarterOf, sanctuaryHolds, type Enemy, type Frame, type Game } from '../../engine';
+import { enemyInfo, tierIndex } from '../../content';
+import {
+  activeHeroes,
+  addSplit,
+  clone,
+  hordeHit,
+  disabledTag,
+  goblin,
+  onField,
+  quarterOf,
+  sanctuaryHolds,
+  type Enemy,
+  type Frame,
+  type Game,
+} from '../../engine';
 import type { TurnCtx } from '../types';
-import { boltDamage, chargeDamage, charges, crew, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
+import { shamanCast, boltDamage, chargeDamage, charges, crew, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
 
 /**
  * The Wolf Riders' turn: while the gate stands (and the army hasn't routed) each torches it for wolfGate; once the
@@ -177,4 +190,82 @@ export function raidObjective(g: Game, t: TurnCtx) {
     }
   }
   wolfTurn(g, frames);
+}
+
+/** A Rally or the Shaman's pack: n goblins join the ram (or the pillage). */
+export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
+  const who = by.name;
+  for (let i = 0; i < n; i++) {
+    const e = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter);
+    e.arrived = true;
+    e.summonedThisTurn = true;
+    e.onRam = !g.gate.breached && crew(g).length < g.tuning.ramCap;
+    g.enemies.push(e);
+  }
+  const rally = by.kind === 'chieftain';
+  frames.push({
+    game: clone(g),
+    text: rally
+      ? `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`
+      : `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`,
+    side: 'horde',
+    actor: by.id,
+    tag: { ev: 'summon', who, n, rally },
+  });
+}
+
+/** The Shaman casts before the called play: Call the Pack when the ram is short of crew, otherwise the Barrier. */
+export function shamanTurn(g: Game, frames: Frame[]) {
+  // The Shaman casts: Call the Pack when the ram is short of crew, otherwise the Barrier.
+  const shaman = onField(g).find((e) => e.barrier);
+  if (shaman && !shaman.disabled) {
+    const cast = shamanCast(g);
+    if (cast === 'pack') summon(g, tierIndex(shaman.tier ?? 'average') >= tierIndex('great') ? 3 : 2, frames, shaman);
+    else if (cast === 'barrier') {
+      g.barrierUp = true;
+      frames.push({
+        game: clone(g),
+        text: `${shaman.name} raises the Barrier: it stands in front of the horde for your next possession.`,
+        side: 'horde',
+        actor: shaman.id,
+        tag: { ev: 'barrier', who: shaman.name },
+      });
+    }
+  } else if (shaman?.disabled)
+    frames.push({
+      game: clone(g),
+      text: `${shaman.name} is Disabled: no cast and no War Drum this turn.`,
+      side: 'party',
+      actor: shaman.id,
+      tag: disabledTag(shaman, 'cast'),
+    });
+}
+
+/** After the called play: the Chieftain Rallies goblins every other turn, and the berserk Troll Rampages. */
+export function raidAfterCall(g: Game, t: TurnCtx) {
+  const { off, defense, frames } = t;
+  // The Chieftain calls two goblins every other enemy turn.
+  const chief = onField(g).find((e) => e.kind === 'chieftain');
+  if (chief) {
+    g.chieftainTurns += 1;
+    if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, g.tuning.rallyGoblins, frames, chief);
+  }
+  // The berserk Troll: a Rampage every enemy turn, on the hero who took the Chieftain down (then whoever hit it last).
+  const berserk = onField(g).find((e) => e.berserk);
+  if (berserk && !berserk.disabled) {
+    const hs = activeHeroes(g).filter((x) => !x.untargetable);
+    const pick = [g.siege?.avenger, berserk.lastHitBy].find((c) => c && hs.some((x) => x.cls === c)) ?? [...hs].sort((a, b) => a.hp - b.hp)[0]?.cls;
+    if (pick)
+      hordeHit(g, berserk, pick, Math.round(berserk.damage * (g.tuning.rampageMult - 1)), defense, off, frames, 'Rampage', {
+        ignoreArmor: true,
+        sure: !!g.tuning.trollSure,
+      });
+  } else if (berserk?.disabled)
+    frames.push({
+      game: clone(g),
+      text: `${berserk.name} is Disabled: no Rampage this turn.`,
+      side: 'party',
+      actor: berserk.id,
+      tag: disabledTag(berserk, 'rampage'),
+    });
 }

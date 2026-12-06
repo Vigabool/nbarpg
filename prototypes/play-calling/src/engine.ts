@@ -45,6 +45,7 @@ export {
   wakesNow,
 } from './encounters/dragon-lair/rules';
 export { gorgerTarget } from './encounters/dragon-lair/turn';
+import { summon } from './encounters/goblin-raid/turn';
 import {
   piles,
   wight,
@@ -2209,27 +2210,6 @@ function firepot(g: Game, actor: Enemy, frames: Frame[]) {
   });
 }
 
-function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
-  const who = by.name;
-  for (let i = 0; i < n; i++) {
-    const e = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter);
-    e.arrived = true;
-    e.summonedThisTurn = true;
-    e.onRam = !g.gate.breached && crew(g).length < g.tuning.ramCap;
-    g.enemies.push(e);
-  }
-  const rally = g.encounter !== 'crypt' && by.kind === 'chieftain';
-  frames.push({
-    game: clone(g),
-    text: rally
-      ? `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`
-      : `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`,
-    side: 'horde',
-    actor: by.id,
-    tag: { ev: 'summon', who, n, rally },
-  });
-}
-
 function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[], roll = true) {
   const off = new Set(defenders(g, inPlay));
   g.blocked = false;
@@ -2240,31 +2220,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (enc.turnStart?.(g, frames)) return;
   // Sanctuary: every hero has Armor +3 while it holds.
   if (g.sanctuary > 0) for (const h of activeHeroes(g)) h.armor += 3;
-  // The Shaman casts: Call the Pack when the ram is short of crew, otherwise the Barrier.
-  const shaman = onField(g).find((e) => e.barrier);
-  if (shaman && !shaman.disabled) {
-    const cast = shamanCast(g);
-    if (cast === 'pack') summon(g, tierIndex(shaman.tier ?? 'average') >= tierIndex('great') ? 3 : 2, frames, shaman);
-    else if (cast === 'barrier') {
-      g.barrierUp = true;
-      frames.push({
-        game: clone(g),
-        text: `${shaman.name} raises the Barrier: it stands in front of the horde for your next possession.`,
-        side: 'horde',
-        actor: shaman.id,
-        tag: { ev: 'barrier', who: shaman.name },
-      });
-    }
-  } else if (shaman?.disabled)
-    frames.push({
-      game: clone(g),
-      text: `${shaman.name} is Disabled: no cast and no War Drum this turn.`,
-      side: 'party',
-      actor: shaman.id,
-      tag: disabledTag(shaman, 'cast'),
-    });
-
-  // The encounter's setups before the called play (the Dragon's Lair: the chant, and the dragon waking).
+  // The encounter's setups before the called play (the Dragon's Lair: the chant, and the dragon waking; the Crypt: Raise Dead; the Goblin Raid: the Shaman's cast).
   enc.setups?.(g, frames);
 
   // The called play, or a new one if its actors are gone.
@@ -2419,31 +2375,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
     });
   }
 
-  // The Chieftain calls two goblins every other enemy turn.
-  const chief = onField(g).find((e) => e.kind === 'chieftain');
-  if (chief) {
-    g.chieftainTurns += 1;
-    if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, g.encounter === 'crypt' ? 2 : g.tuning.rallyGoblins, frames, chief);
-  }
-  // The berserk Troll: a Rampage every enemy turn, on the hero who took the Chieftain down (then whoever hit it last).
-  const berserk = onField(g).find((e) => e.berserk);
-  if (berserk && !berserk.disabled) {
-    const hs = activeHeroes(g).filter((x) => !x.untargetable);
-    const pick = [g.siege?.avenger, berserk.lastHitBy].find((c) => c && hs.some((x) => x.cls === c)) ?? [...hs].sort((a, b) => a.hp - b.hp)[0]?.cls;
-    if (pick)
-      hordeHit(g, berserk, pick, Math.round(berserk.damage * (g.tuning.rampageMult - 1)), defense, off, frames, 'Rampage', {
-        ignoreArmor: true,
-        sure: !!g.tuning.trollSure,
-      });
-  } else if (berserk?.disabled)
-    frames.push({
-      game: clone(g),
-      text: `${berserk.name} is Disabled: no Rampage this turn.`,
-      side: 'party',
-      actor: berserk.id,
-      tag: disabledTag(berserk, 'rampage'),
-    });
-  // The encounter's own actions after the horde's play (the Crypt: the Death Bolt, the Wail, the Shambling Mass).
+  // The encounter's own actions after the horde's play (the Crypt: the Death Bolt, the Wail, the Shambling Mass; the Goblin Raid: the Rally and the berserk Troll).
   enc.afterCall?.(g, { off, defense, ramBoost, frames });
   // The encounter's own turn: its objective (the ram, the ritual, the lair), after the horde's play.
   enc.objective(g, { off, defense, ramBoost, frames });
