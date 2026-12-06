@@ -1569,13 +1569,13 @@ const SAMPLE_ENCOUNTERS = [
 // ---------- The possession builder ----------
 
 /** One slot of the builder: a hero, their move, and (for aimed moves) a target or the finisher's picks. */
-interface BuildStep {
+export interface BuildStep {
   cls: Cls;
   move: string;
   target?: string;
   picks?: string[];
 }
-interface Sim {
+export interface Sim {
   /** The buffs the helpers have built up for the finisher. */
   buffs: Carry;
   /** What the play does: damage, takedowns and points. */
@@ -1649,7 +1649,7 @@ function playWhy(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
 }
 
 /** A saved play laid into the builder's slots: its last step finishes, the rest start and support. */
-function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
+export function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
   const next: (BuildStep | null)[] = [null, null, null, null];
   p.steps.slice(0, -1).forEach((st, k) => (next[k] = { cls: st.cls, move: st.move }));
   const last = p.steps[p.steps.length - 1];
@@ -1657,7 +1657,7 @@ function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
   return next;
 }
 
-function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense): Sim {
+export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense): Sim {
   const fin = slots[3];
   const primary = fin?.picks?.[0] ?? fin?.target;
   const finMove = fin ? MOVE[fin.move] : null;
@@ -3349,7 +3349,7 @@ function Objectives(props: { game: Game }) {
 }
 
 /** One line of the horde's projected turn. */
-interface HordeLine {
+export interface HordeLine {
   t: string;
   pts?: number;
   side: string;
@@ -3357,7 +3357,7 @@ interface HordeLine {
   target?: string;
   game: Game;
 }
-interface CallRow {
+export interface CallRow {
   key: string;
   label: ReactNode;
   /** Points, or a word for actions that don't score (BARRIER, PACK). */
@@ -3669,7 +3669,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
 }
 
 /** The horde's turn as a short list of actions, from the projection of the play you're building. */
-function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
+export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const rows: CallRow[] = [];
   const lines = horde?.lines ?? [];
   const used = new Set<HordeLine>();

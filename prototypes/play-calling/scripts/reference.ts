@@ -48,6 +48,7 @@ import { PRACTICE_SALT, PRACTICE_TUNING } from '../src/practice';
 import { Defense, Offense, type SummaryReplay } from '../src/summary';
 import { setWeek, type WeekData } from '../src/week';
 import { buildWeek, sampleWeek } from '../src/setup/buildWeek';
+import { callRows, presetSlots, simulateBuild, type BuildStep } from '../src/App';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
 const FILE = new URL('./reference.json', import.meta.url);
@@ -118,10 +119,42 @@ function pageText(html: string): string[] {
     .filter(Boolean);
 }
 
+/** What the player aims a play at: the finisher's target, and its picks (Split, multi-target finishers). */
+interface Aim {
+  play: Play;
+  targetId: string;
+  picks?: string[];
+}
+
+/**
+ * The board as the app shows it while the player builds: the builder's notes and Horde calls (the horde's turn that
+ * would follow). `aim` loads the play into the builder the way Coach's Call or a play chip does; none is an empty builder.
+ */
+function board(g: Game, aim?: Aim): string[] {
+  const slots: (BuildStep | null)[] = aim ? presetSlots(aim.play, aim.targetId) : [null, null, null, null];
+  if (aim?.picks && slots[3]) slots[3] = { ...slots[3], picks: aim.picks };
+  const inPlay = new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls));
+  const sim = simulateBuild(g, slots, autoDefense(g, inPlay));
+  const h = sim.horde;
+  const out = [
+    `shot +${sim.shot.points}${sim.ready ? '' : ' (not ready)'}`,
+    ...sim.notes.map((n) => `${n.ok ? 'note ✓' : 'note ✗'} ${n.t}`),
+    h ? `horde +${h.points} stop ${h.stop} armor ${h.armorStop} guard ${h.guard ?? '-'} call ${h.call?.playId ?? '-'}` : 'horde -',
+  ];
+  for (const r of callRows(g, h)) {
+    const label = pageText(renderToStaticMarkup(createElement('span', null, r.label))).join(' ');
+    out.push(`row ${r.key} | ${label} | ${r.value ?? ''} | ${r.badge ?? ''}${r.effect ? ' | fx' : ''}${r.detail.length ? ` | ${r.detail.join(' / ')}` : ''}`);
+  }
+  return out;
+}
+
 interface PossRecord {
   n: number;
   call: string;
   score: string;
+  /** The board at the possession's start (empty builder), then with the chosen play loaded. */
+  start: string[];
+  board: string[];
   frames: string[];
   offense: string[];
   defense: string[];
@@ -141,7 +174,7 @@ interface GameRecord {
 function record(
   g0: Game,
   book: Play[],
-  choose: (g: Game) => { game: Game; frames: Frame[]; play: Play | null; call: string },
+  choose: (g: Game) => { game: Game; frames: Frame[]; play: Play | null; call: string; aim?: Aim },
   meta: { practice?: boolean } = {},
 ): GameRecord {
   let g = g0;
@@ -155,6 +188,7 @@ function record(
       continue;
     }
     const before = g;
+    const start = board(g);
     const r = choose(g);
     g = r.game;
     const replay: SummaryReplay = { frames: r.frames, play: r.play, before, after: g, possession: before.possession };
@@ -163,6 +197,8 @@ function record(
       n: before.possession + 1,
       call: r.call,
       score: `${g.score.party}-${g.score.horde}`,
+      start,
+      board: r.aim ? board(before, r.aim) : [],
       frames: r.frames.map(frameLine),
       offense: pageText(renderToStaticMarkup(createElement(Offense, { r: replay }))),
       defense: pageText(renderToStaticMarkup(createElement(Defense, { r: replay }))),
@@ -191,7 +227,7 @@ function smart(book: Play[], path?: BotPath) {
     if (!best) return { ...holdPossession(g, autoDefense(g, new Set())), play: null, call: 'held the ball' };
     const play = pool.find((p) => p.id === best.playId)!;
     const r = runPossession(g, play, best.targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls))));
-    return { ...r, play, call: `${play.name} on ${targetName(g, best.targetId)}` };
+    return { ...r, play, call: `${play.name} on ${targetName(g, best.targetId)}`, aim: { play, targetId: best.targetId } };
   };
 }
 
@@ -201,7 +237,12 @@ function builder(path?: BotPath) {
     const b = buildCall(g, TEMPLATES, path);
     if (!b) return { ...holdPossession(g, autoDefense(g, new Set())), play: null, call: 'held the ball' };
     const r = runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls))));
-    return { ...r, play: b.play, call: `${b.play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, b.targetId)}` };
+    return {
+      ...r,
+      play: b.play,
+      call: `${b.play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, b.targetId)}`,
+      aim: { play: b.play, targetId: b.targetId },
+    };
   };
 }
 
@@ -216,7 +257,12 @@ function runAsApp(g: Game, book: Play[], play: Play, targetId: string, picks?: s
   });
   const r = finishLive(l, autoDefense(g, new Set(play.steps.map((s) => s.cls))));
   const shown: Play = { id: saved?.id ?? 'built', name: saved?.name ?? play.name, steps: play.steps, tags: [] };
-  return { ...r, play: shown, call: `${play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, targetId)}` };
+  return {
+    ...r,
+    play: shown,
+    call: `${play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, targetId)}`,
+    aim: { play, targetId, picks },
+  };
 }
 
 /** The Practice game: the coach's three scripted calls, then Coach's Call every possession. */
