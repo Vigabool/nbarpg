@@ -78,6 +78,8 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     if (e.exposed > b.exposed) boxes.push({ cap: e.exposed > 1 ? 'Marked' : 'Exposed', c: 'fx' });
     if (e.disabled && !b.disabled) boxes.push({ cap: 'Disabled', c: 'fx' });
     if (e.taunted && !b.taunted) boxes.push({ cap: 'Taunted', c: 'fx' });
+    // A hit that a Quick enemy dodges deals nothing, but it uses up the Quick: say so, so the enemy isn't missing.
+    if (b.quick && e.quickUsed && !b.quickUsed) boxes.push({ cap: 'Loses Quick', c: 'fx' });
     if (e.stripped && !b.stripped) boxes.push({ cap: 'Off the ram', c: 'fx' });
     if (e.pile && !b.pile) boxes.push({ cap: 'Bone pile', c: 'fx' });
     const pts: Box[] = [];
@@ -197,7 +199,7 @@ function Offense(props: { r: SummaryReplay }) {
         </p>
       ))}
       {steps.map((s, i) => (
-        <div key={i} className="sum-step">
+        <div key={i} className="sum-step" data-step={i}>
           <div className="sum-stephead">
             <span className="sum-n num">{i + 1}</span>
             <span className="sum-who">

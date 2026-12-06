@@ -52,6 +52,8 @@ export interface CoachStep {
    * script. Defaults to `sel` for tips without an `ok` button (they wait for that tap) and to nothing for tips with one.
    */
   allow?: string;
+  /** For a target too tall to sit beside: put the bubble at the bottom of the screen, not over the target's top edge. */
+  low?: boolean;
 }
 
 /** Taps that always go through: the tip itself and the rule pop-up a term in it opens. */
@@ -69,6 +71,11 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
     if (!el) return;
     // A play button can sit off the side of the play bar's scrolling row.
     if (el.closest('.presetrow')) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    // A card in the possession summary scrolls inside its sheet.
+    if (el.closest('.sheet.replay')) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     // Fixed and sticky parts of the screen are always in view; anything else is brought to the middle if it's hidden.
     const r = el.getBoundingClientRect();
     const sheet = rectOf('.sheet');
@@ -127,9 +134,11 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
       ? { bottom: vh - r!.top + 12 }
       : side === 'below'
         ? { top: r!.bottom + 12 }
-        : side === 'over'
-          ? { top: Math.max(8, Math.min(r!.top + 12, vh - h)) }
-          : { bottom: 16 };
+        : side === 'over' && step.low
+          ? { bottom: 16 }
+          : side === 'over'
+            ? { top: Math.max(8, Math.min(r!.top + 12, vh - h)) }
+            : { bottom: 16 };
   return (
     <>
       {rings.length > 1 && <div className="coach-dim" aria-hidden />}

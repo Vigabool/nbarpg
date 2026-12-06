@@ -669,13 +669,52 @@ export function App() {
           };
     if (screen !== 'game') return null;
     if (replay) {
-      // A stop on the second possession is the coach's chance to explain the fast break, on the defense page.
+      // The second possession's summary walks through Lockdown step by step, then explains a stop on the defense page.
       if (replay.possession === 1) {
-        if (sumPage === 'offense' || !replay.after.fastBreak) return null;
+        if (sumPage === 'offense') {
+          if (replay.play?.id !== 'lockdown') return null;
+          // Read the numbers off the replay: the Wizard's HP after Empower, and the Anchor's points.
+          const after = (si: number) => [...replay.frames].reverse().find((f) => f.step === si)?.game;
+          const wiz = after(1)?.heroes.wizard;
+          const fin = replay.frames.filter((f) => f.step === 2 && f.side === 'party' && f.pts);
+          const bucket = fin.find((f) => f.kind === 'step')?.pts ?? 0;
+          const kos = fin.filter((f) => f.kind === 'ko');
+          const koName = (f: (typeof kos)[number]) => {
+            const e = replay.before.enemies.find((x) => x.id === f.target);
+            return e?.kind === 'charge' ? 'the charge' : `the ${(e?.name ?? 'enemy').replace('Goblin ', '')}`;
+          };
+          const total = fin.reduce((t, f) => t + (f.pts ?? 0), 0);
+          if (!coachAck.includes('off1-spacing'))
+            return {
+              id: 'off1-spacing',
+              sel: '.sum-step[data-step="0"]',
+              low: true,
+              title: 'Lockdown, step by step',
+              text: 'Each card is one hero’s step. The Wizard’s Spacing hit every enemy for 2, except the Sharpshooter: it’s Quick, so it dodged the hit and took no damage, but that used up its Quick (Loses Quick). That’s the point: now the Anchor can’t miss it. Spacing then passed Split and Quick on down the play.',
+              ok: 'Next',
+            };
+          if (!coachAck.includes('off1-heal'))
+            return {
+              id: 'off1-heal',
+              sel: '.sum-step[data-step="1"]',
+              title: 'Lockdown, step by step',
+              text: `The Cleric’s Empower healed the most injured hero: your Wizard${wiz ? `, back up to ${wiz.hp} HP` : ''}. It passed Crit (+50% damage) on to the Warrior’s Anchor, along with Spacing’s Split and Quick.`,
+              ok: 'Next',
+            };
+          return {
+            id: 'off1-score',
+            sel: '.sum-step[data-step="2"]',
+            allow: '.sum-next',
+            title: 'Lockdown, step by step',
+            text: `The Warrior’s Anchor is the finisher, and it scored +${total}.${bucket ? ` A hit on its target is a bucket: +${bucket}.` : ''}${kos.length ? ` Each takedown scores too: ${kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ')}.` : ''} It also Taunted every enemy. Tap Next ▸ for the horde’s turn.`,
+          };
+        }
+        if (!replay.after.fastBreak) return null;
         const dodged = replay.frames.some((f) => /is Quick and dodges/.test(f.result ?? f.text));
         return {
           id: 'summary-stop',
-          sel: '.sum-next',
+          sel: '.sum-stop',
+          allow: '.sum-next',
           title: 'A stop!',
           text: `${dodged ? 'Anchor’s Taunt sent the horde’s strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.' : 'Your defense stopped the horde’s strike.'} That’s a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. Tap Next ▸.`,
         };
