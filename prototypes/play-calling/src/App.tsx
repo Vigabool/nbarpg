@@ -348,6 +348,8 @@ export function App() {
   const [coachAck, setCoachAck] = useState<string[]>([]);
   /** The ? overlay is open. */
   const [helpOpen, setHelpOpen] = useState(false);
+  /** The possession summary's page on screen (the coach has a tip for each). */
+  const [sumPage, setSumPage] = useState<'offense' | 'defense'>('offense');
   /** First-sight cards the player has closed, and whether they turned them all off. */
   const [seen, setSeen] = useState<string[]>(saved.seen ?? []);
   const [seenOff, setSeenOff] = useState(saved.seenOff ?? false);
@@ -596,6 +598,7 @@ export function App() {
   function begin(g: Game, fr: Frame[], play: Play | null, call: string, s: number) {
     setHistory((h) => [...h, game]);
     setReplay({ frames: fr, play, before: game, after: g, possession: game.possession });
+    setSumPage('offense');
     clearBuild();
     setPlanOpen(false);
     setLog((l) => [...l, logEntry(game.possession + 1, call, s, fr, g)]);
@@ -647,15 +650,22 @@ export function App() {
             ok: 'Got it',
           };
     if (screen !== 'game') return null;
-    if (replay)
-      return replay.possession === 0
+    if (replay) {
+      if (replay.possession !== 0) return null;
+      return sumPage === 'offense'
         ? {
-            id: 'summary',
+            id: 'summary-offense',
             sel: '.sum-next',
             title: 'What happened',
-            text: 'First your play, step by step (Offense), then the horde’s turn (Defense): what it ran, and whether your heroes stopped it. Tap Next ▸ to step through.',
+            text: 'After running a play you’ll get a summary of what happened on both offense and defense. The offense screen shows the outcome of your play, including scoring. More on that later. Tap Next ▸.',
           }
-        : null;
+        : {
+            id: 'summary-defense',
+            sel: '.sum-next',
+            title: 'What happened',
+            text: 'The defense screen shows what the horde did on its possession, including damage done to your heroes, upcoming threats, and an explanation of how they scored. Tap Next ▸ to move on.',
+          };
+    }
     if (game.phase !== 'party' || !anyTouches) return null;
     const p = game.possession;
     if (aimSlot !== null)
@@ -713,8 +723,36 @@ export function App() {
           id: 'calls',
           sel: '.call',
           title: 'Read the horde',
-          text: 'Before you call, look at what the horde will do on its turn and what each part scores. Heroes who aren’t in your play defend: the % is their chance to stop the horde’s play.',
-          ok: 'Got it',
+          text: 'Before you call your play, check out the HORDE CALLS box for a read on exactly what the horde will do on its turn and how it plans to score.',
+          ok: 'Next',
+        };
+      if (!coachAck.includes('calls-objective'))
+        return {
+          id: 'calls-objective',
+          sel: ['ram', 'charges', 'plant', 'bolt', 'shaman'].map((k) => `.callrowwrap[data-call="${k}"]`).join(', '),
+          title: 'Read the horde',
+          text: 'The horde always has an objective. In this case, they’re trying to batter down the city gate with a ram, an explosive charge planted by the Sapper, and a lightning bolt cast by the Shaman. To stop the ram, defeat the goblins pushing it. To stop the charge from blowing, destroy it. And you can stop the lightning bolt by hitting and disrupting the Shaman.',
+          ok: 'Next',
+        };
+      if (!coachAck.includes('calls-attack')) {
+        const call = sim.horde ? sim.horde.call : game.call;
+        const striker = call && game.enemies.find((e) => e.id === [...call.actors].reverse().find((x) => !!x));
+        const victim = aim ?? call?.target ?? undefined;
+        return {
+          id: 'calls-attack',
+          sel: '.callrowwrap[data-call="call"]',
+          title: 'Read the horde',
+          text: `The horde also runs a play to target one of your heroes. A hit scores points. A takedown, reducing your hero to zero health, scores even more.${striker && victim ? ` Here, the ${striker.name.replace('Goblin ', '')} is targeting your ${CLASS_INFO[victim].name}.` : ''}`,
+          ok: 'Next',
+        };
+      }
+      if (!coachAck.includes('calls-stop'))
+        return {
+          id: 'calls-stop',
+          sel: '.callrow.called .cbadge',
+          title: 'Read the horde',
+          text: 'Heroes that don’t take part in a play are off the ball and play defense. Each defender adds a percentage chance to stop the horde’s play. A stop results in a fast break, which gives you a free critical hit (Crit) on your next possession.',
+          ok: 'Next',
         };
       return sim.ready
         ? { id: 'run1', sel: '.plantile', title: 'Why this play', text: `${playWhy(game, slots, sim)} Shorter plays leave more heroes on defense. Tap Run.` }
@@ -908,7 +946,7 @@ export function App() {
               game={shown}
               horde={!replay && game.phase === 'party' ? sim.horde : undefined}
               // The coach's "Read the horde" tip needs every row in view.
-              closed={coachStep?.id === 'calls' ? false : simple ? !simpleCallsOpen : callsClosed}
+              closed={coachStep?.id.startsWith('calls') ? false : simple ? !simpleCallsOpen : callsClosed}
               onToggle={() => (simple ? setSimpleCallsOpen((o) => !o) : setCallsClosed((c) => !c))}
               onRules={() => setModal({ kind: 'horde' })}
             />
@@ -929,7 +967,7 @@ export function App() {
             <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '150px' }} />
           </div>
           {replay ? (
-            <SummarySheet replay={replay} onDone={finishPlayback} />
+            <SummarySheet replay={replay} onDone={finishPlayback} onPage={setSumPage} />
           ) : game.phase === 'party' && !planOpen && planTucked ? (
             <button className="planfab" onClick={() => setPlanTucked(false)} aria-label="Show the plan bar">
               PLAN
@@ -3780,7 +3818,7 @@ function CallBanner(props: { game: Game; horde?: Sim['horde']; closed: boolean; 
       {!props.closed && (
         <div className="callrows">
           {rows.map((r) => (
-            <div key={r.key} className="callrowwrap">
+            <div key={r.key} className="callrowwrap" data-call={r.key}>
               <button className={`callrow ${r.badge ? 'called' : ''}`} aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>
                 <span className="cl">{r.label}</span>
                 <span className="cvwrap">
@@ -4339,7 +4377,7 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
   );
 }
 
-function SummarySheet(props: { replay: Replay; onDone: () => void }) {
+function SummarySheet(props: { replay: Replay; onDone: () => void; onPage?: (page: 'offense' | 'defense') => void }) {
   const after = props.replay.after;
   const doneLabel = after.phase === 'halftime' ? 'Halftime ▸' : after.phase === 'final' ? 'Final ▸' : 'Next ▸';
   return (
@@ -4348,6 +4386,7 @@ function SummarySheet(props: { replay: Replay; onDone: () => void }) {
         <PossessionSummary
           key={props.replay.possession}
           replay={props.replay}
+          onPage={props.onPage}
           action={(page, toDefense) => (
             <button className="btn primary sum-next" onClick={page === 'offense' ? toDefense : props.onDone}>
               {page === 'offense' ? 'Next ▸' : doneLabel}

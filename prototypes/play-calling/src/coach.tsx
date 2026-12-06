@@ -16,6 +16,11 @@ function rectOf(sel: string): DOMRect | null {
   return r.width || r.height ? r : null;
 }
 
+/** Every rendered element a selector matches, on screen. */
+function rectsOf(sel: string): DOMRect[] {
+  return [...document.querySelectorAll<HTMLElement>(sel)].map((el) => el.getBoundingClientRect()).filter((r) => r.width || r.height);
+}
+
 /** Re-render every animation frame while mounted, so overlays follow the page as it scrolls and re-lays out. */
 function useFrame(on = true) {
   const [, tick] = useState(0);
@@ -66,7 +71,16 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
     }
   }, [step.id, step.sel]);
   const bubble = useRef<HTMLDivElement>(null);
-  const r = step.sel ? rectOf(step.sel) : null;
+  // A selector can match several elements (a few rows of Horde calls): each gets a ring, and the bubble sits by them all.
+  const rings = step.sel ? rectsOf(step.sel) : [];
+  const r = rings.length
+    ? new DOMRect(
+        Math.min(...rings.map((x) => x.left)),
+        Math.min(...rings.map((x) => x.top)),
+        Math.max(...rings.map((x) => x.right)) - Math.min(...rings.map((x) => x.left)),
+        Math.max(...rings.map((x) => x.bottom)) - Math.min(...rings.map((x) => x.top)),
+      )
+    : null;
   const vh = window.innerHeight;
   // The bubble goes beside the target, on the side with room for it (its height from the last frame); a target too tall for
   // either side (the builder sheet) gets the bubble over its top edge.
@@ -90,7 +104,15 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
           : { bottom: 16 };
   return (
     <>
-      {r && <div className="coach-ring" aria-hidden style={{ left: r.left - 4, top: r.top - 4, width: r.width + 8, height: r.height + 8 }} />}
+      {rings.length > 1 && <div className="coach-dim" aria-hidden />}
+      {rings.map((x, i) => (
+        <div
+          key={i}
+          className={`coach-ring ${rings.length > 1 ? 'multi' : ''}`}
+          aria-hidden
+          style={{ left: x.left - 4, top: x.top - 4, width: x.width + 8, height: x.height + 8 }}
+        />
+      ))}
       <div ref={bubble} className={`coach-bubble ${side}`} style={pos} role="dialog" aria-label="Coach’s tip">
         <div className="coach-head">
           <span className="eyebrow">🏀 Coach{step.title ? ` · ${step.title}` : ''}</span>

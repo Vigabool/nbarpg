@@ -3606,3 +3606,15 @@ details.more[open] summary {
 .callsum-more {
   margin-left: auto;
 }
+/* Several rings at once: one shared dim behind them instead of each ring's own (which would stack). */
+.coach-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 949;
+  background: rgb(10 16 24 / 0.32);
+  pointer-events: none;
+}
+.coach-ring.multi {
+  box-shadow: none;
+  background: rgb(255 255 255 / 0.12);
+}

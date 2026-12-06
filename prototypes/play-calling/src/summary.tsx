@@ -493,7 +493,12 @@ function Defense(props: { r: SummaryReplay }) {
 
 /** The possession summary: a scoreboard line, then Offense and Defense pages. */
 /** `action`: the header's button for the page on screen (the sheet's Next), given a way to turn to Defense. */
-export function PossessionSummary(props: { replay: SummaryReplay; action?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode }) {
+/** `onPage`: told which page is on screen (the Practice game's coach has a tip for each). */
+export function PossessionSummary(props: {
+  replay: SummaryReplay;
+  action?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode;
+  onPage?: (page: 'offense' | 'defense') => void;
+}) {
   const r = props.replay;
   const hasDefense = r.frames.some((f) => f.phase === 'horde') || r.frames.some((f) => isTurnover(f));
   const [page, setPage] = useState<'offense' | 'defense'>('offense');
@@ -501,6 +506,11 @@ export function PossessionSummary(props: { replay: SummaryReplay; action?: (page
   useEffect(() => {
     top.current?.closest('.sheet, .modal')?.scrollTo(0, 0);
   }, [page]);
+  const shownPage = hasDefense ? page : 'defense';
+  const { onPage } = props;
+  useEffect(() => {
+    onPage?.(shownPage);
+  }, [shownPage, onPage]);
   const dp = r.after.score.party - r.before.score.party;
   const dh = r.after.score.horde - r.before.score.horde;
   return (
