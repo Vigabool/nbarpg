@@ -2838,7 +2838,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
-            tag: { ev: 'hex', who: actor.name, hero: t?.cls, loseDodge: unquick },
+            tag: { ev: 'hex', who: actor.name, how: g.lair ? 'Scorch' : 'Hex', hero: t?.cls, loseDodge: unquick },
           });
           break;
         }

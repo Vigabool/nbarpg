@@ -92,7 +92,7 @@ export type Tag =
   /** The Hexer's Enervate, or the Crypt's Paralyzing Claws. */
   | { ev: 'enervate'; who: string; hero?: Cls; claws: boolean; drained: boolean; loseDodge: boolean }
   /** The Hexer's Hex (the Lair's Scorch). */
-  | { ev: 'hex'; who: string; hero?: Cls; loseDodge: boolean }
+  | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch'; hero?: Cls; loseDodge: boolean }
   /** The Chieftain's Rally, or a Shaman calling the pack. */
   | { ev: 'summon'; who: string; n: number; rally: boolean }
   | { ev: 'barrier'; who: string }

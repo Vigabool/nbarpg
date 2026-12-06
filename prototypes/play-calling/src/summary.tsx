@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLASS_INFO, CLASSES, MOVE, buffShort, moveEnabler, type Cls, type Move, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
+import type { Tag } from './events';
 import { Rich } from './terms';
 
 export interface SummaryReplay {
@@ -28,8 +29,8 @@ interface StepSum {
   rows: Row[];
 }
 
-const isTurnover = (f: Frame) => f.side === 'horde' && /^Turnover/.test(f.text);
-const isFastBreak = (f: Frame) => /^Fast break:/.test(f.text);
+const isTurnover = (f: Frame) => f.side === 'horde' && f.tag.ev === 'turnover';
+const isFastBreak = (f: Frame) => f.tag.ev === 'fast-break';
 const isHero = (id: unknown): id is Cls => typeof id === 'string' && (CLASSES as string[]).includes(id);
 const short = (name: string) => name.replace('Goblin ', '');
 
@@ -57,10 +58,9 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   const st = r.play?.steps[si];
   const cls = (st?.cls ?? main?.actor) as Cls;
   const move = st ? MOVE[st.move].name : '';
-  const res = main?.result ?? '';
+  const step = main?.tag.ev === 'step' ? main.tag : undefined;
   const tags: string[] = [];
-  const fb = /fast break: (\w+)/.exec(res);
-  if (fb) tags.push(`${fb[1]} · fast break`);
+  if (step?.fastBreak) tags.push(`${step.fastBreak} · fast break`);
   const roles = main?.roles ?? {};
 
   // Enemies: damage, statuses, points. The main target first, then split and arc targets, then the rest.
@@ -87,7 +87,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
       const f = r.frames[k];
       if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(e, f.pts));
     }
-    if (main?.target === e.id && main.pts) pts.unshift({ v: `+${main.pts}`, cap: /bucket: \+/.test(res) ? 'Bucket' : 'Points', c: 'pts', n: main.pts });
+    if (main?.target === e.id && main.pts) pts.unshift({ v: `+${main.pts}`, cap: step?.bucket !== undefined ? 'Bucket' : 'Points', c: 'pts', n: main.pts });
     if (!boxes.length && !pts.length) continue;
     const tag = roles[e.id];
     // Identical minions share one row ("Skeleton ×3").
@@ -110,7 +110,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
   }
   if (pre.barrierUp && !post.barrierUp) rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Absorbs it and breaks', c: 'note', wide: true }] });
   else if (main?.target === 'barrier') rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Takes it: no effect', c: 'note', wide: true }] });
-  if (/no bucket/.test(res) && !rows.some((x) => x.boxes.some((b) => b.cap === 'Bucket'))) {
+  if (step?.noBucket && !rows.some((x) => x.boxes.some((b) => b.cap === 'Bucket'))) {
     const first = rows[0];
     if (first) first.boxes.push({ cap: 'No bucket', c: 'note' });
     else rows.push({ name: '', boxes: [{ cap: 'No bucket', c: 'note' }] });
@@ -233,128 +233,95 @@ export function Offense(props: { r: SummaryReplay }) {
   );
 }
 
-/** A horde action as a short label: "Ritual", "Graves raise 4", "Mass absorbs 1 · hit 16". */
-export function hordeLabel(text: string): string {
-  const m = (re: RegExp) => re.exec(text);
-  let x: RegExpExecArray | null;
-  if (/^Turnover/.test(text)) return 'Turnover: fast break';
-  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/))) return x[1] ? `Ritual (Unholy Vigor +${x[1]})` : 'Ritual';
-  if ((x = m(/^The open graves? raises? (\d+)/))) return `Graves raise ${x[1]} skeleton${x[1] === '1' ? '' : 's'}`;
-  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/))) return `${short(x[1])} absorbs a skeleton · hit ${x[2]}`;
-  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
-  if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
-  if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
-  if ((x = m(/Earthquake strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Earthquake breaks the gate' : `Earthquake (${x[1]})`;
-  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
-    return /The gate falls/.test(text) ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${x[1]})`;
-  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/))) return `Wolf Riders raid (${x[1] === 'A' ? 1 : x[1]})`;
-  if (/plants a charge/.test(text)) return 'Sapper plants a charge';
-  if (/charges an Earthquake/.test(text)) return 'Shaman charges an Earthquake';
-  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
-  if ((x = m(/^(.+?) is Disabled: (no charge|the Earthquake|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
-  if (/The gate falls/.test(text)) return 'Ram breaks the gate';
-  if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
-  if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
-  if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
-  if ((x = m(/^(.+?) raises the Barrier/))) return `${short(x[1])}: Barrier up`;
-  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return `${short(x[1])}: Call the Pack (+${x[2]})`;
-  if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
-  if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
-  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;
-  if ((x = m(/^The horde switches to (.+?)\.?$/))) return `New call: ${x[1]}`;
-  if ((x = m(/^(.+?) · War Drum/))) return `${short(x[1])}: War Drum (+2)`;
-  if ((x = m(/^(.+?) · (Dark )?Command/))) return `${short(x[1])}: ${x[2] ?? ''}Command (+3)`;
-  if (/^Sanctuary holds/.test(text))
-    return /Death Bolt|Wail/.test(text) ? 'Sanctuary: blocks the bolt' : /loose dead/.test(text) ? 'Sanctuary: holds the dead' : 'Sanctuary: objective frozen';
-  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return `Wraith rises (${x[1]} HP)`;
-  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return `Wraith re-forms (${x[1]} HP)`;
-  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return `${short(x[1])} returns (${x[2]} HP)`;
-  if ((x = m(/^(\d+) bone piles? reassembles?/))) return `Bone piles rise (${x[1]})`;
-  return text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
-}
-
 /** A horde action that isn't a hit on a hero, as a row of boxes: "Ritual | +5", "Graves | +4 Skeletons". */
-export function hordeRow(text: string, pts: number): Row {
-  const m = (re: RegExp) => re.exec(text);
+export function hordeRow(tag: Tag, text: string, pts: number): Row {
   const P = (cap: string): Box[] => (pts ? [{ v: `+${pts}`, cap, c: 'pts' }] : []);
-  let x: RegExpExecArray | null;
-  if (/^Turnover/.test(text)) return { name: 'Turnover', boxes: P('Fast break') };
-  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/)))
-    return { name: 'Ritual', boxes: [...P('Ritual'), ...(x[1] ? [{ v: `+${x[1]}`, cap: 'Unholy Vigor', c: 'fx' as const }] : [])] };
-  if ((x = m(/^The open graves? raises? (\d+)/))) return { name: 'Graves', boxes: [{ v: `+${x[1]}`, cap: 'Skeletons', c: 'fx' }] };
-  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/)))
-    return {
-      name: short(x[1]),
-      boxes: [
-        { v: '1', cap: 'Absorbed', c: 'fx' },
-        { v: x[2], cap: 'Hit now', c: 'fx' },
-      ],
-    };
-  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return { name: 'Loose dead', boxes: [{ v: x[1], cap: 'Skeletons', c: 'fx' }, ...P('Loose dead')] };
-  if ((x = m(/^The skeletons reknit: (\d+)/))) return { name: 'Skeletons', boxes: [{ v: x[1], cap: 'Reknit', c: 'fx' }] };
-  if ((x = m(/A charge blows at the gate: (\d+)/)))
-    return {
-      name: 'Charge',
-      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
-    };
-  if ((x = m(/Earthquake strikes the gate for (\d+)/)))
-    return {
-      name: 'Earthquake',
-      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
-    };
-  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
-    return {
-      name: 'Wolf Riders',
-      boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...(/The gate falls/.test(text) ? [{ cap: 'Gate falls', c: 'fx' as const }] : []), ...P('Gate')],
-    };
-  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/)))
-    return { name: 'Wolf Riders', boxes: [{ v: x[1] === 'A' ? '1' : x[1], cap: 'Raiding', c: 'fx' }, ...P('Raid')] };
-  if (/plants a charge/.test(text)) return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
-  if (/charges an Earthquake/.test(text)) return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
-  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2] === 'a goblin' ? 1 : x[2]}`, cap: 'Rally', c: 'fx' }] };
-  if (/The gate falls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Gate falls', c: 'fx' }, ...P('Gate')] };
-  if ((x = m(/^The ram hits the gate for (\d+)/))) return { name: 'Ram', boxes: [{ v: x[1], cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
-  if (/^The ram stalls/.test(text)) return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
-  if ((x = m(/^(\d+) goblins pillage/))) return { name: 'Pillage', boxes: [{ v: x[1], cap: 'Goblins', c: 'fx' }, ...P('Pillage')] };
-  if ((x = m(/^(.+?) raises the Barrier/))) return { name: short(x[1]), boxes: [{ cap: 'Barrier', c: 'fx' }] };
-  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2]}`, cap: 'Call the Pack', c: 'fx' }] };
-  if ((x = m(/^(.+?) is Disabled: no cast/)))
-    return {
-      name: short(x[1]),
-      boxes: [
-        { cap: 'Disabled', c: 'stop' },
-        { cap: 'No cast', c: 'note' },
-      ],
-    };
-  if ((x = m(/^(.+?) is Disabled and drops out/)))
-    return {
-      name: short(x[1]),
-      boxes: [
-        { cap: 'Disabled', c: 'stop' },
-        { cap: 'Drops out', c: 'note' },
-      ],
-    };
-  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return { name: short(x[1]), boxes: [{ v: `+${x[2]}`, cap: 'Raise Dead', c: 'fx' }] };
-  if ((x = m(/^The horde switches to (.+?)\.?$/))) return { name: 'New call', boxes: [{ cap: x[1], c: 'note' }] };
-  if ((x = m(/^(.+?) · War Drum/))) return { name: short(x[1]), boxes: [{ v: '+2', cap: 'War Drum', c: 'fx' }] };
-  if ((x = m(/^(.+?) · (Dark )?Command/))) return { name: short(x[1]), boxes: [{ v: '+3', cap: `${x[2] ?? ''}Command`, c: 'fx' }] };
-  if (/^Sanctuary holds/.test(text)) return { name: 'Sanctuary', boxes: [{ cap: 'Holds', c: 'stop' }] };
-  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return { name: 'Wraith', boxes: [{ v: x[1], cap: 'Rises · HP', c: 'fx' }] };
-  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return { name: 'Wraith', boxes: [{ v: x[1], cap: 'Re-forms · HP', c: 'fx' }] };
-  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return { name: short(x[1]), boxes: [{ v: x[2], cap: 'Returns · HP', c: 'fx' }] };
-  if ((x = m(/^(\d+) bone piles? reassembles?/))) return { name: 'Bone piles', boxes: [{ v: x[1], cap: 'Rise', c: 'fx' }] };
-  return { name: '', boxes: [{ cap: hordeLabel(text), c: 'note', wide: true }, ...P('Points')] };
+  const falls: Box[] = tag.ev === 'gate' && tag.gateFalls ? [{ cap: 'Gate falls', c: 'fx' }] : [];
+  const t = tag;
+  switch (t.ev) {
+    case 'turnover':
+      return { name: 'Turnover', boxes: P('Fast break') };
+    case 'ritual':
+      return { name: 'Ritual', boxes: [...P('Ritual'), ...(t.vigor ? [{ v: `+${t.vigor}`, cap: 'Unholy Vigor', c: 'fx' as const }] : [])] };
+    case 'graves':
+      return { name: 'Graves', boxes: [{ v: `+${t.n}`, cap: 'Skeletons', c: 'fx' }] };
+    case 'absorb':
+      return {
+        name: short(t.who),
+        boxes: [
+          { v: '1', cap: 'Absorbed', c: 'fx' },
+          { v: `${t.hit}`, cap: 'Hit now', c: 'fx' },
+        ],
+      };
+    case 'loose-dead':
+      return { name: 'Loose dead', boxes: [{ v: `${t.skeletons}`, cap: 'Skeletons', c: 'fx' }, ...P('Loose dead')] };
+    case 'reknit':
+      return { name: 'Skeletons', boxes: [{ v: `${t.n}`, cap: 'Reknit', c: 'fx' }] };
+    case 'gate':
+      if (t.by === 'ram')
+        return t.gateFalls
+          ? { name: 'Ram', boxes: [...falls, ...P('Gate')] }
+          : { name: 'Ram', boxes: [{ v: `${t.dmg}`, cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
+      return {
+        name: { charge: 'Charge', earthquake: 'Earthquake', wolves: 'Wolf Riders' }[t.by],
+        boxes: [{ v: `${t.dmg}`, cap: 'To the gate', c: 'fx' }, ...falls, ...P('Gate')],
+      };
+    case 'wolf-raid':
+      return { name: 'Wolf Riders', boxes: [{ v: `${t.riders}`, cap: 'Raiding', c: 'fx' }, ...P('Raid')] };
+    case 'plant':
+      return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
+    case 'quake-charge':
+      return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
+    case 'summon':
+      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: t.rally ? 'Rally' : 'Call the Pack', c: 'fx' }] };
+    case 'ram-stalls':
+      return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
+    case 'pillage':
+      return { name: 'Pillage', boxes: [{ v: `${t.goblins}`, cap: 'Goblins', c: 'fx' }, ...P('Pillage')] };
+    case 'barrier':
+      return { name: short(t.who), boxes: [{ cap: 'Barrier', c: 'fx' }] };
+    case 'disabled':
+      if (t.what === 'cast' || t.what === 'vigor' || t.what === 'drops-out')
+        return {
+          name: short(t.who),
+          boxes: [
+            { cap: 'Disabled', c: 'stop' },
+            { cap: t.what === 'drops-out' ? 'Drops out' : 'No cast', c: 'note' },
+          ],
+        };
+      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll')
+        return { name: '', boxes: [{ cap: `${short(t.who)} Disabled`, c: 'note', wide: true }, ...P('Points')] };
+      break;
+    case 'raise-dead':
+      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: 'Raise Dead', c: 'fx' }] };
+    case 'switch':
+      return { name: 'New call', boxes: [{ cap: t.call, c: 'note' }] };
+    case 'war-drum':
+      return { name: short(t.who), boxes: [{ v: '+2', cap: 'War Drum', c: 'fx' }] };
+    case 'command':
+      return { name: short(t.who), boxes: [{ v: '+3', cap: `${t.dark ? 'Dark ' : ''}Command`, c: 'fx' }] };
+    case 'held':
+      return { name: 'Sanctuary', boxes: [{ cap: 'Holds', c: 'stop' }] };
+    case 'wraith':
+      return { name: 'Wraith', boxes: [{ v: `${t.hp}`, cap: t.first ? 'Rises · HP' : 'Re-forms · HP', c: 'fx' }] };
+    case 'returns':
+      return { name: short(t.who), boxes: [{ v: `${t.hp}`, cap: 'Returns · HP', c: 'fx' }] };
+    case 'piles-rise':
+      return { name: 'Bone piles', boxes: [{ v: `${t.n}`, cap: 'Rise', c: 'fx' }] };
+  }
+  // Anything else shows its own words, without the points on the end (they're in a box).
+  return { name: '', boxes: [{ cap: text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, ''), c: 'note', wide: true }, ...P('Points')] };
 }
 
 export function Defense(props: { r: SummaryReplay }) {
   const { r } = props;
   // The Troll's toll lands during your possession, but it's the horde's hit: it goes with the defense.
-  const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde' || / · toll:/.test(x.f.text));
+  const horde = r.frames.map((f, k) => ({ f, k })).filter((x) => x.f.phase === 'horde' || (x.f.tag.ev === 'hit' && x.f.tag.how === 'toll'));
   const turnovers = r.frames.filter((f) => f.phase === 'party' && isTurnover(f));
   const stop = horde.find((x) => x.f.stop)?.f.stop;
   const fastBreak = horde.find((x) => isFastBreak(x.f));
   // A hero with Dodge (Spacing's pass) dodging the strike is a stop too, even when the defense didn't contest the play away.
-  const dodge = horde.find((x) => /Dodges it: a stop/.test(x.f.text))?.f;
+  const dodge = horde.find((x) => x.f.tag.ev === 'hit' && x.f.tag.dodged)?.f;
   const call = r.before.call?.name;
   const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
   const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
@@ -364,13 +331,13 @@ export function Defense(props: { r: SummaryReplay }) {
   const other: Row[] = [];
   let otherPts = 0;
   for (const f of turnovers) {
-    other.push(hordeRow(f.text, f.pts ?? 0));
+    other.push(hordeRow(f.tag, f.text, f.pts ?? 0));
     otherPts += f.pts ?? 0;
   }
   for (const { f, k } of horde) {
-    if (f.stop || isFastBreak(f) || /^The defense contests/.test(f.text)) continue;
+    if (f.stop || isFastBreak(f) || f.tag.ev === 'contest') continue;
     // The Goblin Firebomber's Firepot reaches every hero: one card, a row per hero it hit.
-    if (/ · Firepot:/.test(f.text)) {
+    if (f.tag.ev === 'firepot') {
       const pre = snapBefore(r, k).heroes;
       const rows: Row[] = [];
       for (const c of CLASSES) {
@@ -387,26 +354,33 @@ export function Defense(props: { r: SummaryReplay }) {
       continue;
     }
     if (!isHero(f.target)) {
-      other.push(hordeRow(f.text, f.side === 'horde' ? (f.pts ?? 0) : 0));
+      other.push(hordeRow(f.tag, f.text, f.side === 'horde' ? (f.pts ?? 0) : 0));
       if (f.side === 'horde') otherPts += f.pts ?? 0;
       continue;
     }
     const pre = snapBefore(r, k).heroes[f.target];
     const post = f.game.heroes[f.target];
-    const [who, how = 'strike'] = f.text.split(':')[0].split(' · ');
+    const t = f.tag;
+    const [who, how] =
+      t.ev === 'hit' || t.ev === 'hex'
+        ? [t.who, t.how]
+        : t.ev === 'enervate'
+          ? [t.who, t.claws ? 'Paralyzing Claws' : 'Enervate']
+          : ((([w, h = 'strike']) => [w, h])(f.text.split(':')[0].split(' · ')) as [string, string]);
     const boxes: Box[] = [];
     const lost = Math.max(0, pre.hp - post.hp);
-    if (f.side === 'party') boxes.push({ cap: 'Dodged', c: 'stop' }, { cap: 'Dodge', c: 'note' });
-    else if (lost > 0 || /\bto the\b/.test(f.text)) {
+    if (t.ev === 'hit' && t.dodged) boxes.push({ cap: 'Dodged', c: 'stop' }, { cap: 'Dodge', c: 'note' });
+    else if (lost > 0 || t.ev === 'hit') {
       const ko = post.benched > 0 && pre.benched === 0;
       boxes.push(ko ? { v: `${lost}`, cap: 'Down', c: 'hitko' } : { v: `${lost}`, cap: `${post.hp}/${post.maxHp} HP`, c: 'hit' });
       const hitPts = (f.pts ?? 0) - (ko ? 4 : 0);
       if (hitPts > 0) boxes.push({ v: `+${hitPts}`, cap: 'Hit', c: 'pts' });
       if (ko) boxes.push({ v: '+4', cap: 'Takedown', c: 'pts' });
     } else {
-      const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? '−1 touch' : /loses Dodge/.test(f.text) ? 'Loses Dodge' : how;
+      const loseDodge = (t.ev === 'hex' || t.ev === 'enervate') && t.loseDodge;
+      const what = t.ev === 'hex' ? 'Exposed' : t.ev === 'enervate' && t.drained ? '−1 touch' : loseDodge ? 'Loses Dodge' : how;
       boxes.push({ cap: what, c: 'fx' });
-      if (/loses Dodge/.test(f.text) && what !== 'Loses Dodge') boxes.push({ cap: 'Loses Dodge', c: 'fx' });
+      if (loseDodge && what !== 'Loses Dodge') boxes.push({ cap: 'Loses Dodge', c: 'fx' });
     }
     const row: Row = { name: `${CLASS_INFO[f.target].icon} ${CLASS_INFO[f.target].name}`, boxes };
     const last = cards[cards.length - 1];
