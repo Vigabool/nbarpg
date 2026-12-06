@@ -3618,3 +3618,23 @@ details.more[open] summary {
   box-shadow: none;
   background: rgb(255 255 255 / 0.12);
 }
+/* A tap the walkthrough holds back shakes the tip, so the player looks at it. */
+.coach-bubble.nudge {
+  animation: coach-nudge 0.4s ease-in-out;
+}
+@keyframes coach-nudge {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-bubble.nudge {
+    animation: none;
+    outline: 3px solid var(--ball);
+  }
+}

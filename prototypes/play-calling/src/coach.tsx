@@ -47,7 +47,15 @@ export interface CoachStep {
   text: string;
   /** A button that moves on (for tips that don't wait for a tap on the game). */
   ok?: string;
+  /**
+   * What the player may tap on the game while the tip is up; every other tap is held back so the walkthrough stays on
+   * script. Defaults to `sel` for tips without an `ok` button (they wait for that tap) and to nothing for tips with one.
+   */
+  allow?: string;
 }
+
+/** Taps that always go through: the tip itself and the rule pop-up a term in it opens. */
+const ALWAYS = '.coach-bubble, .termback';
 
 /** One coaching tip: a ring around the target and a bubble beside it. */
 export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => void }) {
@@ -71,6 +79,26 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
     }
   }, [step.id, step.sel]);
   const bubble = useRef<HTMLDivElement>(null);
+  // Hold back every tap the tip doesn't ask for (scrolling still works), and nudge the tip so the player sees why.
+  const allow = step.allow ?? (step.ok ? undefined : step.sel);
+  useEffect(() => {
+    const guard = (e: MouseEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t || t.closest(ALWAYS) || (allow && t.closest(allow))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const b = bubble.current;
+      if (b) {
+        b.classList.remove('nudge');
+        void b.offsetWidth;
+        b.classList.add('nudge');
+      }
+    };
+    window.addEventListener('click', guard, true);
+    return () => {
+      window.removeEventListener('click', guard, true);
+    };
+  }, [allow]);
   // A selector can match several elements (a few rows of Horde calls): each gets a ring, and the bubble sits by them all.
   const rings = step.sel ? rectsOf(step.sel) : [];
   const r = rings.length

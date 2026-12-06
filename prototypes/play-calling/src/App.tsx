@@ -672,6 +672,8 @@ export function App() {
       return {
         id: 'aim',
         sel: '.enemies',
+        // Done finishes a multi-target pick; Cancel backs out to the play bar.
+        allow: '.enemies, .aimdone',
         title: 'Aim',
         text: 'Tap an enemy to aim the play at it. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.',
       };
@@ -760,17 +762,25 @@ export function App() {
     }
     if (p === 2)
       return sim.ready
-        ? { id: 'run2', sel: '.plantile', title: 'Your call', text: 'Tap Run. To change the play first, tap the line above the bar.' }
+        ? {
+            id: 'run2',
+            sel: '.plantile',
+            title: 'Your call',
+            text: 'Tap Run. To change the play first, tap the line above the bar.',
+            allow: '.plantile, .planline',
+          }
         : {
             id: 'chips',
             sel: '.planrow .presetrow',
             title: 'Your call',
             text: 'Now you call it. Tap one of your saved plays (each shows +you / +horde), then the enemy to aim it at. Or tap Build to make your own.',
+            allow: '.planrow .presetrow, .plantile',
           };
     if (p === 3 && !coachAck.includes('help'))
       return {
         id: 'help',
         sel: '.helpbtn',
+        allow: '.helpbtn',
         title: 'You’ve got it',
         text: 'That’s the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is. You’re on your own from here (one more tip at halftime).',
         ok: 'Got it',
