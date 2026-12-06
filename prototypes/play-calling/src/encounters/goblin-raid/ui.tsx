@@ -1,6 +1,9 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
-import { freeGoblins, onField, opponentsFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { freeGoblins, huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { CLASS_INFO, enemyInfo } from '../../content';
+import { onKind } from '../../firsts';
+import { rules } from '../../../../../src/rules';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import { Rich } from '../../terms';
@@ -443,6 +446,99 @@ function raidScoringRules(tuning: Tuning): [string, string][] {
 }
 
 export const raidUI: EncounterUI = {
+  tile: { icon: '👺', name: 'Goblin Raid', line: 'Hold the town gate' },
+  guide: {
+    name: 'The Goblin Raid',
+    text: 'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Earthquake (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Dodge Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
+  },
+  pick: {
+    blurb: 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.',
+    boss: () => (
+      <>
+        Boss: {enemyInfo('chieftain', 'goblin-horde').icon} <strong>{enemyInfo('chieftain', 'goblin-horde').name}</strong> · the gate, the ram, Sappers and the
+        Earthquake
+      </>
+    ),
+    rules: () => (
+      <Rich>
+        The ram, the Sappers’ charges and the Shaman’s Earthquake all hit the gate; your offense stops them, your defense stops the horde’s plays. If the gate
+        falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every finisher on him. Take him down and the
+        army routs, but the Troll goes berserk. In Q2 a Bugbear Brute and a Goblin Firebomber arrive; at halftime, Wolf Riders ride in whatever happened.
+      </Rich>
+    ),
+    horde: (minions, fg) => (
+      <>
+        👺 {minions} goblins (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🪵 the ram hits for {ramDamageFromFg(fg)} (opponents shot{' '}
+        {(fg * 100).toFixed(1)}%)
+      </>
+    ),
+  },
+  firsts: [
+    {
+      id: 'charge',
+      title: '🧨 A charge is planted',
+      when: (g) => charges(g).length > 0,
+      text: (g) =>
+        `It blows next turn and hits the gate hard, and defense can’t stop it. Hit the charge (${g.tuning.chargeHp} HP; a splash won’t do it) or take down its Sapper first.`,
+    },
+    {
+      id: 'bolt',
+      title: '🌋 Earthquake next turn',
+      when: (g) => !!onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1),
+      text: () => 'The Shaman’s Earthquake hits the gate next turn. A hit of 6 or more on the Shaman this possession breaks it.',
+    },
+    {
+      id: 'breach',
+      title: '🚪 The gate has fallen',
+      when: (g) => gateOf(g).breached,
+      text: (g) =>
+        `The horde scored +${g.tuning.breachBonus}, and the fight moves into the streets: every goblin on the field pillages for 1 a turn (at most ${g.tuning.pillageCap}). Clear goblins, and keep scoring. The game isn’t over.`,
+    },
+    {
+      id: 'brute',
+      title: '🐻 The Bugbear Brute has Taunt',
+      when: (g) => !!onKind(g, 'brute'),
+      text: () =>
+        'Your single-target hits must go to it unless the finisher is Guided, and wider ones must include it. It shields everything behind it, the Firebomber too. It’s the last hitter to clear before the Chieftain steps in.',
+    },
+    {
+      id: 'firebomber',
+      title: '🔥 The Goblin Firebomber',
+      when: (g) => !!onKind(g, 'firebomber'),
+      text: (g) =>
+        `Its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike (Armor counts). It’s part of the horde’s called play, so a stop cancels it.`,
+    },
+    {
+      id: 'chief-reach',
+      title: '👑 The Chieftain steps in',
+      when: (g) => !!g.tuning.chiefAloof && !!onField(g).find((e) => e.kind === 'chieftain' && !e.aloof),
+      text: () =>
+        'He’s the horde’s called finisher now, so you can hit him. Take him down and the army routs. The Troll hits back every finisher that damages him (Disable the Troll to skip it, or Taunt it onto the Warrior), and if he falls while the Troll stands, it goes berserk: take the Troll down first, or be ready for it.',
+    },
+    {
+      id: 'rout',
+      title: '🏳 The army routs',
+      when: (g) => !!g.siege?.routed,
+      text: () =>
+        'The siege stops and no more goblins come. If the Troll still stands it goes berserk: a Rampage every turn on whoever hit it last, ignoring Armor, until it falls.',
+    },
+    {
+      id: 'wolves',
+      title: '🐺 Wolf Riders',
+      when: (g) => riders(g).length > 0,
+      text: (g) =>
+        `Dodge (the first hit on each misses) and ${g.tuning.wolfHp} HP. While the gate stands they torch it; after a breach or a rout they raid the town every turn. They don’t leave in a rout, so the game isn’t won until they’re down.`,
+    },
+    {
+      id: 'hunt',
+      title: '🎯 The hunt',
+      when: (g) => !!huntStarOf(g),
+      text: (g) => {
+        const star = huntStarOf(g);
+        return `In the second half the horde goes after your top scorer${star ? `, the ${CLASS_INFO[star].name}` : ''}, and a hit on them scores +${g.tuning.huntBonus}. Spread your scoring to move the hunt, or keep more heroes back to stop it.`;
+      },
+    },
+  ],
   scouting: raidScouting,
   Objectives: RaidObjectives,
   help: {

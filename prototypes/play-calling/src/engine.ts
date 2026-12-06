@@ -23,6 +23,7 @@ import {
   type Tier,
   enemyInfo,
   hordePlays,
+  isEncounter,
 } from './content';
 import { getWeek, type WeekLine } from './week';
 import type { DisabledWhat, PointSplit, Tag } from './events';
@@ -805,7 +806,7 @@ export const opponentsFg = () => {
  */
 export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
-  const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : week.encounter === 'dragon-lair' ? 'dragon-lair' : 'goblin-horde';
+  const enc: Encounter = week.encounter && isEncounter(week.encounter) ? week.encounter : 'goblin-horde';
   const def = encounterDef(enc);
   const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;

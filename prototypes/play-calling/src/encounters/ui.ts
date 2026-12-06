@@ -1,6 +1,7 @@
 /** Each encounter's own screens and words on the board, beside its rules (index.ts) and its content (content.ts). */
 import type { ReactNode } from 'react';
 import type { Encounter } from '../content';
+import type { First } from '../firsts';
 import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { Sim } from '../App';
 import type { CallRow, HordeLine } from '../board';
@@ -9,6 +10,20 @@ import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
 
 export interface EncounterUI {
+  /** The title screen's Quick-game tile: an icon, its name and a line under it. */
+  tile: { icon: string; name: string; line: string };
+  /** The Guide's entry: its row's name and paragraph (the ? help's Guide link opens it). */
+  guide: { name: string; text: string };
+  /** The setup's Choose your encounter card: the line under its name (default: the season data's tagline), the boss line, and Foes and rules. */
+  pick: {
+    blurb?: string;
+    boss: () => ReactNode;
+    rules: () => ReactNode;
+    /** The Pick games screen's line on the horde the picked games bring: `minions` of them, and the opponents' shooting. */
+    horde: (minions: number, fg: number) => ReactNode;
+  };
+  /** Its first-sight cards (firsts.ts), shown only in this encounter, after the shared ones. */
+  firsts?: First[];
   /** The plan screen's scouting report: three lines on how they score, how you stop it, and what to watch for. */
   scouting?: (g: Game, practice?: boolean) => [string, string][];
   /** The plan screen's objectives (the tiles that open a paragraph each). */
@@ -63,5 +78,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Partial<Record<Encounter, EncounterUI>> = { 'goblin-horde': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
+const UI: Record<Encounter, EncounterUI> = { 'goblin-horde': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

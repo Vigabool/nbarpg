@@ -15,7 +15,6 @@ Steps 0–2 (the reference run, event tags, one definition per encounter) were m
   - fuses and countdowns (the Raid's Sapper charges and Earthquake, the Lair's snore and traps, the Crypt's ritual clock);
   - waves and arrivals (`quarters`, `bossQuarter`, `beforeArrivals`, `addEnemies`);
   - the horde's step kinds, still a `switch` in the engine's called play (`firepot`, `command`, `hex`, `enervate`, `hit`): an encounter can't add its own yet.
-- [ ] **Step 4b: move the last per-encounter pieces into the folders:** the encounter picked from the week in `newGame` (`engine.ts`), the title tiles and the Quick-game picker (`App.tsx`, `Setup.tsx`), the Guide's list (`GUIDE_ENCOUNTERS`), and the first-sight cards (`firsts.ts`, which still test `g.siege` and `g.lair`).
 - [ ] **Step 4e: new encounters get their own tuning group and enemy types.** The existing `DEFAULT_TUNING` stays one flat list (agreed Dec 6). This lands with the first new encounter.
 
 ## 2. Due soon

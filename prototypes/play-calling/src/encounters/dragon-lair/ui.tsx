@@ -1,7 +1,9 @@
 /** The Dragon's Lair on screen: the board's rows, the objectives panel, the plan's objectives, the scouting report and the builder's notes. */
 import { useState, type ReactNode } from 'react';
-import { CLASS_INFO } from '../../content';
-import { onField, quarterOf, taunter, type Enemy, type Game, type Tuning } from '../../engine';
+import { CLASS_INFO, enemyInfo } from '../../content';
+import { onKind } from '../../firsts';
+import { rules } from '../../../../../src/rules';
+import { DEFAULT_TUNING, onField, quarterOf, taunter, type Enemy, type Game, type Tuning } from '../../engine';
 import { Rich } from '../../terms';
 import { ModalShell } from '../../modal';
 import { heroHit, isEvDisabled, isHeld, type CallRow, type HordeLine } from '../../board';
@@ -528,6 +530,75 @@ const lairScoring = (tuning: Tuning): [string, string][] => [
 ];
 
 export const lairUI: EncounterUI = {
+  tile: { icon: '🐉', name: 'Dragon’s Lair', line: 'Rob a sleeping dragon' },
+  guide: {
+    name: 'The Dragon’s Lair',
+    text: 'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
+  },
+  pick: {
+    blurb: 'A heist: rob a sleeping dragon’s hoard without waking it, or wake it and slay it for everything.',
+    boss: () => (
+      <>
+        Boss: {enemyInfo('dragon', 'dragon-lair').icon} <strong>the Dragon</strong>, asleep on its hoard · {DEFAULT_TUNING.chests} chests (one a Mimic), snares,
+        fire vents and the Gorger
+      </>
+    ),
+    rules: () => (
+      <Rich>
+        Every loud play fills the sleep meter, and the Dragon’s sleeping breath scores more the fuller it gets. Break open chests once their kobolds are down
+        for points and gold; keep the gold only if you win (the getaway). Loose kobolds move in to guard them again. When the meter fills, the Dragon wakes: its
+        Fire Breath hits every hero each turn, and it joins the horde’s plays. Slay the Dragon and you win on the spot. The Scale Priest’s chant, the Wyrmling
+        (Shiny Thief), the Trapper’s snares and two fire vents want answers; dragonkin shrug off half of fire. At halftime the Gorger rises, fed on the first
+        half’s takedowns, and swallows the biggest meal unless a hard hit breaks its lunge.
+      </Rich>
+    ),
+    horde: (minions) => (
+      <>
+        🦎 {minions} kobolds guard {DEFAULT_TUNING.chests} chests (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🐉 the Dragon sleeps until
+        the noise reaches {DEFAULT_TUNING.sleepMax}
+      </>
+    ),
+  },
+  firsts: [
+    {
+      id: 'awake',
+      title: '🐉 The Dragon is awake',
+      when: (g) => !!g.lair?.awake,
+      text: () =>
+        'Its Fire Breath hits every hero every turn, harder the more gold you hold, and it strikes in the horde’s called plays, so defense matters again. Slay it and you win on the spot, with the hoard.',
+    },
+    {
+      id: 'mimic',
+      title: '📦 A Mimic',
+      when: (g) => !!onKind(g, 'mimic'),
+      text: () => 'That chest was a Mimic: it bit the hero who opened it, and now it joins the horde’s plays. Take it down like a Champion.',
+    },
+    {
+      id: 'steal',
+      title: '🪙 The Wyrmling stole gold',
+      when: (g) => onField(g).some((e) => (e.carrying ?? 0) > 0),
+      text: () => 'Hit it before the next enemy turn and it drops the gold. Careful: it has Dodge, so the first hit on it misses.',
+    },
+    {
+      id: 'snare',
+      title: '🪤 A snare',
+      when: (g) => traps(g).some((e) => e.kind === 'trap'),
+      text: () => 'It springs next turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t.',
+    },
+    {
+      id: 'vent',
+      title: '♨️ A fire vent',
+      when: (g) => traps(g).some((e) => e.kind === 'vent'),
+      text: () => 'It erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1).',
+    },
+    {
+      id: 'gorger',
+      title: '🪱 The Gorger rises',
+      when: (g) => !!gorgerOf(g),
+      text: (g) =>
+        `Each turn it rears at the biggest meal and swallows them next turn, unless one hit of ${g.tuning.gorgerBreak} or more, or a Disable, breaks the lunge. A swallowed hero sits out until enough damage on the Gorger cuts them out.`,
+    },
+  ],
   scouting: lairScouting,
   Plan: LairPlan,
   Objectives: LairObjectives,

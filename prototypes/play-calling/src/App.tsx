@@ -24,6 +24,8 @@ import {
   moveAction,
   moveEnabler,
   buffShort,
+  ENCOUNTERS,
+  isEncounter,
 } from './content';
 import {
   DEFAULT_TUNING,
@@ -812,7 +814,7 @@ export function App() {
     {
       sel: '.objectives',
       label: encounterUI(game.encounter)?.help?.label ?? 'Objectives',
-      guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
+      guide: encounterUI(game.encounter)?.guide.name,
       text: encounterUI(game.encounter)?.help?.text ?? '',
     },
     {
@@ -1346,7 +1348,7 @@ function Intro(props: {
       </button>
     </div>
   );
-  const sample = SAMPLE_ENCOUNTERS.find((e) => e.id === props.sampleEncounter) ?? SAMPLE_ENCOUNTERS[0];
+  const sample = (encounterUI(isEncounter(props.sampleEncounter) ? props.sampleEncounter : ENCOUNTERS[0]) ?? encounterUI(ENCOUNTERS[0])!).tile;
   return (
     <div className="wrap intro">
       <header className="title-hero">
@@ -1435,15 +1437,18 @@ function Intro(props: {
           No setup: {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')} and their {seasonLabel(SAMPLE_SEASON)} games are ready. Pick where they play.
         </p>
         <div className="enc-tiles" role="radiogroup" aria-label="Sample week encounter">
-          {SAMPLE_ENCOUNTERS.map((e) => (
-            <button key={e.id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === e.id} onClick={() => props.setSampleEncounter(e.id)}>
-              <span className="et-icon" aria-hidden="true">
-                {e.icon}
-              </span>
-              <strong>{e.name}</strong>
-              <span className="et-line">{e.line}</span>
-            </button>
-          ))}
+          {ENCOUNTERS.map((id) => {
+            const e = encounterUI(id)!.tile;
+            return (
+              <button key={id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === id} onClick={() => props.setSampleEncounter(id)}>
+                <span className="et-icon" aria-hidden="true">
+                  {e.icon}
+                </span>
+                <strong>{e.name}</strong>
+                <span className="et-line">{e.line}</span>
+              </button>
+            );
+          })}
         </div>
         <button className="btn big" onClick={props.onSample}>
           Play {sample.name}
@@ -1457,13 +1462,6 @@ function Intro(props: {
     </div>
   );
 }
-
-/** The sample week's encounters, as the title screen shows them. */
-const SAMPLE_ENCOUNTERS = [
-  { id: 'goblin-horde', icon: '👺', name: 'Goblin Raid', line: 'Hold the town gate' },
-  { id: 'crypt', icon: '💀', name: 'The Crypt', line: 'Stop the ritual' },
-  { id: 'dragon-lair', icon: '🐉', name: 'Dragon’s Lair', line: 'Rob a sleeping dragon' },
-] as const;
 
 // ---------- The possession builder ----------
 
@@ -4045,12 +4043,8 @@ function Menu(props: {
   );
 }
 
-/** The Guide's encounter entries, by encounter id and the row's name. */
-const GUIDE_ENCOUNTERS: [Encounter, string][] = [
-  ['goblin-horde', 'The Goblin Raid'],
-  ['crypt', 'The Crypt'],
-  ['dragon-lair', 'The Dragon’s Lair'],
-];
+/** The Guide's encounter entries (each encounter's ui.tsx: `guide`), by encounter id and the row's name. */
+const GUIDE_ENCOUNTERS: [Encounter, string][] = ENCOUNTERS.map((id) => [id, encounterUI(id)!.guide.name]);
 /** The Guide's How to play cards: the core loop in five short steps (Dec 5, teaching phase 2). The Rules tab has the rest. */
 const LEARN: [string, string, string][] = [
   [
@@ -4139,18 +4133,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
       'Statuses',
       'Taunted: attacks the Warrior. Exposed: +3 from every hit this possession (Marked: through the next one too). Disabled: out of the horde’s next play, and loses its Taunt or Dodge. Slowed: loses Dodge, and its next hit deals half.',
     ],
-    [
-      'The Goblin Raid',
-      'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Earthquake (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Dodge Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
-    ],
-    [
-      'The Crypt',
-      'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
-    ],
-    [
-      'The Dragon’s Lair',
-      'The third encounter: a heist. The Dragon sleeps on its hoard, and every loud play fills its sleep meter (opening a chest, takedowns, area moves, the Scale Priest’s chant); the fuller it is, the more its sleeping breath scores each turn. Clear a chest’s kobold guards (loose kobolds move in to guard it again), then break it open for points and gold, but keep the gold only if you win: the getaway. One chest is a Mimic. Tap the sleep meter for what makes noise. When the meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, harder the more gold you hold, and it strikes in the horde’s plays. Hit it while it sleeps for an ambush; slay the Dragon and you win on the spot, with the hoard. Watch the Wyrmling (Shiny Thief), the Trapper’s snares and the fire vents; dragonkin take half from fire. At halftime the Gorger rises, as big as the first half’s takedowns fed it: it swallows the biggest meal unless one hit of 12 or more breaks its lunge, and any damage cuts a swallowed hero out.',
-    ],
+    ...ENCOUNTERS.map((id): [string, string] => [encounterUI(id)!.guide.name, encounterUI(id)!.guide.text]),
     [
       'Your playbook',
       'Four saved plays, set before tip-off. Each encounter starts on plays suggested for it; change one and that encounter keeps your book next time. Suggest plays goes back to the suggested four.',

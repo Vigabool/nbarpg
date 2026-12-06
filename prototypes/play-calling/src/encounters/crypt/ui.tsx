@@ -1,6 +1,8 @@
 /** The Crypt on screen: the ritual's board row and rows, the objectives, the ritual panel, the plan's objective tiles, the scouting report, the builder's notes and the rest. */
 import type { ReactNode } from 'react';
-import { onField, type Enemy, type Game, type Tuning } from '../../engine';
+import { DEFAULT_TUNING, onField, type Enemy, type Game, type Tuning } from '../../engine';
+import { enemyInfo } from '../../content';
+import { onKind } from '../../firsts';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import { heroHit, isBolt, isHeld, isWail, type CallRow, type HordeLine } from '../../board';
@@ -357,6 +359,65 @@ const cryptScoring = (tuning: Tuning): [string, string][] => [
 ];
 
 export const cryptUI: EncounterUI = {
+  tile: { icon: '💀', name: 'The Crypt', line: 'Stop the ritual' },
+  guide: {
+    name: 'The Crypt',
+    text: 'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
+  },
+  pick: {
+    boss: () => (
+      <>
+        Boss: {enemyInfo('lich', 'crypt').icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
+        phylactery
+      </>
+    ),
+    rules: () => (
+      <Rich>
+        His ritual scores every turn until halftime, and his skeletons ward him. Break the ward and take him down to stop it, or face the Lich after halftime.
+        Fire, holy damage and the Shambling Mass thin the skeletons.
+      </Rich>
+    ),
+    horde: (minions) => (
+      <>
+        💀 {minions} skeletons guard the Necromancer (1 per {DEFAULT_TUNING.skeletonPer} opposing points), plus one a turn from each open grave · 🕯 the ritual
+        scores {DEFAULT_TUNING.ritualClock} a turn until halftime, when he becomes the Lich
+      </>
+    ),
+  },
+  firsts: [
+    {
+      id: 'reknit',
+      title: '💀 Skeletons reknit',
+      when: (g) => g.possession >= 1 && wardCount(g) > 0,
+      text: () =>
+        'A wounded skeleton heals to full at the end of every possession, so finish each one in the play that hits it. Area moves (Fireball, or Spacing → Flurry) clear several at once.',
+    },
+    {
+      id: 'graves-sink',
+      title: '⚰️ Last chance for the graves',
+      when: (g) => g.possession === 5 && onField(g).some((e) => e.kind === 'grave'),
+      text: () => 'The open graves sink at halftime, so closing one (holy damage: +3) only scores this possession.',
+    },
+    {
+      id: 'wraith',
+      title: '👻 The Necromancer rises as a Wraith',
+      when: (g) => !!onKind(g, 'wraith'),
+      text: () => 'His soul is in the phylactery: while it stands, he keeps coming back. Break the phylactery to finish him for good.',
+    },
+    {
+      id: 'lich',
+      title: '☠️ The Lich',
+      when: (g) => g.ritual.phase === 'lich',
+      text: (g) =>
+        `The Necromancer finished his ritual. The Lich casts a Death Bolt every turn (it ignores Armor, and defense can’t stop it), and is worth ${g.tuning.lichPoints} to take down.`,
+    },
+    {
+      id: 'loose-dead',
+      title: '💀 The dead are loose',
+      when: (g) => g.ritual.phase !== 'ritual' && wardCount(g) > g.tuning.deadLooseFree,
+      text: (g) => `With the ritual over, every skeleton beyond the first ${g.tuning.deadLooseFree} scores 1 for the horde each turn. Clear them as you go.`,
+    },
+  ],
   minionCount: (t) => `1 per ${t.skeletonPer} opposing points, plus one a quarter from each open grave`,
   scouting: (g) => {
     const t = g.tuning;

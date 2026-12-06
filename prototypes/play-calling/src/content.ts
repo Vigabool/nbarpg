@@ -699,6 +699,9 @@ export type EnemyKind =
 const ENCOUNTER_CONTENT: Record<Encounter, EncounterContent> = { 'goblin-horde': RAID_CONTENT, crypt: CRYPT_CONTENT, 'dragon-lair': LAIR_CONTENT };
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
+/** The encounters, in the order the title screen, the Guide and setup list them. */
+export const ENCOUNTERS = Object.keys(ENCOUNTER_CONTENT) as Encounter[];
+export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
 /**
  * The shared fallback for an enemy kind an encounter's cast doesn't name: a neutral role, never another encounter's

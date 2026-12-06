@@ -17,11 +17,12 @@ import { buildHorde, playerLine } from '../../../../src/engine/horde';
 import { encounterIds, encounterOf } from '../../../../src/engine/encounter';
 import { teamName } from '../../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../../src/rules';
-import { CLASS_INFO, enemyInfo, type Cls, type Encounter, type EnemyKind } from '../content';
-import { DEFAULT_TUNING, ROLE_OF, ramDamageFromFg, type Difficulty } from '../engine';
+import { CLASS_INFO, ENCOUNTERS, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
+import { encounterUI } from '../encounters/ui';
+import { ROLE_OF, type Difficulty } from '../engine';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
-import { mostTouches, smartPicks, suggestHeroes } from './picks';
+import { minionsFrom, mostTouches, smartPicks, suggestHeroes } from './picks';
 import { PICK_WEIGHTS } from './picks';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
@@ -609,8 +610,8 @@ export function RosterScreen(props: {
 // ---------- Choose your encounter ----------
 
 const HORDE_FOES: EnemyKind[] = ['ogre', 'shaman', 'cutthroat', 'hexer', 'sharpshooter'];
-/** The encounters the play-calling game can play so far. */
-const PLAYABLE = ['goblin-horde', 'crypt', 'dragon-lair'];
+/** The encounters the play-calling game can play so far (each one's card is its ui.tsx's `pick`). */
+const PLAYABLE: string[] = ENCOUNTERS;
 
 export function EncounterScreen(props: {
   state: SetupState;
@@ -637,8 +638,7 @@ export function EncounterScreen(props: {
           const enc = encounterOf(id);
           const e = id as Encounter;
           const chosen = state.encounter === id;
-          const crypt = e === 'crypt';
-          const lair = e === 'dragon-lair';
+          const pick = encounterUI(e)!.pick;
           return (
             <div
               key={id}
@@ -653,28 +653,8 @@ export function EncounterScreen(props: {
                 <h3>{enc.name}</h3>
                 {chosen && <span className="chip ball">Chosen</span>}
               </span>
-              <span className="small muted">
-                {crypt
-                  ? enc.tagline
-                  : lair
-                    ? 'A heist: rob a sleeping dragon’s hoard without waking it, or wake it and slay it for everything.'
-                    : 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.'}
-              </span>
-              {crypt ? (
-                <span className="small">
-                  Boss: {enemyInfo('lich', e).icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
-                  phylactery
-                </span>
-              ) : lair ? (
-                <span className="small">
-                  Boss: {enemyInfo('dragon', e).icon} <strong>the Dragon</strong>, asleep on its hoard · {DEFAULT_TUNING.chests} chests (one a Mimic), snares,
-                  fire vents and the Gorger
-                </span>
-              ) : (
-                <span className="small">
-                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and the Earthquake
-                </span>
-              )}
+              <span className="small muted">{pick.blurb ?? enc.tagline}</span>
+              <span className="small">{pick.boss()}</span>
               <details className="more" onClick={(ev) => ev.stopPropagation()}>
                 <summary>Foes and rules</summary>
                 <div className="stack" style={{ gap: 6 }}>
@@ -685,30 +665,7 @@ export function EncounterScreen(props: {
                       </span>
                     ))}
                   </span>
-                  <span className="small muted">
-                    {crypt ? (
-                      <Rich>
-                        His ritual scores every turn until halftime, and his skeletons ward him. Break the ward and take him down to stop it, or face the Lich
-                        after halftime. Fire, holy damage and the Shambling Mass thin the skeletons.
-                      </Rich>
-                    ) : lair ? (
-                      <Rich>
-                        Every loud play fills the sleep meter, and the Dragon’s sleeping breath scores more the fuller it gets. Break open chests once their
-                        kobolds are down for points and gold; keep the gold only if you win (the getaway). Loose kobolds move in to guard them again. When the
-                        meter fills, the Dragon wakes: its Fire Breath hits every hero each turn, and it joins the horde’s plays. Slay the Dragon and you win on
-                        the spot. The Scale Priest’s chant, the Wyrmling (Shiny Thief), the Trapper’s snares and two fire vents want answers; dragonkin shrug
-                        off half of fire. At halftime the Gorger rises, fed on the first half’s takedowns, and swallows the biggest meal unless a hard hit
-                        breaks its lunge.
-                      </Rich>
-                    ) : (
-                      <Rich>
-                        The ram, the Sappers’ charges and the Shaman’s Earthquake all hit the gate; your offense stops them, your defense stops the horde’s
-                        plays. If the gate falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every
-                        finisher on him. Take him down and the army routs, but the Troll goes berserk. In Q2 a Bugbear Brute and a Goblin Firebomber arrive; at
-                        halftime, Wolf Riders ride in whatever happened.
-                      </Rich>
-                    )}
-                  </span>
+                  <span className="small muted">{pick.rules()}</span>
                 </div>
               </details>
             </div>
@@ -902,11 +859,11 @@ export function GamesScreen(props: {
     };
   }, [full, state.encounter]);
   const picks = playing.filter((c) => state.gamePicks[c]).map((c) => ({ heroClass: c, playerId: state.slots[c]!, gameId: state.gamePicks[c]! }));
-  const crypt = state.encounter === 'crypt';
-  const lair = state.encounter === 'dragon-lair';
-  const minions = crypt ? 'skeletons' : lair ? 'kobolds' : 'goblins';
   const enc = state.encounter as Encounter;
-  const minion = (pts: number, goblinsAt40: number) => (crypt ? Math.floor(pts / DEFAULT_TUNING.skeletonPer) : goblinsAt40);
+  // An encounter this game can't play yet reads as the Goblin Raid here.
+  const def = isEncounter(enc) ? enc : 'goblin-horde';
+  const minions = `${enemyInfo('goblin', def).name.toLowerCase()}s`;
+  const minion = (pts: number, goblinsAt40: number) => minionsFrom(def, { pts, goblins: goblinsAt40 });
   const horde = picks.length ? buildHorde(picks, full, rules, state.encounter) : null;
   const teams = picks.map((p) => teamOf(full, p.playerId, p.gameId));
   const goblins = teams.reduce((s, t) => s + minion(t.pts, t.goblins), 0);
@@ -1036,24 +993,7 @@ export function GamesScreen(props: {
               );
             })}
           </span>
-          <span className="small">
-            {crypt ? (
-              <>
-                💀 {goblins} skeletons guard the Necromancer (1 per {DEFAULT_TUNING.skeletonPer} opposing points), plus one a turn from each open grave · 🕯 the
-                ritual scores {DEFAULT_TUNING.ritualClock} a turn until halftime, when he becomes the Lich
-              </>
-            ) : lair ? (
-              <>
-                🦎 {goblins} kobolds guard {DEFAULT_TUNING.chests} chests (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🐉 the Dragon
-                sleeps until the noise reaches {DEFAULT_TUNING.sleepMax}
-              </>
-            ) : (
-              <>
-                👺 {goblins} goblins (1 per {rules.horde.minions.teamPointsPerGoblin} opposing points) · 🪵 the ram hits for {ramDamageFromFg(fg)} (opponents
-                shot {(fg * 100).toFixed(1)}%)
-              </>
-            )}
-          </span>
+          <span className="small">{encounterUI(def)!.pick.horde(goblins, fg)}</span>
         </section>
       )}
       <Footer
