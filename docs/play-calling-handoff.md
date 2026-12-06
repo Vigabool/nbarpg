@@ -171,7 +171,16 @@ From a brainstorm of classic RPG encounters, the user picked four to write up. E
 - [`concept-colossus.md`](concept-colossus.md): a boss in parts; **each part is a way it scores** (legs walk the clock, arms strike and grab, the head aims), and breaking a part removes it (the user's direction).
 - [`concept-hydras-fen.md`](concept-hydras-fen.md): **advanced** (the user's ask). Heads regrow two for one unless seared with fire or Pierce; venom scores per head standing.
 
-Not picked, from the same brainstorm: the Shadow Party (man-to-man shadows), the Coven of Three, the Stolen Relic (the Carry type), the Gladiator Pit, Until Dawn (vampires), the Tavern Brawl; and Giant's Hall, already designed in `concept-play-calling.md`.
+The rest of the brainstorm's top ten, written up the same day at the user's ask:
+
+- [`concept-shadow-party.md`](concept-shadow-party.md): man-to-man. Each hero is guarded by a shadow built from the opposing player in that role; a guarded finisher scores 1, an open one 2. The Mirror Queen plays your last play back at you.
+- [`concept-coven-of-three.md`](concept-coven-of-three.md): break up a Big Three. A fallen hag rises unless the other two fall before she does; the cauldron's brew sizes the halftime Crone.
+- [`concept-stolen-relic.md`](concept-stolen-relic.md): the **Carry** type, a second ball. Deliveries score, steals knock it loose, and holding it stops the horde's clock.
+- [`concept-gladiator-pit.md`](concept-gladiator-pit.md): a crowd needle that starts on the horde's side (the road game); highlights swing it, and it pays whoever it favors. The Emperor's decree at halftime.
+- [`concept-until-dawn.md`](concept-until-dawn.md): vampires. Bites fill thrall pips and charm heroes; the Count hides in a masquerade; dawn at the buzzer Exposes everything.
+- [`concept-tavern-brawl.md`](concept-tavern-brawl.md): a second entry-level encounter. Loose items (the **Loose ball** type) both sides race to grab; nobody dies.
+
+Giant's Hall, already designed in `concept-play-calling.md`, wasn't written up again.
 
 ## Suggested plays (Dec 5)
 
