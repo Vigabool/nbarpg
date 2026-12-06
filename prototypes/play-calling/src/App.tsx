@@ -26,11 +26,11 @@ import {
 } from './content';
 import {
   DEFAULT_TUNING,
-  deadLooseRule,
-  destroyBonus,
-  enemiesLeft,
+  
+  
+  
   minionHp,
-  deadPoints,
+  
   activeHeroes,
   autoDefense,
   stopChance,
@@ -60,12 +60,12 @@ import {
   type Projection,
   pushing,
   ramHit,
-  piles,
-  ritualPoints,
+  
+  
   wardCount,
-  wight,
+  
   warded,
-  phylactery,
+  
   graveForecast,
   shamanCast,
   troll,
@@ -97,6 +97,7 @@ import {
 } from './engine';
 import { Rich, TermLayer } from './terms';
 import { ModalShell } from './modal';
+import { DestroyLine } from './blocks';
 import { heroHit, isBolt, isEvDisabled, isGate, isHeld, isToll, isWail, type CallRow, type HordeLine } from './board';
 import { encounterUI } from './encounters/ui';
 import { coach, tip } from './coachText';
@@ -831,13 +832,11 @@ export function App() {
     },
     {
       sel: '.objectives',
-      label: encounterUI(game.encounter)?.help?.label ?? (game.encounter === 'crypt' ? 'The ritual' : 'The gate'),
+      label: encounterUI(game.encounter)?.help?.label ?? 'The gate',
       guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
       text:
         encounterUI(game.encounter)?.help?.text ??
-        (game.encounter === 'crypt'
-          ? 'The Necromancer’s ritual scores for the horde every turn until halftime, and your defense can’t stop it. Take him down to break it: his skeletons ward him while 3 or more stand.'
-          : 'The horde’s objective: battering the gate scores every turn, and your defense can’t stop it. Your offense can: knock goblins off the ram, kill the Sapper or hit its charge, and hit the Shaman when it’s about to strike.'),
+        'The horde’s objective: battering the gate scores every turn, and your defense can’t stop it. Your offense can: knock goblins off the ram, kill the Sapper or hit its charge, and hit the Shaman when it’s about to strike.',
     },
     {
       sel: '.call',
@@ -1264,57 +1263,35 @@ export function App() {
                 ['+4 for a takedown', 'When the horde takes a hero down.'],
                 [
                   '+2 on a turnover',
-                  game.encounter === 'crypt'
-                    ? 'When your finisher is evaded or passes through the Wraith, the horde scores on the fast break.'
-                    : (encounterUI(game.encounter)?.turnoverRule ??
-                      'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.'),
+                  encounterUI(game.encounter)?.turnoverRule ?? 'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.',
                 ],
-                ...((encounterUI(game.encounter)?.scoringRules?.(tuning) ??
-                  (game.encounter === 'crypt'
+                ...((encounterUI(game.encounter)?.scoringRules?.(tuning) ?? [
+                  [
+                    `+1 for every ${tuning.ramPer} gate damage`,
+                    `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Earthquake every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
+                  ],
+                  [`+${tuning.breachBonus} when the gate falls`, 'Then the goblins pour into the town. The game goes on: the fight moves into the streets.'],
+                  [
+                    `+1 per goblin, pillaging${tuning.pillageCap ? ` (at most ${tuning.pillageCap} a turn)` : ''}`,
+                    'After the gate falls, every goblin on the field scores 1 each turn.',
+                  ],
+                  [
+                    'The Troll’s toll',
+                    'Every finisher that damages the Chieftain or the Troll is hit back once by the Troll: a hit on a hero, and it can take one down.',
+                  ],
+                  [
+                    'The berserk Troll',
+                    'If the Chieftain falls while the Troll stands, the army routs (the siege stops) but the Troll Rampages every turn, ignoring Armor, until it falls.',
+                  ],
+                  ...(tuning.wolfRiders
                     ? [
                         [
-                          `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
-                          `The Necromancer chants each enemy turn (${tuning.vigor} more while the Wight stands). Take him down before halftime to break it; he can’t be hit while ${tuning.wardMin} or more skeletons stand.`,
-                        ],
-                        [
-                          `+1 to +${tuning.deadLoose} a turn from the loose dead, after the ritual`,
-                          `Once the ritual is over (at halftime, or when you break it), the skeletons still standing attack: ${deadLooseRule(tuning)}.`,
-                        ],
-                        [
-                          'The Lich after halftime',
-                          `If the Necromancer still stands at halftime he becomes the Lich: a Death Bolt every turn (1.25× its hit, ignoring Armor) and worth ${tuning.lichPoints} to take down.`,
+                          `Wolf Riders: +1 per ${tuning.ramPer} gate damage, then +${tuning.wolfRaid} each a turn`,
+                          `${tuning.wolfRiders} Wolf Riders ride in at halftime, even after a rout. Each torches the gate for ${tuning.wolfGate} a turn; once the gate falls or the army routs, each raids the town for ${tuning.wolfRaid} a turn until it falls.`,
                         ],
                       ]
-                    : [
-                        [
-                          `+1 for every ${tuning.ramPer} gate damage`,
-                          `Three things hit the gate, and your defense stops none of them: the ram every turn (each goblin pushing adds a quarter of its hit), a Sapper’s charge the turn after it’s planted, and the Shaman’s Earthquake every ${tuning.boltCharge} turns. Kill a Sapper or defuse its charge; hit the Shaman for 6 or more when it’s about to strike.`,
-                        ],
-                        [
-                          `+${tuning.breachBonus} when the gate falls`,
-                          'Then the goblins pour into the town. The game goes on: the fight moves into the streets.',
-                        ],
-                        [
-                          `+1 per goblin, pillaging${tuning.pillageCap ? ` (at most ${tuning.pillageCap} a turn)` : ''}`,
-                          'After the gate falls, every goblin on the field scores 1 each turn.',
-                        ],
-                        [
-                          'The Troll’s toll',
-                          'Every finisher that damages the Chieftain or the Troll is hit back once by the Troll: a hit on a hero, and it can take one down.',
-                        ],
-                        [
-                          'The berserk Troll',
-                          'If the Chieftain falls while the Troll stands, the army routs (the siege stops) but the Troll Rampages every turn, ignoring Armor, until it falls.',
-                        ],
-                        ...(tuning.wolfRiders
-                          ? [
-                              [
-                                `Wolf Riders: +1 per ${tuning.ramPer} gate damage, then +${tuning.wolfRaid} each a turn`,
-                                `${tuning.wolfRiders} Wolf Riders ride in at halftime, even after a rout. Each torches the gate for ${tuning.wolfGate} a turn; once the gate falls or the army routs, each raids the town for ${tuning.wolfRaid} a turn until it falls.`,
-                              ],
-                            ]
-                          : []),
-                      ])) as [string, string][]),
+                    : []),
+                ]) as [string, string][]),
               ] as [string, string][]
             ).map(([k, v]) => (
               <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
@@ -1735,26 +1712,8 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       ok: false,
     });
   }
-  // The Crypt: Blessed finishers, and (only with the Restless Dead setting on) which kills leave bone piles.
-  if (g.encounter === 'crypt') {
-    if (fin && buffs.guided) notes.push({ t: 'Blessed (Guide): the finisher’s damage is holy.', ok: true });
-    const crumbled = piles(l.ctx.g).length - piles(g).length;
-    const destroyed = l.ctx.g.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
-    if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
-    const wounded = l.ctx.g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
-    if (g.tuning.reknit && wounded > 0)
-      notes.push({
-        t: `${wounded} skeleton${wounded > 1 ? 's' : ''} wounded but standing: ${wounded > 1 ? 'they reknit' : 'it reknits'} to full at the end of the turn.`,
-        ok: false,
-      });
-    if (crumbled > 0)
-      notes.push({
-        t: `${crumbled} weapon kill${crumbled > 1 ? 's leave bone piles' : ' leaves a bone pile'}: ${crumbled > 1 ? 'they rise' : 'it rises'} next possession. Fire or a Blessed finisher (Guide passed to it) ends them.`,
-        ok: false,
-      });
-  }
   // The encounter's own notes (the Dragon's Lair: noise, chests, the chant, the Wyrmling's haul, traps and the dragon).
-  notes.push(...(encounterUI(g.encounter)?.builderNotes?.(g, l.ctx.g, primary) ?? []));
+  notes.push(...(encounterUI(g.encounter)?.builderNotes?.(g, l.ctx.g, primary, { fin: !!fin, guided: !!buffs.guided }) ?? []));
   if (l.ctx.g.stats.horde.turnovers > g.stats.horde.turnovers)
     notes.push({ t: `Turnover: your finisher is stopped, and the horde scores ${g.tuning.turnoverPoints} on the fast break.`, ok: false });
   // The Goblin Raid: what the play does to the siege, and the Troll's toll.
@@ -2523,72 +2482,6 @@ function PlanScreen(props: {
             <MaybeFold on={!!props.practice} label="More on this horde: objectives and their playbook">
               {OwnPlan ? (
                 <OwnPlan game={g} open={open} toggle={toggle} />
-              ) : crypt ? (
-                <section className="stack">
-                  <span className="eyebrow">Objectives</span>
-                  <div className="mini-grid">
-                    <button className={`mini ${open === 'ritual' ? 'on' : ''}`} aria-expanded={open === 'ritual'} onClick={() => toggle('ritual')}>
-                      <span>🕯</span>
-                      <strong>Stop the ritual</strong>
-                      <span className="small muted">
-                        {g.ritual.phase === 'ritual'
-                          ? `theirs · +${ritualPoints(g)} a turn to halftime`
-                          : g.ritual.phase === 'broken'
-                            ? 'broken'
-                            : 'the Lich has risen'}
-                      </span>
-                    </button>
-                    <button className={`mini ${open === 'bounty' ? 'on' : ''}`} aria-expanded={open === 'bounty'} onClick={() => toggle('bounty')}>
-                      <span>🎯</span>
-                      <strong>Wight bounty</strong>
-                      <span className="small muted">+{g.tuning.bountyPoints} by end of Q1</span>
-                    </button>
-                    <button className={`mini ${open === 'graves' ? 'on' : ''}`} aria-expanded={open === 'graves'} onClick={() => toggle('graves')}>
-                      <span>🪦</span>
-                      <strong>Consecrate the graves</strong>
-                      <span className="small muted">
-                        {g.tuning.graves} graves · +3 each{g.tuning.graveSink ? ' before halftime' : ''}
-                      </span>
-                    </button>
-                    <button className={`mini ${open === 'phylactery' ? 'on' : ''}`} aria-expanded={open === 'phylactery'} onClick={() => toggle('phylactery')}>
-                      <span>⚱️</span>
-                      <strong>Break the phylactery</strong>
-                      <span className="small muted">{phylactery(g) ? `${phylactery(g)!.hp} HP · +${g.tuning.phylacteryPoints}` : 'broken'}</span>
-                    </button>
-                  </div>
-                  {open === 'ritual' && (
-                    <div className="panel detail small">
-                      <span>
-                        <Rich>
-                          {`The Necromancer is turning himself into a Lich. Until halftime the ritual scores ${g.tuning.ritualClock + (g.difficulty === 'hard' ? g.tuning.hardClock : 0)} each enemy turn (${g.tuning.vigor} more while the Wight stands). He never attacks, and he can’t be hit while ${g.tuning.wardMin} or more skeletons stand (fire clears them fastest). Take him down before halftime and the ritual breaks: +${g.tuning.necroBounty}, but his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich: a Death Bolt every turn, worth ${g.tuning.lichPoints}.`}
-                        </Rich>
-                      </span>
-                    </div>
-                  )}
-                  {open === 'bounty' && (
-                    <div className="panel detail small">
-                      Take down the Wight before the end of the first quarter for +{g.tuning.bountyPoints} on top of its takedown. It also stops Unholy Vigor.
-                    </div>
-                  )}
-                  {open === 'graves' && (
-                    <div className="panel detail small">
-                      <span>
-                        <Rich>
-                          {`${g.tuning.graves} open graves each raise a skeleton every enemy turn while the ritual lasts. Only holy damage (a Cleric hit, or a Blessed finisher) consecrates one, closing it for good: +3 each.${g.tuning.graveSink ? ' At halftime the open graves sink, and closing them scores nothing after that.' : ''} Hitting one without holy damage is a turnover.`}
-                        </Rich>
-                      </span>
-                    </div>
-                  )}
-                  {open === 'phylactery' && (
-                    <div className="panel detail small">
-                      <span>
-                        <Rich>
-                          {`It holds the Necromancer’s soul. Only holy damage touches it (${g.tuning.phylacteryHp} HP, +${g.tuning.phylacteryPoints} when it breaks). While it stands the Lich and the Death Knight take half damage, and the Wraith re-forms ${g.tuning.wraithReform === 1 ? 'the possession' : `${g.tuning.wraithReform} possessions`} after each takedown, worth nothing.`}
-                        </Rich>
-                      </span>
-                    </div>
-                  )}
-                </section>
               ) : (
                 <section className="stack">
                   <span className="eyebrow">Objectives</span>
@@ -2774,21 +2667,7 @@ function scouting(g: Game, practice?: boolean): [string, string][] {
   const t = g.tuning;
   const own = encounterUI(g.encounter)?.scouting;
   if (own) return own(g, practice);
-  if (g.encounter === 'crypt')
-    return [
-      [
-        'How they score',
-        'The Necromancer’s ritual scores every turn until halftime, and defense can’t stop it. His Champions run a called play too. Once the ritual is over, skeletons beyond the first 3 score each turn.',
-      ],
-      [
-        'How you stop it',
-        `Take the Necromancer down before halftime to break the ritual. While ${t.wardMin} or more skeletons stand they ward him: clear them with area moves (Fireball, or Spacing → Flurry). Close the graves with holy damage before they sink at halftime.`,
-      ],
-      [
-        'Watch for',
-        'Wounded skeletons heal at the end of each possession: finish them in one. He rises as a Wraith while his phylactery stands, and if he’s still up at halftime he becomes the Lich.',
-      ],
-    ];
+
   return [
     [
       'How they score',
@@ -3023,16 +2902,6 @@ function Scoreboard(props: {
 }
 
 /** Advertised once the horde is down to its last couple of enemies: clear them all for the bonus. */
-function DestroyLine(props: { game: Game }) {
-  const g = props.game;
-  const left = enemiesLeft(g);
-  if (g.phase !== 'party' || left < 1 || left > 2) return null;
-  return (
-    <span className="destroy">
-      <Rich>{`💥 Destroy the horde: ${left} ${left === 1 ? 'enemy' : 'enemies'} left, +${destroyBonus(g, g.possession + 1)} this possession`}</Rich>
-    </span>
-  );
-}
 
 /** The Goblin Raid at a glance: what threatens the gate next turn, and the Chieftain and his Troll. */
 function SiegeLine(props: { game: Game }) {
@@ -3067,44 +2936,6 @@ function Objectives(props: { game: Game }) {
   const g = props.game;
   const Own = encounterUI(g.encounter)?.Objectives;
   if (Own) return <Own game={g} />;
-  if (g.encounter === 'crypt') {
-    const graves = g.enemies.filter((e) => e.kind === 'grave');
-    const open = graves.filter((e) => e.hp > 0).length;
-    return (
-      <div className="panel objectives">
-        <div className="gate">
-          <span title="The Necromancer's ritual to become the Lich">🕯 Ritual</span>
-          <div
-            className="bar ritual"
-            role="meter"
-            aria-valuenow={Math.min(g.possession, 6)}
-            aria-valuemin={0}
-            aria-valuemax={6}
-            aria-label="Ritual: possessions to halftime"
-          >
-            <i style={{ width: `${g.ritual.phase === 'ritual' ? (Math.min(g.possession, 6) / 6) * 100 : 100}%` }} />
-          </div>
-          <span className="num small">
-            {g.ritual.phase === 'ritual' ? `${Math.max(0, 6 - g.possession)} to halftime` : g.ritual.phase === 'broken' ? 'broken ✓' : 'the Lich'}
-          </span>
-        </div>
-        <div className="objline">
-          <span>
-            🎯 Wight bounty:{' '}
-            {g.bounty === 'open' ? (g.possession <= 2 ? `open until Q1 ends (+${g.tuning.bountyPoints})` : 'open') : g.bounty === 'won' ? 'won ✓' : 'expired'}
-          </span>
-          <span>🪦 Graves: {open ? `${open} open` : 'all consecrated ✓'}</span>
-          {g.ritual.phase === 'ritual' && (
-            <span>
-              <Rich>{`🛡 Necromancer ${warded(g) ? `warded (${wardCount(g)} skeletons)` : 'open: no ward'}`}</Rich>
-            </span>
-          )}
-          {phylactery(g) ? <span>⚱️ Phylactery {phylactery(g)!.hp} HP</span> : <span>⚱️ Phylactery broken ✓</span>}
-          <DestroyLine game={g} />
-        </div>
-      </div>
-    );
-  }
   return (
     <div className="panel objectives">
       <div className="gate">
@@ -3284,31 +3115,16 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const wolfLines = take((x) => isGate(x.tag, 'wolves') || x.tag.ev === 'wolf-raid' || isHeld(x.tag, 'wolves'));
   // The ram (or, once the gate is down, the pillage).
   const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && x.game.gate.breached));
+  const ownObj = encounterUI(g.encounter)?.objectiveRow?.(g, horde, ramLines);
   const ramRow: CallRow = {
     key: 'ram',
-    label: crypt ? '🕯 Ritual' : g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate',
+    label: ownObj?.label ?? (g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate'),
     value: val(ramLines),
     detail: [],
   };
   if (ramLines.some((x) => x.tag.ev === 'held')) ramRow.detail.push('Sanctuary holds: the horde’s objective is frozen this turn.');
-  else if (crypt) {
-    if (g.ritual.phase !== 'ritual')
-      ramRow.detail.push(g.ritual.phase === 'broken' ? 'The ritual is broken: it scores nothing more.' : 'The ritual is done: the Lich has risen.');
-    else {
-      const scored = pts(ramLines.filter((x) => x.tag.ev === 'ritual'));
-      ramRow.detail.push(
-        `The ritual scores ${horde ? scored : ritualPoints(g)} this turn (${g.tuning.ritualClock}${g.difficulty === 'hard' && g.tuning.hardClock ? `, ${g.tuning.hardClock} more on Hard` : ''}${wight(g) ? `, and ${g.tuning.vigor} more for the Wight's Unholy Vigor` : ''}), every turn until halftime.`,
-      );
-      ramRow.detail.push(
-        warded(g)
-          ? `The Necromancer is warded: ${wardCount(g)} skeletons stand (he opens below ${g.tuning.wardMin}). Fire clears several at once; the Shambling Mass eats one a turn.`
-          : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him. Take him down to break the ritual (+${g.tuning.necroBounty}).`,
-      );
-      ramRow.detail.push(
-        `${Math.max(0, 6 - g.possession)} possession${6 - g.possession === 1 ? '' : 's'} to halftime, when a standing Necromancer becomes the Lich.`,
-      );
-    }
-  } else if (g.gate.breached) ramRow.detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
+  else if (ownObj) ramRow.detail.push(...ownObj.detail);
+  else if (g.gate.breached) ramRow.detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
   else if (g.siege?.routed) ramRow.detail.push('The army has routed: nobody pushes the ram any more.');
   else if (!horde) ramRow.detail.push('Each goblin pushing the ram adds a quarter of its hit on the gate.');
   else {
@@ -3391,8 +3207,8 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       ],
     };
   }
-  // The Crypt's Ritual row goes once the ritual is over (unless Sanctuary has something to say about it).
-  const ritualDone = (crypt && g.ritual.phase !== 'ritual' && !ramLines.length) || !!g.lair;
+  // The encounter's objective row can go (the Crypt's once the ritual is over, unless Sanctuary has something to say; the Lair has its own rows).
+  const ritualDone = !!ownObj?.hidden;
   const objective = ritualDone ? [] : [ramRow];
   rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
   if (g.siege) rows.push(...siegeRows(g, horde, { blastLines, plantLines, boltLines }, take));
@@ -3472,92 +3288,8 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       detail: ['Every other turn the Chieftain Rallies goblins to the ram; on the others he Commands the horde’s play (+3).'],
     });
 
-  // The Crypt: the Wight's cast and the Lich's Death Bolt.
-  const w = onField(g).find((e) => e.wight);
-  if (w) {
-    const ls = take((x) => x.actor === w.id && x.tag.ev === 'raise-dead');
-    const cast = horde ? (ls.length ? 'raise' : null) : piles(g).length ? 'raise' : null;
-    if (w.disabled) rows.push({ key: 'wight', label: `${w.name} is Disabled`, value: '—', detail: ['No cast and no Unholy Vigor this turn.'] });
-    else if (cast)
-      rows.push({
-        key: 'wight',
-        label: `${w.name} →`,
-        value: 'RAISE DEAD',
-        effect: true,
-        detail: [
-          'Raise Dead: every bone pile rises now, at the HP it had before it crumbled.',
-          'Disable the Wight or take it down to stop it; it also adds 1 to the ritual each turn.',
-        ],
-      });
-  }
-  // The Shambling Mass absorbs a skeleton: its hit grows and the Necromancer's guard thins.
-  const meal = take((x) => x.tag.ev === 'absorb');
-  const mass = onField(g).find((e) => e.absorbed !== undefined);
-  if (mass && (meal.length || !horde))
-    rows.push({
-      key: 'mass',
-      label: `${mass.name} → absorbs`,
-      value: `+${g.tuning.massGrowth} damage`,
-      effect: true,
-      detail: [
-        ...(horde ? meal.map((x) => x.t) : []),
-        `Every enemy turn it absorbs a standing skeleton: its hit grows by ${g.tuning.massGrowth}, and the Necromancer has one guard fewer.`,
-        'Disable it and it doesn’t feed that turn. Left alone, it grows into the hit that takes heroes down.',
-      ],
-    });
-  else if (mass?.disabled) rows.push({ key: 'mass', label: `${mass.name} is Disabled`, value: '—', detail: ['It doesn’t absorb a skeleton this turn.'] });
-  // The open graves' next skeletons.
-  const gf = graveForecast(g);
-  if (gf && gf.graves > 0)
-    rows.push({
-      key: 'graves',
-      label: '🪦 Graves',
-      value: `+${gf.graves} 💀`,
-      effect: true,
-      detail: [
-        `Each open grave raises a skeleton every enemy turn while the ritual lasts: ${gf.graves} more guarding the Necromancer this turn.`,
-        'Consecrate a grave with holy damage (a finisher Guide passed to, or a Cleric hit) to close it for good: +3. The open graves sink at halftime.',
-      ],
-    });
-  const hallowed = take((x) => isHeld(x.tag, 'bolt') || isHeld(x.tag, 'wail'));
-  if (hallowed.length)
-    rows.push({
-      key: 'hallowed',
-      label: `${name(hallowed[0].actor)} → blocked`,
-      value: '+0',
-      detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
-    });
-  // The loose dead: once the ritual is over, each skeleton beyond the first 3 scores 1 a turn, up to 8.
-  const dead = take((x) => x.tag.ev === 'loose-dead' || isHeld(x.tag, 'dead'));
-  if (dead.length || (!horde && deadPoints(g) > 0))
-    rows.push({
-      key: 'dead',
-      label: '💀 The dead are loose',
-      value: horde ? val(dead) : `+${deadPoints(g)}`,
-      detail: [
-        ...dead.map((x) => x.t),
-        `Once the ritual is over, the skeletons still standing attack: ${deadLooseRule(g.tuning)}. ${wardCount(g)} stand now. Fire and holy kills thin them out.`,
-      ],
-    });
-  const bolt = take((x) => isBolt(x.tag));
-  if (bolt.length)
-    rows.push({
-      key: 'bolt',
-      label: `${name(bolt[0].actor)} → Death Bolt${heroHit(bolt) ? ` ⚔ ${heroHit(bolt)}` : ''}`,
-      value: val(bolt),
-      detail: [
-        ...bolt.map((x) => x.t),
-        'Every enemy turn, on top of the horde’s called play: 1.25× the Lich’s hit on the lowest-HP hero, ignoring Armor. Your defense can’t stop it; Sanctuary blocks it.',
-      ],
-    });
-  const wail = take((x) => isWail(x.tag));
-  if (wail.length)
-    rows.push({
-      key: 'wail',
-      label: `${name(wail[0].actor)} → Wail${heroHit(wail) ? ` ⚔ ${heroHit(wail)}` : ''}`,
-      value: val(wail),
-      detail: [...wail.map((x) => x.t), 'The Wraith Wails every turn: its hit on the lowest-HP hero, ignoring Armor. Break the phylactery so it stays down.'],
-    });
+  // The encounter's own rows after the called play (the Crypt: the Wight, the Mass, the graves, the loose dead, the Death Bolt, the Wail).
+  rows.push(...(encounterUI(g.encounter)?.laterRows?.(g, horde, take) ?? []));
 
   // A turnover during your possession.
   const to = take((x) => x.tag.ev === 'turnover');
@@ -3673,14 +3405,6 @@ function statusChips(g: Game, e: Enemy) {
     out.push({ t: wolfRaiding(g) ? `🐺 Raids +${g.tuning.wolfRaid}` : `🔥 Torches the gate (${g.tuning.wolfGate})`, c: 'cont' });
   if (e.aloof) out.push({ t: '🏰 Out of reach', c: 'cont' });
   if (e.kind === 'chieftain' && troll(g) && !troll(g)!.disabled) out.push({ t: '🧌 Guarded', c: 'cont' });
-  if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
-  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
-  if (e.wight && !e.disabled) out.push({ t: '🧟 Unholy Vigor', c: 'cont' });
-  if (e.absorbed !== undefined) out.push({ t: `🦴 ${e.absorbed} absorbed · hits ${e.damage}`, c: 'cont' });
-  if (e.kind === 'grave' || e.kind === 'phylactery') out.push({ t: 'Holy only', c: 'cont' });
-  if (e.necro && g.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
-  if ((e.kind === 'lich' || (g.encounter === 'crypt' && e.kind === 'sharpshooter')) && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
-  if (e.kind === 'wraith' && phylactery(g)) out.push({ t: '⚱️ Re-forms', c: 'cont' });
   out.push(...(encounterUI(g.encounter)?.chips?.(g, e) ?? []));
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
   if (e.disabled) out.push({ t: 'Disabled', c: 'ball' });
@@ -3955,63 +3679,7 @@ function Board(props: {
         })}
       </div>
       {OwnPanel ? (
-        <OwnPanel game={g} field={field} stacks={stacks} stack={stack} />
-      ) : g.encounter === 'crypt' ? (
-        <div className="panel goblins">
-          <div className="gob-head">
-            <strong>🕯 Ritual</strong>
-            <span className="small muted">
-              {(() => {
-                if (g.ritual.phase === 'broken') return 'broken';
-                if (g.ritual.phase === 'lich') return 'done: the Lich has risen';
-                if (g.sanctuary > 0) return 'frozen by Sanctuary';
-                const pts = props.ram ? props.ram.pts : ritualPoints(g);
-                return `+${pts} a turn · ${Math.max(0, 6 - g.possession)} to halftime`;
-              })()}
-            </span>
-          </div>
-          {g.encounter === 'crypt' && g.ritual.phase !== 'ritual' && g.tuning.deadLoose > 0 && (
-            <span className="small muted">
-              {`💀 The dead are loose: ${wardCount(g)} standing. Each beyond the first ${g.tuning.deadLooseFree} scores 1 a turn, up to ${g.tuning.deadLoose}${deadPoints(g) ? ` (now +${deadPoints(g)})` : ''}.`}
-            </span>
-          )}
-          {g.ritual.phase === 'ritual' && (
-            <span className="small muted">
-              <Rich>
-                {warded(g)
-                  ? `🛡 ${wardCount(g)} skeletons ward the Necromancer (ward drops under ${g.tuning.wardMin})`
-                  : `The Necromancer is open: fewer than ${g.tuning.wardMin} skeletons guard him.`}
-              </Rich>
-            </span>
-          )}
-          {g.tuning.reknit > 0 && (
-            <span className="small muted">
-              <Rich>🦴 Wounded skeletons reknit at the end of each turn: take them down in one possession.</Rich>
-            </span>
-          )}
-          <div className="gob-row">
-            <span className="small" style={{ minWidth: 70 }}>
-              Skeletons
-            </span>
-            {ram.length ? stacks(ram).map(stack) : <span className="small muted">none</span>}
-          </div>
-          {g.tuning.restless === 1 && (
-            <div className="gob-row">
-              <span className="small" style={{ minWidth: 70 }}>
-                Bone piles
-              </span>
-              {piles(g).length ? (
-                piles(g).map((e) => (
-                  <span key={e.id} className="gob pile" title="Rises next possession">
-                    🦴 <span className="num">rises {e.maxHp}</span>
-                  </span>
-                ))
-              ) : (
-                <span className="small muted">none</span>
-              )}
-            </div>
-          )}
-        </div>
+        <OwnPanel game={g} field={field} stacks={stacks} stack={stack} projected={props.ram} />
       ) : (
         <div className="panel goblins">
           <div className="gob-head">
@@ -4203,7 +3871,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 ))
               ) : (
                 <tr>
-                  <td>{g.encounter === 'crypt' ? 'The loose dead' : 'Pillage'}</td>
+                  <td>Pillage</td>
                   <td>—</td>
                   <td>{g.stats.horde.pillage}</td>
                 </tr>
@@ -4283,8 +3951,6 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
   );
 }
 
-/** The Crypt's graves still open. */
-const openGraveCount = (g: Game) => g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
 
 function Halftime(props: {
   game: Game;
@@ -4399,19 +4065,7 @@ function Halftime(props: {
           {g.siege?.routed
             ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
             : `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
-          {ownHalf
-            ? ownHalf
-            : g.encounter === 'crypt'
-              ? g.ritual.phase === 'ritual'
-                ? ' The ritual completes: the Necromancer rises as the Lich (a Death Bolt every turn; half damage while the phylactery stands).'
-                : ' The ritual is broken. His Wraith keeps re-forming while the phylactery stands.'
-              : g.gate.breached
-                ? ' The gate is down.'
-                : ` The gate is at ${g.gate.hp}/${g.gate.max}.`}
-          {g.encounter === 'crypt' && g.tuning.graveSink > 0 && openGraveCount(g) > 0
-            ? ` The ${openGraveCount(g) === 1 ? 'open grave sinks' : `${openGraveCount(g)} open graves sink`}: closing them scores nothing now.`
-            : ''}
-          {g.encounter === 'crypt' && g.tuning.deadLoose > 0 ? ` The dead are loose: ${deadLooseRule(g.tuning)} (${wardCount(g)} stand now).` : ''}
+          {ownHalf ? ownHalf : g.gate.breached ? ' The gate is down.' : ` The gate is at ${g.gate.hp}/${g.gate.max}.`}
         </p>
       </div>
       <button className="btn primary big" onClick={props.onStart}>
@@ -4493,14 +4147,7 @@ function Final(props: {
       <h2>
         {g.score.party === g.score.horde
           ? 'A tie at the buzzer.'
-          : (encounterUI(g.encounter)?.headline?.(g, won) ??
-            (g.encounter === 'crypt'
-              ? won
-                ? 'The crypt is sealed.'
-                : 'The dead walk free.'
-              : won
-                ? 'The heroes hold the city.'
-                : 'The goblins take the city.'))}
+          : (encounterUI(g.encounter)?.headline?.(g, won) ?? (won ? 'The heroes hold the city.' : 'The goblins take the city.'))}
       </h2>
       {g.mercy && (
         <p>

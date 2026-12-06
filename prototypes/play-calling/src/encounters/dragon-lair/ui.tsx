@@ -533,6 +533,8 @@ export const lairUI: EncounterUI = {
   Objectives: LairObjectives,
   builderNotes: lairNotes,
   callRows: lairRows,
+  // The Lair has no ram: its own rows stand in for the objective's.
+  objectiveRow: () => ({ label: '', detail: [], hidden: true }),
   help: {
     label: 'The heist',
     text: 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.',

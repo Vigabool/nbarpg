@@ -4,6 +4,7 @@ import type { Encounter } from '../content';
 import type { Enemy, Game, Tuning } from '../engine';
 import type { Sim } from '../App';
 import type { CallRow, HordeLine } from '../board';
+import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 
 export interface EncounterUI {
@@ -14,9 +15,13 @@ export interface EncounterUI {
   /** The objectives panel above the court. */
   Objectives?: (props: { game: Game }) => ReactNode;
   /** The builder's notes on what a play does here (`after` is the game once it has run). */
-  builderNotes?: (g: Game, after: Game, primary: string | undefined) => { t: string; ok: boolean }[];
+  builderNotes?: (g: Game, after: Game, primary: string | undefined, ctx: { fin: boolean; guided: boolean }) => { t: string; ok: boolean }[];
   /** The board's rows for the encounter's own actions, taken from the projected horde turn before the shared rows. */
   callRows?: (g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]) => CallRow[];
+  /** The objective's row on the board in place of the ram's (the Crypt's Ritual): its label and details, and whether it's hidden. */
+  objectiveRow?: (g: Game, horde: Sim['horde'] | undefined, lines: HordeLine[]) => { label: string; detail: string[]; hidden: boolean };
+  /** The board's rows for the encounter's own actions after the called play (the Crypt: the Wight, the Mass, the Death Bolt…). */
+  laterRows?: (g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]) => CallRow[];
   /** The objectives panel's region in the ? help: its name and what it says. */
   help?: { label: string; text: string };
   /** "How the horde scores": the turnover line, and the encounter's own scoring rows. */
@@ -25,7 +30,14 @@ export interface EncounterUI {
   /** Status chips on an enemy's card. */
   chips?: (g: Game, e: Enemy) => { t: string; c: string }[];
   /** The minions' panel under the enemy cards (the Lair's kobolds by chest), in place of the Raid's ram crew. */
-  MinionPanel?: (props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]) => Enemy[][]; stack: (members: Enemy[]) => ReactNode }) => ReactNode;
+  MinionPanel?: (props: {
+    game: Game;
+    field: Enemy[];
+    stacks: (list: Enemy[]) => Enemy[][];
+    stack: (members: Enemy[]) => ReactNode;
+    /** The objective's projected hit this turn, when the board has one. */
+    projected?: { d: number; pts: number };
+  }) => ReactNode;
   /** The box score: the objectives row's name, and the horde's own scoring rows (in place of pillage). */
   objectivesLabel?: string;
   boxRows?: (g: Game) => [string, number][];
@@ -42,5 +54,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Partial<Record<Encounter, EncounterUI>> = { 'dragon-lair': lairUI };
+const UI: Partial<Record<Encounter, EncounterUI>> = { crypt: cryptUI, 'dragon-lair': lairUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];
