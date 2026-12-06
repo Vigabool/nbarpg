@@ -1,13 +1,27 @@
 /** The Dragon's Lair on screen: the board's rows, the objectives panel, the plan's objectives, the scouting report and the builder's notes. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CLASS_INFO } from '../../content';
-import { onField, quarterOf, type Enemy, type Game } from '../../engine';
+import { onField, quarterOf, taunter, type Enemy, type Game, type Tuning } from '../../engine';
 import { Rich } from '../../terms';
 import { ModalShell } from '../../modal';
 import { heroHit, isEvDisabled, isHeld, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import type { EncounterUI } from '../ui';
-import { breathDamage, chestLocked, dragon, furyNow, gorgerOf, gorgerSize, guardsOf, noiseParts, snorePoints, trapTarget, traps, wakesNow } from './rules';
+import {
+  breathDamage,
+  chestLocked,
+  dragon,
+  isDragonkin,
+  furyNow,
+  gorgerOf,
+  gorgerSize,
+  guardsOf,
+  noiseParts,
+  snorePoints,
+  trapTarget,
+  traps,
+  wakesNow,
+} from './rules';
 
 /** The plan screen's scouting report for the Lair. */
 function lairScouting(g: Game): [string, string][] {
@@ -393,10 +407,166 @@ export function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x:
   return rows;
 }
 
+/** The Lair's status chips on an enemy card. */
+function lairChips(g: Game, e: Enemy): { t: string; c: string }[] {
+  const out: { t: string; c: string }[] = [];
+  if (e.kind === 'dragon')
+    out.push(e.asleep ? { t: `💤 Asleep · ambush ×${g.tuning.ambushMult}`, c: 'cont' } : { t: `🔥 Fire Breath ${breathDamage(g)}`, c: 'cont' });
+  if (e.kind === 'chest')
+    out.push(chestLocked(g, e) ? { t: `🔒 ${guardsOf(g, e).length} guard${guardsOf(g, e).length > 1 ? 's' : ''}`, c: 'cont' } : { t: '🔓 Open', c: 'ball' });
+  if (e.kind === 'shaman' && e.fuse !== undefined && !e.disabled)
+    out.push(e.fuse === 1 ? { t: '🛐 Chant ends this turn', c: 'cont' } : { t: '🛐 Begins a chant', c: 'cont' });
+  if (e.kind === 'sharpshooter' && e.fuse !== undefined && !e.disabled)
+    out.push({ t: (e.fuse ?? 1) <= 1 ? '🪤 Sets a snare this turn' : `🪤 Snare in ${e.fuse}`, c: 'cont' });
+  if (e.kind === 'cutthroat') out.push(e.carrying ? { t: `💰 Carrying ${e.carrying}`, c: 'cont' } : { t: '💰 Shiny Thief', c: 'cont' });
+  if (e.kind === 'trap') out.push({ t: `🪤 Springs this turn (${e.trapDmg ?? 0})`, c: 'cont' });
+  if (e.kind === 'vent') out.push({ t: (e.fuse ?? 1) <= 1 ? `♨️ Erupts this turn (${e.trapDmg ?? 0})` : `♨️ Erupts in ${e.fuse}`, c: 'cont' });
+  if (e.kind === 'gorger')
+    out.push(
+      e.inside
+        ? { t: `😋 Digesting the ${CLASS_INFO[e.inside].name} · ${e.cut ?? 0}/${g.tuning.cutOut} to cut out`, c: 'cont' }
+        : e.rearAt
+          ? { t: `🪱 Rears at the ${CLASS_INFO[e.rearAt].name} · ${g.tuning.gorgerBreak}+ hit breaks it`, c: 'cont' }
+          : { t: '🪱 Hungry', c: 'cont' },
+    );
+  if (isDragonkin(g, e)) out.push({ t: '🐲 Fire: half', c: 'cont' });
+  return out;
+}
+
+/** The kobolds' panel: each chest with its guards, and the loose ones. */
+function KoboldPanel(props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]) => Enemy[][]; stack: (members: Enemy[]) => ReactNode }) {
+  const { game: g, field, stacks, stack } = props;
+  return (
+    <div className="panel goblins">
+      <div className="gob-head">
+        <strong>🦎 Kobolds</strong>
+        <span className="small muted">guard the chests: a chest stays locked until its guards are down, and a loose kobold moves in each turn</span>
+      </div>
+      {(() => {
+        const chests = field.filter((e) => e.kind === 'chest');
+        const kob = field.filter((e) => e.kind === 'goblin');
+        const loose = kob.filter((k) => !chests.some((c) => c.id === k.guardOf));
+        return (
+          <>
+            {chests.map((c, i) => {
+              const gs = kob.filter((k) => k.guardOf === c.id);
+              return (
+                <div className="gob-row" key={c.id}>
+                  <span className="small" style={{ minWidth: 70 }}>
+                    🧰 Chest {i + 1}
+                  </span>
+                  {gs.length ? stacks(gs).map(stack) : <span className="small muted">unguarded</span>}
+                </div>
+              );
+            })}
+            {loose.length > 0 && (
+              <div className="gob-row">
+                <span className="small" style={{ minWidth: 70 }}>
+                  Loose
+                </span>
+                {stacks(loose).map(stack)}
+              </div>
+            )}
+            {!chests.length && !loose.length && <span className="small muted">No kobolds on the floor.</span>}
+          </>
+        );
+      })()}
+      {(() => {
+        const t = taunter(g);
+        return t ? (
+          <span className="small muted">
+            <Rich>{`The ${t.name} Taunts: single-target hits go to it.`}</Rich>
+          </span>
+        ) : null;
+      })()}
+    </div>
+  );
+}
+
+/** The heist's end: slaying the Dragon, and the gold kept or lost. */
+function LairEnd(props: { game: Game }) {
+  const g = props.game;
+  if (!g.lair) return null;
+  return (
+    <>
+      {g.lair?.slain && (
+        <p>
+          The Dragon is slain, and slaying it wins: +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, or enough to win), and the hoard is
+          yours.
+        </p>
+      )}
+      {g.lair && (
+        <p className="goldline">
+          💰{' '}
+          {g.lair.kept
+            ? `${g.lair.kept} gold kept${g.lair.slain ? ` (${g.lair.kept - g.tuning.hoardGold} from chests and the ${g.tuning.hoardGold}-gold hoard)` : ''}.`
+            : g.lair.loot
+              ? `${g.lair.loot} gold lost: the heroes only keep their loot by winning.`
+              : 'No gold this time.'}{' '}
+          <span className="muted small">What gold buys comes later: for now it’s a tally.</span>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** What the horde scores in the Lair, for "How the horde scores". */
+const lairScoring = (tuning: Tuning): [string, string][] => [
+  [
+    `+${tuning.snoreBase} to +${tuning.snoreBase + Math.floor(tuning.sleepMax / tuning.snoreStep)} a turn from the sleeping breath`,
+    `While the Dragon sleeps it scorches the floor every turn: ${tuning.snoreBase}, +1 for every ${tuning.snoreStep} noise on the sleep meter. Stay quiet to keep it low.`,
+  ],
+  [
+    `+${tuning.breathPoints} a turn from Fire Breath, once it wakes`,
+    `Awake, the Dragon breathes fire on every hero every turn (Armor counts; Dodge doesn’t avoid it), +4 for each hero it takes down. It wakes when the meter fills or when you hit it.`,
+  ],
+  [
+    'Snares and fire vents',
+    `They spring on the hero who finished your play: a hit, and it can take one down. Disarm them with a real hit. Dodge can’t avoid them.`,
+  ],
+  ['The Mimic', 'One chest is a Mimic: it bites the hero who opens it, then joins the horde’s plays.'],
+];
+
 export const lairUI: EncounterUI = {
   scouting: lairScouting,
   Plan: LairPlan,
   Objectives: LairObjectives,
   builderNotes: lairNotes,
   callRows: lairRows,
+  help: {
+    label: 'The heist',
+    text: 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.',
+  },
+  turnoverRule: 'When your finisher is evaded (the Wyrmling has Dodge) or hits a guarded chest, the horde scores on the fast break.',
+  scoringRules: lairScoring,
+  chips: lairChips,
+  MinionPanel: KoboldPanel,
+  objectivesLabel: 'Objectives (the horde: the snore)',
+  boxRows: (g) => [
+    ['Snares and vents', g.stats.horde.traps ?? 0],
+    ['Fire Breath', g.stats.horde.breath ?? 0],
+    ['Gorger (digesting)', g.stats.horde.gorger ?? 0],
+  ],
+  halftime: (g) =>
+    g.lair && (
+      <>
+        {g.enemies.some((e) => e.kind === 'gorger' && !e.arrived) && (
+          <Rich>{` The floor is shaking: the Gorger rises, fed on ${g.lair.meals ?? 0} bodies from the first half: ${gorgerSize(g.tuning, g.lair.meals ?? 0)} HP, digesting ${g.tuning.gorgerDmg + Math.floor((g.lair.meals ?? 0) / g.tuning.gorgerDmgStep)} a turn${g.lair.awake ? '' : `, and its rising is loud (noise +${g.tuning.gorgerNoise})`}.`}</Rich>
+        )}
+        {g.lair.awake
+          ? ` The Dragon is awake: Fire Breath, ${breathDamage(g)} to every hero, every turn.`
+          : ` The Dragon still sleeps (noise ${g.lair.meter}/${g.lair.max}). You hold ${g.lair.loot} gold.`}
+      </>
+    ),
+  finalEyebrow: (g) => (g.lair?.slain ? `Final · the Dragon falls after ${g.possession} of 12` : undefined),
+  headline: (g, won) => (g.lair?.slain ? 'Dragonslayers!' : won ? 'The heroes get away with the loot.' : 'The heroes flee empty-handed.'),
+  EndNotes: LairEnd,
+  wonNote: (g) => (g.lair?.slain ? `Dragonslayers: +${g.clearBonus}, and the game ends with your win.` : undefined),
+  logLines: (g) =>
+    g.lair
+      ? [
+          `Lair: noise ${g.lair.meter}/${g.lair.max}${g.lair.awake ? `, woke at P${(g.lair.wokeAt ?? 0) + 1}` : ', asleep'} · gold held ${g.lair.loot}, stolen ${g.lair.stolen}${g.lair.kept !== undefined ? `, kept ${g.lair.kept}` : ''}`,
+        ]
+      : [],
+  finalStatus: (g) => (g.lair?.slain ? `final (the Dragon is slain after ${g.possession} of 12)` : undefined),
 };

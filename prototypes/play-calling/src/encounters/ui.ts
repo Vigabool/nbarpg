@@ -1,7 +1,7 @@
 /** Each encounter's own screens and words on the board, beside its rules (index.ts) and its content (content.ts). */
 import type { ReactNode } from 'react';
 import type { Encounter } from '../content';
-import type { Game } from '../engine';
+import type { Enemy, Game, Tuning } from '../engine';
 import type { Sim } from '../App';
 import type { CallRow, HordeLine } from '../board';
 import { lairUI } from './dragon-lair/ui';
@@ -17,6 +17,29 @@ export interface EncounterUI {
   builderNotes?: (g: Game, after: Game, primary: string | undefined) => { t: string; ok: boolean }[];
   /** The board's rows for the encounter's own actions, taken from the projected horde turn before the shared rows. */
   callRows?: (g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]) => CallRow[];
+  /** The objectives panel's region in the ? help: its name and what it says. */
+  help?: { label: string; text: string };
+  /** "How the horde scores": the turnover line, and the encounter's own scoring rows. */
+  turnoverRule?: string;
+  scoringRules?: (t: Tuning) => [string, string][];
+  /** Status chips on an enemy's card. */
+  chips?: (g: Game, e: Enemy) => { t: string; c: string }[];
+  /** The minions' panel under the enemy cards (the Lair's kobolds by chest), in place of the Raid's ram crew. */
+  MinionPanel?: (props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]) => Enemy[][]; stack: (members: Enemy[]) => ReactNode }) => ReactNode;
+  /** The box score: the objectives row's name, and the horde's own scoring rows (in place of pillage). */
+  objectivesLabel?: string;
+  boxRows?: (g: Game) => [string, number][];
+  /** Halftime's word on the encounter for the second half. */
+  halftime?: (g: Game) => ReactNode;
+  /** The final screen: the eyebrow when it ends early, the headline, and notes under it. */
+  finalEyebrow?: (g: Game) => string | undefined;
+  headline?: (g: Game, won: boolean) => string | undefined;
+  EndNotes?: (props: { game: Game }) => ReactNode;
+  /** The builder's note when a play wins the game outright. */
+  wonNote?: (g: Game) => string | undefined;
+  /** The game log: lines under its heading, and its status when the game ends early. */
+  logLines?: (g: Game) => string[];
+  finalStatus?: (g: Game) => string | undefined;
 }
 
 const UI: Partial<Record<Encounter, EncounterUI>> = { 'dragon-lair': lairUI };

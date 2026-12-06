@@ -84,9 +84,6 @@ import {
   validatePlay,
   guardsOf,
   chestLocked,
-  isDragonkin,
-  gorgerSize,
-  breathDamage,
   type Adjustment,
   type Defense,
   type Difficulty,
@@ -834,13 +831,13 @@ export function App() {
     },
     {
       sel: '.objectives',
-      label: game.lair ? 'The heist' : game.encounter === 'crypt' ? 'The ritual' : 'The gate',
+      label: encounterUI(game.encounter)?.help?.label ?? (game.encounter === 'crypt' ? 'The ritual' : 'The gate'),
       guide: GUIDE_ENCOUNTERS.find(([id]) => id === game.encounter)?.[1],
-      text: game.lair
-        ? 'The Dragon sleeps on its hoard. Noise fills its sleep meter, and the fuller it is, the more its sleeping breath scores. Tap the meter for what makes noise. Open chests for points and gold; wake it and its Fire Breath hits every hero.'
-        : game.encounter === 'crypt'
+      text:
+        encounterUI(game.encounter)?.help?.text ??
+        (game.encounter === 'crypt'
           ? 'The Necromancer’s ritual scores for the horde every turn until halftime, and your defense can’t stop it. Take him down to break it: his skeletons ward him while 3 or more stand.'
-          : 'The horde’s objective: battering the gate scores every turn, and your defense can’t stop it. Your offense can: knock goblins off the ram, kill the Sapper or hit its charge, and hit the Shaman when it’s about to strike.',
+          : 'The horde’s objective: battering the gate scores every turn, and your defense can’t stop it. Your offense can: knock goblins off the ram, kill the Sapper or hit its charge, and hit the Shaman when it’s about to strike.'),
     },
     {
       sel: '.call',
@@ -1269,27 +1266,11 @@ export function App() {
                   '+2 on a turnover',
                   game.encounter === 'crypt'
                     ? 'When your finisher is evaded or passes through the Wraith, the horde scores on the fast break.'
-                    : game.lair
-                      ? 'When your finisher is evaded (the Wyrmling has Dodge) or hits a guarded chest, the horde scores on the fast break.'
-                      : 'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.',
+                    : (encounterUI(game.encounter)?.turnoverRule ??
+                      'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.'),
                 ],
-                ...((game.lair
-                  ? [
-                      [
-                        `+${tuning.snoreBase} to +${tuning.snoreBase + Math.floor(tuning.sleepMax / tuning.snoreStep)} a turn from the sleeping breath`,
-                        `While the Dragon sleeps it scorches the floor every turn: ${tuning.snoreBase}, +1 for every ${tuning.snoreStep} noise on the sleep meter. Stay quiet to keep it low.`,
-                      ],
-                      [
-                        `+${tuning.breathPoints} a turn from Fire Breath, once it wakes`,
-                        `Awake, the Dragon breathes fire on every hero every turn (Armor counts; Dodge doesn’t avoid it), +4 for each hero it takes down. It wakes when the meter fills or when you hit it.`,
-                      ],
-                      [
-                        'Snares and fire vents',
-                        `They spring on the hero who finished your play: a hit, and it can take one down. Disarm them with a real hit. Dodge can’t avoid them.`,
-                      ],
-                      ['The Mimic', 'One chest is a Mimic: it bites the hero who opens it, then joins the horde’s plays.'],
-                    ]
-                  : game.encounter === 'crypt'
+                ...((encounterUI(game.encounter)?.scoringRules?.(tuning) ??
+                  (game.encounter === 'crypt'
                     ? [
                         [
                           `+${tuning.ritualClock} a turn from the ritual (${tuning.ritualClock + tuning.hardClock} on Hard), until halftime`,
@@ -1333,7 +1314,7 @@ export function App() {
                               ],
                             ]
                           : []),
-                      ]) as [string, string][]),
+                      ])) as [string, string][]),
               ] as [string, string][]
             ).map(([k, v]) => (
               <div className="li" key={k} style={{ gridTemplateColumns: '1fr' }}>
@@ -1809,9 +1790,9 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
     if (res.game.mercy && res.game.clearBonus) {
       bonus = res.game.clearBonus;
       notes.push({ t: `Destroys the horde: no one left and no one coming, +${bonus}, and the game ends.`, ok: true });
-    } else if (res.game.lair?.slain && res.game.clearBonus) {
+    } else if (res.game.clearBonus && encounterUI(res.game.encounter)?.wonNote?.(res.game)) {
       bonus = res.game.clearBonus;
-      notes.push({ t: `Dragonslayers: +${bonus}, and the game ends with your win.`, ok: true });
+      notes.push({ t: encounterUI(res.game.encounter)!.wonNote!(res.game)!, ok: true });
     }
     const lines = res.frames
       .filter((f) => (f.phase === 'horde' || f.tag.ev === 'turnover' || isToll(f.tag)) && f.tag.ev !== 'end')
@@ -3700,29 +3681,7 @@ function statusChips(g: Game, e: Enemy) {
   if (e.necro && g.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
   if ((e.kind === 'lich' || (g.encounter === 'crypt' && e.kind === 'sharpshooter')) && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
   if (e.kind === 'wraith' && phylactery(g)) out.push({ t: '⚱️ Re-forms', c: 'cont' });
-  // The Dragon's Lair.
-  if (g.lair) {
-    if (e.kind === 'dragon')
-      out.push(e.asleep ? { t: `💤 Asleep · ambush ×${g.tuning.ambushMult}`, c: 'cont' } : { t: `🔥 Fire Breath ${breathDamage(g)}`, c: 'cont' });
-    if (e.kind === 'chest')
-      out.push(chestLocked(g, e) ? { t: `🔒 ${guardsOf(g, e).length} guard${guardsOf(g, e).length > 1 ? 's' : ''}`, c: 'cont' } : { t: '🔓 Open', c: 'ball' });
-    if (e.kind === 'shaman' && e.fuse !== undefined && !e.disabled)
-      out.push(e.fuse === 1 ? { t: '🛐 Chant ends this turn', c: 'cont' } : { t: '🛐 Begins a chant', c: 'cont' });
-    if (e.kind === 'sharpshooter' && e.fuse !== undefined && !e.disabled)
-      out.push({ t: (e.fuse ?? 1) <= 1 ? '🪤 Sets a snare this turn' : `🪤 Snare in ${e.fuse}`, c: 'cont' });
-    if (e.kind === 'cutthroat') out.push(e.carrying ? { t: `💰 Carrying ${e.carrying}`, c: 'cont' } : { t: '💰 Shiny Thief', c: 'cont' });
-    if (e.kind === 'trap') out.push({ t: `🪤 Springs this turn (${e.trapDmg ?? 0})`, c: 'cont' });
-    if (e.kind === 'vent') out.push({ t: (e.fuse ?? 1) <= 1 ? `♨️ Erupts this turn (${e.trapDmg ?? 0})` : `♨️ Erupts in ${e.fuse}`, c: 'cont' });
-    if (e.kind === 'gorger')
-      out.push(
-        e.inside
-          ? { t: `😋 Digesting the ${CLASS_INFO[e.inside].name} · ${e.cut ?? 0}/${g.tuning.cutOut} to cut out`, c: 'cont' }
-          : e.rearAt
-            ? { t: `🪱 Rears at the ${CLASS_INFO[e.rearAt].name} · ${g.tuning.gorgerBreak}+ hit breaks it`, c: 'cont' }
-            : { t: '🪱 Hungry', c: 'cont' },
-      );
-    if (isDragonkin(g, e)) out.push({ t: '🐲 Fire: half', c: 'cont' });
-  }
+  out.push(...(encounterUI(g.encounter)?.chips?.(g, e) ?? []));
   if (e.taunted) out.push({ t: 'Taunted', c: 'ball' });
   if (e.disabled) out.push({ t: 'Disabled', c: 'ball' });
   if (e.exposed > 1) out.push({ t: 'Marked', c: 'ball' });
@@ -3817,6 +3776,7 @@ function Board(props: {
       {props.picking && !props.picks && <span className="proj">{shielded ? '✨' : `+${props.projections.get(e.id)?.points ?? 0}`}</span>}
     </button>
   );
+  const OwnPanel = encounterUI(g.encounter)?.MinionPanel;
   // Identical minions (same HP and status) share one chip: "💀 9 ×12". A tap picks the next one in the stack;
   // with a multi-target move and no room left, it unpicks the last one picked from it.
   const stackKey = (e: Enemy) => `${e.hp}|${e.maxHp}|${e.onRam}|${e.stripped}|${e.exposed > 0}|${e.slowed}|${e.disabled}|${e.taunted}`;
@@ -3994,50 +3954,8 @@ function Board(props: {
           );
         })}
       </div>
-      {g.lair ? (
-        <div className="panel goblins">
-          <div className="gob-head">
-            <strong>🦎 Kobolds</strong>
-            <span className="small muted">guard the chests: a chest stays locked until its guards are down, and a loose kobold moves in each turn</span>
-          </div>
-          {(() => {
-            const chests = field.filter((e) => e.kind === 'chest');
-            const kob = field.filter((e) => e.kind === 'goblin');
-            const loose = kob.filter((k) => !chests.some((c) => c.id === k.guardOf));
-            return (
-              <>
-                {chests.map((c, i) => {
-                  const gs = kob.filter((k) => k.guardOf === c.id);
-                  return (
-                    <div className="gob-row" key={c.id}>
-                      <span className="small" style={{ minWidth: 70 }}>
-                        🧰 Chest {i + 1}
-                      </span>
-                      {gs.length ? stacks(gs).map(stack) : <span className="small muted">unguarded</span>}
-                    </div>
-                  );
-                })}
-                {loose.length > 0 && (
-                  <div className="gob-row">
-                    <span className="small" style={{ minWidth: 70 }}>
-                      Loose
-                    </span>
-                    {stacks(loose).map(stack)}
-                  </div>
-                )}
-                {!chests.length && !loose.length && <span className="small muted">No kobolds on the floor.</span>}
-              </>
-            );
-          })()}
-          {(() => {
-            const t = taunter(g);
-            return t ? (
-              <span className="small muted">
-                <Rich>{`The ${t.name} Taunts: single-target hits go to it.`}</Rich>
-              </span>
-            ) : null;
-          })()}
-        </div>
+      {OwnPanel ? (
+        <OwnPanel game={g} field={field} stacks={stacks} stack={stack} />
       ) : g.encounter === 'crypt' ? (
         <div className="panel goblins">
           <div className="gob-head">
@@ -4231,6 +4149,7 @@ function SummarySheet(props: { replay: Replay; onDone: () => void; onPage?: (pag
 
 function BoxScore(props: { game: Game; names: Record<string, string> }) {
   const g = props.game;
+  const ownRows = encounterUI(g.encounter)?.boxRows?.(g);
   const [tab, setTab] = useState<'team' | 'heroes' | 'plays'>('team');
   const plays = Object.entries(g.stats.plays);
   const nameOf = (id: string) => props.names[id] ?? (id.startsWith('iso-') ? `Iso: ${CLASS_INFO[id.slice(4) as Cls].name}` : id);
@@ -4265,7 +4184,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 <td>{g.stats.horde.takedowns}</td>
               </tr>
               <tr>
-                <td>{g.lair ? 'Objectives (the horde: the snore)' : 'Objectives'}</td>
+                <td>{encounterUI(g.encounter)?.objectivesLabel ?? 'Objectives'}</td>
                 <td>{g.stats.party.objectives}</td>
                 <td>{g.stats.horde.gate}</td>
               </tr>
@@ -4274,24 +4193,14 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
                 <td>—</td>
                 <td>{g.stats.horde.turnovers}</td>
               </tr>
-              {g.lair ? (
-                <>
-                  <tr>
-                    <td>Snares and vents</td>
+              {ownRows ? (
+                ownRows.map(([k, v]) => (
+                  <tr key={k}>
+                    <td>{k}</td>
                     <td>—</td>
-                    <td>{g.stats.horde.traps ?? 0}</td>
+                    <td>{v}</td>
                   </tr>
-                  <tr>
-                    <td>Fire Breath</td>
-                    <td>—</td>
-                    <td>{g.stats.horde.breath ?? 0}</td>
-                  </tr>
-                  <tr>
-                    <td>Gorger (digesting)</td>
-                    <td>—</td>
-                    <td>{g.stats.horde.gorger ?? 0}</td>
-                  </tr>
-                </>
+                ))
               ) : (
                 <tr>
                   <td>{g.encounter === 'crypt' ? 'The loose dead' : 'Pillage'}</td>
@@ -4390,6 +4299,7 @@ function Halftime(props: {
 }) {
   const g = props.game;
   const a = props.adjustment;
+  const ownHalf = encounterUI(g.encounter)?.halftime?.(g);
   const inBook = new Set(props.playbook.map((p) => p.id));
   // Suggestions: plays that dodge the adjustment.
   const suggestions = props.library.filter((p) => {
@@ -4489,13 +4399,8 @@ function Halftime(props: {
           {g.siege?.routed
             ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
             : `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${g.encounter === 'crypt' ? 'skeletons' : g.lair ? 'kobolds' : 'goblins'}`].join(', ')}.`}
-          {g.lair && g.enemies.some((e) => e.kind === 'gorger' && !e.arrived) && (
-            <Rich>{` The floor is shaking: the Gorger rises, fed on ${g.lair.meals ?? 0} bodies from the first half: ${gorgerSize(g.tuning, g.lair.meals ?? 0)} HP, digesting ${g.tuning.gorgerDmg + Math.floor((g.lair.meals ?? 0) / g.tuning.gorgerDmgStep)} a turn${g.lair.awake ? '' : `, and its rising is loud (noise +${g.tuning.gorgerNoise})`}.`}</Rich>
-          )}
-          {g.lair
-            ? g.lair.awake
-              ? ` The Dragon is awake: Fire Breath, ${breathDamage(g)} to every hero, every turn.`
-              : ` The Dragon still sleeps (noise ${g.lair.meter}/${g.lair.max}). You hold ${g.lair.loot} gold.`
+          {ownHalf
+            ? ownHalf
             : g.encounter === 'crypt'
               ? g.ritual.phase === 'ritual'
                 ? ' The ritual completes: the Necromancer rises as the Lich (a Death Bolt every turn; half damage while the phylactery stands).'
@@ -4576,14 +4481,11 @@ function Final(props: {
   const g = props.game;
   const won = g.score.party > g.score.horde;
   const avg = props.log.length ? props.log.reduce((s, x) => s + x.secs, 0) / props.log.length : 0;
+  const OwnEnd = encounterUI(g.encounter)?.EndNotes;
   return (
     <div className="wrap">
       <span className="eyebrow">
-        {g.mercy
-          ? `Final · the horde is destroyed after ${g.possession} of 12`
-          : g.lair?.slain
-            ? `Final · the Dragon falls after ${g.possession} of 12`
-            : 'Final'}
+        {g.mercy ? `Final · the horde is destroyed after ${g.possession} of 12` : (encounterUI(g.encounter)?.finalEyebrow?.(g) ?? 'Final')}
       </span>
       <div className="final-score">
         {g.score.party}–{g.score.horde}
@@ -4591,19 +4493,14 @@ function Final(props: {
       <h2>
         {g.score.party === g.score.horde
           ? 'A tie at the buzzer.'
-          : g.lair?.slain
-            ? 'Dragonslayers!'
-            : g.lair
+          : (encounterUI(g.encounter)?.headline?.(g, won) ??
+            (g.encounter === 'crypt'
               ? won
-                ? 'The heroes get away with the loot.'
-                : 'The heroes flee empty-handed.'
-              : g.encounter === 'crypt'
-                ? won
-                  ? 'The crypt is sealed.'
-                  : 'The dead walk free.'
-                : won
-                  ? 'The heroes hold the city.'
-                  : 'The goblins take the city.'}
+                ? 'The crypt is sealed.'
+                : 'The dead walk free.'
+              : won
+                ? 'The heroes hold the city.'
+                : 'The goblins take the city.'))}
       </h2>
       {g.mercy && (
         <p>
@@ -4611,23 +4508,7 @@ function Final(props: {
           game ends there.
         </p>
       )}
-      {g.lair?.slain && (
-        <p>
-          The Dragon is slain, and slaying it wins: +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, or enough to win), and the hoard is
-          yours.
-        </p>
-      )}
-      {g.lair && (
-        <p className="goldline">
-          💰{' '}
-          {g.lair.kept
-            ? `${g.lair.kept} gold kept${g.lair.slain ? ` (${g.lair.kept - g.tuning.hoardGold} from chests and the ${g.tuning.hoardGold}-gold hoard)` : ''}.`
-            : g.lair.loot
-              ? `${g.lair.loot} gold lost: the heroes only keep their loot by winning.`
-              : 'No gold this time.'}{' '}
-          <span className="muted small">What gold buys comes later: for now it’s a tally.</span>
-        </p>
-      )}
+      {OwnEnd && <OwnEnd game={g} />}
       {(!PLAYTEST || (!!g.gold && !g.lair)) && (
         <p className="muted">
           {!PLAYTEST && `Average ${avg.toFixed(1)} seconds per possession (target: about 20). `}

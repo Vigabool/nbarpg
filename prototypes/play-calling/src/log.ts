@@ -1,6 +1,7 @@
 // The play log: one entry per possession, written two ways.
 // The recap is for people (one line for your play, one for the horde's turn, the score by quarter);
 // the detail is every beat, for tuning.
+import { encounterUI } from './encounters/ui';
 import { CLASS_INFO } from './content';
 import type { Frame, Game } from './engine';
 import { splitOf, type PointSplit, type Tag } from './events';
@@ -64,9 +65,7 @@ const status = (m: LogMeta) =>
   m.final
     ? m.game.mercy
       ? `final (the horde is destroyed after ${m.game.possession} of 12)`
-      : m.game.lair?.slain
-        ? `final (the Dragon is slain after ${m.game.possession} of 12)`
-        : 'final'
+      : (encounterUI(m.game.encounter)?.finalStatus?.(m.game) ?? 'final')
     : `after ${m.game.possession} of 12`;
 
 // ---------- Detail (every beat) ----------
@@ -75,11 +74,7 @@ export function detailText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
     `Box Score Heroes · ${m.practice ? 'Practice (Goblin Skirmish)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Raid'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
-    ...(g.lair
-      ? [
-          `Lair: noise ${g.lair.meter}/${g.lair.max}${g.lair.awake ? `, woke at P${(g.lair.wokeAt ?? 0) + 1}` : ', asleep'} · gold held ${g.lair.loot}, stolen ${g.lair.stolen}${g.lair.kept !== undefined ? `, kept ${g.lair.kept}` : ''}`,
-        ]
-      : []),
+    ...(encounterUI(g.encounter)?.logLines?.(g) ?? []),
     `Playbook: ${m.playbook.join(', ')}`,
     `Average seconds per possession: ${avgSecs(log).toFixed(1)}`,
   ];
