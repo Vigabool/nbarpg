@@ -1345,79 +1345,17 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     g.gold += 5;
     g.stats.party.objectives += pts;
     text = `The loot wagon breaks open: +${pts} and 5 gold`;
-  } else if (e.kind === 'grave') {
-    g.stats.party.objectives += pts;
-    text = `The grave is consecrated and closes for good: +${pts}`;
   } else if (e.kind === 'charge') {
     g.stats.party.objectives += pts;
     text = `The charge is defused: +${pts}`;
   } else if ((own = encounterDef(g.encounter).takedownOf?.(g, e, by, pts)) !== undefined) {
     text = own;
-  } else if (e.kind === 'phylactery') {
-    g.stats.party.objectives += pts;
-    const wr = g.enemies.find((x) => x.kind === 'wraith');
-    if (wr && wr.returnAt !== undefined) wr.returnAt = undefined;
-    text = `The phylactery shatters: +${pts}. ${
-      g.ritual.phase === 'lich'
-        ? 'The Lich takes full damage now'
-        : g.ritual.phase === 'broken'
-          ? 'The Necromancer’s soul has nowhere left to go: the Wraith won’t re-form'
-          : 'His soul has nowhere to flee: if the Necromancer falls now, he stays down'
-    }`;
   } else g.stats.party.takedowns += pts;
-  if (e.undead !== undefined && g.encounter === 'crypt' && g.tuning.restless === 1) {
-    text = `${e.name} is destroyed for good: +${pts}`;
-    ko.forGood = true;
-  }
-  if (g.encounter === 'crypt') {
-    // The Necromancer before halftime: the ritual breaks, and he rises as a Wraith while the phylactery holds his soul.
-    if (e.necro && g.ritual.phase === 'ritual') {
-      g.ritual.phase = 'broken';
-      pts += g.tuning.necroBounty;
-      g.stats.party.objectives += g.tuning.necroBounty;
-      text += `, and the ritual breaks: +${g.tuning.necroBounty}`;
-      ko.ritualBreaks = true;
-      if (phylactery(g)) {
-        g.enemies.push({
-          ...goblin(`e${g.nextId++}`, g.tuning, 1, 'crypt'),
-          kind: 'wraith',
-          name: enemyInfo('wraith', 'crypt').name,
-          player: e.player,
-          team: e.team,
-          tier: e.tier,
-          undead: undefined,
-          maxHp: Math.round(e.maxHp * 0.7),
-          hp: Math.round(e.maxHp * 0.7),
-          damage: e.damage,
-          points: g.tuning.championPoints,
-          champ: true,
-          intangible: true,
-          solid: false,
-          arrived: false,
-          returnAt: g.possession + 1,
-        });
-        text += '. His soul flees into the phylactery: he rises as a Wraith next possession';
-      }
-    }
-    // The Wraith re-forms while the phylactery stands.
-    if (e.kind === 'wraith') {
-      if (phylactery(g)) {
-        e.returnAt = g.possession + g.tuning.wraithReform;
-        text += ` (re-forms in ${g.tuning.wraithReform} possessions: the phylactery holds his soul)`;
-      } else {
-        text = `${e.name} is destroyed for good: +${pts}`;
-        ko.forGood = true;
-      }
-    }
-    if (e.kind === 'lich') {
-      const ph = phylactery(g);
-      if (ph) {
-        ph.hp = 0;
-        ph.down = true;
-        text += '; its phylactery crumbles';
-      }
-    }
-  }
+  // The encounter's own word on the takedown (the Crypt: the Restless Dead, the ritual breaking, the Wraith, the Lich's phylactery).
+  const k = { pts, text, ko };
+  encounterDef(g.encounter).onTakedown?.(g, e, by, k);
+  pts = k.pts;
+  text = k.text;
   // The Goblin Raid: the Chieftain falls, and the army routs.
   if (e.kind === 'chieftain' && g.siege && !g.siege.routed) {
     text += rout(g, by);
@@ -1679,11 +1617,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     const deals = (m.damage ?? 0) > 0;
     const extra = buff.split ? 1 : 0;
     const short = (e: Enemy) => e.name.replace('Goblin ', '');
-    // The Crypt: fire (Fireball, Meteor) and holy damage (a Cleric hit, or a Blessed finisher: Guide passed to it) destroy the dead for good.
-    const crypt = g.encounter === 'crypt';
+    // Fire (Fireball, Meteor), and holy damage where the encounter has it (the Crypt: a Cleric hit, or a Blessed finisher, Guide passed to it).
+    const enc = encounterDef(g.encounter);
     const fire = FIRE_MOVES.includes(m.id);
-    // Holy: a Cleric hit, or a finisher Guide passed to (Guided, and in the Crypt, Blessed).
-    const holy = crypt && deals && (h.cls === 'cleric' || (fin && buff.guided));
+    const holy = !!enc.holy && deals && (h.cls === 'cleric' || (fin && buff.guided));
     const spell = h.cls === 'wizard';
     if (holy && h.cls !== 'cleric') parts.push('Blessed');
 
@@ -1728,41 +1665,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         note(`the ${short(e)} is out of reach`);
         return -1;
       }
-      // The encounter's own reasons a hit can't land (the Dragon's Lair: a chest's guards).
-      const why = encounterDef(g.encounter).guarded?.(g, e);
+      // The encounter's own reasons a hit can't land (the Dragon's Lair: a chest's guards; the Crypt: holy-only objects, the ward, the Wraith).
+      const why = enc.guarded?.(g, e, { fire, holy, spell, note });
       if (why) {
         note(why);
         return -1;
-      }
-      if (crypt) {
-        if (e.kind === 'grave' && !holy) {
-          note('only holy damage consecrates a grave');
-          return -1;
-        }
-        if (e.kind === 'phylactery' && !holy) {
-          note('only holy damage touches the phylactery');
-          return -1;
-        }
-        if (g.tuning.restless === 2 && e.kind === 'goblin' && !fire && !holy) {
-          note('only fire or holy damage touches skeletons');
-          return -1;
-        }
-        if (e.kind === 'phylactery' && phylWarded(g)) {
-          note(`the phylactery is guarded by ${wardCount(g)} skeletons`);
-          return -1;
-        }
-        if (e.necro && warded(g)) {
-          note(`the Necromancer is warded by ${wardCount(g)} skeletons`);
-          return -1;
-        }
-        if (e.intangible && !e.solid) {
-          if (!spell && !holy) {
-            note(`passes through the ${short(e)}`);
-            return -1;
-          }
-          e.solid = true;
-          note(`the ${short(e)} turns solid`);
-        }
       }
       // Backstab is Sure against a target that's Taunted (looking at the Warrior) or Disabled.
       if (!sure && !(m.doubleVsShaken && (e.taunted || e.disabled))) {
@@ -1783,23 +1690,17 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       // The encounter's own reaction to being struck (the Dragon's Lair: a Mimic shows its teeth, on a played step only).
       if (rec) encounterDef(g.encounter).onStruck?.(g, e, h.cls, note);
       let d = base * mult;
-      // The Crypt: holy damage is ×1.5 against the dead.
-      if (crypt && holy && isDead(g, e)) d *= 1.5;
+      // The encounter's own multiplier before Exposed, Crit and Armor (the Crypt: holy damage ×1.5 against the dead).
+      if (enc.strikeMult) d *= enc.strikeMult(g, e, { fire, holy, spell });
       if (e.exposed > 0) d += 3;
       if (m.doubleVsShaken && (e.taunted || e.disabled)) d *= 2.5;
       if (buff.crit) d *= 1.5;
       if (!pierce) d -= armorOf(g, e);
-      // The phylactery shields the Lich and its Death Knight: half damage while it stands.
-      if (crypt && (e.kind === 'lich' || e.kind === 'sharpshooter') && phylactery(g)) {
-        d = d / 2;
-        note(`the phylactery shields the ${e.name}: half damage`);
-      }
-      // The encounter's own damage rules (the Dragon's Lair: Dragonscale against fire, the ambush on the sleeping dragon).
-      const adjust = encounterDef(g.encounter).damageTo;
+      // The encounter's own damage rules (the Dragon's Lair: Dragonscale against fire, the ambush on the sleeping dragon; the Crypt: the phylactery's shield).
+      const adjust = enc.damageTo;
       if (adjust) d = adjust(g, e, d, { fire, holy, spell, note });
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
-      if (crypt) e.pureHit = fire || holy;
       // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger).
       if (dealt > 0) encounterDef(g.encounter).afterHit?.(g, e, dealt, h.cls, note);
       if (g.siege && dealt > 0) {
@@ -1854,22 +1755,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       stopped = landed === 0;
     } else if (deals) {
       const res = targets.map((x) => ({ x, d: hit(x, m.damage!) }));
-      // The Crypt: a Smite that destroys one of the dead arcs to the next skeleton, up to 3 kills.
-      if (crypt && m.id === 'smite') {
-        let kills = res.filter((r) => isDead(g, r.x) && r.x.hp <= 0).length;
-        let arcs = 0;
-        while (kills > 0 && kills < 3) {
-          const next = onField(g).find((e) => e.kind === 'goblin' && !res.some((r) => r.x.id === e.id));
-          if (!next) break;
-          const d = hit(next, m.damage!);
-          res.push({ x: next, d });
-          roles[next.id] = 'arc';
-          arcs += 1;
-          if (next.hp > 0) break;
-          kills += 1;
-        }
-        if (arcs) note(`Smite arcs to ${arcs} more skeleton${arcs > 1 ? 's' : ''}`);
-      }
+      // The encounter's own follow-ups to a strike (the Crypt: Smite arcs).
+      enc.afterStrike?.(g, m, res, { hit: (x, dmg) => hit(x, dmg), roles, note });
       if (m.effect === 'markAll') {
         const marked = res.filter((r) => r.d >= 0 && r.x.hp > 0);
         for (const r of marked) r.x.exposed = 2;

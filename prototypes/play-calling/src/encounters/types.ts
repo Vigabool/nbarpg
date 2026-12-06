@@ -14,6 +14,13 @@ export interface TurnCtx {
 }
 
 /** A Champion as the week's data gives it (WeekData's champions). */
+/** A takedown's points, words and recap facts, which an encounter's onTakedown can add to. */
+export interface TakedownNote {
+  pts: number;
+  text: string;
+  ko: { forGood?: boolean; bounty?: string; ritualBreaks?: boolean; routs?: boolean };
+}
+
 export interface ChampionSource {
   hp: number;
   damage: number;
@@ -60,10 +67,21 @@ export interface EncounterDef {
   /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
   locked?(g: Game, e: Enemy): boolean;
   /** Why a hit can't land on this enemy (the note), or undefined. */
-  guarded?(g: Game, e: Enemy): string | undefined;
+  guarded?(g: Game, e: Enemy, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): string | undefined;
   /** A played step strikes an enemy (not in the builder's preview). */
   onStruck?(g: Game, e: Enemy, by: Cls, note: (s: string) => void): void;
   /** A hit's damage, before it's rounded and dealt. */
+  /** This encounter has holy damage (the Crypt: a Cleric hit, or a Blessed finisher). */
+  holy?: boolean;
+  /** A multiplier on a strike before Exposed, Crit and Armor (the Crypt: holy ×1.5 against the dead). */
+  strikeMult?(g: Game, e: Enemy, hit: { fire: boolean; holy: boolean; spell: boolean }): number;
+  /** Follow-ups once a single-hit move has struck its targets (the Crypt: Smite arcs to the next skeleton). */
+  afterStrike?(
+    g: Game,
+    m: Move,
+    res: { x: Enemy; d: number }[],
+    ctx: { hit: (e: Enemy, dmg: number) => number; roles: Record<string, 'split' | 'arc'>; note: (s: string) => void },
+  ): void;
   damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): number;
   /** A hit that dealt damage. */
   afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): void;
@@ -76,6 +94,8 @@ export interface EncounterDef {
   /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */
   takedownOf?(g: Game, e: Enemy, by: Cls, pts: number): string | undefined;
   /** What any takedown also does in this encounter: returns words to add to the log line (or ''). */
+  /** After a takedown's own scoring, before the Raid's rout and bounty: the encounter's word on it (the Crypt's ritual, Wraith and phylactery). */
+  onTakedown?(g: Game, e: Enemy, by: Cls, k: TakedownNote): void;
   afterTakedown?(g: Game, e: Enemy, by: Cls): string;
   // ---- The enemy turn ----
   /** The start of the enemy turn, before the horde's casters. Return true to end the turn there. */

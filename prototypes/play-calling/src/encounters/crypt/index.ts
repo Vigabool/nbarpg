@@ -3,6 +3,7 @@
 import { goblin, type Enemy } from '../../engine';
 import { enemyInfo, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
+import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf } from './play';
 import { cryptAfterCall, cryptObjective, raiseDead } from './turn';
 
 export const crypt: EncounterDef = {
@@ -46,6 +47,13 @@ export const crypt: EncounterDef = {
   },
   // The Necromancer's bounty is open until he falls or the ritual ends.
   initialState: () => ({ bounty: 'open' }),
+  holy: true,
+  guarded: cryptGuarded,
+  strikeMult: cryptStrikeMult,
+  damageTo: cryptDamageTo,
+  afterStrike: cryptAfterStrike,
+  takedownOf: cryptTakedownOf,
+  onTakedown: cryptOnTakedown,
   setups: raiseDead,
   afterCall: cryptAfterCall,
   objective: cryptObjective,
