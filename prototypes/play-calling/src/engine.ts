@@ -840,8 +840,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       tier: c.tier as Tier,
       maxHp: Math.round(hp * mult * tuning.championHp),
       hp: Math.round(hp * mult * tuning.championHp),
-      // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
-      damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
+      damage: Math.round(c.damage * mult * tuning.hordeDamage),
       armor: kind === 'chieftain' ? 2 : 0,
       points: c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
@@ -861,15 +860,12 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       block: false,
       summonedThisTurn: false,
       down: false,
-      ...(crypt && kind === 'shaman' ? { wight: true } : {}),
-      ...(crypt && kind === 'hexer' ? { necro: true } : {}),
-      ...(crypt && kind === 'ogre' ? { absorbed: 0 } : {}),
       ...(siege && kind === 'ogre' ? { troll: true } : {}),
       ...(siege && kind === 'cutthroat' ? { sapper: true, fuse: 1 } : {}),
       ...(siege && kind === 'shaman' ? { fuse: tuning.boltCharge } : {}),
     } as Enemy;
   });
-  // The encounter's own Champions (the Dragon's Lair: the dragon's size, the Priest's chant, the Trapper's snares).
+  // The encounter's own Champions (the Dragon's Lair: the dragon's size, the Priest's chant, the Trapper's snares; the Crypt: the Wight, the Necromancer, the Shambling Mass).
   if (def.champion) champs.forEach((e, i) => def.champion!(e, week.champions[i], tuning, mult));
   // The Goblin Raid: more Sappers, one a quarter (the steals leader's is the first).
   const sapper = champs.find((e) => e.sapper);
@@ -879,23 +875,21 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const tierStrength = (e: Enemy) => tierIndex(e.tier ?? 'cold') * 1000 + e.maxHp;
   for (const e of champs) if (e.kind === 'shaman' || e.kind === 'hexer') e.quarter = 1;
   const rest = champs.filter((e) => !e.quarter && !e.boss).sort((a, b) => tierStrength(a) - tierStrength(b));
-  // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
-  // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
-  if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
-  else if (def.quarters) def.quarters(rest, tuning);
+  // The encounter's own quarter script (the Crypt's, the Dragon's Lair's).
+  if (def.quarters) def.quarters(rest, tuning);
   // The Goblin Raid: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
   else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
-  // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
-  for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 1;
+  // The boss is there from tip-off, unless the encounter says otherwise (the Crypt's Lich only comes at halftime).
+  for (const e of champs) if (e.boss) e.quarter = def.bossQuarter ?? 1;
 
-  // Goblins: 1 per 40 opposing points; the Crypt raises fewer, tougher dead (1 per 45).
-  const goblins = crypt ? week.teams.reduce((s, t) => s + Math.floor(t.pts / tuning.skeletonPer), 0) : week.teams.reduce((s, t) => s + t.goblins, 0);
+  // Goblins: 1 per 40 opposing points, unless the encounter counts its own (the Crypt raises fewer, tougher dead).
+  const goblins = def.minionCount?.(week.teams, tuning) ?? week.teams.reduce((s, t) => s + t.goblins, 0);
   const q1 = Math.round(goblins * 0.3);
   const q2 = Math.round(goblins * 0.35);
   const enemies: Enemy[] = [...champs];
-  // The Crypt's skeletons all stand guard from the start; the open graves add more each turn.
-  for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, crypt ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
-  // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger).
+  // They come in three waves, unless the encounter has them all from tip-off (the Crypt's skeletons stand guard).
+  for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, def.minionsAtTipOff ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
+  // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger; the Crypt: the open graves and the phylactery).
   def.addEnemies?.({ enemies, seed, tuning, enc, newId: () => `e${id++}` });
   const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
     ...goblin(`e${id++}`, tuning, quarter, enc),
@@ -971,11 +965,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   if (siege)
     for (let i = 0; i < tuning.wolfRiders; i++)
       enemies.push({ ...object('wolf', tuning.wolfQ, tuning.wolfHp, 0, tuning.wolfPoints), damage: 3, quick: !!tuning.wolfQuick });
-  if (crypt) {
-    // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
-    for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
-    enemies.push(object('phylactery', 1, tuning.phylacteryHp, 0, tuning.phylacteryPoints));
-  }
 
   const stats: Stats = {
     heroes: Object.fromEntries(CLASSES.map((c) => [c, { pts: 0, ast: 0, stops: 0, touches: 0, dmg: 0 }])) as Stats['heroes'],
@@ -994,7 +983,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     gate: { hp: tuning.gateHp, max: tuning.gateHp, breached: false, dmg: 0 },
     ramBase: ramDamageFromFg(opponentsFg()),
     ramBonus: 0,
-    bounty: crypt ? 'open' : 'lost',
+    bounty: 'lost',
     gold: 0,
     call: null,
     lastPlayId: null,
@@ -1021,14 +1010,14 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
 }
 
 /** Each minion type's HP: goblins in the Goblin Raid, skeletons in the Crypt, kobolds in the Lair (its definition's minionHp). */
-export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? (enc === 'crypt' ? t.skeletonHp : t.goblinHp);
+export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? t.goblinHp;
 
 export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'goblin-horde'): Enemy {
   return {
     id,
     kind: 'goblin',
     name: enemyInfo('goblin', enc).name,
-    ...(enc === 'crypt' ? { undead: 99 } : {}),
+    ...encounterDef(enc).minionFields,
     maxHp: minionHp(tuning, enc),
     hp: minionHp(tuning, enc),
     damage: 3,
@@ -1066,7 +1055,8 @@ function arrive(g: Game) {
       e.arrived = true;
       came.push(e);
       encounterDef(g.encounter).onArrive?.(g, e);
-      if (e.kind === 'goblin' && (g.encounter === 'crypt' || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap)))) e.onRam = true;
+      if (e.kind === 'goblin' && (encounterDef(g.encounter).guardOnArrive || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap))))
+        e.onRam = true;
     }
   g.wave = null;
   if (came.length && g.possession > 0) {

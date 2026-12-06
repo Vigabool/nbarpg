@@ -16,6 +16,7 @@ export interface TurnCtx {
 /** A Champion as the week's data gives it (WeekData's champions). */
 export interface ChampionSource {
   hp: number;
+  damage: number;
   boss?: boolean;
 }
 
@@ -32,6 +33,16 @@ export interface EncounterDef {
   champion?(e: Enemy, c: ChampionSource, t: Tuning, mult: number): void;
   /** When the Champions that aren't openers or the boss arrive (sets each one's quarter). */
   quarters?(rest: Enemy[], t: Tuning): void;
+  /** The boss's quarter (default 1; the Crypt's Lich: 99, it only comes from the Necromancer at halftime). */
+  bossQuarter?: number;
+  /** How many minions the week brings (default: the teams' goblins, 1 per 40 opposing points). */
+  minionCount?(teams: { pts: number; goblins: number }[], t: Tuning): number;
+  /** All the minions are there from tip-off (the Crypt's skeletons), instead of three waves. */
+  minionsAtTipOff?: boolean;
+  /** Fields every minion gets (the Crypt's skeletons are undead). */
+  minionFields?: Partial<Enemy>;
+  /** Minions take up the objective as they arrive, however many are on it (the Crypt's skeletons all stand guard). */
+  guardOnArrive?: boolean;
   /** The encounter's own pieces on the floor (objects, traps, late arrivals), after the minions. */
   addEnemies?(ctx: { enemies: Enemy[]; seed: number; tuning: Tuning; enc: Encounter; newId: () => string }): void;
   /** The encounter's own state on the Game (the Dragon's Lair: `lair`). */
