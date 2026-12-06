@@ -1,6 +1,6 @@
 // The Goblin Raid: the siege on the city gate (see docs/play-calling-handoff.md).
-// Its rules still live in engine.ts; they move here in the Goblin Raid's slice of the encounter refactor (the last).
-import { raidObjective } from '../../engine';
+// Its helpers are in rules.ts and its objective turn in turn.ts; the rest of its rules move here slice by slice.
+import { raidObjective } from './turn';
 import type { EncounterDef } from '../types';
 
 export const goblinRaid: EncounterDef = {
