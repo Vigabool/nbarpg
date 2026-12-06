@@ -85,12 +85,12 @@ export interface EncounterDef {
     ctx: { hit: (e: Enemy, dmg: number) => number; roles: Record<string, 'split' | 'arc'>; note: (s: string) => void },
   ): void;
   damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): number;
-  /** A hit that dealt damage. */
-  afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): void;
+  /** A hit that dealt damage. Returns true if it provokes the encounter's reprisal (see afterStep). */
+  afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean | void;
   /** A step that scored, before its takedowns are swept. `deals`: it dealt damage. */
   afterScoredStep?(g: Game, m: Move, deals: boolean): void;
-  /** After a scoring step's takedowns and the Troll's toll. */
-  afterStep?(g: Game, frames: Frame[]): void;
+  /** After a scoring step's takedowns. `provoked`: a hit's afterHit returned true (the Goblin Raid's toll). */
+  afterStep?(g: Game, frames: Frame[], step: { by: Cls; fin: boolean; provoked: boolean }): void;
   /** The hero who finished the play. */
   onFinisher?(g: Game, cls: Cls): void;
   /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */

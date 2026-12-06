@@ -1296,22 +1296,6 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     });
 }
 
-/** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
-function payToll(g: Game, cls: Cls, frames: Frame[]) {
-  const t = troll(g);
-  if (!t || !g.siege || g.siege.tolled.includes(cls)) return;
-  const h = g.heroes[cls];
-  if (h.benched > 0 || h.hp <= 0) return;
-  g.siege.tolled.push(cls);
-  if (t.disabled) {
-    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id, tag: { ev: 'disabled', who: t.name, what: 'toll' } });
-    return;
-  }
-  const before = g.score.horde;
-  hordeHit(g, t, cls, Math.round(t.damage * (g.tuning.tollMult - 1)), {}, new Set(), frames, 'toll', { sure: !!g.tuning.trollSure });
-  g.stats.horde.toll = (g.stats.horde.toll ?? 0) + (g.score.horde - before);
-}
-
 /** Score every enemy that has just gone down. */
 function sweep(g: Game, by: Cls, frames: Frame[], rec: boolean, playId?: string) {
   for (const e of g.enemies) if (e.arrived && e.hp <= 0 && !e.down) takedown(g, e, by, frames, rec, playId);
@@ -1512,8 +1496,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
 
     let champDamaged = false;
-    /** The Goblin Raid: this step damaged the Chieftain (or the Troll), so the Troll hits back. */
-    let tolled = false;
+    /** A hit in this step provoked the encounter's reprisal (the Goblin Raid: the Chieftain or the Troll was hit, so the Troll hits back). */
+    let provoked = false;
     const notes: string[] = [];
     const note = (s: string) => {
       if (!notes.includes(s)) notes.push(s);
@@ -1561,20 +1545,9 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       if (adjust) d = adjust(g, e, d, { fire, holy, spell, note });
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
-      // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger).
-      if (dealt > 0) encounterDef(g.encounter).afterHit?.(g, e, dealt, h.cls, note);
-      if (g.siege && dealt > 0) {
-        e.lastHitBy = h.cls;
-        // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
-        if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g) && dealt < g.tuning.boltBreak)
-          note(`too light to break the ${short(e)}’s spell (${g.tuning.boltBreak} needed)`);
-        else if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
-          e.fuse = g.tuning.boltCharge;
-          note(`the ${short(e)}’s Earthquake is broken`);
-          g.last.crewDowns[h.cls] = (g.last.crewDowns[h.cls] ?? 0) + 1;
-        }
-        if (e.kind === 'chieftain' || (e.troll && g.tuning.tollOnTroll)) tolled = true;
-      }
+      // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger;
+      // the Goblin Raid: the Shaman's spell breaks, and a hit on the Chieftain or the Troll provokes the toll).
+      if (dealt > 0 && encounterDef(g.encounter).afterHit?.(g, e, dealt, h.cls, note)) provoked = true;
       g.stats.heroes[h.cls].dmg += dealt;
       if (dealt > 0 && isChampion(e)) champDamaged = true;
       return dealt;
@@ -1699,9 +1672,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     // The encounter's own consequences of a step that scored (the Dragon's Lair: an area move is loud).
     encounterDef(g.encounter).afterScoredStep?.(g, m, deals);
     sweep(g, h.cls, frames, rec, ctx.playId);
-    if (tolled && (fin || g.tuning.tollEnablers)) payToll(g, h.cls, frames);
-    // After the step's takedowns and the toll (the Dragon's Lair: the Mimic bites).
-    encounterDef(g.encounter).afterStep?.(g, frames);
+    // After the step's takedowns (the Goblin Raid: the Troll's toll; the Dragon's Lair: the Mimic bites).
+    encounterDef(g.encounter).afterStep?.(g, frames, { by: h.cls, fin, provoked });
   } else {
     frames.push({
       game: snap(),

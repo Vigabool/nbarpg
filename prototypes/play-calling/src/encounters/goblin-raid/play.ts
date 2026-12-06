@@ -1,8 +1,30 @@
-// The Goblin Raid's part in the party's play: the charges defused and the rout.
+// The Goblin Raid's part in the party's play: the Shaman's spell broken, the Troll's toll, the charges defused and the rout.
 import type { Cls } from '../../content';
-import type { Enemy, Game } from '../../engine';
+import { clone, hordeHit, type Enemy, type Frame, type Game } from '../../engine';
 import type { TakedownNote } from '../types';
-import { troll } from './rules';
+import { siegeOn, troll } from './rules';
+
+const short = (e: Enemy) => e.name.replace('Goblin ', '');
+
+/** A hit that lands: the Shaman's spell breaks; a hit on the Chieftain (or the Troll) provokes the toll. */
+export function raidAfterHit(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean {
+  if (!g.siege) return false;
+  e.lastHitBy = by;
+  // The Shaman about to strike: any damage breaks the spell, and it starts charging again.
+  if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g) && dealt < g.tuning.boltBreak)
+    note(`too light to break the ${short(e)}’s spell (${g.tuning.boltBreak} needed)`);
+  else if (e.kind === 'shaman' && e.fuse === 1 && e.hp > 0 && siegeOn(g)) {
+    e.fuse = g.tuning.boltCharge;
+    note(`the ${short(e)}’s Earthquake is broken`);
+    g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+  }
+  return e.kind === 'chieftain' || (!!e.troll && !!g.tuning.tollOnTroll);
+}
+
+/** After a scoring step: the toll, on a finisher (or any step, with tollEnablers). */
+export function raidAfterStep(g: Game, frames: Frame[], s: { by: Cls; fin: boolean; provoked: boolean }) {
+  if (s.provoked && (s.fin || g.tuning.tollEnablers)) payToll(g, s.by, frames);
+}
 
 /** A defused charge scores as an objective. */
 export function raidTakedownOf(g: Game, e: Enemy, _by: Cls, pts: number): string | undefined {
@@ -62,4 +84,20 @@ export function rout(g: Game, by: Cls): string {
   const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
   const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
   return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
+}
+
+/** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */
+function payToll(g: Game, cls: Cls, frames: Frame[]) {
+  const t = troll(g);
+  if (!t || !g.siege || g.siege.tolled.includes(cls)) return;
+  const h = g.heroes[cls];
+  if (h.benched > 0 || h.hp <= 0) return;
+  g.siege.tolled.push(cls);
+  if (t.disabled) {
+    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id, tag: { ev: 'disabled', who: t.name, what: 'toll' } });
+    return;
+  }
+  const before = g.score.horde;
+  hordeHit(g, t, cls, Math.round(t.damage * (g.tuning.tollMult - 1)), {}, new Set(), frames, 'toll', { sure: !!g.tuning.trollSure });
+  g.stats.horde.toll = (g.stats.horde.toll ?? 0) + (g.score.horde - before);
 }
