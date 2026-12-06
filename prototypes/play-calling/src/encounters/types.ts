@@ -1,6 +1,7 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
 import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
 import type { Defense, Enemy, Frame, Game, Tuning } from '../engine';
+import type { TagOf } from '../events';
 
 /** The enemy turn as an encounter's objective sees it. */
 export interface TurnCtx {
@@ -19,6 +20,10 @@ export interface ChampionSource {
 }
 
 export interface EncounterDef {
+  /** The minions' HP (the Lair's kobolds), when it isn't the goblins'. */
+  minionHp?: (t: Tuning) => number;
+  /** The Hexer's setup by its name here (the Lair's Firecaller Scorches). */
+  hexName?: TagOf<'hex'>['how'];
   id: Encounter;
   // ---- Setup (newGame) ----
   /** Added to the game's dice seed, so each encounter rolls its own. */

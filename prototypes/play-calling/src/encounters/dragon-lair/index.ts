@@ -10,6 +10,8 @@ import { chantTurn, lairTurn, settleLoot, wake } from './turn';
 export const dragonLair: EncounterDef = {
   id: 'dragon-lair',
   seedSalt: 130363,
+  minionHp: (t) => t.koboldHp,
+  hexName: 'Scorch',
   champion(e, c, t, mult) {
     // The dragon is big and worth the most; the Magma Drake wears Armor; the Wyrmling has Dodge.
     if (e.kind === 'dragon') e.maxHp = e.hp = Math.round(c.hp * t.dragonHp * mult * t.championHp);
