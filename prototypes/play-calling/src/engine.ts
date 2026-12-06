@@ -2132,16 +2132,16 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           });
           break;
         case 'command':
-          // The Goblin Raid: the Chieftain Commands on the turns he doesn't Rally, and only the horde's play.
-          if (siegeRally(g) && actor.kind === 'chieftain') {
+          // The encounter may hold a Command back (the Goblin Raid: the Chieftain Commands on the turns he doesn't Rally).
+          if (enc.commandHeld?.(g, actor)) {
             bonus = 0;
             break;
           }
-          if (!g.siege) ramBoost += 3;
+          if (!enc.commandHitOnly) ramBoost += 3;
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${enc.commandName ? `${enc.commandName}: the next hit` : g.siege ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
+            text: `${actor.name} · ${enc.commandName ? `${enc.commandName}: the next hit` : enc.commandHitOnly ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
             tag: { ev: 'command', who: actor.name, dark: enc.commandName === 'Dark Command' },
@@ -2198,8 +2198,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             } else label = 'punch';
           }
           const target = call!.target ?? heroTarget(g, 'lowest');
-          // The Goblin Raid's Chieftain strikes only when no other Champion can, and puts his Command behind it.
-          if (g.siege && actor.kind === 'chieftain') extra += g.tuning.chiefBonus;
+          // The encounter's own bonus on a strike (the Goblin Raid's Chieftain puts his Command behind it).
+          extra += enc.strikeBonus?.(g, actor) ?? 0;
           if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, label);
           bonus = 0;
           break;
@@ -2300,7 +2300,6 @@ function endPossession(g: Game, frames: Frame[]) {
     });
   if (g.sanctuary > 0) g.sanctuary -= 1;
   g.blockUsed = false;
-  if (g.siege) g.siege.tolled = [];
   for (const c of CLASSES) {
     const h = g.heroes[c];
     h.armor = 0;
@@ -2413,8 +2412,9 @@ export function halftimeAdjustment(g: Game, playbook: Play[]): Adjustment {
       name: 'Protect the lead',
       text: `Every Champion gains Armor +1${mild ? ' in the third quarter' : ''}.`,
     };
-  if (g.siege && !g.gate.breached && g.gate.hp > g.gate.max / 2)
-    return { id: 'allHands', name: 'All hands on the ram', text: `The second half's goblins push harder: the ram hits for +${mild ? 1 : 2}.` };
+  // The encounter's own adjustment (the Goblin Raid: all hands on the ram).
+  const own = encounterDef(g.encounter).adjustment?.(g, mild);
+  if (own) return own;
   // Otherwise they dig in. (Halftime adjustments are an open question: see the backlog.)
   void playbook;
   return { id: 'lead', name: 'Dig in', text: `Every Champion gains Armor +1${mild ? ' in the third quarter' : ''}.` };
@@ -2423,9 +2423,8 @@ export function halftimeAdjustment(g: Game, playbook: Play[]): Adjustment {
 export function startSecondHalf(g0: Game, adjustment: Adjustment): Game {
   const g = clone(g0);
   g.adjustment = adjustment;
-  // The encounter's own halftime (the Crypt: the ritual completes, the Lich rises, the graves sink).
+  // The encounter's own halftime (the Crypt: the ritual completes, the Lich rises, the graves sink; the Goblin Raid: all hands on the ram).
   encounterDef(g.encounter).atHalftime?.(g);
-  if (adjustment.id === 'allHands') g.ramBonus = g.difficulty === 'normal' ? 1 : 2;
   g.lastPlayId = adjustment.id === 'scout' ? (adjustment.playId ?? null) : null;
   // Locker room.
   for (const c of CLASSES) {

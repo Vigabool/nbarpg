@@ -1,6 +1,6 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
 import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
-import type { Defense, Enemy, Frame, Game, Tuning } from '../engine';
+import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
 import type { TagOf } from '../events';
 
 /** The enemy turn as an encounter's objective sees it. */
@@ -110,12 +110,20 @@ export interface EncounterDef {
   /** The horde's Command and Enervate by their names here (the Crypt: Dark Command, the Ghoul's Paralyzing Claws). */
   commandName?: string;
   enervateName?: string;
+  /** The horde's Command adds to the next hit only, not the objective (the Goblin Raid's ram). */
+  commandHitOnly?: boolean;
+  /** A Command the encounter holds back (the Goblin Raid: the Chieftain on the turns he Rallies). */
+  commandHeld?(g: Game, actor: Enemy): boolean;
+  /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
+  strikeBonus?(g: Game, actor: Enemy): number;
   /** Whose bounty runs out after Q1 (default the Shaman; the Crypt: the Wight). */
   bountyName?: string;
   /** The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit). */
   endOfPossession?(g: Game, frames: Frame[]): void;
   /** Halftime, before the locker room (the Crypt: the ritual completes and the Lich rises; the graves sink). */
   atHalftime?(g: Game): void;
+  /** The horde's halftime adjustment when it isn't protecting a lead (default: Dig in). `mild`: Normal. */
+  adjustment?(g: Game, mild: boolean): Adjustment | undefined;
   objective(g: Game, t: TurnCtx): void;
   /** The bots' value of what a play did to the objective (replaces the engine's default term). `after`: the game after the party's play. */
   objectiveValue?(g: Game, after: Game, path?: BotPath): number;
