@@ -1,9 +1,11 @@
-/** The Goblin Raid on screen: the gate's objectives, the scouting report, the ? help and "How the horde scores". */
+/** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import { onField, type Game, type Tuning } from '../../engine';
+import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
+import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';
-import { charges, siegeOn, troll } from './rules';
+import { boltDamage, chargeDamage, charges, gatePoints, pushing, riders, shamanCast, siegeOn, siegeRally, troll, warDrum, wolfRaiding } from './rules';
 
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
@@ -50,6 +52,206 @@ function RaidObjectives(props: { game: Game }) {
       </div>
     </div>
   );
+}
+
+/**
+ * The Goblin Raid's rows: charges blowing, Sappers planting, the Shaman's Earthquake, and the berserk Troll's
+ * Rampage. With a projection they read the projected turn; without one, the board as it stands.
+ */
+function siegeRows(
+  g: Game,
+  horde: Sim['horde'] | undefined,
+  ls: { blastLines: HordeLine[]; plantLines: HordeLine[]; boltLines: HordeLine[] },
+  take: (f: (x: HordeLine) => boolean) => HordeLine[],
+): CallRow[] {
+  const rows: CallRow[] = [];
+  const pts = (xs: HordeLine[]) => xs.reduce((s, x) => s + (x.pts ?? 0), 0);
+  const live = charges(g);
+  if (ls.blastLines.length || (!horde && live.length && siegeOn(g)))
+    rows.push({
+      key: 'charges',
+      label: `💣 ${live.length > 1 ? `${live.length} charges` : 'Charge'} → Gate`,
+      value: `+${horde ? pts(ls.blastLines) : live.reduce((s, c) => s + gatePoints(g, c.gateDmg ?? 0), 0)}`,
+      detail: [
+        ...ls.blastLines.map((x) => x.t),
+        `A planted charge blows on the enemy turn. Take its ${g.tuning.chargeHp} HP down first to defuse it (+1): a real hit or a split will; a splash like Spacing’s won’t.`,
+      ],
+    });
+  else if (horde && live.length && siegeOn(g))
+    rows.push({ key: 'charges', label: '💣 Charge → defused', value: '+0', detail: ['Your play defuses every charge before it blows.'] });
+  const sappers = onField(g).filter((e) => e.sapper);
+  const planting = horde ? ls.plantLines : [];
+  const due = sappers.filter((e) => (e.fuse ?? 1) <= 1);
+  if (siegeOn(g) && (planting.length || (!horde && due.length)))
+    rows.push({
+      key: 'plant',
+      label: `🧨 ${due.length > 1 ? `${due.length} Sappers` : 'Sapper'} → plants`,
+      value: planting.some((x) => x.tag.ev === 'plant') || !horde ? 'CHARGE' : '—',
+      effect: true,
+      detail: [
+        ...planting.map((x) => x.t),
+        `A charge blows on the next enemy turn for ${due[0] ? chargeDamage(g, due[0]) : g.tuning.chargeGate} gate damage. Kill the Sapper to stop its charges for good, or defuse the charge next possession. It plants again ${g.tuning.sapperReplant} turns later.`,
+      ],
+    });
+  const sh = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
+  if (sh && siegeOn(g)) {
+    const strike = horde ? ls.boltLines.find((x) => isGate(x.tag, 'earthquake')) : sh.fuse === 1 ? ({} as HordeLine) : undefined;
+    rows.push({
+      key: 'bolt',
+      label: `🌋 Shaman → ${strike ? 'Earthquake → Gate' : 'charging'}`,
+      value: strike ? `+${horde ? pts(ls.boltLines) : gatePoints(g, boltDamage(g, sh))}` : sh.disabled ? '—' : 'CHARGING',
+      effect: !strike,
+      detail: [
+        ...(horde ? ls.boltLines.map((x) => x.t) : []),
+        strike
+          ? `The Earthquake strikes the gate this turn for ${boltDamage(g, sh)}. A hit of 6 or more on the Shaman now breaks the spell (a splash won’t), and it starts charging again.`
+          : 'The Shaman spends this turn charging. Next turn it’s about to strike (🌋 1): that’s when a hit of 6 or more breaks the spell.',
+      ],
+    });
+  }
+  const toll = take((x) => isToll(x.tag));
+  if (toll.length)
+    rows.unshift({
+      key: 'toll',
+      label: `🧌 Troll → toll${heroHit(toll) ? ` ⚔ ${heroHit(toll)}` : ''}`,
+      value: `+${pts(toll)}`,
+      detail: [
+        ...toll.map((x) => x.t),
+        'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Dodge can’t avoid it. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
+      ],
+    });
+  const rampage = take((x) => (x.tag.ev === 'hit' && x.tag.how === 'Rampage') || isEvDisabled(x.tag, 'rampage'));
+  const berserk = onField(g).find((e) => e.berserk);
+  if (rampage.length || (!horde && berserk))
+    rows.push({
+      key: 'rampage',
+      label: `🧌 Troll → Rampage${heroHit(rampage) ? ` ⚔ ${heroHit(rampage)}` : ''}`,
+      value: horde ? `+${pts(rampage)}` : '⚔',
+      detail: [
+        ...rampage.map((x) => x.t),
+        'With the Chieftain gone, the Troll goes berserk: it can’t be Taunted or Disabled, and every enemy turn it Rampages on the hero who felled him (then whoever hit it last), ignoring Armor. Your defense can’t stop it and Dodge can’t avoid it. Take it down to end it.',
+      ],
+    });
+  return rows;
+}
+
+const pts = (xs: HordeLine[]) => xs.reduce((s, x) => s + (x.pts ?? 0), 0);
+
+/** The board's rows before the ram's: the fuses and the Wolf Riders (their lines are gate lines too), shown after the called play. */
+function raidCallRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
+  const rows: CallRow[] = [];
+  // The fuses: last turn's charges, the Sappers planting, the Shaman's Earthquake.
+  const blastLines = take((x) => isGate(x.tag, 'charge'));
+  const plantLines = take((x) => x.tag.ev === 'plant' || isEvDisabled(x.tag, 'charge'));
+  const boltLines = take((x) => isGate(x.tag, 'earthquake') || isEvDisabled(x.tag, 'earthquake') || x.tag.ev === 'quake-charge');
+  // The Wolf Riders: they torch the gate (a gate line) or raid, so they're taken before the ram's lines.
+  const wolfLines = take((x) => isGate(x.tag, 'wolves') || x.tag.ev === 'wolf-raid' || isHeld(x.tag, 'wolves'));
+  rows.push(...siegeRows(g, horde, { blastLines, plantLines, boltLines }, take));
+  {
+    const rs = riders(g);
+    const raid = wolfRaiding(g);
+    if (rs.length || wolfLines.length) {
+      const n = rs.length;
+      const value = horde ? pts(wolfLines) : raid ? n * g.tuning.wolfRaid : gatePoints(g, n * g.tuning.wolfGate);
+      rows.push({
+        key: 'wolves',
+        label: `🐺 ${n === 1 ? 'Wolf Rider' : `${n} Wolf Riders`} → ${raid ? 'raid' : 'Gate'}`,
+        value: `+${value}`,
+        detail: [
+          ...wolfLines.map((x) => x.t),
+          raid
+            ? `Each Wolf Rider standing raids the town for ${g.tuning.wolfRaid} a turn. They don’t flee at the rout: take them down to stop it.`
+            : `Each Wolf Rider standing torches the gate for ${g.tuning.wolfGate} a turn (the horde scores 1 per ${g.tuning.ramPer} gate damage). Once the gate falls or the army routs, they raid the town for ${g.tuning.wolfRaid} each instead.`,
+          'Dodge: the first hit on each one every possession misses. A splash (Spacing) spends it, so the finisher after it lands. Your defense can’t stop them.',
+        ],
+      });
+    } else if (siegeOn(g) || g.siege) {
+      const coming = g.enemies.filter((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0).length;
+      if (coming)
+        rows.push({
+          key: 'wolves',
+          label: `🐺 ${coming} Wolf Riders → at halftime`,
+          value: '—',
+          effect: true,
+          detail: [
+            `${coming} Wolf Riders ride in at halftime, whatever happens to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands each torches it for ${g.tuning.wolfGate} a turn; once it falls or the army routs, each raids the town for ${g.tuning.wolfRaid}. Dodge.`,
+          ],
+        });
+    }
+  }
+  return rows;
+}
+
+/** The ram's row (or, once the gate is down, the pillage). */
+function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: HordeLine[]) {
+  const detail: string[] = [];
+  if (g.gate.breached) detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
+  else if (g.siege?.routed) detail.push('The army has routed: nobody pushes the ram any more.');
+  else if (!horde) detail.push('Each goblin pushing the ram adds a quarter of its hit on the gate.');
+  else {
+    const hitLine = ramLines.find((x) => isGate(x.tag, 'ram'));
+    const scored = pts(ramLines);
+    if (!hitLine) detail.push('No goblins are pushing: the ram stalls this turn.');
+    else {
+      const n = pushing(hitLine.game).length;
+      const d = hitLine.tag.ev === 'gate' ? hitLine.tag.dmg : 0;
+      detail.push(
+        `With ${n === 1 ? 'one goblin' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] ?? n} goblins`} pushing, the ram deals ${d} damage to the gate and scores ${scored} point${scored === 1 ? '' : 's'}.`,
+      );
+      if (warDrum(g)) detail.push('The Shaman’s War Drum adds 2 to the full hit while it stands.');
+      detail.push('Knock goblins off the ram to slow it: each one pushing adds a quarter of its hit. Your defense can’t stop the siege.');
+      if (isGate(hitLine.tag, 'ram') && hitLine.tag.gateFalls) detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
+    }
+  }
+  return { label: g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
+}
+
+/** The board's rows after the called play: the Shaman's cast and the Chieftain's call. */
+function raidLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
+  const rows: CallRow[] = [];
+  const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
+  // The Shaman's cast and the Chieftain's call.
+  const shaman = onField(g).find((e) => e.barrier);
+  if (shaman) {
+    const ls = take((x) => x.actor === shaman.id && (x.tag.ev === 'barrier' || (x.tag.ev === 'summon' && !x.tag.rally)));
+    const cast = horde ? (ls.some((x) => x.tag.ev === 'barrier') ? 'barrier' : ls.length ? 'pack' : null) : shamanCast(g);
+    if (cast)
+      rows.push({
+        key: 'shaman',
+        label: `${name(shaman.id)} →`,
+        value: cast === 'barrier' ? 'BARRIER' : 'PACK',
+        effect: true,
+        detail: [
+          cast === 'barrier'
+            ? 'The Barrier stands in front of the horde for your next possession: the first damaging move breaks it. If your play leaves fewer than 4 goblins on the ram, the Shaman Calls the Pack instead.'
+            : 'Fewer than 4 goblins are on the ram, so the Shaman calls more.',
+          'Disable the Shaman or take it down to stop it.',
+        ],
+      });
+    else if (shaman.disabled) rows.push({ key: 'shaman', label: `${name(shaman.id)} is Disabled`, value: '—', detail: ['No cast and no War Drum this turn.'] });
+  }
+  const chief = take((x) => x.tag.ev === 'summon');
+  const rally = chief[0]?.tag.ev === 'summon' && chief[0].tag.rally;
+  if (chief.length)
+    rows.push({
+      key: 'chief',
+      label: `${name(chief[0].actor)} →`,
+      value: rally ? `RALLY +${g.tuning.rallyGoblins}` : 'PACK',
+      effect: true,
+      detail: [
+        ...chief.map((x) => x.t),
+        ...(rally ? ['Every other turn the Chieftain Rallies goblins to the ram; on the others he Commands the horde’s play (+3).'] : []),
+      ],
+    });
+  else if (!horde && onField(g).some((e) => e.kind === 'chieftain') && siegeRally(g))
+    rows.push({
+      key: 'chief',
+      label: 'Chieftain →',
+      value: `RALLY +${g.tuning.rallyGoblins}`,
+      effect: true,
+      detail: ['Every other turn the Chieftain Rallies goblins to the ram; on the others he Commands the horde’s play (+3).'],
+    });
+  return rows;
 }
 
 /** The plan screen's scouting report. Keep it in step with the rules. */
@@ -110,4 +312,7 @@ export const raidUI: EncounterUI = {
   },
   turnoverRule: 'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.',
   scoringRules: raidScoringRules,
+  callRows: raidCallRows,
+  objectiveRow: raidObjectiveRow,
+  laterRows: raidLaterRows,
 };
