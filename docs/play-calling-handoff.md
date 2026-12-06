@@ -81,7 +81,7 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
   - `OFFNIGHT=wizard` for a cold-shooter night
   - `TUNE=…`, `DEBUG=1`, `VERBOSE=1`
 - `prototypes/play-calling/scripts/stops.ts`: how often horde hits are stopped, by source. It was written for the per-hero defense; it still runs, but most of its categories no longer apply.
-- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes; run it in the background). Writes to stdout. Its output is the tracker's `plans2.txt`.
+- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes alone, over 30 beside other runs: a background command is stopped at 30, so run its last plans on their own if it is cut off). Writes to stdout. Its output is the tracker's `plans2.txt`.
 - `books.ts` runs take 5–15 seconds each, so sweep a grid in parallel: a jobs file of `setting|book|…` lines through `xargs -d '\n' -P 4` (plain `xargs` strips the quotes from JSON in `TUNE` and `BOT`).
 - `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Raid's suggested book (Hold the Gate path) and the Crypt's suggested book. Good for sweeping a grid in parallel.
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
@@ -101,7 +101,7 @@ The tracker is a Data-type artifact. Its page and data live in its store, writte
 4. In one `ArtifactData` batch:
    - point `datasets/plans` and `datasets/ideas` `source.url` at the new blobs, and set `updated`
    - if the page text changed, `set` `files/index.html` from `{"text": <index.html>}`
-   - pin every write with `if_version`: each store write bumps it, and after the last update (Dec 5) `plans` was at 20 and `ideas` at 24
+   - pin every write with `if_version`: each store write bumps it, and after the last update (Dec 6) `plans` was at 21 and `ideas` at 25
 5. Delete the previous two blobs (`Artifact` delete with `path` = the asset id). Two old blobs are left because their deletes were refused (`1fa6e839f1a7c2c9a93fea536003e6be` and `60a041e251d6b59dbbe46918c605a24c`, old plans.json files); they're harmless.
 
 Status words: Works (ahead on Normal and Hard, Hard ≥ about +6), Thin on Hard, Not working, Expert only, Baseline, Reference.
