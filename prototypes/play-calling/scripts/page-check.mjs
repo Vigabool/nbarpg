@@ -7,13 +7,17 @@
  *   npm run check:page                    build this checkout, play, and save the screens (scripts/.page-check/here.json)
  *   npm run check:page -- --base main     also build and play that commit (a git worktree), and compare
  *   npm run check:page -- --no-build      use the page already in dist/ (for this checkout)
- *   npm run check:page -- --only crypt    one encounter (goblin-horde, crypt, dragon-lair)
+ *   npm run check:page -- --only crypt    one game (goblin-horde, crypt, dragon-lair, or practice)
  *
  * Each encounter's Quick game is played twice with Coach's Call every possession: on the default settings (the Simple
  * board and the compact summary), then on the Full board with the Detailed summary. On the first possession it opens
  * the scouting report, every ? help label, every enemy and hero card and Horde calls; at halftime and at the end,
  * every tab and both logs. Math.random is seeded (the game's salt) and the clock stands still (the seconds per
  * possession), so two runs of the same page give the same screens; the only differences are real ones.
+ *
+ * Then the Practice game, the way a new player follows the coach to halftime: its button when the tip has one, else
+ * the ringed element (each ring in turn), else the summary's Next ▸; Coach's Call and Run when no tip is up. It records
+ * each tip with the screen behind it, and each screen after a click. The coach's fixed dice make it the same every run.
  *
  * Needs Playwright and Chromium (the session's are found automatically; set CHROMIUM to another binary).
  */
@@ -86,6 +90,85 @@ async function closePopups(page) {
       await page.locator(s).first().click();
       await page.waitForTimeout(60);
     }
+}
+
+/** The Practice game, following the coach to halftime. */
+async function playPractice(browser, file, errors) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.addInitScript(INIT);
+  page.on('pageerror', (e) => errors.push(`practice: ${e.message}`));
+  await page.goto(`file://${file}`);
+  await page.waitForSelector('.enc-tile');
+  await page.locator('button:has-text("Play your first game")').first().click();
+  const shots = [];
+  const shot = async (label) => shots.push({ label, text: await textOf(page) });
+  /** Rings already tapped for each tip, so a tip with two rings (aim at both) gets each once. */
+  const tapped = {};
+  let lastTip = '';
+  let sameTip = 0;
+  for (let guard = 0; guard < 300; guard++) {
+    await page.waitForTimeout(120);
+    if (await visible(page, '.coach-bubble')) {
+      const tip = (await page.locator('.coach-bubble').innerText()).replace(/\s+/g, ' ').trim();
+      sameTip = tip === lastTip ? sameTip + 1 : 0;
+      if (!sameTip) await shot(`tip: ${tip.slice(0, 60)}`);
+      lastTip = tip;
+      if (/^HALFTIME$/m.test(await page.innerText('body'))) break;
+      // A tip that stays up after its ring was tapped waits for the summary's Next ▸.
+      if (sameTip >= 2 && (await visible(page, 'button:has-text("Next ▸")'))) {
+        await page.locator('button:has-text("Next ▸")').first().click();
+        await shot('next');
+        continue;
+      }
+      if (await visible(page, '.coach-bubble .coach-ok')) {
+        await page.locator('.coach-bubble .coach-ok').first().click();
+        continue;
+      }
+      const n = await page.locator('.coach-ring').count();
+      if (n) {
+        const done = (tapped[tip] ??= new Set());
+        let k = 0;
+        while (k < n && done.has(k)) k++;
+        if (k >= n) {
+          done.clear();
+          k = 0;
+        }
+        done.add(k);
+        const r = await page.locator('.coach-ring').nth(k).boundingBox();
+        const what = await page.evaluate(
+          ([x, y]) => {
+            for (const el of document.querySelectorAll('.coach-ring, .coach-dim')) el.style.pointerEvents = 'none';
+            const el = document.elementFromPoint(x, y);
+            const target = el && (el.closest('button,[role=button],a,input,summary') || el);
+            target?.click();
+            return (target?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 40);
+          },
+          [r.x + r.width / 2, r.y + r.height / 2],
+        );
+        await shot(`tap: ${what}`);
+        continue;
+      }
+    }
+    if (/^HALFTIME$/m.test(await page.innerText('body'))) {
+      await shot('halftime');
+      break;
+    }
+    let went = false;
+    for (const s of ['button:has-text("Halftime ▸")', 'button:has-text("Run ▸")', 'button:has-text("Next ▸")', 'button:has-text("Coach’s Call")'])
+      if (await visible(page, s)) {
+        await page.locator(s).first().click();
+        await shot(s.replace(/^button:has-text\("|"\)$/g, ''));
+        went = true;
+        break;
+      }
+    if (!went) {
+      await shot('stuck');
+      errors.push('practice: stuck (no tip and no button to go on; see the "stuck" screen)');
+      break;
+    }
+  }
+  await page.close();
+  return shots;
 }
 
 async function playPage(file) {
@@ -192,6 +275,7 @@ async function playPage(file) {
       screens[`${id}/${mode}`] = shots;
       await page.close();
     }
+  if (!ONLY || ONLY === 'practice') screens.practice = await playPractice(browser, file, errors);
   await browser.close();
   return { screens, errors };
 }
