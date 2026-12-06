@@ -10,6 +10,9 @@ import type { EncounterDef } from '../types';
 
 export const goblinRaid: EncounterDef = {
   id: 'goblin-horde',
+  // Smart pick (Dec 6, 2026): weighing the hero's tier twice as much did best here (+2.0 / +1.6 over the shared weights,
+  // smart bot, 64 built rosters × 2 seeds); the Crypt and the Lair gained nothing from it.
+  pickWeights: { tier: 3 },
   champion: raidChampion,
   moreChampions: raidMoreChampions,
   quarters: raidQuarters,

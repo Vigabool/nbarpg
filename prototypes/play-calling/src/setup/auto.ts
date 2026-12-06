@@ -6,15 +6,37 @@
 import type { SeasonData } from '../../../../src/data/types';
 import { formView } from '../../../../src/data/form';
 import { autoDraft, type Draft, type DraftMode } from '../../../../src/app/autoDraft';
+import type { Week } from '../../../../src/data/types';
+import { rules } from '../../../../src/rules';
 import { playerGamesInWeek } from '../../../../src/engine/week';
 import type { HeroClass } from '../../../../src/rules';
 import type { WeekData } from '../week';
-import { ENCOUNTER, SETUP_CLASSES, buildWeek } from './buildWeek';
+import { ENCOUNTER, SETUP_CLASSES, buildWeek, touchesOf } from './buildWeek';
 import { PICK_WEIGHTS, smartPicks, suggestHeroes, type PickWeights } from './picks';
 
 export const DRAFT_MODE_IDS: DraftMode[] = ['balance', 'offense', 'defense', 'flexibility'];
 
 type Slots = Partial<Record<HeroClass, number>>;
+
+/** What the game's draft adds to the shared auto-draft's class-fit score (an Elite fit is 6 points, ×3 for a mode's classes). */
+export interface DraftWeights {
+  /** Per touch a game the player averages (touchesOf on the season or form line): touches are moves in this game. */
+  touch: number;
+  /** How much more Offense and Defense weigh a fit in their own classes (the shared draft's default is 3). */
+  emphasis?: Partial<Record<DraftMode, number>>;
+  /** Offense and Defense: the touch value in their own classes is multiplied by this. */
+  modeTouch?: number;
+}
+export const DRAFT_WEIGHTS: DraftWeights = { touch: 2, emphasis: { offense: 2 } };
+const MODE_CLASSES: Partial<Record<DraftMode, HeroClass[]>> = { offense: ['wizard', 'ranger', 'rogue'], defense: ['warrior', 'cleric'] };
+
+/** The game's auto-draft: the shared one, with the game's own value (touches) added to each slot. `data` is the week's form view. */
+export function gameDraft(data: SeasonData, week: Week | undefined, mode: DraftMode, w: DraftWeights = DRAFT_WEIGHTS, cap = rules.salary.cap): Draft | null {
+  return autoDraft(data, week, mode, undefined, undefined, cap, {
+    value: (c, p) => w.touch * touchesOf(p.avg) * (MODE_CLASSES[mode]?.includes(c) ? (w.modeTouch ?? 1) : 1),
+    emphasis: w.emphasis,
+  });
+}
 
 /** Every hero has a player with a game this week. The setup then skips the Heroes step and keeps the slots as signed. */
 export function everyHeroPlays(full: SeasonData, weekIndex: number, slots: Slots): boolean {
@@ -34,6 +56,7 @@ export interface AutoSetupOptions {
    */
   assign?: 'app' | 'suggest';
   pickWeights?: PickWeights;
+  draftWeights?: DraftWeights;
 }
 
 export interface AutoSetup {
@@ -51,12 +74,12 @@ export function autoSetup(full: SeasonData, weekIndex: number, mode: DraftMode, 
   const w = full.weeks.find((x) => x.index === weekIndex);
   if (!w) return null;
   const view = formView(full, weekIndex);
-  const draft = autoDraft(view, w, mode);
+  const draft = gameDraft(view, w, mode, opts.draftWeights);
   if (!draft) return null;
   const roster = [...Object.values(draft.slots), ...draft.reserves];
   const keep = (opts.assign ?? 'app') === 'app' && everyHeroPlays(full, weekIndex, draft.slots);
   const assignments: Slots = keep ? { ...draft.slots } : suggestHeroes(view, full, weekIndex, roster, opts.pickWeights ?? PICK_WEIGHTS);
-  const gamePicks = smartPicks(full, weekIndex, assignments, opts.pickWeights ?? PICK_WEIGHTS, encounter);
+  const gamePicks = smartPicks(full, weekIndex, assignments, opts.pickWeights, encounter);
   return { weekIndex, mode, draft, roster, assignments, gamePicks, week: buildWeek(full, weekIndex, assignments, gamePicks, encounter) };
 }
 

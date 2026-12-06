@@ -136,7 +136,7 @@ if (process.env.ROSTERS) {
   const { smartGames } = await import('../../../src/app/smartPick');
   const { newGame: newSave } = await import('../../../src/app/game');
   const { buildWeek } = await import('../src/setup/buildWeek');
-  const { PICK_WEIGHTS } = await import('../src/setup/picks');
+  const { pickWeightsFor } = await import('../src/setup/picks');
   const { autoSetup } = await import('../src/setup/auto');
   // SALTS=4 (the default): each roster plays that many dice seeds; the ± is the standard error across seeds (see seeds.ts).
   const { SALTS, saltOf, seedError, runSeeds } = await import('./seeds');
@@ -144,7 +144,7 @@ if (process.env.ROSTERS) {
   for (const d of ['normal', 'hard'] as Difficulty[]) bySeed[d] = [new Array<number>(SALTS).fill(0), new Array<number>(SALTS).fill(0)];
   type WeekData = import('../src/week').WeekData;
   // PICKW='{"touch":1.5}' tries other pick weights.
-  const pw = { ...PICK_WEIGHTS, ...JSON.parse(process.env.PICKW ?? '{}') };
+  const pw = process.env.PICKW ? { ...pickWeightsFor(process.env.ENC ?? 'goblin-horde'), ...JSON.parse(process.env.PICKW) } : undefined;
   // PICKS=main uses the main game's energy-based Suggest and Smart pick, for comparison.
   const mainPicks = process.env.PICKS === 'main';
   const modes = (process.env.MODES ?? 'balance').split(',') as ('offense' | 'defense' | 'balance' | 'flexibility')[];

@@ -2,6 +2,7 @@
 import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
 import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
 import type { TagOf } from '../events';
+import type { PickWeights } from '../setup/picks';
 
 /** The enemy turn as an encounter's objective sees it. */
 export interface TurnCtx {
@@ -36,6 +37,8 @@ export interface EncounterDef {
   // ---- Setup (newGame) ----
   /** Added to the game's dice seed, so each encounter rolls its own. */
   seedSalt?: number;
+  /** Smart pick's weights for this encounter, over the shared PICK_WEIGHTS (setup/picks.ts `pickWeightsFor`). */
+  pickWeights?: Partial<PickWeights>;
   /** Adjust a Champion once the engine has made it (HP, Armor, points, traits, fuses). `mult`: the difficulty's. */
   champion?(e: Enemy, c: ChampionSource, t: Tuning, mult: number): void;
   /** Champions the encounter adds to the week's (the Goblin Raid's other Sappers, one a quarter). */

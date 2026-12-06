@@ -32,9 +32,11 @@ export interface PickWeights {
 }
 
 /**
- * Tuned with the built-roster simulator (ROSTERS=8, all four draft modes, 32 rosters): weighing the
- * horde three times heavier than a first guess did best (expert bot +7.5 a game on Normal, against
- * −0.6 with the main game's energy picks); weighing touches more did worse.
+ * The shared weights; an encounter can override them (EncounterDef.pickWeights, read by `pickWeightsFor`).
+ * First tuned with the expert bot (Nov): weighing the horde three times heavier than a first guess did best then.
+ * Re-checked Dec 6, 2026 with the smart bot on 64 built rosters × 2 seeds, paired: doubling the horde terms cost
+ * 2.3 a game, halving or dropping them, or doubling touches, changed little overall. The Goblin Raid now weighs tier
+ * at 3 and the Dragon's Lair drops the horde terms; the Crypt keeps these.
  */
 export const PICK_WEIGHTS: PickWeights = {
   touch: 1,
@@ -91,14 +93,24 @@ const totalValue = (data: SeasonData, a: Partial<Record<HeroClass, number>>, pic
   SETUP_CLASSES.reduce((s, c) => s + (picks[c] && a[c] !== undefined ? heroValue(data, c, a[c]!, picks[c]!, w) : 0), 0) -
   hordeThreat(data, a, picks, w, encounter);
 
-/** Smart pick: the best game for each hero, then two passes that also weigh the horde the games bring together. */
+/** Smart pick's weights for an encounter: the shared ones with the encounter's own over them. */
+export function pickWeightsFor(encounter: string = ENCOUNTER): PickWeights {
+  const own = isEncounter(encounter) ? encounterDef(encounter).pickWeights : undefined;
+  return { ...PICK_WEIGHTS, ...own };
+}
+
+/**
+ * Smart pick: the best game for each hero, then two passes that also weigh the horde the games bring together.
+ * `weights` defaults to the encounter's (`pickWeightsFor`).
+ */
 export function smartPicks(
   data: SeasonData,
   weekIndex: number,
   assignments: Partial<Record<HeroClass, number>>,
-  w: PickWeights = PICK_WEIGHTS,
+  weights?: PickWeights,
   encounter: string = ENCOUNTER,
 ): Picks {
+  const w = weights ?? pickWeightsFor(encounter);
   const week = data.weeks.find((x) => x.index === weekIndex)!;
   const options = (c: HeroClass) => (assignments[c] === undefined ? [] : playerGamesInWeek(data, week, assignments[c]!));
   const picks: Picks = {};

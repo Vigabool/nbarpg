@@ -9,7 +9,7 @@ import { CURRENT_SEASON, SAMPLE_SEASON, SEASONS } from 'virtual:seasons';
 import { decodeSeason, type CompactSeason } from '../../../../src/data/format';
 import { formView } from '../../../../src/data/form';
 import type { SeasonData, StatLine } from '../../../../src/data/types';
-import { DRAFT_MODES, autoDraft } from '../../../../src/app/autoDraft';
+import { DRAFT_MODES } from '../../../../src/app/autoDraft';
 import { eligiblePlayers } from '../../../../src/engine/calibration';
 import { computeSalary, seasonTier } from '../../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../../src/engine/week';
@@ -23,8 +23,7 @@ import { ROLE_OF, type Difficulty } from '../engine';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
 import { minionsFrom, mostTouches, smartPicks, suggestHeroes } from './picks';
-import { everyHeroPlays } from './auto';
-import { PICK_WEIGHTS } from './picks';
+import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft } from './auto';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
 export { CURRENT_SEASON, SAMPLE_SEASON };
@@ -173,7 +172,7 @@ export function withSmartPicks(state: SetupState): SetupState {
     return games.length > 0 && !games.includes(state.gamePicks[c] ?? '');
   });
   if (!missing.length) return state;
-  const smart = smartPicks(full, state.weekIndex, state.slots, PICK_WEIGHTS, state.encounter);
+  const smart = smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter);
   const gamePicks = { ...state.gamePicks };
   for (const c of missing) if (smart[c]) gamePicks[c] = smart[c];
   return { ...state, gamePicks };
@@ -284,7 +283,7 @@ export function RosterScreen(props: {
   const draft = (mode: (typeof DRAFT_MODES)[number]['id']) => {
     setDraftMenu(false);
     setPicking(null);
-    const d = autoDraft(data, week, mode, undefined, undefined, CAP);
+    const d = gameDraft(data, week, mode, DRAFT_WEIGHTS, CAP);
     if (d) props.onChange({ ...state, slots: d.slots, reserves: d.reserves, gamePicks: {} });
   };
 
@@ -837,7 +836,7 @@ export function GamesScreen(props: {
   const [open, setOpen] = useState<Partial<Record<HeroClass, boolean>>>({});
   const smartKey = `${state.weekIndex}|${state.encounter}|${JSON.stringify(state.slots)}`;
   // smartKey covers what Smart pick reads (the week, encounter and heroes).
-  const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, PICK_WEIGHTS, state.encounter), [smartKey, full]);
+  const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter), [smartKey, full]);
   const isSmart = playing.length > 0 && playing.every((c) => state.gamePicks[c] === smart[c]);
   // The Champion a single game brings: its opponent, mirrored into the horde.
   const mirror = useMemo(() => {

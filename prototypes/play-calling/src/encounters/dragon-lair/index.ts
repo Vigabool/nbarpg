@@ -10,6 +10,9 @@ import { chantTurn, lairTurn, settleLoot, wake } from './turn';
 export const dragonLair: EncounterDef = {
   id: 'dragon-lair',
   seedSalt: 130363,
+  // Smart pick (Dec 6, 2026): leaving the horde out of the game picks did best here (+1.4 / +1.6 over the shared weights,
+  // smart bot, 64 built rosters × 2 seeds). The threat weights model the Goblin Raid's roles, not the Lair's.
+  pickWeights: { threat: { shaman: 0, hexer: 0, ogre: 0, cutthroat: 0, sharpshooter: 0, chieftain: 0, lich: 0, dragon: 0 }, boss: 0, goblin: 0 },
   minionHp: (t) => t.koboldHp,
   hexName: 'Scorch',
   champion(e, c, t, mult) {

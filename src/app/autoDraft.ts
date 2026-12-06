@@ -1,4 +1,4 @@
-import type { SeasonData, Week } from '../data/types';
+import type { PlayerSummary, SeasonData, Week } from '../data/types';
 import { eligiblePlayers } from '../engine/calibration';
 import { computeRating, computeSalary, seasonTier } from '../engine/rating';
 import { playerGamesInWeek } from '../engine/week';
@@ -33,15 +33,33 @@ interface Candidate {
   /** How many classes this player is a Good-or-better fit for. */
   roles: number;
   rating: number;
+  /** The caller's own value for this player in this class (`AutoDraftOptions.value`), added to the slot score. */
+  bonus: number;
+  /** The mode's emphasis on its own classes (AutoDraftOptions.emphasis). */
+  emphasis: number;
 }
 
-/** A starter's value in a class slot under a mode. */
+export interface AutoDraftOptions {
+  /**
+   * Extra value for a player in a class slot, on the slot score's scale (an Elite fit is 6, ×3 for the mode's classes).
+   * The play-calling game adds touches here; the legacy app passes nothing.
+   */
+  value?: (cls: HeroClass, player: PlayerSummary, mode: DraftMode) => number;
+  /** How much more the Offense and Defense modes weigh a fit in their own classes (default 3). */
+  emphasis?: Partial<Record<DraftMode, number>>;
+}
+
+/** A starter's value in a class slot under a mode: the mode's fit score plus the caller's own value. */
 function slotScore(mode: DraftMode, c: HeroClass, x: Candidate): number {
+  return modeScore(mode, c, x) + x.bonus;
+}
+
+function modeScore(mode: DraftMode, c: HeroClass, x: Candidate): number {
   switch (mode) {
     case 'offense':
-      return FIT_POINTS[x.tier] * (OFFENSE.includes(c) ? 3 : 1);
+      return FIT_POINTS[x.tier] * (OFFENSE.includes(c) ? x.emphasis : 1);
     case 'defense':
-      return FIT_POINTS[x.tier] * (DEFENSE.includes(c) ? 3 : 1);
+      return FIT_POINTS[x.tier] * (DEFENSE.includes(c) ? x.emphasis : 1);
     case 'balance':
       return BALANCE_POINTS[x.tier];
     case 'flexibility':
@@ -69,6 +87,7 @@ export function autoDraft(
   candidatesPerClass = 12,
   /** The cap to draft under, including any cap room bought with gold. */
   cap = rules.salary.cap,
+  opts: AutoDraftOptions = {},
 ): Draft | null {
   const plays = (id: number) => !week || playerGamesInWeek(data, week, id).length > 0;
   const good = tierIndex('good');
@@ -99,6 +118,8 @@ export function autoDraft(
         tier: tierIndex(seasonTier(c, x.p.avg, rules)),
         roles: x.roles,
         rating: computeRating(rules.classes[c].rating, x.p.avg),
+        bonus: opts.value?.(c, x.p, mode) ?? 0,
+        emphasis: opts.emphasis?.[mode] ?? 3,
       }))
       .sort((a, b) => slotScore(mode, c, b) - slotScore(mode, c, a) || b.rating - a.rating);
     const chosen = new Set(ranked.slice(0, candidatesPerClass));
