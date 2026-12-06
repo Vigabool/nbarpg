@@ -134,6 +134,10 @@ export interface EncounterContent {
   playbook: string[];
   /** A move's action in its words, where the move works differently there. */
   actions?: Record<string, string>;
+  /** A move's pass in its words, where it differs (the Crypt's Guide also Blesses). */
+  enablers?: Record<string, string>;
+  /** The Guided pass in a word or two on move cards, when it means more here (the Crypt: Guided + Blessed). */
+  guidedShort?: string;
   /** Added to the fire moves' action (in the Lair, dragonkin take half). */
   fireNote?: string;
 }

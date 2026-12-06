@@ -1,5 +1,6 @@
 /** The prototype's content: class kits, the Goblin Raid's playbook, and suggested plays. Numbers are at Average tier. */
 
+import { CRYPT_CONTENT, CRYPT_PLANS } from './encounters/crypt/content';
 import { LAIR_CONTENT, LAIR_PLANS } from './encounters/dragon-lair/content';
 import type { EncounterContent } from './encounters/types';
 
@@ -73,10 +74,6 @@ export interface Move {
   action: string;
   enablerText?: string;
   note?: string;
-  /** The action in the Crypt, where it does more (holy or fire against the dead). */
-  cryptAction?: string;
-  /** The pass in the Crypt, when it differs. */
-  cryptEnabler?: string;
 }
 
 const M = (m: Move) => m;
@@ -182,9 +179,7 @@ export const MOVES: Move[] = [
     targets: 'none',
     enabler: { kind: 'guided' },
     action: 'lights a lane: the finisher it passes to ignores Taunt',
-    cryptAction: 'lights a lane: the finisher it passes to ignores Taunt and is Blessed (its hits are holy: ×1.5 against the dead)',
     enablerText: 'Guided (ignores Taunt)',
-    cryptEnabler: 'Guided and Blessed (ignores Taunt; its hits are holy)',
     note: 'The answer to a Taunting big: the finisher hits whoever you aim at.',
   }),
   M({
@@ -198,7 +193,6 @@ export const MOVES: Move[] = [
     effect: 'healAlly',
     amount: 5,
     action: '9 damage that Pierces, and heals the most injured hero 5',
-    cryptAction: '9 holy damage that Pierces (×1.5 against the dead), and heals the most injured hero 5. Each kill arcs to the next skeleton, up to 3 kills',
     note: 'With Split it hits a second enemy and heals a second hero.',
   }),
   M({
@@ -210,8 +204,6 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'sanctuary',
     action: '8 damage; for this and the next enemy turn the horde’s objective is frozen and every hero has Armor +3',
-    cryptAction:
-      '8 holy damage (×1.5 against the dead); for this and the next enemy turn every hero has Armor +3 and the horde’s objective is frozen: the ritual before halftime, and once the ritual is over, the Lich’s Death Bolt or the Wraith’s Wail, and the loose dead',
     note: 'Two possessions to go all in on offense: put your defenders in the play.',
   }),
   M({
@@ -223,7 +215,6 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'revive',
     action: '8 damage, and fallen heroes return at full HP',
-    cryptAction: '8 holy damage (×1.5 against the dead), and fallen heroes return at full HP',
   }),
   // Rogue
   M({
@@ -328,7 +319,6 @@ export const MOVES: Move[] = [
     targets: 'multi',
     count: 3,
     action: '8 damage to each of up to three enemies',
-    cryptAction: '8 fire damage to each of up to three enemies',
   }),
   M({
     id: 'lightning',
@@ -359,7 +349,6 @@ export const MOVES: Move[] = [
     targets: 'all',
     sure: true,
     action: '20 damage to every enemy, Sure',
-    cryptAction: '20 fire damage to every enemy, Sure',
   }),
   // Ranger
   M({
@@ -690,74 +679,27 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
     path: 'gate',
   },
-  {
-    id: 'cr-lich',
-    encounter: 'crypt',
-    name: 'Face the Lich',
-    idea: 'Let the ritual run and set up the showdown: take the Wight bounty and the Mass, close the graves so few skeletons are loose, chip the phylactery, then bring down the Death Knight and the Lich.',
-    playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
-    path: 'lich',
-  },
-  {
-    id: 'cr-wraith',
-    encounter: 'crypt',
-    name: 'Face a Wraith',
-    idea: 'Thin the guard and take the Necromancer before halftime, leaving the phylactery: his Wraith rises and Wails, but there is no Lich.',
-    playbook: ['critical-taunt', 'kick-out', 'frost-bolt', 'twin-smite'],
-    path: 'break',
-  },
-  {
-    id: 'cr-moon',
-    encounter: 'crypt',
-    name: 'Stop the Ritual',
-    idea: 'Shoot the moon: break the phylactery and then take the Necromancer before halftime, so nothing rises. When it falls short, it becomes a Wraith or a Lich game.',
-    playbook: ['critical-taunt', 'kick-out', 'frost-bolt', 'twin-smite'],
-    path: 'moon',
-  },
-  {
-    id: 'cr-takedown',
-    encounter: 'crypt',
-    name: 'Takedown race',
-    idea: 'Ignore the ritual and play for takedowns: the Wight bounty early, the horde’s current hitter first, Spread the Floor to clear skeletons, then the Death Knight and the Lich after halftime.',
-    playbook: ['critical-taunt', 'spread-the-floor', 'shut-it-down', 'twin-smite'],
-    path: 'takedown',
-  },
-  {
-    id: 'cr-user-break',
-    encounter: 'crypt',
-    name: 'Your book, breaking the ritual',
-    idea: 'The user’s playbook (Critical Taunt, Kick Out, Twin Smite, Spread the Floor; Double Trouble before Nov 29), played to take the Necromancer before halftime.',
-    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'spread-the-floor'],
-    path: 'break',
-  },
-  {
-    id: 'cr-user-lich',
-    encounter: 'crypt',
-    name: 'Your book, facing the Lich',
-    idea: 'The same playbook, played to let the ritual run and prepare for the Lich: the Wight bounty, the Mass, chip the phylactery, then the Death Knight and the Lich.',
-    playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'spread-the-floor'],
-    path: 'lich',
-  },
+  ...CRYPT_PLANS,
   ...LAIR_PLANS,
 ];
 /** The fire moves: in the Crypt they destroy the dead; in the Dragon's Lair, dragonkin take half from them (Dragonscale). */
 export const FIRE_MOVES = ['fireball', 'meteor'];
 /** A move's action as this encounter plays it (the Crypt adds holy and fire; the Lair's dragonkin shrug off fire). */
 export const moveAction = (m: Move, encounter?: string) =>
-  (encounter === 'crypt' && m.cryptAction) ||
   (encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.actions?.[m.id]) ||
   (encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.fireNote && FIRE_MOVES.includes(m.id)
     ? `${m.action} (${ENCOUNTER_CONTENT[encounter as Encounter]!.fireNote})`
     : m.action);
 /** A move's pass as this encounter plays it. */
-export const moveEnabler = (m: Move, encounter?: string) => (encounter === 'crypt' && m.cryptEnabler) || m.enablerText;
+export const moveEnabler = (m: Move, encounter?: string) => (encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.enablers?.[m.id]) || m.enablerText;
 /** A pass in a word or two, for move cards: Split + Dodge for Spacing, Guided + Blessed in the Crypt. */
 export function buffShort(m: Move, encounter?: string): string {
   if (!m.enabler) return '';
   if (m.enabler.kind === 'armor') return 'Armor';
   const base = (m.enablerText ?? '').split(' (')[0];
   if (m.enabler.quick) return `${base} + Dodge`;
-  if (m.enabler.kind === 'guided' && encounter === 'crypt') return 'Guided + Blessed';
+  if (m.enabler.kind === 'guided' && encounter && ENCOUNTER_CONTENT[encounter as Encounter]?.guidedShort)
+    return ENCOUNTER_CONTENT[encounter as Encounter]!.guidedShort!;
   return base;
 }
 export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'spread-the-floor'];
@@ -767,12 +709,9 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
  * damage). Smart bot, 32 built rosters, no path, Normal / Hard (the books they replaced in brackets): see the handoff's
  * "Suggested plays".
  */
-/** The Crypt: the user's own Crypt book. Split Crit Shot takes two Champions a possession; Twin Smite closes the graves. +15.5 / +8.3 (+12.8 / +7.9). */
-export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
 /** The Goblin Raid: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
 export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
-export const suggestedPlaybook = (encounter?: string) =>
-  encounter === 'crypt' ? CRYPT_PLAYBOOK : (ENCOUNTER_CONTENT[encounter as Encounter]?.playbook ?? GOBLIN_PLAYBOOK);
+export const suggestedPlaybook = (encounter?: string) => ENCOUNTER_CONTENT[encounter as Encounter]?.playbook ?? GOBLIN_PLAYBOOK;
 
 /** The Goblin Raid's playbook, in priority order. */
 export type EnemyKind =
@@ -799,7 +738,7 @@ export type EnemyKind =
   | 'vent'
   | 'gorger';
 /** Each encounter's own words and plays, kept with its definition in encounters/ (the Goblin Raid's and the Crypt's still live here). */
-const ENCOUNTER_CONTENT: Partial<Record<Encounter, EncounterContent>> = { 'dragon-lair': LAIR_CONTENT };
+const ENCOUNTER_CONTENT: Partial<Record<Encounter, EncounterContent>> = { crypt: CRYPT_CONTENT, 'dragon-lair': LAIR_CONTENT };
 /** The encounters this prototype can play. */
 export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
@@ -878,66 +817,6 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   gorger: { name: 'Gorger', icon: '🪱', job: 'A cave worm that swallows heroes.' },
 };
 
-/** The Crypt's cast: the same roles as the Goblin Raid, with the dead's own rules. */
-export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
-    name: 'Skeleton',
-    icon: '💀',
-    job: 'Guards the Necromancer: while 3 or more skeletons stand, he can’t be hit. Once the ritual is over, the skeletons still standing score (the loose dead).',
-  },
-  shaman: {
-    name: 'Wight',
-    icon: '🧟',
-    mirrors: 'assists leader',
-    job: 'Unholy Vigor (automatic): the ritual scores 1 more each turn while it stands.',
-  },
-  hexer: {
-    name: 'Necromancer',
-    icon: '🧙',
-    mirrors: 'top scorer',
-    job: 'Works the ritual and never attacks. Warded while 3 or more skeletons stand. Take him down before halftime and the ritual breaks (a bounty); his soul flees into the phylactery and he rises as a Wraith. Still standing at halftime, he becomes the Lich.',
-  },
-  sharpshooter: {
-    name: 'Death Knight',
-    icon: '⚔️',
-    mirrors: 'second scorer',
-    job: 'The Lich’s lieutenant. Arrives at halftime, on either path, and leads the horde’s plays; while the Lich stands, it passes the Death Knight Dark Command (+3). Bound to the phylactery: half damage while it stands.',
-  },
-  cutthroat: {
-    name: 'Ghoul',
-    icon: '🦴',
-    mirrors: 'steals leader',
-    job: 'Setup: Paralyzing Claws take a touch from a hero (and its Dodge) and add 2 to the next hit.',
-  },
-  ogre: {
-    name: 'Shambling Mass',
-    icon: '🫀',
-    mirrors: 'leading rebounder',
-    job: 'Gathers the loose bones. It starts with a small hit, and every enemy turn it absorbs a standing skeleton: its hit grows by 4, and the Necromancer loses a guard. Disable it and it doesn’t feed that turn. Left alone, it becomes the hit that takes heroes down.',
-  },
-  lich: {
-    name: 'Lich',
-    icon: '☠️',
-    mirrors: 'best opposing performance',
-    job: 'The Necromancer, transformed at halftime if he was still standing. Death Bolt every enemy turn: 1.25× damage to the lowest-HP hero, ignoring Armor. Takes half damage while the phylactery stands.',
-  },
-  wraith: {
-    name: 'Wraith',
-    icon: '👻',
-    job: 'What’s left of the Necromancer after an early takedown. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible: only Wizard spells and holy hits touch it, and the first one makes it solid for the possession. Destroyed, it re-forms the next possession at half HP while the phylactery stands, and a re-formed Wraith is worth nothing: only breaking the phylactery ends it.',
-  },
-  phylactery: {
-    name: 'Phylactery',
-    icon: '⚱️',
-    job: 'Holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich and the Death Knight take half damage and the Wraith keeps re-forming. Breaking it scores.',
-  },
-  grave: {
-    name: 'Open grave',
-    icon: '🪦',
-    job: 'Raises a skeleton every enemy turn while the ritual lasts. Only holy damage (a Blessed finisher or a Cleric hit) consecrates it, closing it for good: +3.',
-  },
-};
-
 /** An enemy kind's name, icon and description in an encounter. */
 /** A hero's off-ball defense, in the words of the encounter (the Warrior and Rogue defend its objective). */
 export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): string {
@@ -945,8 +824,7 @@ export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): st
   return CLASS_INFO[cls].defenseText;
 }
 
-export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo =>
-  (encounter === 'crypt' ? CRYPT_INFO[kind] : ENCOUNTER_CONTENT[encounter]?.info[kind]) ?? ENEMY_INFO[kind];
+export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
 
 export interface HordeStep {
   actors: EnemyKind[];
@@ -1002,41 +880,4 @@ export const HORDE_PLAYS: HordePlay[] = [
   },
 ];
 
-/** The Crypt's playbook, in priority order: the Goblin Raid's plays with the dead's own moves. */
-export const CRYPT_PLAYS: HordePlay[] = [
-  {
-    id: 'hunt',
-    short: 'you take down 2+ dead',
-    name: 'Hunt the Light',
-    when: 'a hero took down 2 or more of the dead last possession',
-    target: 'disruptor',
-    steps: [
-      { actors: ['cutthroat'], kind: 'enervate', optional: true },
-      { actors: ['sharpshooter', 'ogre', 'cutthroat'], kind: 'hit' },
-    ],
-  },
-  {
-    id: 'healer',
-    short: 'Cleric heals 10+',
-    name: 'Cut Off the Healer',
-    when: 'the Cleric healed 10 or more last possession',
-    target: 'cleric',
-    steps: [
-      { actors: ['cutthroat'], kind: 'enervate', optional: true },
-      { actors: ['sharpshooter', 'cutthroat'], kind: 'hit' },
-    ],
-  },
-  {
-    id: 'pound',
-    short: 'default',
-    name: 'Grave Assault',
-    when: 'otherwise',
-    target: 'lowest',
-    steps: [
-      { actors: ['lich'], kind: 'command', optional: true },
-      { actors: ['sharpshooter', 'ogre', 'cutthroat'], kind: 'hit' },
-    ],
-  },
-];
-export const hordePlays = (encounter: Encounter = 'goblin-horde') =>
-  encounter === 'crypt' ? CRYPT_PLAYS : (ENCOUNTER_CONTENT[encounter]?.plays ?? HORDE_PLAYS);
+export const hordePlays = (encounter: Encounter = 'goblin-horde') => ENCOUNTER_CONTENT[encounter]?.plays ?? HORDE_PLAYS;
