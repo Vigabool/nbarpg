@@ -35,7 +35,7 @@ const add = (k: string, stop: boolean) => {
 };
 let games = 0;
 let margin = 0;
-for (const set of builtRosters(full, ENC, { assign: 'suggest' })) {
+for (const set of builtRosters(full, ENC)) {
   setWeek(set.week);
   for (const diff of ['normal', 'hard'] as Difficulty[]) {
     let g = newGame(tuning, diff);

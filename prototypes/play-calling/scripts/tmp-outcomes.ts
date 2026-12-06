@@ -17,7 +17,7 @@ import { loadSeasonFile } from '../../../scripts/load-season';
 import { setWeek, type WeekData } from '../src/week';
 const full = loadSeasonFile('2025-26');
 const { builtRosters } = await import('../src/setup/auto');
-const weeks: WeekData[] = builtRosters(full, 'crypt', { assign: 'suggest' }).map((s) => s.week);
+const weeks: WeekData[] = builtRosters(full, 'crypt').map((s) => s.week);
 const runs: [string, string, BotPath][] = JSON.parse(process.env.RUNS!);
 const tune = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
 for (const [name, ids, path] of runs) {

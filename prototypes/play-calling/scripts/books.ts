@@ -98,7 +98,10 @@ const top = scored.slice(0, Number(process.env.TOP ?? 30));
 
 // Built rosters: the same weeks and drafts as sim.ts ROSTERS (balance, offense, defense, flexibility), set up as the app does.
 const { builtRosters } = await import('../src/setup/auto');
-const weeks: WeekData[] = builtRosters(full, ENC, { weeks: Number(process.env.ROSTERS ?? 8), assign: 'suggest' }).map((s) => s.week);
+const weeks: WeekData[] = builtRosters(full, ENC, {
+  weeks: Number(process.env.ROSTERS ?? 8),
+  assign: process.env.ASSIGN === 'suggest' ? 'suggest' : 'app',
+}).map((s) => s.week);
 
 for (const t of top) {
   let n = 0;

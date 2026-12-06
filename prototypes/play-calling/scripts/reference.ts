@@ -394,7 +394,7 @@ for (const enc of ENCOUNTERS) {
   const { builtRosters } = await import('../src/setup/auto');
   for (const enc of ENCOUNTERS) {
     const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
-    for (const set of builtRosters(season, enc, { assign: 'suggest' })) {
+    for (const set of builtRosters(season, enc)) {
       setWeek(set.week);
       for (const d of DIFFS) {
         const rec = record(newGame(tune(), d), book, smart(book));

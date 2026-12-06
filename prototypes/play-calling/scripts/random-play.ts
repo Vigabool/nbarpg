@@ -281,7 +281,7 @@ for (let i = 0; i < GAMES; i++) {
   const d: Difficulty = r() < 0.5 ? 'normal' : 'hard';
   const w = pick(r, weeks);
   const mode = pick(r, [...MODES]);
-  const set = autoSetup(season, w.index, mode, enc, { assign: 'suggest' });
+  const set = autoSetup(season, w.index, mode, enc);
   if (!set) continue;
   setWeek(set.week);
   const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);

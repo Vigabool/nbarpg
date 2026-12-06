@@ -160,7 +160,7 @@ if (process.env.ROSTERS) {
         save.gamePicks = smartGames(save, view);
         week = buildWeek(full, w.index, save.assignments, save.gamePicks, enc);
       } else {
-        const set = autoSetup(full, w.index, mode, enc, { assign: 'suggest', pickWeights: pw });
+        const set = autoSetup(full, w.index, mode, enc, { assign: process.env.ASSIGN === 'suggest' ? 'suggest' : 'app', pickWeights: pw });
         if (!set) continue;
         week = set.week;
       }
