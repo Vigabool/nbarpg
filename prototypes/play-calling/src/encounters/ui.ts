@@ -6,6 +6,7 @@ import type { Sim } from '../App';
 import type { CallRow, HordeLine } from '../board';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
+import { raidUI } from './goblin-raid/ui';
 
 export interface EncounterUI {
   /** The plan screen's scouting report: three lines on how they score, how you stop it, and what to watch for. */
@@ -54,5 +55,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Partial<Record<Encounter, EncounterUI>> = { crypt: cryptUI, 'dragon-lair': lairUI };
+const UI: Partial<Record<Encounter, EncounterUI>> = { 'goblin-horde': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];
