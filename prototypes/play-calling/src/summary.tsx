@@ -724,7 +724,7 @@ function Notes(props: { notes: string[] }) {
 }
 
 /** The whole possession on one screen: your play's lines, the horde's turn, and what carries over. */
-function Compact(props: { r: SummaryReplay }) {
+export function Compact(props: { r: SummaryReplay }) {
   const { r } = props;
   const off = compactOffense(r);
   const def = compactDefense(r);
