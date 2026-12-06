@@ -5,7 +5,7 @@
 **The game lives in `prototypes/play-calling/`.** It started as a prototype and is now the primary version: battles are basketball games (a scoreboard, possessions, a playbook of set plays). The folder keeps its old name so links and scripts don't break, but "the game" means this app, and new features, UI and setup-flow work go here.
 
 - **Start with `docs/play-calling-handoff.md`** (links, how the user works, the tuning method, open decisions). The design history is `docs/concept-play-calling.md`. Keep the handoff file current as the work changes.
-- **Open work lives in `docs/action-items.md`**: everything to build, check, test in playtests or decide later, and the ideas to try, in one list. Add anything you note for later there (not in the handoff, the backlog or a concept doc), and delete an item in the same commit as the work that finishes it.
+- **Open work lives in the "Action Items" doc** (https://claude.ai/artifact/NtXJTNFiKAwWkarVVdbciX, a Claude Docs doc the user also edits; `docs/action-items.md` says how to read and edit it): everything to build, check, test in playtests or decide later, and the ideas to try, in one list. Add anything you note for later there (not in the handoff, the backlog or a concept doc), and delete an item when the work that finishes it lands on `main`.
 - **The game's artifact** is https://claude.ai/artifact/MMemEKiBujoQHu4G9GaSbF. After each change, run `node prototypes/play-calling/build.mjs` and republish `prototypes/play-calling/dist/page.html` to that URL. Never make a new one. Another thread may be tuning the game at the same time: `git pull --rebase origin main` right before you build, so you never publish over a newer build.
 - **Setup screens** (Roster, Encounter, Heroes, Games) are in `prototypes/play-calling/src/setup/Setup.tsx`; the rest of the game is in `prototypes/play-calling/src/` (`App.tsx`, `engine.ts`, `content.ts`).
 - **Checks before committing a change to the game:** `npx tsc -p prototypes/play-calling/tsconfig.json`, `npm run format:check`, `npm run check:game` (the reference run: play must not change unless the change is meant to; re-record with `-- --update` only then, and say so in the commit), and the full checks below if you touched shared code. CI runs all three.
@@ -23,7 +23,7 @@ The original turn-based app (`src/App.tsx`, `src/ui/`, battles in `src/engine/co
 - **Saves (legacy):** a change to the shape of `SaveGame` bumps `SAVE_VERSION` in `src/app/saves.ts` and adds a migration to `MIGRATIONS`, with a test.
 - **Balance (legacy):** `npm run data:simulate`, `npm run data:season`, `npm run data:lair-combo`; difficulty multipliers in `src/rules/difficulty.json`; new encounters follow `docs/adding-an-encounter.md`.
 - **Legacy teaching material:** the Sample turn (`src/ui/SampleTurn.tsx`, `src/ui/sampleTurnScript.ts`), coach tips (`src/ui/coachTips.ts`, guarded by `tests/coachTargets.test.ts`), Basics cards, Glossary and setup banners.
-- **Docs:** `docs/design-doc.md` describes the legacy app; `docs/backlog.md` holds the legacy app's plans (the game's are in `docs/action-items.md`).
+- **Docs:** `docs/design-doc.md` describes the legacy app; `docs/backlog.md` holds the legacy app's plans (the game's are in the Action Items doc).
 
 ## Everywhere
 
