@@ -91,8 +91,8 @@ export const MOVES: Move[] = [
     effect: 'taunt',
     enabler: { kind: 'armor', amount: 3 },
     action: '3 damage, and the target is Taunted',
-    enablerText: 'Armor +3',
-    note: 'Pulls a dangerous hit onto the Warrior and shields whoever acts next.',
+    enablerText: 'Armor +3 on the hero the horde is aiming at',
+    note: 'Pulls a dangerous hit onto the Warrior and shields the hero the horde is aiming at: their Armor raises the stop chance.',
   }),
   M({
     id: 'screen',
@@ -883,7 +883,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   brute: {
     name: 'Bugbear Brute',
     icon: '🐻',
-    job: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, unless Guided; a wider one must include it) and Armor 2. A hitter in the horde’s plays. Disable it to drop the Taunt.',
+    job: 'Arrives in Q2 to shield the horde: Taunt (a single-target hit must go to it, unless Guided; a wider one must include it) and Armor 1. A hitter in the horde’s plays. Disable it to drop the Taunt.',
   },
   wolf: {
     name: 'Wolf Rider',
