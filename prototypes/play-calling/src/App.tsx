@@ -656,7 +656,7 @@ export function App() {
         id: 'plan',
         sel: '.tipoff',
         title: 'Game plan',
-        text: 'Plays are scripted actions that involve two or more of your heroes. You can choose or create up to four plays for your playbook. We’ve chosen a starting playbook to get right into the action. Tap Tip off to start the game.',
+        text: 'Plays are scripted actions that involve two or more of your heroes. You can choose or create up to four plays for your playbook. We’ve chosen a starting playbook to get right into the action. Tip: tap any underlined word in a tip for its rule. Tap Tip off to start the game.',
       };
     if (screen === 'halftime')
       return coachAck.includes('half')
@@ -718,7 +718,7 @@ export function App() {
           sel: '.sum-stop',
           allow: '.sum-next',
           title: 'A stop!',
-          text: `${dodged ? 'Anchor’s Taunt sent the horde’s strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.' : 'Your defense stopped the horde’s strike.'} That’s a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. Tap Next ▸.`,
+          text: `${dodged ? 'Anchor’s Taunt sent the horde’s strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.' : 'Your defense stopped the horde’s strike.'} That’s a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. It works both ways: if your finisher is stopped, that’s a turnover, and the horde scores on the fast break. Tap Next ▸.`,
         };
       }
       if (replay.possession !== 0) return null;
@@ -778,7 +778,7 @@ export function App() {
               sel: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
               allow: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
               title: 'Aim',
-              text: 'Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who’s charging another bolt. Tap both.',
+              text: 'Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who’s charging another bolt. Tap both. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.',
             };
       }
       if (planOpen && aimSlot === null && sim.ready) {
@@ -832,8 +832,16 @@ export function App() {
               const h = e && sim.hits.find((x) => x.id === e.id);
               return h ? (h.ko ? 'down' : `at ${h.after} HP`) : '';
             };
-            return `The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde’s two hitters. The Wizard’s Spacing adds a second target and clears the Sharpshooter’s Quick, and the Cleric’s Empower adds Crit, so the Ranger’s Aimed Shot hits both of them hard. It scores +${sim.shot.points} now and leaves the Sharpshooter ${left('sharpshooter')} and the Hexer ${left('hexer')}, ready to finish next possession.`;
+            return `The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde’s two hitters. The Wizard’s Spacing adds a second target and clears the Sharpshooter’s Quick, and the Cleric’s Empower adds Crit, so the Ranger’s Aimed Shot hits both of them hard. It scores +${sim.shot.points} now and leaves the Sharpshooter ${left('sharpshooter')} and the Hexer ${left('hexer')}, ready to finish next possession. Each play button shows what it projects: points for you, then points for the horde after its turn.`;
           })(),
+          ok: 'Next',
+        };
+      if (firstCall && !coachAck.includes('touches0'))
+        return {
+          id: 'touches0',
+          sel: '.heroes',
+          title: 'Touches',
+          text: `Every play spends one 🏀 touch from each hero in it: the 🏀 number on each hero’s card. Touches come from how much the real player had the ball this week, and a hero out of touches can only defend. Your Ranger has just ${game.heroes.ranger.touches}, so save her for the shots only she can make.`,
           ok: 'Next',
         };
       return {

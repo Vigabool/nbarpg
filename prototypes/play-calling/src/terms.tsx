@@ -156,6 +156,10 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Consecrate',
     def: 'Close an open grave for good with holy damage (+3). An open grave raises a skeleton every enemy turn while the ritual lasts. At halftime the open graves sink, and closing them scores nothing after that.',
   },
+  touches: {
+    name: 'Touches',
+    def: 'The 🏀 number on each hero’s card: how many plays the hero can still be in this game, from how much their real player had the ball this week. Every play spends one from each hero in it. Out of touches, a hero can only defend.',
+  },
   turnover: {
     name: 'Turnover',
     def: 'Your finisher is evaded by Quick, or (in the Crypt) passes through the Wraith or hits a grave without holy damage, or (in the Dragon’s Lair) hits a chest its kobolds still guard: the horde scores 2 on the fast break. A cheap hit first, or a Sure finisher, avoids it.',
@@ -357,6 +361,8 @@ const FORMS: [string, string][] = [
   ['consecrated', 'consecrate'],
   ['Consecrate', 'consecrate'],
   ['a stop', 'stop'],
+  ['🏀 touches', 'touches'],
+  ['Touches', 'touches'],
   ['Turnover', 'turnover'],
   ['turnover', 'turnover'],
   ['bucket', 'bucket'],
