@@ -1,4 +1,5 @@
-// The possession summary: what just happened, on two pages (your offense, then their turn).
+// The possession summary: what just happened, on one compact screen (the default) or on two pages (your offense, then
+// their turn: Menu → Summary → Detailed).
 // Everything here is read from the frames' board snapshots, so numbers match the board exactly.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLASS_INFO, CLASSES, MOVE, bonusDamage, buffShort, moveBadge, moveEnabler, type Cls, type Move, type Play } from './content';
@@ -471,6 +472,324 @@ export function Defense(props: { r: SummaryReplay }) {
   );
 }
 
+// ---------- The compact summary (the default; Menu → Summary → Detailed shows the pages above) ----------
+
+/**
+ * A horde action as a short label, read from its words ("Ritual", "Graves raise 4"): the compact summary's, from main
+ * (Dec 6). The rest of the summary reads tags; this one should too (a follow-up).
+ */
+function hordeLabel(text: string): string {
+  const m = (re: RegExp) => re.exec(text);
+  let x: RegExpExecArray | null;
+  if (/^Turnover/.test(text)) return 'Turnover: fast break';
+  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/))) return x[1] ? `Ritual (Unholy Vigor +${x[1]})` : 'Ritual';
+  if ((x = m(/^The open graves? raises? (\d+)/))) return `Graves raise ${x[1]} skeleton${x[1] === '1' ? '' : 's'}`;
+  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/))) return `${short(x[1])} absorbs a skeleton · hit ${x[2]}`;
+  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
+  if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
+  if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
+  if ((x = m(/Earthquake strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Earthquake breaks the gate' : `Earthquake (${x[1]})`;
+  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
+    return /The gate falls/.test(text) ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${x[1]})`;
+  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/))) return `Wolf Riders raid (${x[1] === 'A' ? 1 : x[1]})`;
+  if (/plants a charge/.test(text)) return 'Sapper plants a charge';
+  if (/charges an Earthquake/.test(text)) return 'Shaman charges an Earthquake';
+  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
+  if ((x = m(/^(.+?) is Disabled: (no charge|the Earthquake|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
+  if (/The gate falls/.test(text)) return 'Ram breaks the gate';
+  if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
+  if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
+  if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
+  if ((x = m(/^(.+?) raises the Barrier/))) return `${short(x[1])}: Barrier up`;
+  if ((x = m(/^(.+?) calls the pack: (\d+)/))) return `${short(x[1])}: Call the Pack (+${x[2]})`;
+  if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
+  if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
+  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;
+  if ((x = m(/^The horde switches to (.+?)\.?$/))) return `New call: ${x[1]}`;
+  if ((x = m(/^(.+?) · War Drum/))) return `${short(x[1])}: War Drum (+2)`;
+  if ((x = m(/^(.+?) · (Dark )?Command/))) return `${short(x[1])}: ${x[2] ?? ''}Command (+3)`;
+  if (/^Sanctuary holds/.test(text))
+    return /Death Bolt|Wail/.test(text) ? 'Sanctuary: blocks the bolt' : /loose dead/.test(text) ? 'Sanctuary: holds the dead' : 'Sanctuary: objective frozen';
+  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return `Wraith rises (${x[1]} HP)`;
+  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return `Wraith re-forms (${x[1]} HP)`;
+  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return `${short(x[1])} returns (${x[2]} HP)`;
+  if ((x = m(/^(\d+) bone piles? reassembles?/))) return `Bone piles rise (${x[1]})`;
+  return text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
+}
+
+/** A horde action in a few words: `hordeLabel`, or the start of an unlabelled sentence ("The Dragon snores"). */
+function shortLabel(text: string): string {
+  const l = hordeLabel(text);
+  if (l.length <= 40) return l;
+  return l.split(/: |\. /)[0].replace(/\.$/, '');
+}
+
+/** One scoring line: what scored and how much. */
+interface Line {
+  label: string;
+  pts: number;
+}
+const OBJECTS = new Set(['charge', 'grave', 'phylactery', 'wagon', 'chest', 'trap']);
+const plural = (n: string) => (/s$/.test(n) ? n : `${n}s`);
+/** "Sharpshooter, 3 Wolf Riders": names, with repeats counted. */
+function names(es: Enemy[]): string {
+  const count = new Map<string, number>();
+  for (const e of es) count.set(short(e.name), (count.get(short(e.name)) ?? 0) + 1);
+  return [...count].map(([n, c]) => (c > 1 ? `${c} ${plural(n)}` : n)).join(', ');
+}
+
+/** "Sharpshooter down", "2 Goblins down", "Charge destroyed": a takedown as words. */
+function downLabel(e: Enemy, count: number): string {
+  const name = count > 1 ? `${count} ${plural(short(e.name))}` : short(e.name);
+  if (e.kind === 'charge') return count > 1 ? `${count} charges destroyed` : 'Charge destroyed';
+  if (e.kind === 'grave') return count > 1 ? `${count} graves closed` : 'Grave closed';
+  if (e.kind === 'phylactery') return 'Phylactery shattered';
+  if (e.kind === 'wagon' || e.kind === 'chest' || e.kind === 'trap') return `${name} broken`;
+  return `${name} down`;
+}
+
+/** Your play: its scoring lines (biggest first), what it set up that doesn't score, and a turnover if there was one. */
+function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; turnover?: string } {
+  const lines: Line[] = [];
+  const downs = new Map<string, { e: Enemy; count: number; pts: number }>();
+  let bonusLine: Line | null = null;
+  r.frames.forEach((f, k) => {
+    if (f.side !== 'party' || !f.pts || f.phase === 'horde') return;
+    if (f.phase === 'end') {
+      bonusLine = { label: '💥 Destroy the horde', pts: f.pts };
+      return;
+    }
+    if (f.kind === 'ko') {
+      const e = snapBefore(r, k).enemies.find((x) => x.id === f.target);
+      if (!e) return;
+      const key = e.champ || e.boss ? e.id : e.name;
+      const d = downs.get(key);
+      if (d) {
+        d.count++;
+        d.pts += f.pts;
+      } else downs.set(key, { e, count: 1, pts: f.pts });
+      return;
+    }
+    if (f.kind === 'putback') lines.push({ label: 'Putback', pts: f.pts });
+    else if (f.kind === 'step') lines.push({ label: /bucket: \+/.test(f.result ?? '') ? 'Bucket' : 'Points', pts: f.pts });
+    else lines.push({ label: shortLabel(f.text), pts: f.pts });
+  });
+  for (const d of downs.values()) lines.push({ label: downLabel(d.e, d.count), pts: d.pts });
+  lines.sort((a, b) => b.pts - a.pts);
+  if (bonusLine) lines.push(bonusLine);
+  const dp = r.after.score.party - r.before.score.party;
+  const rest = dp - lines.reduce((s, l) => s + l.pts, 0);
+  if (rest > 0) lines.push({ label: 'Other', pts: rest });
+
+  // What the play set up, read off the board at the end of your play (before the horde's turn).
+  const lastParty = [...r.frames].reverse().find((f) => f.phase === 'party');
+  const pre = r.before;
+  const post = lastParty?.game ?? r.before;
+  const notes: string[] = [];
+  const standing = post.enemies.filter((e) => e.arrived && !e.down && !e.pile && e.hp > 0);
+  const was = (e: Enemy) => pre.enemies.find((x) => x.id === e.id);
+  const fx = (key: 'taunted' | 'disabled' | 'slowed', word: string) => {
+    const hit = standing.filter((e) => e[key] && !was(e)?.[key]);
+    if (!hit.length) return;
+    const reach = standing.filter((e) => !e.aloof && !OBJECTS.has(e.kind));
+    if (hit.length > 2 && reach.every((e) => e[key])) notes.push(`every enemy ${word}`);
+    else notes.push(`${names(hit)} ${word}`);
+  };
+  fx('taunted', 'Taunted');
+  fx('disabled', 'Disabled');
+  fx('slowed', 'Slowed');
+  const exposed = standing.filter((e) => e.exposed > (was(e)?.exposed ?? 0));
+  if (exposed.length) notes.push(`${names(exposed)} ${exposed.some((e) => e.exposed > 1) ? 'Marked' : 'Exposed'}`);
+  const dodged = standing.filter((e) => e.quickUsed && was(e)?.quick && !was(e)?.quickUsed);
+  if (dodged.length) notes.push(dodged.length === 1 ? `${names(dodged)}’s Dodge used up` : `Dodge used up: ${names(dodged)}`);
+  for (const e of standing) {
+    const b = was(e);
+    // Only a real dent: Spacing's 2 on every Champion isn't worth a line.
+    if ((e.champ || e.boss) && b && b.hp - e.hp >= Math.max(6, e.maxHp * 0.2)) notes.push(`${short(e.name)} at ${e.hp}/${e.maxHp} HP`);
+  }
+  const active = CLASSES.filter((c) => !post.heroes[c].out && post.heroes[c].benched === 0);
+  const gains = active.map((c) => post.heroes[c].armor - pre.heroes[c].armor);
+  const teamArmor = active.length > 2 && gains.every((x) => x > 0 && x === gains[0]);
+  if (teamArmor) notes.push(`every hero Armor +${gains[0]}`);
+  for (const c of CLASSES) {
+    const b = pre.heroes[c];
+    const h = post.heroes[c];
+    const name = CLASS_INFO[c].name;
+    if (b.benched > 0 && h.benched === 0 && !h.out) notes.push(`${name} returns`);
+    else if (h.hp > b.hp) notes.push(`${name} healed to ${h.hp}`);
+    if (h.armor > b.armor && !teamArmor) notes.push(`${name} Armor +${h.armor - b.armor}`);
+  }
+  const to = r.frames.find((f) => f.phase === 'party' && isTurnover(f));
+  return { lines, notes, turnover: to ? to.text.replace(/^Turnover:?\s*/, '').replace(/:\s*\+\d+\.?$/, '') : undefined };
+}
+
+/** The horde's turn: the stop (or not), its scoring lines, and what it did that doesn't score. */
+function compactDefense(r: SummaryReplay): { stop: { yes: boolean; text: string } | null; lines: Line[]; notes: string[]; call?: string } {
+  // The horde's turn, plus anything it scores during your play (the Troll's toll, a snare, the Gorger): every point gets a line.
+  const horde = r.frames
+    .map((f, k) => ({ f, k }))
+    .filter((x) => x.f.phase === 'horde' || / · toll:/.test(x.f.text) || (x.f.side === 'horde' && !!x.f.pts && !isTurnover(x.f)));
+  const roll = horde.find((x) => x.f.stop)?.f.stop;
+  const dodge = horde.find((x) => /Dodges it: a stop/.test(x.f.text))?.f;
+  const call = r.before.call?.name;
+  const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
+  const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  let stop: { yes: boolean; text: string } | null = null;
+  if (roll?.stopped) stop = { yes: true, text: `Stop! ${roll.call} is stopped (${roll.onDefense} on defense, ${pct(roll.chance)}).` };
+  else if (dodge) stop = { yes: true, text: `Stop! The ${CLASS_INFO[dodge.target as Cls].name} Dodged the strike.` };
+  else if (roll) stop = { yes: false, text: `No stop: ${roll.call} lands (${roll.onDefense} on defense, ${pct(roll.chance)} to stop).` };
+  else if (call && !offBall && horde.length) stop = { yes: false, text: `No stop: no one off the ball to contest ${call}.` };
+
+  const lines: Line[] = [];
+  const notes: string[] = [];
+  for (const f of r.frames.filter((x) => x.phase === 'party' && isTurnover(x))) lines.push({ label: 'Turnover: their fast break', pts: f.pts ?? 0 });
+  for (const { f, k } of horde) {
+    if (f.stop || isFastBreak(f) || /^The defense contests/.test(f.text) || /Dodges it: a stop/.test(f.text)) continue;
+    const pts = f.side === 'horde' ? (f.pts ?? 0) : 0;
+    if (/ · Firepot:/.test(f.text)) {
+      if (pts) lines.push({ label: 'Firebomber: Firepot on every hero', pts });
+      else notes.push('Firebomber: Firepot on every hero');
+      continue;
+    }
+    if (isHero(f.target)) {
+      const b = snapBefore(r, k).heroes[f.target];
+      const h = f.game.heroes[f.target];
+      const hero = CLASS_INFO[f.target].name;
+      const who = short(f.text.split(':')[0].split(' · ')[0]);
+      if (f.side === 'party') notes.push(`${hero} Dodged the ${who}`);
+      else if (h.benched > 0 && b.benched === 0) lines.push({ label: `${who} takes the ${hero} down`, pts });
+      else if (h.hp < b.hp) lines.push({ label: `${who} hits the ${hero} (${h.hp}/${h.maxHp})`, pts });
+      else {
+        const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? 'loses a touch' : /loses Dodge/.test(f.text) ? 'loses Dodge' : '';
+        if (pts) lines.push({ label: `${who} on the ${hero}`, pts });
+        else notes.push(what ? `${hero} ${what}` : `${who} on the ${hero}`);
+      }
+      continue;
+    }
+    const label = shortLabel(f.text);
+    if (pts) lines.push({ label, pts });
+    else if (!/^New call/.test(label)) notes.push(label);
+  }
+  lines.sort((a, b) => b.pts - a.pts);
+  const dh = r.after.score.horde - r.before.score.horde;
+  const rest = dh - lines.reduce((s, l) => s + l.pts, 0);
+  if (rest > 0) lines.push({ label: 'Other', pts: rest });
+  return { stop, lines, notes, call: roll?.call ?? call };
+}
+
+/** What carries into the next possession: a fast break, a hero down, a hero in danger. */
+function compactNext(r: SummaryReplay): string[] {
+  const out: string[] = [];
+  const a = r.after;
+  if (a.phase === 'final') return out;
+  if (a.fastBreak) out.push('⚡ Fast break: your next finisher gets Crit');
+  for (const c of CLASSES) {
+    const h = a.heroes[c];
+    const b = r.before.heroes[c];
+    if (h.out) continue;
+    if (h.benched > 0 && b.benched === 0) out.push(`${CLASS_INFO[c].name} is down`);
+    else if (h.benched === 0 && h.hp > 0 && h.hp <= h.maxHp * 0.35) out.push(`${CLASS_INFO[c].name} at ${h.hp}/${h.maxHp}`);
+  }
+  return out;
+}
+
+function LineList(props: { lines: Line[] }) {
+  return (
+    <div className="csum-lines">
+      {props.lines.map((l, i) => (
+        <div key={i} className="csum-line">
+          <span>
+            <Rich>{l.label}</Rich>
+          </span>
+          <b className="num">+{l.pts}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Notes(props: { notes: string[] }) {
+  if (!props.notes.length) return null;
+  return (
+    <p className="csum-notes small">
+      <Rich>
+        {props.notes
+          .slice(0, 6)
+          .join(' · ')
+          .replace(/^./, (c) => c.toUpperCase())}
+      </Rich>
+    </p>
+  );
+}
+
+/** The whole possession on one screen: your play's lines, the horde's turn, and what carries over. */
+function Compact(props: { r: SummaryReplay }) {
+  const { r } = props;
+  const off = compactOffense(r);
+  const def = compactDefense(r);
+  const next = compactNext(r);
+  const dp = r.after.score.party - r.before.score.party;
+  const dh = r.after.score.horde - r.before.score.horde;
+  const steps = r.play?.steps.map((s) => MOVE[s.move].name).join(' → ') ?? '';
+  const playName = !r.play ? 'No shot' : r.play.name !== 'Your play' ? r.play.name : steps;
+  const hasDefense = r.frames.some((f) => f.phase === 'horde') || !!off.turnover;
+  return (
+    <div className="stack csum">
+      <div className="csum-half csum-you">
+        <div className="csum-head party">
+          <span>
+            You · <strong>{playName}</strong>
+          </span>
+          <b className="num">{off.turnover ? 'Turnover' : `+${dp}`}</b>
+        </div>
+        {off.turnover && (
+          <p className="csum-turnover small">
+            <Rich>{off.turnover}</Rich>
+          </p>
+        )}
+        {!r.play && <p className="small muted">You held the ball: no shot this possession.</p>}
+        <LineList lines={off.lines} />
+        {r.play && !off.lines.length && !off.turnover && <p className="small muted">No points.</p>}
+        <Notes notes={off.notes} />
+      </div>
+      {hasDefense && (
+        <div className="csum-half csum-them">
+          <div className="csum-head horde">
+            <span>
+              Them
+              {def.call ? (
+                <>
+                  {' '}
+                  · <strong>{def.call}</strong>
+                </>
+              ) : null}
+            </span>
+            <b className="num">+{dh}</b>
+          </div>
+          {def.stop && (
+            <p className={`csum-stop ${def.stop.yes ? 'yes' : 'no'}`}>
+              <Rich>{def.stop.text}</Rich>
+            </p>
+          )}
+          <LineList lines={def.lines} />
+          {!def.lines.length && <p className="small muted">No points.</p>}
+          <Notes notes={def.notes} />
+        </div>
+      )}
+      {next.length > 0 && (
+        <div className="csum-next">
+          <span className="eyebrow">Next</span>
+          <span>
+            <Rich>{next.join(' · ')}</Rich>
+          </span>
+        </div>
+      )}
+      <p className="small muted csum-more">Each hero’s step in detail: Menu → Summary → Detailed.</p>
+    </div>
+  );
+}
+
 /** The possession summary: a scoreboard line, then Offense and Defense pages. */
 /** `action`: the header's button for the page on screen (the sheet's Next), given a way to turn to Defense. */
 /** `onPage`: told which page is on screen (the Practice game's coach has a tip for each). */
@@ -478,6 +797,8 @@ export function PossessionSummary(props: {
   replay: SummaryReplay;
   action?: (page: 'offense' | 'defense', toDefense: () => void) => ReactNode;
   onPage?: (page: 'offense' | 'defense') => void;
+  /** One screen (the default), or the Offense and Defense pages (Menu → Summary → Detailed). */
+  compact?: boolean;
 }) {
   const r = props.replay;
   const hasDefense = r.frames.some((f) => f.phase === 'horde') || r.frames.some((f) => isTurnover(f));
@@ -488,9 +809,10 @@ export function PossessionSummary(props: {
   }, [page]);
   const shownPage = hasDefense ? page : 'defense';
   const { onPage } = props;
+  const compact = !!props.compact;
   useEffect(() => {
-    onPage?.(shownPage);
-  }, [shownPage, onPage]);
+    if (!compact) onPage?.(shownPage);
+  }, [shownPage, onPage, compact]);
   const dp = r.after.score.party - r.before.score.party;
   const dh = r.after.score.horde - r.before.score.horde;
   return (
@@ -505,9 +827,10 @@ export function PossessionSummary(props: {
         <span className="sum-score num">
           <small>Score</small> {r.after.score.party}–{r.after.score.horde}
         </span>
-        {props.action?.(hasDefense ? page : 'defense', () => setPage('defense'))}
+        {props.action?.(compact || !hasDefense ? 'defense' : page, () => setPage('defense'))}
       </div>
-      {hasDefense && (
+      {compact && <Compact r={r} />}
+      {!compact && hasDefense && (
         <div className="tabs sum-tabs" role="tablist">
           <button role="tab" aria-selected={page === 'offense'} onClick={() => setPage('offense')}>
             Offense{r.play && r.play.name !== 'Your play' ? ` · ${r.play.name}` : ''}
@@ -517,7 +840,7 @@ export function PossessionSummary(props: {
           </button>
         </div>
       )}
-      {page === 'offense' || !hasDefense ? <Offense r={r} /> : <Defense r={r} />}
+      {!compact && (page === 'offense' || !hasDefense ? <Offense r={r} /> : <Defense r={r} />)}
     </div>
   );
 }

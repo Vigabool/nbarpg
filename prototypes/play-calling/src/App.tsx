@@ -168,6 +168,8 @@ interface Saved {
   seenOff?: boolean;
   /** The Simple board (true) or the full one (false), as the player set it in Menu; unset, it's Simple for the first games. */
   simple?: boolean;
+  /** The possession summary on two detailed pages (Menu → Summary → Detailed); unset or false, the one-screen summary. */
+  detailed?: boolean;
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
@@ -320,14 +322,15 @@ export function App() {
   const [coachAck, setCoachAck] = useState<string[]>([]);
   /** The ? overlay is open. */
   const [helpOpen, setHelpOpen] = useState(false);
-  /** The possession summary's page on screen (the coach has a tip for each). */
-  const [sumPage, setSumPage] = useState<'offense' | 'defense'>('offense');
   /** First-sight cards the player has closed, and whether they turned them all off. */
   const [seen, setSeen] = useState<string[]>(saved.seen ?? []);
   const [seenOff, setSeenOff] = useState(saved.seenOff ?? false);
   /** The player's board choice; unset, the board is Simple for their first SIMPLE_GAMES games. */
   const [simpleSet, setSimpleSet] = useState<boolean | undefined>(saved.simple);
   const simple = simpleSet ?? played < SIMPLE_GAMES;
+  /** The detailed possession summary, which a player opts into in Menu. The Practice game always shows the compact one. */
+  const [detailed, setDetailed] = useState(saved.detailed ?? false);
+  const compactSummary = practice || !detailed;
   /** On the Simple board Horde calls starts folded to one line; this opens it for the session. */
   const [simpleCallsOpen, setSimpleCallsOpen] = useState(false);
 
@@ -348,8 +351,9 @@ export function App() {
       seen,
       seenOff,
       simple: simpleSet,
+      detailed,
     });
-  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff, simpleSet]);
+  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff, simpleSet, detailed]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [screen]);
@@ -581,7 +585,6 @@ export function App() {
   function begin(g: Game, fr: Frame[], play: Play | null, call: string, s: number) {
     setHistory((h) => [...h, game]);
     setReplay({ frames: fr, play, before: game, after: g, possession: game.possession });
-    setSumPage('offense');
     clearBuild();
     setPlanOpen(false);
     setLog((l) => [...l, logEntry(game.possession + 1, call, s, fr, g)]);
@@ -642,10 +645,9 @@ export function App() {
     if (screen === 'halftime') return acked('half') ? null : { id: 'half', ...tip('half', {}, true) };
     if (screen !== 'game') return null;
     if (replay) {
-      // The second possession's summary walks through Lockdown step by step, then explains a stop on the defense page.
+      // The second possession's summary reads Lockdown's lines, says why it worked, then explains a stop.
       if (replay.possession === 1) {
-        if (sumPage === 'offense') {
-          if (replay.play?.id !== 'lockdown') return null;
+        if (replay.play?.id === 'lockdown' && !(acked('off1-score') && acked('off1-why'))) {
           // Read the numbers off the replay: the Wizard's HP after Empower, and the Anchor's points.
           const after = (si: number) => [...replay.frames].reverse().find((f) => f.step === si)?.game;
           const wiz = after(1)?.heroes.wizard;
@@ -657,33 +659,36 @@ export function App() {
             return e?.kind === 'charge' ? 'the charge' : `the ${(e?.name ?? 'enemy').replace('Goblin ', '')}`;
           };
           const total = fin.reduce((t, f) => t + (f.pts ?? 0), 0);
-          if (!acked('off1-spacing')) return { id: 'off1-spacing', sel: '.sum-step[data-step="0"]', low: true, ...tip('off1-spacing', {}, true) };
-          if (!acked('off1-heal')) return { id: 'off1-heal', sel: '.sum-step[data-step="1"]', low: true, ...tip('off1-heal', { hp: wiz?.hp }, true) };
-          return {
-            id: 'off1-score',
-            sel: '.sum-step[data-step="2"]',
-            low: true,
-            allow: '.sum-next',
-            ...tip('off1-score', {
-              total,
-              bucket: bucket ? coach('off1-score.bucket', { points: bucket }) : '',
-              takedowns: kos.length ? coach('off1-score.takedowns', { list: kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ') }) : '',
-            }),
-          };
+          if (!acked('off1-score'))
+            return {
+              id: 'off1-score',
+              sel: '.csum-you',
+              ...tip(
+                'off1-score',
+                {
+                  total,
+                  hp: wiz?.hp,
+                  bucket: bucket ? coach('off1-score.bucket', { points: bucket }) : '',
+                  takedowns: kos.length ? coach('off1-score.takedowns', { list: kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ') }) : '',
+                },
+                true,
+              ),
+            };
+          return { id: 'off1-why', sel: '.csum-you', ...tip('off1-why', {}, true) };
         }
         if (!replay.after.fastBreak) return null;
         const dodged = replay.frames.some((f) => f.tag.ev === 'hit' && !!f.tag.dodged);
         return {
           id: 'summary-stop',
-          sel: '.sum-stop',
+          sel: '.csum-stop',
           allow: '.sum-next',
           ...tip('summary-stop', { how: coach(dodged ? 'summary-stop.dodged' : 'summary-stop.defense') }),
         };
       }
       if (replay.possession !== 0) return null;
-      return sumPage === 'offense'
-        ? { id: 'summary-offense', sel: '.sum-next', ...tip('summary-offense') }
-        : { id: 'summary-defense', sel: '.sum-next', ...tip('summary-defense') };
+      return !acked('summary-offense')
+        ? { id: 'summary-offense', sel: '.csum-you', ...tip('summary-offense', {}, true) }
+        : { id: 'summary-defense', sel: '.csum-them', allow: '.sum-next', ...tip('summary-defense') };
     }
     if (game.phase !== 'party' || !anyTouches) return null;
     const p = game.possession;
@@ -800,7 +805,7 @@ export function App() {
       label: 'Timeouts · Log · Menu',
       frame: true,
       guide: 'Timeouts',
-      text: 'A timeout takes back your last possession (two a game). Log is the play-by-play. Menu has How it works, difficulty and starting over.',
+      text: 'A timeout takes back your last possession (two a game). Log is the play-by-play. Menu has How it works, the board and summary settings, difficulty and starting over.',
     },
     {
       sel: '.board-heroes',
@@ -983,7 +988,7 @@ export function App() {
             <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '150px' }} />
           </div>
           {replay ? (
-            <SummarySheet replay={replay} onDone={finishPlayback} onPage={setSumPage} />
+            <SummarySheet replay={replay} onDone={finishPlayback} compact={compactSummary} />
           ) : game.phase === 'party' && !planOpen && planTucked ? (
             <button className="planfab" onClick={() => setPlanTucked(false)} aria-label="Show the plan bar">
               PLAN
@@ -1196,6 +1201,8 @@ export function App() {
             startGame();
           }}
           onGuide={() => setModal({ kind: 'guide' })}
+          detailed={detailed}
+          setDetailed={setDetailed}
           simple={simple}
           setSimple={(on) => {
             setSimpleSet(on);
@@ -1264,7 +1271,7 @@ export function App() {
       )}
       {modal?.kind === 'recap' && lastReplay && (
         <ModalShell title={`Possession ${lastReplay.possession + 1}`} onClose={() => setModal(null)}>
-          <PossessionSummary replay={lastReplay} />
+          <PossessionSummary replay={lastReplay} compact={compactSummary} />
         </ModalShell>
       )}
       {modal?.kind === 'enemy' && <EnemyDetail game={shown} id={modal.id} onClose={() => setModal(null)} />}
@@ -3359,7 +3366,7 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
   );
 }
 
-function SummarySheet(props: { replay: Replay; onDone: () => void; onPage?: (page: 'offense' | 'defense') => void }) {
+function SummarySheet(props: { replay: Replay; onDone: () => void; compact: boolean }) {
   const after = props.replay.after;
   const doneLabel = after.phase === 'halftime' ? 'Halftime ▸' : after.phase === 'final' ? 'Final ▸' : 'Next ▸';
   return (
@@ -3368,7 +3375,7 @@ function SummarySheet(props: { replay: Replay; onDone: () => void; onPage?: (pag
         <PossessionSummary
           key={props.replay.possession}
           replay={props.replay}
-          onPage={props.onPage}
+          compact={props.compact}
           action={(page, toDefense) => (
             <button className="btn primary sum-next" onClick={page === 'offense' ? toDefense : props.onDone}>
               {page === 'offense' ? 'Next ▸' : doneLabel}
@@ -3975,6 +3982,9 @@ function Menu(props: {
   /** The Simple board is on; switching sets the player's choice for good. */
   simple: boolean;
   setSimple: (on: boolean) => void;
+  /** The possession summary on two detailed pages, not one screen. */
+  detailed: boolean;
+  setDetailed: (on: boolean) => void;
 }) {
   const [t, setT] = useState<Tuning>(props.tuning);
   const fields: { k: keyof Tuning; label: string; step: number }[] = [
@@ -4055,6 +4065,32 @@ function Menu(props: {
           <span className="small muted">
             Simple folds Horde calls to the play your defense can stop, and trims the enemy cards (tap one for everything). New players start on Simple for
             their first {SIMPLE_GAMES} games.
+          </span>
+        </div>
+        <div className="panel">
+          <span className="eyebrow">Summary</span>
+          <div className="opt-group" role="radiogroup" aria-label="Summary">
+            {(
+              [
+                [false, 'Simple'],
+                [true, 'Detailed'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={label}
+                className="opt"
+                role="radio"
+                aria-checked={props.detailed === v}
+                aria-pressed={props.detailed === v}
+                onClick={() => props.setDetailed(v)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="small muted">
+            Simple puts each possession on one screen: what scored on each side, and what carries over. Detailed has a card for each hero’s step and each horde
+            action, with every hit and status. The Practice game always uses Simple.
           </span>
         </div>
         <button className="btn" onClick={props.onRestart}>
@@ -4149,7 +4185,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
     ],
     [
       'A possession',
-      'The bar at the bottom holds ✨ Coach’s Call, your saved plays and Build. ✨ Coach’s Call builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; Why? beside the play says what it does. Then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target.',
+      'The bar at the bottom holds ✨ Coach’s Call, your saved plays and Build. ✨ Coach’s Call builds the best play it can find from your heroes’ moves this possession, counting what each touch is worth later, and names it if it matches a saved play; Why? beside the play says what it does. Then tap Run. A saved play asks for its target on the board. To build your own, tap Build: first the enablers (tap up to three to add them, in the order they run, and tap one again, or its chip in the play, to take it out), then the finisher and its target. Each hero takes part once, and each uses one touch. Run sits at the bottom of the builder, beside what the play scores. Your heroes stay in view under the score: HP, 🏀 touches left, Ball (in the play), D (on defense), 🎯 the horde’s target. After the horde’s turn, a summary shows what scored on each side and what carries into the next possession; Menu → Summary → Detailed gives a card for each hero’s step and each horde action instead.',
     ],
     [
       'Buffs',

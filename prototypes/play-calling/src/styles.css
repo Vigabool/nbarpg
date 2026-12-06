@@ -3867,3 +3867,99 @@ details.more[open] summary {
   color: var(--muted);
   font-weight: 500;
 }
+
+/* The compact possession summary (the default): one screen, one line per thing that scored. */
+.csum {
+  gap: 10px;
+}
+.csum-half {
+  border: 1.5px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.csum-you {
+  border-left-color: var(--party);
+}
+.csum-them {
+  border-left-color: var(--horde);
+}
+.csum-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+.csum-head > b {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.csum-head.party > b {
+  color: var(--party);
+}
+.csum-head.horde > b {
+  color: var(--horde);
+}
+.csum-lines {
+  display: flex;
+  flex-direction: column;
+}
+.csum-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px dashed var(--line);
+}
+.csum-line > b {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+.csum-you .csum-line > b {
+  color: var(--party);
+}
+.csum-them .csum-line > b {
+  color: var(--horde);
+}
+.csum-notes {
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+.csum-stop,
+.csum-turnover {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.csum-stop.yes {
+  background: var(--party-soft);
+  color: var(--party);
+}
+.csum-stop.no,
+.csum-turnover {
+  background: var(--horde-soft);
+  color: var(--horde);
+}
+.csum-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--party-soft);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.csum-more {
+  margin: 0;
+  text-align: center;
+}
