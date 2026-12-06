@@ -1,5 +1,5 @@
 /**
- * The Play Calling prototype's rules: a deterministic Goblin Horde game of 12 party possessions,
+ * The Play Calling prototype's rules: a deterministic Goblin Raid game of 12 party possessions,
  * each followed by an enemy turn. Pure functions over plain data; the UI replays the frames they return.
  */
 import {
@@ -109,7 +109,7 @@ export interface Tuning {
   restless: number;
   /** The Crypt: wounded skeletons heal to full at the end of every possession (1 = on). */
   reknit: number;
-  /** The Goblin Siege: how many Sappers (one a quarter from Q1), their HP and takedown points. */
+  /** The Goblin Raid: how many Sappers (one a quarter from Q1), their HP and takedown points. */
   sappers: number;
   sapperHp: number;
   sapperPoints: number;
@@ -119,7 +119,7 @@ export interface Tuning {
   chargeHp: number;
   /** A Sapper plants again this many enemy turns after its last charge. */
   sapperReplant: number;
-  /** The Goblin Siege: the Sharpshooter's arrival quarter. */
+  /** The Goblin Raid: the Sharpshooter's arrival quarter. */
   sharpQ: number;
   /** The Chieftain strikes when no other Champion can (1 = on). */
   chiefStrikes: number;
@@ -485,7 +485,7 @@ export interface Enemy {
   /** The Lich after the Ritual raised it: Death Bolt every enemy turn. */
   enraged?: boolean;
   /**
-   * The Goblin Siege's countdowns, in enemy turns: a Sapper plants when it reaches 1 (then waits sapperReplant); the
+   * The Goblin Raid's countdowns, in enemy turns: a Sapper plants when it reaches 1 (then waits sapperReplant); the
    * Shaman's Lightning Bolt strikes when it reaches 1 (then charges again). A charge blows on the next enemy turn.
    */
   fuse?: number;
@@ -494,7 +494,7 @@ export interface Enemy {
   /** The Troll: guards the Chieftain with its toll; berserk once he falls. */
   troll?: boolean;
   berserk?: boolean;
-  /** The Goblin Siege's Chieftain, leading from behind the lines: out of reach until he's called as the finisher. */
+  /** The Goblin Raid's Chieftain, leading from behind the lines: out of reach until he's called as the finisher. */
   aloof?: boolean;
   /** A charge's damage to the gate. */
   gateDmg?: number;
@@ -621,7 +621,7 @@ export interface Game {
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
   /**
-   * The Goblin Siege: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
+   * The Goblin Raid: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
    * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
    */
   siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
@@ -762,7 +762,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const champs = week.champions.map((c) => {
     const kind = ROLE_OF[c.kind];
     const elite = c.tier === 'elite';
-    // The Goblin Siege: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
+    // The Goblin Raid: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
     const hp =
       siege && kind === 'ogre'
         ? c.hp * tuning.trollHp
@@ -820,7 +820,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       ...(lair && kind === 'dragon' ? { asleep: true } : {}),
     } as Enemy;
   });
-  // The Goblin Siege: more Sappers, one a quarter (the steals leader's is the first).
+  // The Goblin Raid: more Sappers, one a quarter (the steals leader's is the first).
   const sapper = champs.find((e) => e.sapper);
   if (sapper)
     for (let i = 1; i < tuning.sappers; i++) champs.push({ ...sapper, id: `e${id++}`, player: undefined, team: undefined, champ: false, quarter: i + 1 });
@@ -833,7 +833,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
   // The Dragon's Lair: the guardians are home from tip-off; the Kobold Trapper comes in Q2 to set its snares.
   else if (lair) rest.forEach((e) => (e.quarter = e.kind === 'sharpshooter' ? 2 : 1));
-  // The Goblin Siege: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
+  // The Goblin Raid: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
   else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
   for (const e of champs) if (e.boss) e.quarter = crypt ? 99 : 1;
@@ -908,9 +908,9 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     points,
     undead: undefined,
   });
-  // The Goblin Siege's Chieftain leads from behind the lines until he's needed as a finisher.
+  // The Goblin Raid's Chieftain leads from behind the lines until he's needed as a finisher.
   if (siege && tuning.chiefAloof) for (const e of champs) if (e.kind === 'chieftain') e.aloof = true;
-  // The Goblin Siege's Bugbear Brute: a Q2 shield with Taunt and Armor, sized from the week's other strikers.
+  // The Goblin Raid's Bugbear Brute: a Q2 shield with Taunt and Armor, sized from the week's other strikers.
   if (siege && tuning.brute) {
     const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
     if (base.length) {
@@ -939,7 +939,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       });
     }
   }
-  // The Goblin Siege's Goblin Firebomber: arrives with the Brute, a splash setup for the horde's strike.
+  // The Goblin Raid's Goblin Firebomber: arrives with the Brute, a splash setup for the horde's strike.
   if (siege && tuning.firebomber) {
     const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
     if (base.length) {
@@ -967,7 +967,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       });
     }
   }
-  // The Goblin Siege's Wolf Riders: outriders at halftime, Quick.
+  // The Goblin Raid's Wolf Riders: outriders at halftime, Quick.
   if (siege)
     for (let i = 0; i < tuning.wolfRiders; i++)
       enemies.push({ ...object('wolf', tuning.wolfQ, tuning.wolfHp, 0, tuning.wolfPoints), damage: 3, quick: !!tuning.wolfQuick });
@@ -1020,7 +1020,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   return g;
 }
 
-/** Each minion type's HP: goblins in the Goblin Horde, skeletons in the Crypt. */
+/** Each minion type's HP: goblins in the Goblin Raid, skeletons in the Crypt. */
 export const minionHp = (t: Tuning, enc: Encounter) => (enc === 'crypt' ? t.skeletonHp : enc === 'dragon-lair' ? t.koboldHp : t.goblinHp);
 
 function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'goblin-horde'): Enemy {
@@ -1060,7 +1060,7 @@ export const gorgerOf = (g: Game) => onField(g).find((e) => e.kind === 'gorger')
 /** Bring in this quarter's arrivals; goblins fill the ram to 4 first. */
 function arrive(g: Game) {
   const q = quarterOf(g.possession);
-  // The Goblin Siege's Bugbear Brute answers the call: with no hitter left on the field, it comes now.
+  // The Goblin Raid's Bugbear Brute answers the call: with no hitter left on the field, it comes now.
   if (g.siege && g.tuning.bruteEarly && !g.siege.routed && !onField(g).some((e) => HITTERS.includes(e.kind)))
     for (const e of g.enemies) if (e.kind === 'brute' && !e.arrived && e.hp > 0 && e.quarter > q && e.quarter <= 4) e.quarter = q;
   const came: Enemy[] = [];
@@ -1138,7 +1138,7 @@ export function graveForecast(g: Game): { graves: number } | null {
   const graves = onField(g).filter((e) => e.kind === 'grave').length;
   return graves ? { graves } : null;
 }
-/** The Goblin Siege's Troll, standing. */
+/** The Goblin Raid's Troll, standing. */
 export const troll = (g: Game) => onField(g).find((e) => e.troll);
 
 // ---------- The Dragon's Lair ----------
@@ -1347,7 +1347,7 @@ function heroTarget(g: Game, rule: HordePlay['target']): Cls | null {
     return d ? d[0] : lowest;
   }
   if (rule === 'wounded') return lowest;
-  // The Goblin Siege, second half: Storm the Walls goes after the hero who has scored the most.
+  // The Goblin Raid, second half: Storm the Walls goes after the hero who has scored the most.
   const star = huntStarOf(g);
   if (rule === 'lowest' && star) return star;
   // 'lowest': the hero with the least HP left.
@@ -1399,12 +1399,12 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     // Each step takes the first actor on the floor who isn't already in the play.
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
-      // The Goblin Siege's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
+      // The Goblin Raid's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
       const a = actorFor(g, lairActors(g, s), taken, s.kind === 'hit' && !!g.siege ? benched : g.lair ? (e) => !!e.asleep : undefined);
       if (a) taken.add(a.id);
       return a ?? null;
     });
-    // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Siege's
+    // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Raid's
     // Chieftain strikes himself when no other Champion can).
     p.steps.forEach((s, i) => {
       if (actors[i] || s.optional || (!g.siege && !g.lair)) return;
@@ -1569,7 +1569,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
       }
     }
   }
-  // The Goblin Siege: the Chieftain falls, and the army routs.
+  // The Goblin Raid: the Chieftain falls, and the army routs.
   if (e.kind === 'chieftain' && g.siege && !g.siege.routed) text += rout(g, by);
   if (e.kind === 'shaman' && g.bounty === 'open') {
     g.bounty = 'won';
@@ -1582,7 +1582,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     e.returnAt = g.possession + g.tuning.champReturn;
     text += ` (back in ${g.tuning.champReturn} possession${g.tuning.champReturn > 1 ? 's' : ''})`;
   }
-  // Crew takedowns (and Sappers and charges in the Goblin Siege) provoke the horde's Hunt.
+  // Crew takedowns (and Sappers and charges in the Goblin Raid) provoke the horde's Hunt.
   if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
   // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
   if (g.lair && !isObject(e) && e.kind !== 'dragon' && e.kind !== 'gorger' && quarterOf(g.possession) <= 2)
@@ -1878,7 +1878,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
 
     let champDamaged = false;
-    /** The Goblin Siege: this step damaged the Chieftain (or the Troll), so the Troll hits back. */
+    /** The Goblin Raid: this step damaged the Chieftain (or the Troll), so the Troll hits back. */
     let tolled = false;
     const notes: string[] = [];
     const note = (s: string) => {
@@ -2618,7 +2618,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           frames.push({ game: clone(g), text: `${actor.name} · War Drum: the ram and the next hit +2.`, side: 'horde', actor: actor.id });
           break;
         case 'command':
-          // The Goblin Siege: the Chieftain Commands on the turns he doesn't Rally, and only the horde's play.
+          // The Goblin Raid: the Chieftain Commands on the turns he doesn't Rally, and only the horde's play.
           if (siegeRally(g) && actor.kind === 'chieftain') {
             bonus = 0;
             break;
@@ -2681,7 +2681,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             } else label = 'punch';
           }
           const target = call!.target ?? heroTarget(g, 'lowest');
-          // The Goblin Siege's Chieftain strikes only when no other Champion can, and puts his Command behind it.
+          // The Goblin Raid's Chieftain strikes only when no other Champion can, and puts his Command behind it.
           if (g.siege && actor.kind === 'chieftain') extra += g.tuning.chiefBonus;
           if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, label);
           bonus = 0;
@@ -3145,7 +3145,7 @@ function wolfTurn(g: Game, frames: Frame[]) {
   frames.push({ game: clone(g), text: `🐺 ${who} ${n === 1 ? 'raids' : 'raid'} the town: +${pts}.`, side: 'horde', pts });
 }
 
-/** The Goblin Siege: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
+/** The Goblin Raid: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
 export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
 
 /** Damage to the gate: scores 1 per ramPer and +breachBonus if it falls (then the goblins pour in). Returns the points. */
@@ -3621,7 +3621,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // loose dead or pillage stay with the objective terms below, which look several turns ahead.
   const given =
     game.score.horde - g.score.horde - (BOT.seeHorde ? game.stats.horde.gate - g.stats.horde.gate + (game.stats.horde.pillage - g.stats.horde.pillage) : 0);
-  // The objective. Goblin Horde: clearing the ram's crew. The Crypt: what the play does to the Ritual,
+  // The objective. Goblin Raid: clearing the ram's crew. The Crypt: what the play does to the Ritual,
   // looking a few turns ahead: dead that stay down stop feeding it (a weapon kill only leaves a bone pile that
   // still feeds it and rises again), setbacks now, and closed graves that raise no more skeletons.
   let objective = crewBroken * 4;
@@ -3691,7 +3691,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
 }
 
 /**
- * The Goblin Siege's multi-turn terms for the bots: Sappers and the Shaman taken out stop the charges and bolts to
+ * The Goblin Raid's multi-turn terms for the bots: Sappers and the Shaman taken out stop the charges and bolts to
  * come; the Chieftain's rout stops the ram and the waves (less the berserk Troll's Rampage if it stands); the paths
  * shift the weights ('behead' and 'troll' value progress on their target, 'street' ignores the siege).
  */

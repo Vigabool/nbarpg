@@ -48,11 +48,11 @@ export interface LogMeta {
   game: Game;
   final: boolean;
   playbook: string[];
-  /** The Practice game (the simpler Goblin Siege), named so in the log's headers. */
+  /** The Practice game (the simpler Goblin Raid), named so in the log's headers. */
   practice?: boolean;
 }
 
-const encName = (g: Game) => (g.encounter === 'crypt' ? 'The Crypt' : g.encounter === 'dragon-lair' ? 'The Dragon’s Lair' : 'Goblin Horde');
+const encName = (g: Game) => (g.encounter === 'crypt' ? 'The Crypt' : g.encounter === 'dragon-lair' ? 'The Dragon’s Lair' : 'Goblin Raid');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const avgSecs = (log: LogEntry[]) => {
   const xs = log.map((e) => e.secs);
@@ -72,7 +72,7 @@ const status = (m: LogMeta) =>
 export function detailText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
-    `Box Score Heroes · ${m.practice ? 'Practice (Goblin Raid)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Horde'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
+    `Box Score Heroes · ${m.practice ? 'Practice (Goblin Skirmish)' : g.encounter === 'crypt' ? 'the Crypt' : g.encounter === 'dragon-lair' ? 'the Dragon’s Lair' : 'Goblin Raid'} · ${g.difficulty} · ${status(m)} ${g.score.party}–${g.score.horde}`,
     ...(g.lair
       ? [
           `Lair: noise ${g.lair.meter}/${g.lair.max}${g.lair.awake ? `, woke at P${(g.lair.wokeAt ?? 0) + 1}` : ', asleep'} · gold held ${g.lair.loot}, stolen ${g.lair.stolen}${g.lair.kept !== undefined ? `, kept ${g.lair.kept}` : ''}`,
@@ -228,7 +228,7 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
 export function recapText(log: LogEntry[], m: LogMeta): string {
   const g = m.game;
   const out = [
-    `${m.practice ? 'Practice (Goblin Raid)' : encName(g)} · ${cap(g.difficulty)} · Heroes ${g.score.party}, Horde ${g.score.horde} · ${status(m)}`,
+    `${m.practice ? 'Practice (Goblin Skirmish)' : encName(g)} · ${cap(g.difficulty)} · Heroes ${g.score.party}, Horde ${g.score.horde} · ${status(m)}`,
     `Playbook: ${m.playbook.join(', ')}`,
   ];
   let quarter = 0;

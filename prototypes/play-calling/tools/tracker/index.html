@@ -189,7 +189,7 @@
   <header class="pt-head" id="top">
     <h1>Play Calling Strategy Tracker</h1>
     <p>
-      Three plans per encounter, each a four-play playbook that commits to one way to win. In the Goblin Horde,
+      Three plans per encounter, each a four-play playbook that commits to one way to win. In the Goblin Raid,
       <b data-draw="lead-gh" data-source="plans" data-field="plan">—</b> leads. In the Crypt,
       <b data-draw="lead-cr" data-source="plans" data-field="plan">—</b> leads. On a cold night for the Wizard, Holy Chain still wins in the Crypt while the
       default book loses. After the Nov 28 difficulty re-tune, the default playbook sits near +12 on Normal and +2 on Hard for the smart bot, and about 40% of
@@ -202,7 +202,7 @@
   </header>
 
   <section class="pt-enc" id="goblin-horde">
-    <h2>Goblin Horde</h2>
+    <h2>Goblin Raid</h2>
     <div class="pt-legend">
       <span class="pt-key"><span class="pt-swatch" style="background: var(--pt-c0)"></span>Smart bot, Normal</span
       ><span class="pt-key"><span class="pt-swatch" style="background: var(--pt-c1)"></span>Smart bot, Hard</span>
@@ -272,7 +272,7 @@
     r.style.setProperty('--pt-c0', dash.colors[0]);
     r.style.setProperty('--pt-c1', dash.colors[1]);
   });
-  const ENC = { gh: 'Goblin Horde', cr: 'The Crypt' };
+  const ENC = { gh: 'Goblin Raid', cr: 'The Crypt' };
   const signed = (v) => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1));
   const rowsFor = (key) => {
     const d = dash.data('plans');

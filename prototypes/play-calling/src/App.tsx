@@ -200,7 +200,7 @@ const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
 const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 /**
- * The Practice game (Dec 5): the sample week's Goblin Siege on Normal with its later layers switched off, so a first game
+ * The Practice game (Dec 5): the sample week's Goblin Raid on Normal with its later layers switched off, so a first game
  * teaches the core loop: one Sapper, no Wolf Riders, Bugbear Brute or Firebomber, no hunt, and the Chieftain in reach.
  * Smart bot, suggested book, 32 built rosters, Normal: +29.7 (31 of 32 won), against +4.9 for the full siege.
  */
@@ -1403,7 +1403,7 @@ function Intro(props: {
       <span className="mode-tag">New here? Start here</span>
       <h2>Play your first game</h2>
       <p className="small muted">
-        A practice game against a smaller goblin raid, on Normal, with the coach’s tips for the first few possessions. Five heroes are ready to go: no setup.
+        A small practice game, a goblin skirmish on Normal, with the coach’s tips for the first few possessions. Five heroes are ready to go: no setup.
       </p>
       <button className="btn big primary" onClick={props.onPractice}>
         Play your first game
@@ -1411,7 +1411,7 @@ function Intro(props: {
     </section>
   ) : (
     <div className="practice-row">
-      <span className="small muted">Want a refresher? A small goblin raid with the coach’s tips.</span>
+      <span className="small muted">Want a refresher? A goblin skirmish with the coach’s tips.</span>
       <button className="btn" onClick={props.onPractice}>
         Practice with tips
       </button>
@@ -1531,7 +1531,7 @@ function Intro(props: {
 
 /** The sample week's encounters, as the title screen shows them. */
 const SAMPLE_ENCOUNTERS = [
-  { id: 'goblin-horde', icon: '👺', name: 'Goblin Horde', line: 'Hold the town gate' },
+  { id: 'goblin-horde', icon: '👺', name: 'Goblin Raid', line: 'Hold the town gate' },
   { id: 'crypt', icon: '💀', name: 'The Crypt', line: 'Stop the ritual' },
   { id: 'dragon-lair', icon: '🐉', name: 'Dragon’s Lair', line: 'Rob a sleeping dragon' },
 ] as const;
@@ -1770,7 +1770,7 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
   }
   if (l.ctx.g.stats.horde.turnovers > g.stats.horde.turnovers)
     notes.push({ t: `Turnover: your finisher is stopped, and the horde scores ${g.tuning.turnoverPoints} on the fast break.`, ok: false });
-  // The Goblin Siege: what the play does to the siege, and the Troll's toll.
+  // The Goblin Raid: what the play does to the siege, and the Troll's toll.
   if (g.siege) {
     const gone = (e: Enemy) => (l.ctx.g.enemies.find((x) => x.id === e.id)?.hp ?? 0) <= 0;
     const defused = charges(g).filter(gone).length;
@@ -2374,7 +2374,7 @@ function MovePicker(props: {
 function PlanScreen(props: {
   game: Game;
   live: boolean;
-  /** The Practice game: a simpler Goblin Siege. */
+  /** The Practice game: a simpler Goblin Raid. */
   practice?: boolean;
   playbook: Play[];
   /** The playbook is the encounter's suggested one. */
@@ -2424,8 +2424,8 @@ function PlanScreen(props: {
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="eyebrow">
               {props.practice
-                ? 'Practice · Goblin Raid'
-                : `Game plan · ${g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Horde'}`}
+                ? 'Practice · Goblin Skirmish'
+                : `Game plan · ${g.encounter === 'crypt' ? 'The Crypt' : lairOn ? 'The Dragon’s Lair' : 'Goblin Raid'}`}
             </span>
             <button className="btn quiet small" onClick={props.onMenu}>
               Menu
@@ -3076,7 +3076,7 @@ function DestroyLine(props: { game: Game }) {
   );
 }
 
-/** The Goblin Siege at a glance: what threatens the gate next turn, and the Chieftain and his Troll. */
+/** The Goblin Raid at a glance: what threatens the gate next turn, and the Chieftain and his Troll. */
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
   const chief = onField(g).find((e) => e.kind === 'chieftain');
@@ -3314,7 +3314,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
   const play = call && hordePlays(g.encounter).find((x) => x.id === call.playId);
   if (!call || !play) return null;
   const name = (id: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '';
-  // The Goblin Siege's Chieftain Rallies instead of Commanding on alternate turns: no Command in the chain then.
+  // The Goblin Raid's Chieftain Rallies instead of Commanding on alternate turns: no Command in the chain then.
   const steps = play.steps
     .map((st, i) => ({ st, id: call.actors[i] }))
     .filter((x): x is { st: (typeof play.steps)[number]; id: string } => !!x.id)
@@ -3344,7 +3344,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
 }
 
 /**
- * The Goblin Siege's rows: charges blowing, Sappers planting, the Shaman's Lightning Bolt, and the berserk Troll's
+ * The Goblin Raid's rows: charges blowing, Sappers planting, the Shaman's Lightning Bolt, and the berserk Troll's
  * Rampage. With a projection they read the projected turn; without one, the board as it stands.
  */
 function siegeRows(
@@ -3608,7 +3608,7 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const pound = call?.playId === 'pound';
   const crypt = g.encounter === 'crypt';
 
-  // The Goblin Siege's fuses: last turn's charges, the Sappers planting, the Shaman's Lightning Bolt.
+  // The Goblin Raid's fuses: last turn's charges, the Sappers planting, the Shaman's Lightning Bolt.
   const blastLines = take((x) => /A charge blows/.test(x.t));
   const plantLines = take((x) => /plants a charge|no charge this turn/.test(x.t));
   const boltLines = take((x) => /Lightning Bolt (strikes|doesn’t charge)|charges a Lightning Bolt/.test(x.t));
@@ -3969,7 +3969,7 @@ function statusChips(g: Game, e: Enemy) {
   if (hasQuick(e)) out.push({ t: '💨 Quick', c: 'cont' });
   if (e.barrier && !e.disabled) out.push({ t: '🥁 War Drum', c: 'cont' }, { t: '✨ Barrier or Pack', c: 'cont' });
   if (e.block && blockUp(g)) out.push({ t: '✋ Block', c: 'cont' });
-  // The Goblin Siege's fuses and guard.
+  // The Goblin Raid's fuses and guard.
   if (e.kind === 'charge') out.push({ t: `💣 Blows next turn (${e.gateDmg ?? 0})`, c: 'cont' });
   if (e.sapper && siegeOn(g) && !e.disabled) out.push({ t: (e.fuse ?? 1) <= 1 ? '🧨 Plants this turn' : `🧨 Plants in ${e.fuse}`, c: 'cont' });
   if (e.kind === 'shaman' && e.fuse !== undefined && siegeOn(g) && !e.disabled)
@@ -4926,7 +4926,7 @@ function Final(props: {
           <span className="eyebrow">Practice done</span>
           <h2>Ready for a real week?</h2>
           <span className="small muted">
-            Build a roster of five NBA players: their real games this week become your heroes’ nights. Then pick an encounter. The full Goblin Siege adds more
+            Build a roster of five NBA players: their real games this week become your heroes’ nights. Then pick an encounter. The full Goblin Raid adds more
             Sappers, Wolf Riders at halftime and more; the Crypt and the Dragon’s Lair each have their own objective. Tap ? in a game whenever you need it.
           </span>
           <button className="btn primary big" onClick={props.onBuild}>
@@ -5320,7 +5320,7 @@ function Menu(props: {
 
 /** The Guide's encounter entries, by encounter id and the row's name. */
 const GUIDE_ENCOUNTERS: [Encounter, string][] = [
-  ['goblin-horde', 'The Goblin Siege'],
+  ['goblin-horde', 'The Goblin Raid'],
   ['crypt', 'The Crypt'],
   ['dragon-lair', 'The Dragon’s Lair'],
 ];
@@ -5358,7 +5358,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
   const rows: [string, string][] = [
     [
       'Help',
-      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a smaller goblin raid with the coach’s tips for your first possessions.',
+      'Tap ? beside Menu in a game to label everything on the screen, then tap a label to see what it is. The game plan’s Horde tab has a scouting report on the encounter, and a card explains each new threat the first time it appears (No more of these turns them off). Your first games use the Simple board: Horde calls folds to the play your defense can stop, and enemy cards show less (tap one for everything); Menu → Board switches to Full. New to the game? The Practice game on the title screen plays a goblin skirmish with the coach’s tips for your first possessions.',
     ],
     [
       'A possession',
@@ -5396,14 +5396,14 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'The horde',
-      'Its Champions run one called play each turn and score 2 for a finisher that damages a hero (3 on Hard) and 4 for a hero they take down; your defense can stop that play. Its objective can’t be stopped: the siege on the gate in the Goblin Horde, the ritual in the Crypt. If your finisher is evaded, that’s a turnover: the horde scores 2 on the fast break.',
+      'Its Champions run one called play each turn and score 2 for a finisher that damages a hero (3 on Hard) and 4 for a hero they take down; your defense can stop that play. Its objective can’t be stopped: the siege on the gate in the Goblin Raid, the ritual in the Crypt. If your finisher is evaded, that’s a turnover: the horde scores 2 on the fast break.',
     ],
     [
       'Statuses',
       'Taunted: attacks the Warrior. Exposed: +3 from every hit this possession (Marked: through the next one too). Disabled: out of the horde’s next play, and loses its Taunt or Quick. Slowed: loses Quick, and its next hit deals half.',
     ],
     [
-      'The Goblin Siege',
+      'The Goblin Raid',
       'The goblins storm the town gate three ways: the ram (knock goblins off it to slow it), the Sappers’ charges (kill the Sapper, or hit the charge before it blows next turn) and the Shaman’s Lightning Bolt (hit the Shaman for 6 or more when it’s about to strike). Defense stops the horde’s plays; offense stops the siege. If the gate falls, every goblin pillages each turn. The Chieftain holds the army together from behind the lines, out of reach until he has to strike himself (clear the Hexer, the Sharpshooter and the Q2 Bugbear Brute, whose Taunt shields the rest, including the Goblin Firebomber, whose Firepot hits every hero for 3 before the strike). Take him down and the army routs, but his Troll hits back every finisher on him, and goes berserk if he falls while it stands. A falling gate isn’t the end: the fight moves into the streets. In the second half the horde hunts your top scorer: a hit on them scores 3 more. At halftime three Quick Wolf Riders ride in whatever happened: they torch the gate, or raid the town once it falls or the army routs.',
     ],
     [

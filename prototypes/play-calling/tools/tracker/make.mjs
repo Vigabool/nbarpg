@@ -9,7 +9,7 @@ const plans = [
     'goblin-horde',
     'gh-gate',
     'Hold the Gate',
-    'Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Its book was the Goblin Siege’s suggested playbook until Dec 5. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
+    'Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Its book was the Goblin Raid’s suggested playbook until Dec 5. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
     'Thin on Hard',
     'gate',
@@ -141,7 +141,7 @@ const rows = plans.map(([encounter, id, name, idea, playbook, status, path]) => 
   const e = expert[`${encounter}|${name}`];
   const top = Object.entries(s.h).sort((a, b) => b[1] - a[1]);
   return {
-    encounter: encounter === 'crypt' ? 'The Crypt' : 'Goblin Horde',
+    encounter: encounter === 'crypt' ? 'The Crypt' : 'Goblin Raid',
     id,
     plan: name,
     idea,
@@ -172,20 +172,20 @@ const meta = [
   {
     label: 'Bot paths',
     value:
-      'Each plan’s bots follow its path (Crypt: lich, break, moon or takedown; Goblin Siege: gate, behead, troll or street). Since Nov 29 the bots also see the horde’s turn (BOT in the engine).',
+      'Each plan’s bots follow its path (Crypt: lich, break, moon or takedown; Goblin Raid: gate, behead, troll or street). Since Nov 29 the bots also see the horde’s turn (BOT in the engine).',
   },
 ];
 fs.writeFileSync(`${dir}/tracker/plans.json`, JSON.stringify({ rows, meta }, null, 1));
 const ideas = [
   [
     'Suggested books per encounter, built from the user’s plays (Dec 5)',
-    'Each encounter starts on its own suggested book (the player’s own for it once they change a play; Suggest plays goes back). Critical Taunt, Kick Out and Split Crit Shot in all three, Twin Smite only in the Crypt (holy damage), plus one play for the encounter. Smart bot, 32 built rosters, Normal / Hard: Goblin Siege + Provocative +4.9 / −6.8 (was +5.4 / −6.8); Crypt + Twin Smite +15.5 / +8.3 (was +12.8 / +7.9); Lair + Shut It Down +14.3 / −0.5 (was +18.0 / +3.2). Split Crit Shot and Provocative are now library plays. The plans here keep their own books.',
+    'Each encounter starts on its own suggested book (the player’s own for it once they change a play; Suggest plays goes back). Critical Taunt, Kick Out and Split Crit Shot in all three, Twin Smite only in the Crypt (holy damage), plus one play for the encounter. Smart bot, 32 built rosters, Normal / Hard: Goblin Raid + Provocative +4.9 / −6.8 (was +5.4 / −6.8); Crypt + Twin Smite +15.5 / +8.3 (was +12.8 / +7.9); Lair + Shut It Down +14.3 / −0.5 (was +18.0 / +3.2). Split Crit Shot and Provocative are now library plays. The plans here keep their own books.',
     '',
     'Testing',
   ],
   [
     'The builder bot: plays designed on the fly (Dec 5)',
-    'The user’s idea: a bot that builds each possession’s play from the heroes’ moves (a beam search over finishers and enablers in any order, with a touch cost for scarce heroes) instead of picking from a book. Built rosters, Normal / Hard: Goblin Siege +42.4 / +36.8, Crypt +52.7 / +44.3, Lair +27.6 / +15.1, with 2–11% close games. About the user’s level in the Crypt and the Lair, well above it in the Siege, where it clears the hitters by P5 and never routs. Not the tuning reference: the user doesn’t want the difficulty set by optimal play.',
+    'The user’s idea: a bot that builds each possession’s play from the heroes’ moves (a beam search over finishers and enablers in any order, with a touch cost for scarce heroes) instead of picking from a book. Built rosters, Normal / Hard: Goblin Raid +42.4 / +36.8, Crypt +52.7 / +44.3, Lair +27.6 / +15.1, with 2–11% close games. About the user’s level in the Crypt and the Lair, well above it in the Siege, where it clears the hitters by P5 and never routs. Not the tuning reference: the user doesn’t want the difficulty set by optimal play.',
     '',
     'Answered',
   ],
@@ -311,7 +311,7 @@ const ideas = [
   ],
   [
     'Stops and fast breaks (superseded)',
-    'Built: Help Defense (Protect Armor 8), the Steal, Spacing passes Quick, a stop gives the next finisher Crit. No defender stops a hit alone. Goblin Horde stops went from 18% to 30% of hits; Lockdown (expert) from −2.8 to +5.5 on Normal.',
+    'Built: Help Defense (Protect Armor 8), the Steal, Spacing passes Quick, a stop gives the next finisher Crit. No defender stops a hit alone. Goblin Raid stops went from 18% to 30% of hits; Lockdown (expert) from −2.8 to +5.5 on Normal.',
     'Lockdown',
     'Testing',
   ],
@@ -330,7 +330,7 @@ const ideas = [
   ],
   [
     'Re-tune difficulty after the defense changes',
-    'Done without extra HP: +1 each turn the ram hits or the Ritual grows, and Champion hits score 3 on Hard. Smart bot, default book: Goblin Horde +11.3 / +2.9 (44% close games), Crypt +14.6 / +0.2 (39% close).',
+    'Done without extra HP: +1 each turn the ram hits or the Ritual grows, and Champion hits score 3 on Hard. Smart bot, default book: Goblin Raid +11.3 / +2.9 (44% close games), Crypt +14.6 / +0.2 (39% close).',
     '',
     'Answered',
   ],
@@ -368,7 +368,7 @@ const ideas = [
   ],
   [
     'Critical Taunt is in five of six plans',
-    'With Backstab ×2.5 against a Taunt, the Rogue scores 22–29 a game in every book that has it. Without it the best Goblin Horde book is +13 on Normal and +1 on Hard.',
+    'With Backstab ×2.5 against a Taunt, the Rogue scores 22–29 a game in every book that has it. Without it the best Goblin Raid book is +13 on Normal and +1 on Hard.',
     'Clear the Ram',
     'New',
   ],

@@ -1,5 +1,5 @@
 /**
- * Plays the prototype's Goblin Horde with simple bots and prints the numbers the concept doc asks for.
+ * Plays the prototype's Goblin Raid with simple bots and prints the numbers the concept doc asks for.
  * Run: npx tsx prototypes/play-calling/scripts/sim.ts
  * A cold night for one hero on the sample week: OFFNIGHT=wizard (with or without ENC=crypt).
  * Rosters a player might build (auto-draft, suggested heroes, Smart pick) for the first N weeks: ROSTERS=6 npx tsx …/sim.ts

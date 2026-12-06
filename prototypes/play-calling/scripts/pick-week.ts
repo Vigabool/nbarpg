@@ -1,7 +1,7 @@
 /**
  * Picks the Play Calling prototype's fixed week from real 2025-26 games: five well-known players,
  * one per class, each with a Good-or-better game in their class that week, in five different games.
- * Writes the heroes, the Goblin Horde built from their opponents, and the calibration the prototype needs.
+ * Writes the heroes, the Goblin Raid built from their opponents, and the calibration the prototype needs.
  * Run: npx tsx prototypes/play-calling/scripts/pick-week.ts
  */
 import { writeFileSync } from 'node:fs';

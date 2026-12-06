@@ -34,7 +34,7 @@ export const FIRSTS: First[] = [
     text: () =>
       'Every play a hero is in uses one of their touches, set by how much the real player had the ball this week. Out of touches, a hero can only defend. Spread the ball, and save a scarce hero for the plays only they can make.',
   },
-  // The Goblin Siege
+  // The Goblin Raid
   {
     id: 'charge',
     title: '🧨 A charge is planted',

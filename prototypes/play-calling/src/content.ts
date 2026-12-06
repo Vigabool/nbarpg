@@ -1,4 +1,4 @@
-/** The prototype's content: class kits, the Goblin Horde's playbook, and suggested plays. Numbers are at Average tier. */
+/** The prototype's content: class kits, the Goblin Raid's playbook, and suggested plays. Numbers are at Average tier. */
 
 export type Cls = 'warrior' | 'cleric' | 'rogue' | 'wizard' | 'ranger';
 export type Tier = 'cold' | 'average' | 'good' | 'great' | 'elite';
@@ -597,7 +597,7 @@ export const TEMPLATES: Play[] = [
       'Critical Taunt with Spacing in the middle: every enemy takes 2, the Crit Backstab hits the Taunted target for ×2.5, and Split takes it to a second enemy.',
   },
   {
-    // The user's own play (Dec 6), the Goblin Siege's fourth: it answers a horde that's after a hurt hero. The Practice
+    // The user's own play (Dec 6), the Goblin Raid's fourth: it answers a horde that's after a hurt hero. The Practice
     // game's coach calls it on the second possession (the Sharpshooter and the charge).
     id: 'lockdown',
     name: 'Lockdown',
@@ -625,7 +625,7 @@ export const TEMPLATES: Play[] = [
  */
 export type BotPath = 'break' | 'lich' | 'moon' | 'takedown' | GoblinPath | LairPath;
 /**
- * The bots' path in the Goblin Siege: 'gate' holds the gate (defuse, interrupt, clear the crew; the Chieftain late);
+ * The bots' path in the Goblin Raid: 'gate' holds the gate (defuse, interrupt, clear the crew; the Chieftain late);
  * 'behead' pays the Troll's toll early for the rout; 'troll' takes the Troll first, then the Chieftain (no berserker);
  * 'street' lets the gate fall and races for takedowns.
  */
@@ -687,7 +687,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'gh-user',
     encounter: 'goblin-horde',
     name: 'Your book (holding the gate)',
-    idea: 'The user’s Crypt book in the Goblin Siege: Critical Taunt, Kick Out, Twin Smite, Double Trouble.',
+    idea: 'The user’s Crypt book in the Goblin Raid: Critical Taunt, Kick Out, Twin Smite, Double Trouble.',
     playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
     path: 'gate',
   },
@@ -799,14 +799,14 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
  */
 /** The Crypt: the user's own Crypt book. Split Crit Shot takes two Champions a possession; Twin Smite closes the graves. +15.5 / +8.3 (+12.8 / +7.9). */
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
-/** The Goblin Siege: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
+/** The Goblin Raid: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
 export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 /** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play. +14.3 / −0.5 (+18.0 / +3.2). */
 export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'split-crit-shot'];
 export const suggestedPlaybook = (encounter?: string) =>
   encounter === 'crypt' ? CRYPT_PLAYBOOK : encounter === 'dragon-lair' ? LAIR_PLAYBOOK : GOBLIN_PLAYBOOK;
 
-/** The Goblin Horde's playbook, in priority order. */
+/** The Goblin Raid's playbook, in priority order. */
 export type EnemyKind =
   | 'goblin'
   | 'shaman'
@@ -978,7 +978,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   },
 };
 
-/** The Crypt's cast: the same roles as the Goblin Horde, with the dead's own rules. */
+/** The Crypt's cast: the same roles as the Goblin Raid, with the dead's own rules. */
 export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   goblin: {
     name: 'Skeleton',
@@ -1102,7 +1102,7 @@ export const HORDE_PLAYS: HordePlay[] = [
   },
 ];
 
-/** The Crypt's playbook, in priority order: the Goblin Horde's plays with the dead's own moves. */
+/** The Crypt's playbook, in priority order: the Goblin Raid's plays with the dead's own moves. */
 export const CRYPT_PLAYS: HordePlay[] = [
   {
     id: 'hunt',

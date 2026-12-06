@@ -102,7 +102,7 @@ describe('The Crypt: Restless Dead', () => {
     expect(s.phase).toBe('won');
   });
 
-  it('Goblin Horde goblins never reassemble', () => {
+  it('Goblin Raid goblins never reassemble', () => {
     const g = skeleton();
     const s = act(battle([[g, tank()]]), 'warrior', 'axe', [g.id]);
     expect(enemy(s, g.id).pile).toBeFalsy();

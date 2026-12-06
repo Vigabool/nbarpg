@@ -35,7 +35,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   marked: { name: 'Marked', def: 'Exposed through the next possession too.' },
   disabled: {
     name: 'Disabled',
-    def: 'Out of the horde’s next play, and loses its Taunt or Quick. A Disabled Wight gives no Unholy Vigor and raises no dead. In the Goblin Siege a Disabled Sapper plants nothing, a Disabled Shaman doesn’t charge its bolt, and a Disabled Troll takes no toll and doesn’t Rampage.',
+    def: 'Out of the horde’s next play, and loses its Taunt or Quick. A Disabled Wight gives no Unholy Vigor and raises no dead. In the Goblin Raid a Disabled Sapper plants nothing, a Disabled Shaman doesn’t charge its bolt, and a Disabled Troll takes no toll and doesn’t Rampage.',
   },
   slowed: { name: 'Slowed', def: 'Loses Quick, and its next hit deals half.' },
   warDrum: { name: 'War Drum', def: 'While the Shaman stands (and isn’t Disabled), the ram hits +2.' },
@@ -65,7 +65,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   hunt: {
     name: 'The hunt',
-    def: 'In the Goblin Siege’s second half, the horde’s default play (Storm the Walls) goes after your top scorer instead of your most hurt hero, and a hit on them scores 3 more. Horde calls shows who. Spreading your scoring around moves the hunt; a quiet hero is left alone.',
+    def: 'In the Goblin Raid’s second half, the horde’s default play (Storm the Walls) goes after your top scorer instead of your most hurt hero, and a hit on them scores 3 more. Horde calls shows who. Spreading your scoring around moves the hunt; a quiet hero is left alone.',
   },
   brute: {
     name: 'Bugbear Brute',

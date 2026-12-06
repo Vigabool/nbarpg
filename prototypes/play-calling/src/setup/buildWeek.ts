@@ -147,7 +147,7 @@ export function teamOf(data: SeasonData, playerId: number, gameId: string) {
 
 /**
  * The sample week (week.json) played as another encounter: the same heroes and games, with that
- * encounter's horde. The Goblin Horde is the fixed week itself.
+ * encounter's horde. The Goblin Raid is the fixed week itself.
  */
 export function sampleWeek(data: SeasonData, encounter: string): WeekData {
   if (encounter === ENCOUNTER) return FIXED_WEEK;

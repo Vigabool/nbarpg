@@ -34,7 +34,7 @@ const sampleSeason = loadSeasonFile('2025-26');
 // The built rosters' season. The tuning targets were set on 2025-26; read other seasons' margins as a check, not a target.
 const full = process.env.SEASON ? loadSeasonFile(process.env.SEASON) : sampleSeason;
 
-/** The possession each game's army routed on (the Goblin Siege), for the report. */
+/** The possession each game's army routed on (the Goblin Raid), for the report. */
 const routAt = new WeakMap<Game, number>();
 function playGame(book: Play[], difficulty: Difficulty): Game {
   let g = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty);
@@ -151,7 +151,7 @@ for (const t of top) {
     for (const [k, v] of Object.entries(gn.stats.heroes)) pts[k] = (pts[k] ?? 0) + v.pts;
     stops += gn.stats.party.stops;
     tk += gn.stats.party.takedowns;
-    // The Crypt: the ritual broken. The Goblin Siege: the army routed (and, separately, the gate breached).
+    // The Crypt: the ritual broken. The Goblin Raid: the army routed (and, separately, the gate breached).
     broke += (gn.siege ? +gn.siege.routed : gn.ritual?.phase === 'broken' ? 1 : 0) + (gh.siege ? +gh.siege.routed : gh.ritual?.phase === 'broken' ? 1 : 0);
     breach += +gn.gate.breached + +gh.gate.breached;
     if (routAt.has(gh)) {

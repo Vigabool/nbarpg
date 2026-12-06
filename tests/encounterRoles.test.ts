@@ -13,7 +13,7 @@ const toSpecial = (s: BattleState, id: string): BattleState => {
   return { ...s, heroes: s.heroes.map((h) => ({ ...h, hp: h.maxHp, poison: null })) };
 };
 
-describe('Goblin Horde roles', () => {
+describe('Goblin Raid roles', () => {
   it('the Ogre tosses a goblin at the lowest-HP hero, past taunts', () => {
     const ogre = monster({ kind: 'ogre', hp: 99, damage: 10 });
     const g = monster({ hp: 99, damage: 0 });
