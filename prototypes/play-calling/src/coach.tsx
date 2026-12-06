@@ -43,6 +43,8 @@ export interface CoachStep {
   id: string;
   /** The element to point at; without one the bubble sits at the bottom of the screen. */
   sel?: string;
+  /** What to scroll into view when it's there (a move card that shows up once a tab is picked); otherwise `sel`. */
+  scrollTo?: string;
   title?: string;
   text: string;
   /** A button that moves on (for tips that don't wait for a tap on the game). */
@@ -66,16 +68,17 @@ const ALWAYS = '.coach-bubble, .termback';
 export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => void }) {
   useFrame();
   const { step } = props;
-  const scrolled = useRef<string | null>(null);
+  const scrolled = useRef<Element | null>(null);
+  // Each frame: scroll the tip's element into view once, and again when a different element takes its place.
   useEffect(() => {
-    if (!step.sel || scrolled.current === step.id) return;
-    scrolled.current = step.id;
-    const el = document.querySelector<HTMLElement>(step.sel);
-    if (!el) return;
+    if (!step.sel) return;
+    const el = (step.scrollTo && document.querySelector<HTMLElement>(step.scrollTo)) || document.querySelector<HTMLElement>(step.sel);
+    if (!el || scrolled.current === el) return;
+    scrolled.current = el;
     // A play button can sit off the side of the play bar's scrolling row.
     if (el.closest('.presetrow')) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    // A card in the possession summary scrolls inside its sheet.
-    if (el.closest('.sheet.replay')) {
+    // A card in the possession summary, or a move in the builder, scrolls inside its sheet.
+    if (el.closest('.sheet.replay, .sheet.builder .qgrid')) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -87,7 +90,7 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
     if (!el.closest('.sheet, .board, .board-heroes, .board-toolbar') && (r.top < top || r.bottom > bottom)) {
       window.scrollBy({ top: r.top - top - 16, behavior: 'smooth' });
     }
-  }, [step.id, step.sel]);
+  });
   const bubble = useRef<HTMLDivElement>(null);
   // Hold back every tap the tip doesn't ask for (scrolling still works), and nudge the tip so the player sees why.
   const allow = step.allow ?? (step.ok ? undefined : step.sel);

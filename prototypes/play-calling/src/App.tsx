@@ -738,6 +738,60 @@ export function App() {
     }
     if (game.phase !== 'party' || !anyTouches) return null;
     const p = game.possession;
+    // The third possession: the coach walks the player through building Spacing → Aimed Shot on the Sapper and the Shaman,
+    // with the fast break's free Crit standing in for Empower.
+    if (p === 2 && game.fastBreak) {
+      const fin = slots[3];
+      const spacing = slots.slice(0, 3).some((x) => x?.move === 'spacing');
+      const picks = fin?.picks ?? (fin?.target ? [fin.target] : []);
+      const kindOf = (id: string) => game.enemies.find((e) => e.id === id)?.kind;
+      if (!planOpen && !sim.ready)
+        return {
+          id: 'build2',
+          sel: '.plantile.build',
+          title: 'Build a play',
+          text: 'Your stop earned a fast break: your next finisher gets a free Crit. So you don’t need Empower this time. Build the play yourself: a shorter play leaves more heroes on defense. Tap Build.',
+        };
+      if (planOpen && aimSlot === null && !spacing)
+        return {
+          id: 'build-spacing',
+          sel: '.qcard[data-move="spacing"]',
+          title: 'Build a play',
+          text: 'A play starts with enablers, which pass buffs down the play to the finisher. Tap the Wizard’s Spacing: 2 damage to every enemy (enough to finish the Hexer, at 2 HP) and Split, so the finisher hits a second target.',
+        };
+      if (planOpen && aimSlot === null && spacing && !fin)
+        return {
+          id: 'build-finisher',
+          sel: '.pickfin, .qcard[data-move="aimed"]',
+          allow: '.pickfin, .qtabs [role="tab"], .qcard[data-move="aimed"]',
+          scrollTo: '.qcard[data-move="aimed"]',
+          title: 'Build a play',
+          text: 'Now the finisher, the move that scores. Tap Pick the finisher, then the Ranger’s Aimed Shot: 18 damage that Pierces, and the fast break’s Crit adds 50%.',
+        };
+      if (aimSlot === 3 && fin?.move === 'aimed') {
+        const want = ['cutthroat', 'shaman'];
+        const both = want.every((k) => picks.some((id) => kindOf(id) === k));
+        return both
+          ? { id: 'build-aim', sel: '.aimdone', title: 'Aim', text: 'Both picked. Tap Done.' }
+          : {
+              id: 'build-aim',
+              sel: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
+              allow: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
+              title: 'Aim',
+              text: 'Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who’s charging another bolt. Tap both.',
+            };
+      }
+      if (planOpen && aimSlot === null && sim.ready) {
+        const inPlay = new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls));
+        const off = defenders(game, inPlay).length;
+        return {
+          id: 'build-run',
+          sel: '.runfoot',
+          title: 'Run it',
+          text: `Spacing → Aimed Shot: +${sim.shot.points}. The fast break’s Crit is on the finisher (the green banner at the top), and with only two heroes in the play, ${off} are on defense: ${Math.round(stopChance(game, inPlay) * 100)}% to stop the horde. Tap Run ▸.`,
+        };
+      }
+    }
     if (aimSlot !== null)
       return {
         id: 'aim',
@@ -2323,6 +2377,7 @@ function MovePicker(props: {
                     <button
                       key={m.id}
                       className={`qcard ${on ? 'on' : ''} ${isSpecial(m) ? 'special' : ''}`}
+                      data-move={m.id}
                       aria-pressed={on}
                       disabled={spent || blocked}
                       onClick={() => tap(c, m)}
@@ -2350,7 +2405,7 @@ function MovePicker(props: {
       )}
       {sidelined.length > 0 && <span className="small muted">Can’t play: {sidelined.map((c) => `${CLASS_INFO[c].name} (${hs.out(c)})`).join(', ')}</span>}
       {enablers && !fin && (
-        <button className="btn small" onClick={props.onNext}>
+        <button className="btn small pickfin" onClick={props.onNext}>
           Pick the finisher ▸
         </button>
       )}
@@ -4178,6 +4233,7 @@ function Board(props: {
               key={e.id}
               className={`ecard ${shielded ? 'shielded' : ''} ${props.picking ? 'target' : ''} ${gPicked.length ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${graveSet.some((x) => hit(x.id)) ? 'hit' : ''}`}
               onClick={tapCard}
+              data-kind={e.kind}
               disabled={!!props.picking && ((!!e.necro && warded(g)) || !!e.aloof)}
               title={
                 props.picking && e.necro && warded(g)
