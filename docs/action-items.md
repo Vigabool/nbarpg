@@ -14,13 +14,10 @@ Steps 0–2 (the reference run, event tags, one definition per encounter) were m
 - [ ] **Step 3: shared building blocks.** Only while building the next new encounter, and only for a piece three encounters would use. Nothing is pulled out ahead of time. Candidates:
   - fuses and countdowns (the Raid's Sapper charges and Earthquake, the Lair's snore and traps, the Crypt's ritual clock);
   - waves and arrivals (`quarters`, `bossQuarter`, `beforeArrivals`, `addEnemies`);
-  - the horde's step kinds, still a `switch` in the engine's called play (`callPack`, `warDrum`, `firepot`, `command`, `hex`, `enervate`, `hit`, `toss`): an encounter can't add its own yet.
+  - the horde's step kinds, still a `switch` in the engine's called play (`callPack`, `firepot`, `command`, `hex`, `enervate`, `hit`, `toss`): an encounter can't add its own yet.
 - [ ] **Step 4a: the compact summary reads tags.** `hordeLabel` and `shortLabel` in `src/summary.tsx` still label horde actions with regexes on their words (the compact summary came from `main` after step 2). Switch them to the tags, like the Detailed pages and the Recap. Until then, rewording a horde frame means checking the compact summary by hand.
 - [ ] **Step 4b: move the last per-encounter pieces into the folders:** the encounter picked from the week in `newGame` (`engine.ts`), the title tiles and the Quick-game picker (`App.tsx`, `Setup.tsx`), the Guide's list (`GUIDE_ENCOUNTERS`), and the first-sight cards (`firsts.ts`, which still test `g.siege` and `g.lair`).
-- [ ] **Step 4c: dead code.** Remove it, or the user decides it comes back:
-  - the loot wagon: `wagon` (never made), the wagon branches in `App.tsx` and `summary.tsx`, and the "gold from the loot wagon" line on the final screen (`g.gold` itself is live: the Lair sets it);
-  - the Barrier: `Enemy.barrier` is never set, so the Shaman's Barrier row and chip, `warDrum`, `shamanCast`, `barrierUp`, the builder's Barrier notes (`barrierOnFinisher`, `barrierBrokenBefore`) and the `barrier` and `war-drum` tags never happen;
-  - the Block's dead `block` flag.
+- [ ] **More dead code, for the user to decide** (found Dec 6 while removing the wagon, the Barrier and the Block): the horde step kinds `callPack` and `toss` (Call the Pack and Goblin Toss, gone from the rules per the handoff) have no horde play that uses them, but the engine's called play, `HORDE_BUFF` and `CallChain` still handle them. Remove them, or say they come back.
 - [ ] **Step 4d: tidy-ups.** The `short` name helper is copied in each encounter's `play.ts`; the Goblin Raid's cast doubles as the shared default (`ENEMY_INFO`); `Game.gate` is on every game though only the Raid uses it (the Crypt's and the Lair's objective points still count as `stats.horde.gate`).
 - [ ] **Step 4e: new encounters get their own tuning group and enemy types.** The existing `DEFAULT_TUNING` stays one flat list (agreed Dec 6). This lands with the first new encounter.
 

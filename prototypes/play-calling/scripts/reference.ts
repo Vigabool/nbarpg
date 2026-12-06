@@ -61,20 +61,7 @@ const season = loadSeasonFile('2025-26');
 // ---------- What gets recorded ----------
 
 /** Game fields that belong to one encounter. They're read by encDigest, not the core checksum. */
-const ENC_FIELDS = [
-  'encounter',
-  'gate',
-  'ramBase',
-  'ramBonus',
-  'bounty',
-  'gold',
-  'chieftainTurns',
-  'barrierUp',
-  'ritual',
-  'sanctuary',
-  'siege',
-  'lair',
-] as const;
+const ENC_FIELDS = ['encounter', 'gate', 'ramBase', 'ramBonus', 'bounty', 'gold', 'chieftainTurns', 'ritual', 'sanctuary', 'siege', 'lair'] as const;
 
 /** The encounter's own state, readable. Step 2 moves these off Game: keep this returning the same values. */
 function encDigest(g: Game): Record<string, unknown> {
@@ -440,12 +427,10 @@ if (tagProblems.length) facts.push('FAIL tags');
     contest: true,
     'fast-break': true,
     disabled: true,
-    'war-drum': true,
     command: true,
     enervate: true,
     hex: true,
     summon: true,
-    barrier: true,
     held: true,
     gate: true,
     'ram-stalls': true,

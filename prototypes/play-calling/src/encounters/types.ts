@@ -8,7 +8,7 @@ export interface TurnCtx {
   /** The heroes off the ball (on defense). */
   off: Set<Cls>;
   defense: Defense;
-  /** What the horde's play added to the ram (War Drum, Command). */
+  /** What the horde's play added to the ram (Command). */
   ramBoost: number;
   frames: Frame[];
 }

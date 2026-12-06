@@ -1,12 +1,12 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
-import { blockUp, freeGoblins, onField, opponentsFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { freeGoblins, onField, opponentsFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';
-import { boltDamage, chargeDamage, charges, gatePoints, pushing, ramHit, riders, shamanCast, siegeOn, siegeRally, troll, warDrum, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, gatePoints, pushing, ramHit, riders, siegeOn, siegeRally, troll, wolfRaiding } from './rules';
 
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
@@ -199,7 +199,6 @@ function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: Ho
       detail.push(
         `With ${n === 1 ? 'one goblin' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] ?? n} goblins`} pushing, the ram deals ${d} damage to the gate and scores ${scored} point${scored === 1 ? '' : 's'}.`,
       );
-      if (warDrum(g)) detail.push('The Shaman’s War Drum adds 2 to the full hit while it stands.');
       detail.push('Knock goblins off the ram to slow it: each one pushing adds a quarter of its hit. Your defense can’t stop the siege.');
       if (isGate(hitLine.tag, 'ram') && hitLine.tag.gateFalls) detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
     }
@@ -207,30 +206,11 @@ function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: Ho
   return { label: g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
 }
 
-/** The board's rows after the called play: the Shaman's cast and the Chieftain's call. */
+/** The board's rows after the called play: the Chieftain's call. */
 function raidLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
   const rows: CallRow[] = [];
   const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
-  // The Shaman's cast and the Chieftain's call.
-  const shaman = onField(g).find((e) => e.barrier);
-  if (shaman) {
-    const ls = take((x) => x.actor === shaman.id && (x.tag.ev === 'barrier' || (x.tag.ev === 'summon' && !x.tag.rally)));
-    const cast = horde ? (ls.some((x) => x.tag.ev === 'barrier') ? 'barrier' : ls.length ? 'pack' : null) : shamanCast(g);
-    if (cast)
-      rows.push({
-        key: 'shaman',
-        label: `${name(shaman.id)} →`,
-        value: cast === 'barrier' ? 'BARRIER' : 'PACK',
-        effect: true,
-        detail: [
-          cast === 'barrier'
-            ? 'The Barrier stands in front of the horde for your next possession: the first damaging move breaks it. If your play leaves fewer than 4 goblins on the ram, the Shaman Calls the Pack instead.'
-            : 'Fewer than 4 goblins are on the ram, so the Shaman calls more.',
-          'Disable the Shaman or take it down to stop it.',
-        ],
-      });
-    else if (shaman.disabled) rows.push({ key: 'shaman', label: `${name(shaman.id)} is Disabled`, value: '—', detail: ['No cast and no War Drum this turn.'] });
-  }
+  // The Chieftain's call.
   const chief = take((x) => x.tag.ev === 'summon');
   const rally = chief[0]?.tag.ev === 'summon' && chief[0].tag.rally;
   if (chief.length)
@@ -345,11 +325,7 @@ function RaidPanel(props: {
       </div>
       {(() => {
         const t = taunter(g);
-        const b = blockUp(g);
-        const bits = [
-          t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : '',
-          b ? 'The Chieftain’s Block cancels the first hit this possession.' : '',
-        ].filter(Boolean);
+        const bits = [t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : ''].filter(Boolean);
         return bits.length ? (
           <span className="small muted">
             <Rich>{bits.join(' ')}</Rich>

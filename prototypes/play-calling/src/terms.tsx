@@ -23,10 +23,6 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Dodge',
     def: 'The first hit on this enemy each possession misses. A cheap hit first, a Slow, or a Sure hit gets past it. A hero given Dodge (Spacing’s pass) dodges the first horde hit that turn: a stop (not the Troll’s toll or Rampage). The horde’s Hex (Enervate in the Crypt) takes a hero’s Dodge away.',
   },
-  barrier: {
-    name: 'Barrier',
-    def: 'The Shaman’s wall in front of the whole horde for your next possession. Aim at any enemy and the Barrier takes the hit instead; the first damaging move breaks it (a finisher spent on it scores no bucket).',
-  },
   block: {
     name: 'Block',
     def: 'When your defense stops the horde’s play and the Warrior, Wizard or Cleric leads it, the log calls it a block (a steal when the Rogue or Ranger leads).',
@@ -38,7 +34,6 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     def: 'Out of the horde’s next play, and loses its Taunt or Dodge. A Disabled Wight gives no Unholy Vigor and raises no dead. In the Goblin Raid a Disabled Sapper plants nothing, a Disabled Shaman doesn’t charge its bolt, and a Disabled Troll takes no toll and doesn’t Rampage.',
   },
   slowed: { name: 'Slowed', def: 'Loses Dodge, and its next hit deals half.' },
-  warDrum: { name: 'War Drum', def: 'While the Shaman stands (and isn’t Disabled), the ram hits +2.' },
   callPack: {
     name: 'Call the Pack',
     def: 'The Shaman summons 2 goblins (3 if Great or better) when fewer than 4 are on the ram. The Chieftain calls 2 every other turn.',
@@ -252,7 +247,6 @@ export const TERMS: Record<string, { name: string; def: string }> = {
 export const SHORT: Record<string, string> = {
   taunt: 'Single-target hits must go to this enemy while it stands. Get past it with Guided, a Disable, or by taking it down.',
   quick: 'The first hit on this enemy each possession misses, so lead with a cheap hit (Spacing) or a Sure one.',
-  barrier: 'A wall that takes your first damaging move next possession, whatever you aim at.',
   block: 'A stop of the horde’s play led by the Warrior, Wizard or Cleric.',
   disabled: 'Sits out the horde’s next play and loses its Taunt or Dodge.',
   toll: 'The Troll hits back once at every finisher that damages the Chieftain or the Troll.',
@@ -356,7 +350,6 @@ const FORMS: [string, string][] = [
   ['defused', 'charge'],
   ['pillages', 'pillage'],
   ['calls the pack', 'callPack'],
-  ['War Drum', 'warDrum'],
   ['Split', 'split'],
   ['Sure', 'sure'],
   ['Crit', 'crit'],

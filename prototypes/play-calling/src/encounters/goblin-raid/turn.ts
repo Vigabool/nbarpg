@@ -1,5 +1,5 @@
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram), the pillage, and the Wolf Riders. */
-import { enemyInfo, tierIndex } from '../../content';
+import { enemyInfo } from '../../content';
 import {
   activeHeroes,
   addSplit,
@@ -15,7 +15,7 @@ import {
   type Game,
 } from '../../engine';
 import type { TurnCtx } from '../types';
-import { shamanCast, boltDamage, chargeDamage, charges, crew, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, crew, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
 
 /**
  * The Wolf Riders' turn: while the gate stands (and the army hasn't routed) each torches it for wolfGate; once the
@@ -212,33 +212,6 @@ export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
     actor: by.id,
     tag: { ev: 'summon', who, n, rally },
   });
-}
-
-/** The Shaman casts before the called play: Call the Pack when the ram is short of crew, otherwise the Barrier. */
-export function shamanTurn(g: Game, frames: Frame[]) {
-  // The Shaman casts: Call the Pack when the ram is short of crew, otherwise the Barrier.
-  const shaman = onField(g).find((e) => e.barrier);
-  if (shaman && !shaman.disabled) {
-    const cast = shamanCast(g);
-    if (cast === 'pack') summon(g, tierIndex(shaman.tier ?? 'average') >= tierIndex('great') ? 3 : 2, frames, shaman);
-    else if (cast === 'barrier') {
-      g.barrierUp = true;
-      frames.push({
-        game: clone(g),
-        text: `${shaman.name} raises the Barrier: it stands in front of the horde for your next possession.`,
-        side: 'horde',
-        actor: shaman.id,
-        tag: { ev: 'barrier', who: shaman.name },
-      });
-    }
-  } else if (shaman?.disabled)
-    frames.push({
-      game: clone(g),
-      text: `${shaman.name} is Disabled: no cast and no War Drum this turn.`,
-      side: 'party',
-      actor: shaman.id,
-      tag: disabledTag(shaman, 'cast'),
-    });
 }
 
 /** After the called play: the Chieftain Rallies goblins every other turn, and the berserk Troll Rampages. */

@@ -24,7 +24,6 @@ export interface PointSplit {
 
 /** Why an enemy that should act this turn doesn't: it's Disabled. */
 export type DisabledWhat =
-  | 'cast' // the Goblin Shaman (no cast, no War Drum)
   | 'vigor' // the Wight (no cast, no Unholy Vigor)
   | 'drops-out' // an actor in the called play
   | 'toll' // the Troll
@@ -42,7 +41,7 @@ export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snor
 export type Tag =
   // ---- The party's play ----
   /** A hero's step. bucket: the finisher's bucket points; noBucket: a finisher with none; evaded: the ids of enemies whose Dodge it used. */
-  | { ev: 'step'; fastBreak?: 'Crit' | 'Sure'; bucket?: number; noBucket?: boolean; evaded?: string[]; barrier?: boolean; split?: PointSplit }
+  | { ev: 'step'; fastBreak?: 'Crit' | 'Sure'; bucket?: number; noBucket?: boolean; evaded?: string[]; split?: PointSplit }
   /** An enemy (or object) goes down. who: its name; bounty: the Shaman's (or Wight's) bounty, by name. */
   | {
       ev: 'takedown';
@@ -87,7 +86,6 @@ export type Tag =
   | { ev: 'contest'; call: string; chance: number }
   | { ev: 'fast-break' }
   | { ev: 'disabled'; who: string; what: DisabledWhat }
-  | { ev: 'war-drum'; who: string }
   | { ev: 'command'; who: string; dark: boolean }
   /** The Hexer's Enervate, or the Crypt's Paralyzing Claws. */
   | { ev: 'enervate'; who: string; hero?: Cls; claws: boolean; drained: boolean; loseDodge: boolean }
@@ -95,7 +93,6 @@ export type Tag =
   | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch'; hero?: Cls; loseDodge: boolean }
   /** The Chieftain's Rally, or a Shaman calling the pack. */
   | { ev: 'summon'; who: string; n: number; rally: boolean }
-  | { ev: 'barrier'; who: string }
   | { ev: 'held'; what: HeldWhat; hero?: Cls }
   // ---- The Goblin Raid ----
   /** Damage to the gate. by: what dealt it. */

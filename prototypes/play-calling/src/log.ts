@@ -102,7 +102,6 @@ function partyLabel(b: LogBeat): string {
       const objective: Partial<Record<string, string>> = {
         grave: 'grave closed',
         phylactery: 'phylactery shattered',
-        wagon: 'loot wagon',
         charge: 'charge defused',
         chest: 'chest opened',
         trap: 'snare disarmed',

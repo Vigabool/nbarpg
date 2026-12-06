@@ -681,7 +681,6 @@ export type EnemyKind =
   | 'cutthroat'
   | 'ogre'
   | 'chieftain'
-  | 'wagon'
   | 'lich'
   | 'phylactery'
   | 'grave'
@@ -758,7 +757,6 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     icon: '🐺',
     job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Dodge: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
   },
-  wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
   charge: {
     name: 'Charge',
     icon: '💣',
@@ -797,7 +795,7 @@ export const moveBadge = (id: string, encounter?: string) => ENCOUNTER_CONTENT[e
 
 export interface HordeStep {
   actors: EnemyKind[];
-  kind: 'callPack' | 'warDrum' | 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'toss';
+  kind: 'callPack' | 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'toss';
   /** A pass the play can do without: with no one to make it, the finisher acts alone. */
   optional?: boolean;
 }

@@ -44,7 +44,7 @@ function snapBefore(r: SummaryReplay, k: number): Game {
 function koBoxes(e: Enemy, pts: number): Box[] {
   const base = Math.min(pts, e.points);
   const extra = pts - base;
-  const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : e.kind === 'wagon' ? 'Wagon' : 'Takedown';
+  const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : 'Takedown';
   const out: Box[] = [{ v: `+${base}`, cap: label, c: 'pts', n: base }];
   if (extra > 0) out.push({ v: `+${extra}`, cap: e.necro ? 'Ritual broken' : 'Bounty', c: 'pts', n: extra });
   return out;
@@ -109,8 +109,6 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
       k.row.boxes.push({ ...p, v: `+${total}`, n: total });
     }
   }
-  if (pre.barrierUp && !post.barrierUp) rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Absorbs it and breaks', c: 'note', wide: true }] });
-  else if (main?.target === 'barrier') rows.unshift({ name: 'Barrier', boxes: [{ cap: 'Takes it: no effect', c: 'note', wide: true }] });
   if (step?.noBucket && !rows.some((x) => x.boxes.some((b) => b.cap === 'Bucket'))) {
     const first = rows[0];
     if (first) first.boxes.push({ cap: 'No bucket', c: 'note' });
@@ -279,10 +277,8 @@ export function hordeRow(tag: Tag, text: string, pts: number): Row {
       return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
     case 'pillage':
       return { name: 'Pillage', boxes: [{ v: `${t.goblins}`, cap: 'Goblins', c: 'fx' }, ...P('Pillage')] };
-    case 'barrier':
-      return { name: short(t.who), boxes: [{ cap: 'Barrier', c: 'fx' }] };
     case 'disabled':
-      if (t.what === 'cast' || t.what === 'vigor' || t.what === 'drops-out')
+      if (t.what === 'vigor' || t.what === 'drops-out')
         return {
           name: short(t.who),
           boxes: [
@@ -297,8 +293,6 @@ export function hordeRow(tag: Tag, text: string, pts: number): Row {
       return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: 'Raise Dead', c: 'fx' }] };
     case 'switch':
       return { name: 'New call', boxes: [{ cap: t.call, c: 'note' }] };
-    case 'war-drum':
-      return { name: short(t.who), boxes: [{ v: '+2', cap: 'War Drum', c: 'fx' }] };
     case 'command':
       return { name: short(t.who), boxes: [{ v: '+3', cap: `${t.dark ? 'Dark ' : ''}Command`, c: 'fx' }] };
     case 'held':
@@ -500,13 +494,11 @@ function hordeLabel(text: string): string {
   if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
   if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
   if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
-  if ((x = m(/^(.+?) raises the Barrier/))) return `${short(x[1])}: Barrier up`;
   if ((x = m(/^(.+?) calls the pack: (\d+)/))) return `${short(x[1])}: Call the Pack (+${x[2]})`;
   if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
   if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
   if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;
   if ((x = m(/^The horde switches to (.+?)\.?$/))) return `New call: ${x[1]}`;
-  if ((x = m(/^(.+?) · War Drum/))) return `${short(x[1])}: War Drum (+2)`;
   if ((x = m(/^(.+?) · (Dark )?Command/))) return `${short(x[1])}: ${x[2] ?? ''}Command (+3)`;
   if (/^Sanctuary holds/.test(text))
     return /Death Bolt|Wail/.test(text) ? 'Sanctuary: blocks the bolt' : /loose dead/.test(text) ? 'Sanctuary: holds the dead' : 'Sanctuary: objective frozen';
@@ -529,7 +521,7 @@ interface Line {
   label: string;
   pts: number;
 }
-const OBJECTS = new Set(['charge', 'grave', 'phylactery', 'wagon', 'chest', 'trap']);
+const OBJECTS = new Set(['charge', 'grave', 'phylactery', 'chest', 'trap']);
 const plural = (n: string) => (/s$/.test(n) ? n : `${n}s`);
 /** "Sharpshooter, 3 Wolf Riders": names, with repeats counted. */
 function names(es: Enemy[]): string {
@@ -544,7 +536,7 @@ function downLabel(e: Enemy, count: number): string {
   if (e.kind === 'charge') return count > 1 ? `${count} charges destroyed` : 'Charge destroyed';
   if (e.kind === 'grave') return count > 1 ? `${count} graves closed` : 'Grave closed';
   if (e.kind === 'phylactery') return 'Phylactery shattered';
-  if (e.kind === 'wagon' || e.kind === 'chest' || e.kind === 'trap') return `${name} broken`;
+  if (e.kind === 'chest' || e.kind === 'trap') return `${name} broken`;
   return `${name} down`;
 }
 
