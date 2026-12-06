@@ -22,7 +22,7 @@ export const CLASS_INFO: Record<Cls, { name: string; role: string; icon: string;
 export type Enabler = (
   { kind: 'armor'; amount: number } | { kind: 'sure' } | { kind: 'crit' } | { kind: 'pierce' } | { kind: 'split' } | { kind: 'guided' }
 ) & {
-  /** Also makes the finisher Quick: it dodges the first horde hit this turn (Spacing). */
+  /** Also makes the finisher Dodge: it dodges the first horde hit this turn (Spacing). */
   quick?: boolean;
 };
 
@@ -62,7 +62,7 @@ export interface Move {
   amount?: number;
   /** Ignores Armor. */
   pierce?: boolean;
-  /** Can't be evaded by Quick. */
+  /** Can't be evaded by Dodge. */
   sure?: boolean;
   /** Doubled against a Taunted or Disabled target (Backstab). */
   doubleVsShaken?: boolean;
@@ -235,7 +235,7 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'strip',
     enabler: { kind: 'crit' },
-    action: 'Disables a Champion: out of the horde’s next play, and it loses its Taunt or Quick (Exposes the boss or a goblin instead)',
+    action: 'Disables a Champion: out of the horde’s next play, and it loses its Taunt or Dodge (Exposes the boss or a goblin instead)',
     enablerText: 'Crit (+50% damage)',
   }),
   M({
@@ -249,7 +249,7 @@ export const MOVES: Move[] = [
     enabler: { kind: 'sure' },
     action: '2 damage, and the target is Exposed',
     enablerText: 'Sure (can’t be evaded)',
-    note: 'A cheap hit that uses up a Quick.',
+    note: 'A cheap hit that uses up a Dodge.',
   }),
   M({
     id: 'backstab',
@@ -305,8 +305,8 @@ export const MOVES: Move[] = [
     damage: 2,
     targets: 'all',
     enabler: { kind: 'split', quick: true },
-    action: '2 damage to every enemy (uses up every Quick)',
-    enablerText: 'Split (+1 target), and the finisher is Quick (dodges the first hit)',
+    action: '2 damage to every enemy (uses up every Dodge)',
+    enablerText: 'Split (+1 target), and the finisher gets Dodge (dodges the first horde hit)',
   }),
   M({
     id: 'frost',
@@ -317,7 +317,7 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'slow',
     enabler: { kind: 'pierce' },
-    action: '4 damage, and the target is Slowed (loses Quick; its next hit deals half)',
+    action: '4 damage, and the target is Slowed (loses Dodge; its next hit deals half)',
     enablerText: 'Pierce (ignores Armor)',
   }),
   M({
@@ -383,7 +383,7 @@ export const MOVES: Move[] = [
     targets: 'primary',
     effect: 'slow',
     enabler: { kind: 'split' },
-    action: '3 damage, and the target is Slowed (loses Quick; its next hit deals half)',
+    action: '3 damage, and the target is Slowed (loses Dodge; its next hit deals half)',
     enablerText: 'Split (+1 target)',
   }),
   M({
@@ -477,8 +477,8 @@ export const TEMPLATES: Play[] = [
       { cls: 'rogue', move: 'strip' },
       { cls: 'wizard', move: 'lightning' },
     ],
-    tags: ['stop their play', 'vs Quick'],
-    blurb: 'Strip takes a Champion out of the horde’s play; a Crit Lightning Bolt is Sure, so Quick can’t dodge it.',
+    tags: ['stop their play', 'vs Dodge'],
+    blurb: 'Strip takes a Champion out of the horde’s play; a Crit Lightning Bolt is Sure, so Dodge can’t avoid it.',
   },
   {
     id: 'pick-and-pop',
@@ -517,8 +517,8 @@ export const TEMPLATES: Play[] = [
       { cls: 'wizard', move: 'spacing' },
       { cls: 'rogue', move: 'flurry' },
     ],
-    tags: ['vs Quick', 'vs a swarm'],
-    blurb: 'Spacing uses up every Quick, then the Flurry lands.',
+    tags: ['vs Dodge', 'vs a swarm'],
+    blurb: 'Spacing uses up every Dodge, then the Flurry lands.',
   },
   {
     id: 'regroup',
@@ -548,7 +548,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'ranger', move: 'doubleStrike' },
     ],
     tags: ['vs Champions', 'set up takedowns'],
-    blurb: 'Screen makes Double Strike Sure through Quick; it hits two Champions and Marks both for next possession’s takedowns.',
+    blurb: 'Screen makes Double Strike Sure through Dodge; it hits two Champions and Marks both for next possession’s takedowns.',
   },
   {
     id: 'twin-smite',
@@ -579,7 +579,7 @@ export const TEMPLATES: Play[] = [
       { cls: 'cleric', move: 'empower' },
       { cls: 'ranger', move: 'aimed' },
     ],
-    tags: ['vs Champions', 'vs Quick'],
+    tags: ['vs Champions', 'vs Dodge'],
     blurb: 'Spacing chips every enemy and Splits the shot; Empower’s Crit makes it a Piercing Aimed Shot on two targets: two Champions in one possession.',
   },
   {
@@ -606,9 +606,9 @@ export const TEMPLATES: Play[] = [
       { cls: 'cleric', move: 'empower' },
       { cls: 'warrior', move: 'anchor' },
     ],
-    tags: ['protect a hero', 'vs Quick'],
+    tags: ['protect a hero', 'vs Dodge'],
     blurb:
-      'Spacing clears Quick and Splits the Anchor onto a second target; Empower heals the most injured hero and adds Crit; Anchor Taunts every enemy, so the horde’s strikes go to the Warrior.',
+      'Spacing clears Dodge and Splits the Anchor onto a second target; Empower heals the most injured hero and adds Crit; Anchor Taunts every enemy, so the horde’s strikes go to the Warrior.',
   },
 ];
 
@@ -655,7 +655,7 @@ export const PLANS: { id: string; encounter: Encounter; name: string; idea: stri
     id: 'gh-gate',
     encounter: 'goblin-horde',
     name: 'Hold the Gate',
-    idea: 'Keep the gate standing: kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, and take the Chieftain late.',
+    idea: 'Keep the gate standing: kill the Sappers or defuse their charges, break the Shaman’s Earthquake, Fireball the ram crew, and take the Chieftain late.',
     playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
     path: 'gate',
   },
@@ -781,12 +781,12 @@ export const moveAction = (m: Move, encounter?: string) =>
   (encounter === 'dragon-lair' && FIRE_MOVES.includes(m.id) ? `${m.action} (half against dragonkin)` : m.action);
 /** A move's pass as this encounter plays it. */
 export const moveEnabler = (m: Move, encounter?: string) => (encounter === 'crypt' && m.cryptEnabler) || m.enablerText;
-/** A pass in a word or two, for move cards: Split + Quick for Spacing, Guided + Blessed in the Crypt. */
+/** A pass in a word or two, for move cards: Split + Dodge for Spacing, Guided + Blessed in the Crypt. */
 export function buffShort(m: Move, encounter?: string): string {
   if (!m.enabler) return '';
   if (m.enabler.kind === 'armor') return 'Armor';
   const base = (m.enablerText ?? '').split(' (')[0];
-  if (m.enabler.quick) return `${base} + Quick`;
+  if (m.enabler.quick) return `${base} + Dodge`;
   if (m.enabler.kind === 'guided' && encounter === 'crypt') return 'Guided + Blessed';
   return base;
 }
@@ -841,21 +841,21 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   },
   shaman: {
     name: 'Goblin Shaman',
-    icon: '⚡',
+    icon: '🌋',
     mirrors: 'assists leader',
-    job: 'Lightning Bolt: it charges for an enemy turn, then strikes the gate on the next. A hit of 6 or more while it’s about to strike (⚡ 1) breaks the spell and it starts over; a splash won’t. Disabled, it doesn’t charge.',
+    job: 'Earthquake: it charges for an enemy turn, then shakes the gate on the next. A hit of 6 or more while it’s about to strike (🌋 1) breaks the spell and it starts over; a splash won’t. Disabled, it doesn’t charge.',
   },
   hexer: {
     name: 'Goblin Hexer',
     icon: '🔮',
     mirrors: 'top scorer',
-    job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Quick. Hits when no one else can.',
+    job: 'Setup: Hex Exposes a hero for the finisher after it, and takes away its Dodge. Hits when no one else can.',
   },
   sharpshooter: {
     name: 'Goblin Sharpshooter',
     icon: '🎯',
     mirrors: 'second scorer',
-    job: 'The horde’s main hitter, from tip-off. Quick: the first hit on it each possession misses.',
+    job: 'The horde’s main hitter, from tip-off. Dodge: the first hit on it each possession misses.',
   },
   cutthroat: {
     name: 'Goblin Sapper',
@@ -867,7 +867,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
     name: 'Troll',
     icon: '🧌',
     mirrors: 'leading rebounder',
-    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once, and Quick can’t dodge it. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
+    job: 'Guards the Chieftain and never joins the horde’s plays. The toll: every finisher that damages the Chieftain or the Troll is hit back once, and Dodge can’t avoid it. Disabled, it takes no toll; Taunted, it hits the Warrior instead. If the Chieftain falls while it stands, it goes berserk: it can’t be Taunted or Disabled then.',
   },
   chieftain: {
     name: 'Goblin Chieftain',
@@ -878,7 +878,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   firebomber: {
     name: 'Goblin Firebomber',
     icon: '🔥',
-    job: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. Firepot: in the horde’s play, before the strike, 3 damage to every hero (Armor counts; Quick doesn’t dodge it). It scores nothing unless it takes a hero down, but it turns strikes into takedowns. A stop cancels it with the rest of the play.',
+    job: 'Arrives in Q2 with the Bugbear Brute and hides behind its Taunt. Firepot: in the horde’s play, before the strike, 3 damage to every hero (Armor counts; Dodge doesn’t avoid it). It scores nothing unless it takes a hero down, but it turns strikes into takedowns. A stop cancels it with the rest of the play.',
   },
   brute: {
     name: 'Bugbear Brute',
@@ -888,7 +888,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   wolf: {
     name: 'Wolf Rider',
     icon: '🐺',
-    job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Quick: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
+    job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Dodge: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
   },
   wagon: { name: 'Loot wagon', icon: '📦', job: 'A treasure chest: 3 points and 5 gold when broken. Armor 2. No bucket for hitting it.' },
   charge: {
@@ -925,7 +925,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Kobold Firecaller',
     icon: '🔥',
     mirrors: 'top scorer',
-    job: 'Setup: Scorch Exposes a hero for the hit after it, and takes away its Quick. Hits when no one else can.',
+    job: 'Setup: Scorch Exposes a hero for the hit after it, and takes away its Dodge. Hits when no one else can.',
   },
   sharpshooter: {
     name: 'Kobold Trapper',
@@ -937,7 +937,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Wyrmling',
     icon: '🦖',
     mirrors: 'steals leader',
-    job: 'Shiny Thief: once you have gold, it snatches some and runs for the hoard. Take it down before the next enemy turn or that gold is gone. Quick: the first hit on it each possession misses. Dragonkin: fire deals half.',
+    job: 'Shiny Thief: once you have gold, it snatches some and runs for the hoard. Take it down before the next enemy turn or that gold is gone. Dodge: the first hit on it each possession misses. Dragonkin: fire deals half.',
   },
   ogre: {
     name: 'Magma Drake',
@@ -964,12 +964,12 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   trap: {
     name: 'Snare',
     icon: '🪤',
-    job: 'A Kobold Trapper’s snare: it springs on the next enemy turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t. Quick can’t dodge it.',
+    job: 'A Kobold Trapper’s snare: it springs on the next enemy turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t. Dodge can’t avoid it.',
   },
   vent: {
     name: 'Fire vent',
     icon: '♨️',
-    job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Quick can’t dodge it.',
+    job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Dodge can’t avoid it.',
   },
   gorger: {
     name: 'Gorger',
@@ -1007,7 +1007,7 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Ghoul',
     icon: '🦴',
     mirrors: 'steals leader',
-    job: 'Setup: Paralyzing Claws take a touch from a hero (and its Quick) and add 2 to the next hit.',
+    job: 'Setup: Paralyzing Claws take a touch from a hero (and its Dodge) and add 2 to the next hit.',
   },
   ogre: {
     name: 'Shambling Mass',

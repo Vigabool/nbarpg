@@ -1,5 +1,5 @@
 /**
- * How often the horde's hits are stopped, and by what: one defender alone, a combination, a Quick dodge or a Steal.
+ * How often the horde's hits are stopped, and by what: one defender alone, a combination, a Dodge or a Steal.
  * Smart bot (the book's four plays, auto defense) on the 32 built rosters.
  * Run: ENC=crypt BOOK=a,b,c,d TUNE='{"protectArmor":8}' npx tsx prototypes/play-calling/scripts/stops.ts
  */
@@ -70,7 +70,7 @@ for (const w of full.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8))
         const r = runPossession(g, play, best.targetId, def);
         for (const f of r.frames) {
           if (/Rogue · Steal: picks/.test(f.text)) add('Steal (Rogue, after Close Out or a Mark)', true);
-          if (/is Quick and dodges/.test(f.text)) add('Quick dodge (Spacing)', true);
+          if (/Dodges it/.test(f.text)) add('Dodge (Spacing)', true);
           if (f.side !== 'horde' || !f.target || !CLASSES.includes(f.target as never)) continue;
           const m = f.text.match(/: (\d+) to the/);
           if (!m) continue;

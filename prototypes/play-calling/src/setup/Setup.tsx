@@ -672,7 +672,7 @@ export function EncounterScreen(props: {
                 </span>
               ) : (
                 <span className="small">
-                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and lightning
+                  Boss: {enemyInfo('chieftain', e).icon} <strong>{enemyInfo('chieftain', e).name}</strong> · the gate, the ram, Sappers and the Earthquake
                 </span>
               )}
               <details className="more" onClick={(ev) => ev.stopPropagation()}>
@@ -702,7 +702,7 @@ export function EncounterScreen(props: {
                       </Rich>
                     ) : (
                       <Rich>
-                        The ram, the Sappers’ charges and the Shaman’s lightning all hit the gate; your offense stops them, your defense stops the horde’s
+                        The ram, the Sappers’ charges and the Shaman’s Earthquake all hit the gate; your offense stops them, your defense stops the horde’s
                         plays. If the gate falls, the goblins pillage. The Chieftain stays out of reach until he has to strike; the Troll hits back every
                         finisher on him. Take him down and the army routs, but the Troll goes berserk. In Q2 a Bugbear Brute and a Goblin Firebomber arrive; at
                         halftime, Wolf Riders ride in whatever happened.

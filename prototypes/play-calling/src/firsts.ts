@@ -44,9 +44,9 @@ export const FIRSTS: First[] = [
   },
   {
     id: 'bolt',
-    title: '⚡ Lightning strikes next turn',
+    title: '🌋 Earthquake next turn',
     when: (g) => siege(g) && !!onField(g).find((e) => e.kind === 'shaman' && e.fuse === 1),
-    text: () => 'The Shaman’s Lightning Bolt hits the gate next turn. A hit of 6 or more on the Shaman this possession breaks it.',
+    text: () => 'The Shaman’s Earthquake hits the gate next turn. A hit of 6 or more on the Shaman this possession breaks it.',
   },
   {
     id: 'breach',
@@ -74,7 +74,7 @@ export const FIRSTS: First[] = [
     title: '👑 The Chieftain steps in',
     when: (g) => siege(g) && !!g.tuning.chiefAloof && !!onField(g).find((e) => e.kind === 'chieftain' && !e.aloof),
     text: () =>
-      'He’s the horde’s called finisher now, so you can hit him. Take him down and the army routs. The Troll hits back every finisher that damages him (Disable the Troll to skip it, or Taunt it onto the Warrior).',
+      'He’s the horde’s called finisher now, so you can hit him. Take him down and the army routs. The Troll hits back every finisher that damages him (Disable the Troll to skip it, or Taunt it onto the Warrior), and if he falls while the Troll stands, it goes berserk: take the Troll down first, or be ready for it.',
   },
   {
     id: 'rout',
@@ -88,7 +88,7 @@ export const FIRSTS: First[] = [
     title: '🐺 Wolf Riders',
     when: (g) => siege(g) && riders(g).length > 0,
     text: (g) =>
-      `Quick (the first hit on each misses) and ${g.tuning.wolfHp} HP. While the gate stands they torch it; after a breach or a rout they raid the town every turn. They don’t leave in a rout, so the game isn’t won until they’re down.`,
+      `Dodge (the first hit on each misses) and ${g.tuning.wolfHp} HP. While the gate stands they torch it; after a breach or a rout they raid the town every turn. They don’t leave in a rout, so the game isn’t won until they’re down.`,
   },
   {
     id: 'hunt',
@@ -150,7 +150,7 @@ export const FIRSTS: First[] = [
     id: 'steal',
     title: '🪙 The Wyrmling stole gold',
     when: (g) => !!g.lair && onField(g).some((e) => (e.carrying ?? 0) > 0),
-    text: () => 'Hit it before the next enemy turn and it drops the gold. Careful: it’s Quick, so the first hit on it misses.',
+    text: () => 'Hit it before the next enemy turn and it drops the gold. Careful: it has Dodge, so the first hit on it misses.',
   },
   {
     id: 'snare',
