@@ -4,7 +4,7 @@
  * Run: ENC=crypt npx tsx prototypes/play-calling/scripts/books.ts   (TOP=30 books go on to the rosters; ROSTERS=8 weeks)
  * SEASON=2026-27 builds the rosters from that season's weeks (the live one); the sample week is always 2025-26.
  * SALTS=4 (default) plays each built roster on that many dice seeds and prints a ± (standard error across seeds) after
- * each margin; SALTS=1 for a quick sweep. ASSIGN=suggest re-deals the heroes with Suggest (the scripts' way until Dec 6, 2026).
+ * each margin; the seeds run in parallel (JOBS, one process per core). SALTS=1 for a quick sweep on one core. ASSIGN=suggest re-deals the heroes with Suggest (the scripts' way until Dec 6, 2026).
  * Prints each book's margins and where its points come from, to find distinct plans that work.
  */
 import { CLASSES, REFERENCE_PLAYS, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
@@ -90,13 +90,15 @@ const books = process.env.BOOKS
       [...TEMPLATES, ...REFERENCE_PLAYS].filter((t) => !exclude.includes(t.id) && !t.steps.some((s) => bench.includes(s.cls))),
       4,
     ).filter((b) => CLASSES.every((c) => bench.includes(c) || b.some((p) => p.steps.some((s) => s.cls === c))));
-const scored = books.map((b) => {
+// A seed shard (seeds.ts runSeeds) gets the parent's finalists in TOPBOOKS and skips the sample-week screening.
+const childTop = process.env.TOPBOOKS ? (JSON.parse(process.env.TOPBOOKS) as string[][]) : null;
+const scored = (childTop ? [] : books).map((b) => {
   const n = playGame(b, 'normal');
   const h = playGame(b, 'hard');
   return { b, sample: n.score.party - n.score.horde + h.score.party - h.score.horde };
 });
 scored.sort((a, b) => b.sample - a.sample);
-const top = scored.slice(0, Number(process.env.TOP ?? 30));
+const top = childTop ? childTop.map((ids) => ({ b: ids.map(byId), sample: 0 })) : scored.slice(0, Number(process.env.TOP ?? 30));
 
 // Built rosters: the same weeks and drafts as sim.ts ROSTERS (balance, offense, defense, flexibility), set up as the app does.
 const { builtRosters } = await import('../src/setup/auto');
@@ -108,9 +110,43 @@ const weeks: WeekData[] = builtRosters(full, ENC, {
 // SALTS=4 (the default) plays each built roster with that many dice seeds (seed 0 first, so SALTS=1 gives the old
 // one-seed numbers). One seed's 32-roster average moves by up to about 11 points with the dice; the ± after each
 // margin is the standard error across seeds (dice only: the rosters are fixed).
-const { SALTS, saltOf, seedError } = await import('./seeds');
-const runs = weeks.flatMap((w) => Array.from({ length: SALTS }, (_, i) => ({ w, seed: i })));
-for (const t of top) {
+// The seeds run in parallel (JOBS processes, one per core by default; see seeds.ts).
+const { SALTS, saltOf, seedError, runSeeds } = await import('./seeds');
+
+/** What the report reads from a finished game: small and JSON-safe, so a seed shard can send it back. */
+function summary(g: Game) {
+  const lair = g.lair;
+  return {
+    score: g.score,
+    possession: g.possession,
+    mercy: !!g.mercy,
+    heroes: Object.fromEntries(Object.entries(g.stats.heroes).map(([k, v]) => [k, v.pts])),
+    party: { stops: g.stats.party.stops, takedowns: g.stats.party.takedowns },
+    horde: g.stats.horde as Record<string, number>,
+    siege: g.siege ? { routed: !!g.siege.routed, breached: !!g.siege.gate.breached, routedOn: routAt.get(g) } : undefined,
+    broken: g.ritual?.phase === 'broken',
+    lair: lair
+      ? { awake: lair.awake, wokeAt: lair.wokeAt, wokeBy: lair.wokeBy, slain: !!lair.slain, opened: lair.opened, kept: lair.kept, gorger: lair.gorger }
+      : undefined,
+  };
+}
+const records = await runSeeds(
+  (seed) =>
+    weeks.flatMap((w, wi) => {
+      setWeek(w);
+      return top.map((t, bi) => ({
+        bi,
+        wi,
+        seed,
+        gn: summary(playGame(t.b, 'normal', saltOf(seed))),
+        gh: summary(playGame(t.b, 'hard', saltOf(seed))),
+      }));
+    }),
+  { TOPBOOKS: JSON.stringify(top.map((t) => t.b.map((p) => p.id))) },
+);
+const runs = weeks.flatMap((_, wi) => Array.from({ length: SALTS }, (_, seed) => ({ wi, seed })));
+for (const [bi, t] of top.entries()) {
+  const mine = records.filter((r) => r.bi === bi).sort((a, b) => a.wi - b.wi || a.seed - b.seed);
   const nBy = new Array<number>(SALTS).fill(0);
   const hBy = new Array<number>(SALTS).fill(0);
   let n = 0;
@@ -140,24 +176,21 @@ for (const t of top) {
   let kept = 0;
   // The Gorger (both difficulties): how big it rose, how often it went down and when, swallows, lunges broken, cut-outs.
   const gor = { n: 0, size: 0, down: 0, downAt: 0, swallows: 0, breaks: 0, cuts: 0 };
-  for (const { w, seed } of runs) {
-    setWeek(w);
-    const gn = playGame(t.b, 'normal', saltOf(seed));
-    const gh = playGame(t.b, 'hard', saltOf(seed));
+  for (const { seed, gn, gh } of mine) {
     n += gn.score.party - gn.score.horde;
     h += gh.score.party - gh.score.horde;
     nBy[seed] += (gn.score.party - gn.score.horde) / weeks.length;
     hBy[seed] += (gh.score.party - gh.score.horde) / weeks.length;
     nw += gn.score.party > gn.score.horde ? 1 : 0;
-    for (const [k, v] of Object.entries(gn.stats.heroes)) pts[k] = (pts[k] ?? 0) + v.pts;
-    stops += gn.stats.party.stops;
-    tk += gn.stats.party.takedowns;
+    for (const [k, v] of Object.entries(gn.heroes)) pts[k] = (pts[k] ?? 0) + v;
+    stops += gn.party.stops;
+    tk += gn.party.takedowns;
     // The Crypt: the ritual broken. The Goblin Raid: the army routed (and, separately, the gate breached).
-    broke += (gn.siege ? +gn.siege.routed : gn.ritual?.phase === 'broken' ? 1 : 0) + (gh.siege ? +gh.siege.routed : gh.ritual?.phase === 'broken' ? 1 : 0);
-    breach += +!!gn.siege?.gate.breached + +!!gh.siege?.gate.breached;
-    if (routAt.has(gh)) {
+    broke += (gn.siege ? +gn.siege.routed : +gn.broken) + (gh.siege ? +gh.siege.routed : +gh.broken);
+    breach += +!!gn.siege?.breached + +!!gh.siege?.breached;
+    if (gh.siege?.routedOn) {
       routs += 1;
-      routsAt += routAt.get(gh)!;
+      routsAt += gh.siege.routedOn;
     }
     for (const x of [gn, gh])
       if (x.lair) {
@@ -189,7 +222,7 @@ for (const t of top) {
       destroyedAt += gh.possession;
     }
     close += (Math.abs(gn.score.party - gn.score.horde) <= 8 ? 1 : 0) + (Math.abs(gh.score.party - gh.score.horde) <= 8 ? 1 : 0);
-    for (const [k, v] of Object.entries(gn.stats.horde)) horde[k] = (horde[k] ?? 0) + (v as number);
+    for (const [k, v] of Object.entries(gn.horde)) horde[k] = (horde[k] ?? 0) + v;
   }
   const per = (x: number) => (x / runs.length).toFixed(1);
   const both = (x: number) => (x / (2 * runs.length)).toFixed(1);

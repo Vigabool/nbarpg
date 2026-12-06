@@ -3,7 +3,7 @@
  * Run: npx tsx prototypes/play-calling/scripts/sim.ts
  * A cold night for one hero on the sample week: OFFNIGHT=wizard (with or without ENC=crypt).
  * Rosters a player might build (set up as the app does: auto-draft, its heroes, Smart pick) for the first N weeks:
- * ROSTERS=6 npx tsx …/sim.ts, each on SALTS dice seeds (default 4; SALTS=1 for the old one-seed numbers, ASSIGN=suggest
+ * ROSTERS=6 npx tsx …/sim.ts, each on SALTS dice seeds, in parallel (default 4; JOBS=1 for one process; SALTS=1 for the old one-seed numbers, ASSIGN=suggest
  * to re-deal the heroes with Suggest as the scripts did before Dec 6, 2026)
  * (SEASON=2026-27 for that season's weeks; 2025-26 by default)
  */
@@ -139,7 +139,7 @@ if (process.env.ROSTERS) {
   const { PICK_WEIGHTS } = await import('../src/setup/picks');
   const { autoSetup } = await import('../src/setup/auto');
   // SALTS=4 (the default): each roster plays that many dice seeds; the ± is the standard error across seeds (see seeds.ts).
-  const { SALTS, saltOf, seedError } = await import('./seeds');
+  const { SALTS, saltOf, seedError, runSeeds } = await import('./seeds');
   const bySeed = { normal: [[], []], hard: [[], []] } as Record<Difficulty, number[][]>;
   for (const d of ['normal', 'hard'] as Difficulty[]) bySeed[d] = [new Array<number>(SALTS).fill(0), new Array<number>(SALTS).fill(0)];
   type WeekData = import('../src/week').WeekData;
@@ -154,11 +154,11 @@ if (process.env.ROSTERS) {
   const weeks = full.weeks.filter((w) => w.gameIds.length > 0).slice(0, Number(process.env.ROSTERS) || 6);
   const rows: string[] = [];
   const totals = { normal: [0, 0, 0], hard: [0, 0, 0] } as Record<Difficulty, number[]>;
-  let games = 0;
   const touchTotals: number[] = [];
+  const enc = process.env.ENC ?? 'goblin-horde';
+  const rosters: { w: number; mode: string; week: WeekData; touches: number }[] = [];
   for (const w of weeks)
     for (const mode of modes) {
-      const enc = process.env.ENC ?? 'goblin-horde';
       let week: WeekData;
       if (mainPicks) {
         const view = formView(full, w.index);
@@ -173,30 +173,41 @@ if (process.env.ROSTERS) {
         if (!set) continue;
         week = set.week;
       }
-      games++;
-      setWeek(week);
       const tuning = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
       const touches = week.heroes.reduce((s2, h) => s2 + (h.out ? 0 : Math.max(2, Math.round(h.trueUsage / tuning.usagePerTouch))), 0);
       touchTotals.push(touches);
-      for (let seed = 0; seed < SALTS; seed++)
-        for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
-          salt = saltOf(seed);
-          const e = play(difficulty, 'expert', 1);
-          const sm = play(difficulty, 'smart', 1);
-          bySeed[difficulty][0][seed] += e.party - e.horde;
-          bySeed[difficulty][1][seed] += sm.party - sm.horde;
-          if (process.env.DEBUG)
-            console.log(
-              `  ${difficulty} expert horde ${JSON.stringify(e.stats.horde)} ritual ${JSON.stringify(e.ritual)} party ${JSON.stringify(e.stats.party)} | smart horde ${JSON.stringify(sm.stats.horde)} ritual ${sm.ritual.phase}`,
-            );
-          totals[difficulty][0] += e.party - e.horde;
-          totals[difficulty][1] += sm.party - sm.horde;
-          totals[difficulty][2] += e.party > e.horde ? 1 : 0;
-          rows.push(
-            `week ${w.index} ${mode} ${difficulty}${SALTS > 1 ? ` seed ${seed}` : ''}: expert ${e.party}-${e.horde}, smart ${sm.party}-${sm.horde} · touches ${touches} · heroes ${week.heroes.map((h) => `${h.cls[0]}:${h.tier}`).join(' ')}`,
-          );
-        }
+      rosters.push({ w: w.index, mode, week, touches });
     }
+  const games = rosters.length;
+  const DIFFS: Difficulty[] = ['normal', 'hard'];
+  /** What the report reads from a game: JSON-safe, so a seed shard can send it back. */
+  const brief = (r: ReturnType<typeof play>) => ({ party: r.party, horde: r.horde, hordeStats: r.stats.horde, partyStats: r.stats.party, ritual: r.ritual });
+  // The seeds run in parallel (JOBS processes, one per core by default; see seeds.ts).
+  const records = await runSeeds((seed) =>
+    rosters.flatMap((r, ri) => {
+      setWeek(r.week);
+      return DIFFS.map((difficulty) => {
+        salt = saltOf(seed);
+        return { ri, seed, difficulty, e: brief(play(difficulty, 'expert', 1)), sm: brief(play(difficulty, 'smart', 1)) };
+      });
+    }),
+  );
+  records.sort((a, b) => a.ri - b.ri || a.seed - b.seed || DIFFS.indexOf(a.difficulty) - DIFFS.indexOf(b.difficulty));
+  for (const { ri, seed, difficulty, e, sm } of records) {
+    const r = rosters[ri];
+    bySeed[difficulty][0][seed] += e.party - e.horde;
+    bySeed[difficulty][1][seed] += sm.party - sm.horde;
+    if (process.env.DEBUG)
+      console.log(
+        `  ${difficulty} expert horde ${JSON.stringify(e.hordeStats)} ritual ${JSON.stringify(e.ritual)} party ${JSON.stringify(e.partyStats)} | smart horde ${JSON.stringify(sm.hordeStats)} ritual ${sm.ritual.phase}`,
+      );
+    totals[difficulty][0] += e.party - e.horde;
+    totals[difficulty][1] += sm.party - sm.horde;
+    totals[difficulty][2] += e.party > e.horde ? 1 : 0;
+    rows.push(
+      `week ${r.w} ${r.mode} ${difficulty}${SALTS > 1 ? ` seed ${seed}` : ''}: expert ${e.party}-${e.horde}, smart ${sm.party}-${sm.horde} · touches ${r.touches} · heroes ${r.week.heroes.map((h) => `${h.cls[0]}:${h.tier}`).join(' ')}`,
+    );
+  }
   if (process.env.VERBOSE) console.log(rows.join('\n'));
   const sorted = [...touchTotals].sort((a, b) => a - b);
   console.log(`touches a game: median ${sorted[Math.floor(sorted.length / 2)]}, range ${sorted[0]}–${sorted[sorted.length - 1]} (${games} rosters)`);
