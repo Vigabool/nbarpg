@@ -50,6 +50,11 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Bots.** The *smart* bot plays a four-play book with automatic defense and an Iso when the book runs dry. The *expert* bot plays every saved play plus Isos. Since defense became a count, the expert's defense search has nothing to choose, and it now scores worse than the smart bot on some plans. **Treat the smart bot as the reference.**
 
+**Built rosters and dice seeds (Dec 6).** The 32 built rosters (the first 8 weeks of 2025–26 × the four draft modes) come from `autoSetup`/`builtRosters` in `src/setup/auto.ts`, the same setup a player gets by tapping through: auto-draft on the week's form view, the drafted slots as the heroes when every hero plays (the app skips the Heroes step then), Smart pick. Every script uses it. Until Dec 6 the scripts re-dealt the heroes with Suggest, which moved one starter in five; `ASSIGN=suggest` still does. One dice seed per roster was too noisy to read: over 8 seeds, the Crypt's 32-roster average ran 12.1 to 23.5 on Normal and 2.3 to 12.0 on Hard. So `books.ts` and `sim.ts` play each built roster on `SALTS` seeds (default 4; seed 0 first, so `SALTS=1` gives the old numbers) and print a ± after each margin: the standard error across seeds. Treat a difference smaller than about twice the ± as noise. The suggested books on this footing, Normal / Hard (old way: one seed, Suggest heroes):
+- Goblin Raid **+10.0 ±1.6 / +2.3 ±1.3** (+9.0 / −2.3), close 27%
+- Crypt **+20.1 ±1.8 / +8.4 ±0.7** (+17.5 / +8.5), close 23%
+- Dragon's Lair **+15.6 ±0.8 / +2.4 ±1.1** (+17.5 / +2.8), close 37%
+
 **The builder bot** (Dec 5, `buildCall` in the engine; the user's idea: "I create plays on the fly in every game"). It designs each possession's play from the heroes' moves instead of picking from a book: a beam search that starts from every finisher alone and every library play on every target, then adds one enabler at a time at any place before the finisher, keeping the best `BOT.builderBeam` (12) at each length, up to four steps. Each step costs `BOT.touchCost` (1) × possessions left ÷ the hero's touches left, so it saves a scarce hero; at 0 it burns touches early and does worse in the Lair. It uses the same one-turn scoring as the smart bot (`project`), any path, and the specials a hero has. About 3 seconds a game (the smart bot is about 0.15). Run it with `BUILDER=1` in `books.ts` (the book only feeds the halftime adjustment) or the `builder` line in `sim.ts`.
 - **Smart bot (suggested book) → builder, 32 built rosters, Normal / Hard (close games):** Goblin Raid +4.9 / −6.8 → **+42.4 / +36.8** (11%); Crypt +15.5 / +8.3 → **+52.7 / +44.3** (2%); Lair +14.3 / −0.5 → **+27.6 / +15.1** (6%; 2.3 chests and 57 gold kept, it woke the dragon in every game at about P9).
 - **Sample week, Hard, builder (cold Wizard):** Goblin 79–27 (79–31), Crypt 81–54 (81–54), Lair 76–63 (72–47). The user's Hard playtests: Goblin +8 to +44, Crypt +20 to +38, Lair +1 to +29. So the builder plays at about the user's level in the Crypt and the Lair, and well above it in the Goblin Raid: it clears the Sapper, Shaman, Hexer and Sharpshooter by P5 (with Shadowstep and Last Stand), never routs the army, and the horde scores about 1 a possession after that (the "free window" below, played to the end).
@@ -68,7 +73,8 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 
 **Scripts** (run from the repo root with `npx tsx`):
 
-- `prototypes/play-calling/scripts/books.ts`: the smart bot on the sample week, then the best books on the 32 built rosters. Prints margins, stops, takedown points, close %, and how often the ritual broke.
+- `prototypes/play-calling/scripts/books.ts`: the smart bot on the sample week, then the best books on the 32 built rosters (4 seeds each). Prints margins with their ±, stops, takedown points, close %, and how often the ritual broke.
+  - `SALTS=1` for a quick sweep (one seed, about a quarter of the time), `ASSIGN=suggest` for the old hero deal
   - `ENC=crypt`
   - `BOOKS="a,b,c,d;e,f,g,h"` scores given books (ids from the library or `REFERENCE_PLAYS`)
   - otherwise it searches every four-play book that uses all five heroes (`TOP=60`, `EXCLUDE=critical-taunt`, `BENCH=warrior,rogue`)
@@ -78,12 +84,12 @@ Commits end with the session trailer the harness gives (Co-Authored-By, Claude-S
 - `prototypes/play-calling/scripts/sim.ts`: the sample week, both bots.
   - `ENC=crypt`
   - `STRATEGY=<plan id>` (from `PLANS` in `content.ts`), or `PLAYBOOK=a,b,c,d`
-  - `ROSTERS=8 MODES=balance,offense,defense,flexibility` for the built rosters
+  - `ROSTERS=8 MODES=balance,offense,defense,flexibility` for the built rosters (`SALTS`, `ASSIGN` as in `books.ts`)
   - `OFFNIGHT=wizard` for a cold-shooter night
   - `TUNE=…`, `DEBUG=1`, `VERBOSE=1`
 - `prototypes/play-calling/scripts/stops.ts`: how often horde hits are stopped, by source. It was written for the per-hero defense; it still runs, but most of its categories no longer apply.
-- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes alone, over 30 beside other runs: a background command is stopped at 30, so run its last plans on their own if it is cut off). Writes to stdout. Its output is the tracker's `plans2.txt`.
-- `books.ts` runs take 5–15 seconds each, so sweep a grid in parallel: a jobs file of `setting|book|…` lines through `xargs -d '\n' -P 4` (plain `xargs` strips the quotes from JSON in `TUNE` and `BOT`).
+- `prototypes/play-calling/tools/plans.sh`: every plan, both bots, sample week and built rosters, for both encounters (about 15 minutes alone at `SALTS=1`; the default 4 seeds take about four times as long, past the 30-minute limit on a background command, so run it in parts or with `SALTS=2`). Writes to stdout. Its output is the tracker's `plans2.txt`.
+- `books.ts` runs take 5–15 seconds each at `SALTS=1` (20–60 at the default 4), so sweep a grid in parallel: a jobs file of `setting|book|…` lines through `xargs -d '\n' -P 4` (plain `xargs` strips the quotes from JSON in `TUNE` and `BOT`).
 - `prototypes/play-calling/tools/tune.sh "<label>" '<tuning JSON>'`: one-line smart-bot check of the Goblin Raid's suggested book (Hold the Gate path) and the Crypt's suggested book. Good for sweeping a grid in parallel.
 - For one-off questions (score by half, a traced game, a reproduction), write a throwaway script in `prototypes/play-calling/scripts/tmp-*.ts`, run it and delete it. Imports need the repo-relative paths those scripts use.
 

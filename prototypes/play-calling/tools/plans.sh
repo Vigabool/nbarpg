@@ -1,6 +1,7 @@
 #!/bin/bash
 # Each plan (and the default playbook as a baseline) on the sample week and 32 built rosters, both bots.
-# Every plan plays its own bot path (PLANS in content.ts). About 15 minutes; run it in the background.
+# Every plan plays its own bot path (PLANS in content.ts). About 15 minutes at SALTS=1, four times that at the default
+# 4 seeds (sim.ts): past the 30-minute limit on a background command, so run it in parts or with SALTS=2.
 cd /home/user/nbarpg
 run() { # $1 label, $2 encounter, $3 strategy (may be empty)
   echo "=== $1 ($2)"

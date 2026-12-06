@@ -3,6 +3,8 @@
  * auto defense, an Iso when the book runs dry) on the sample week, then the best on built rosters.
  * Run: ENC=crypt npx tsx prototypes/play-calling/scripts/books.ts   (TOP=30 books go on to the rosters; ROSTERS=8 weeks)
  * SEASON=2026-27 builds the rosters from that season's weeks (the live one); the sample week is always 2025-26.
+ * SALTS=4 (default) plays each built roster on that many dice seeds and prints a ± (standard error across seeds) after
+ * each margin; SALTS=1 for a quick sweep. ASSIGN=suggest re-deals the heroes with Suggest (the scripts' way until Dec 6, 2026).
  * Prints each book's margins and where its points come from, to find distinct plans that work.
  */
 import { CLASSES, REFERENCE_PLAYS, TEMPLATES, planPlay, type BotPath, type Play } from '../src/content';
@@ -36,8 +38,8 @@ const full = process.env.SEASON ? loadSeasonFile(process.env.SEASON) : sampleSea
 
 /** The possession each game's army routed on (the Goblin Raid), for the report. */
 const routAt = new WeakMap<Game, number>();
-function playGame(book: Play[], difficulty: Difficulty): Game {
-  let g = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty);
+function playGame(book: Play[], difficulty: Difficulty, salt = 0): Game {
+  let g = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
   let routedOn = 0;
   while (g.phase !== 'final') {
     if (!routedOn && g.siege?.routed) routedOn = g.possession;
@@ -103,7 +105,14 @@ const weeks: WeekData[] = builtRosters(full, ENC, {
   assign: process.env.ASSIGN === 'suggest' ? 'suggest' : 'app',
 }).map((s) => s.week);
 
+// SALTS=4 (the default) plays each built roster with that many dice seeds (seed 0 first, so SALTS=1 gives the old
+// one-seed numbers). One seed's 32-roster average moves by up to about 11 points with the dice; the ± after each
+// margin is the standard error across seeds (dice only: the rosters are fixed).
+const { SALTS, saltOf, seedError } = await import('./seeds');
+const runs = weeks.flatMap((w) => Array.from({ length: SALTS }, (_, i) => ({ w, seed: i })));
 for (const t of top) {
+  const nBy = new Array<number>(SALTS).fill(0);
+  const hBy = new Array<number>(SALTS).fill(0);
   let n = 0;
   let h = 0;
   let nw = 0;
@@ -131,12 +140,14 @@ for (const t of top) {
   let kept = 0;
   // The Gorger (both difficulties): how big it rose, how often it went down and when, swallows, lunges broken, cut-outs.
   const gor = { n: 0, size: 0, down: 0, downAt: 0, swallows: 0, breaks: 0, cuts: 0 };
-  for (const w of weeks) {
+  for (const { w, seed } of runs) {
     setWeek(w);
-    const gn = playGame(t.b, 'normal');
-    const gh = playGame(t.b, 'hard');
+    const gn = playGame(t.b, 'normal', saltOf(seed));
+    const gh = playGame(t.b, 'hard', saltOf(seed));
     n += gn.score.party - gn.score.horde;
     h += gh.score.party - gh.score.horde;
+    nBy[seed] += (gn.score.party - gn.score.horde) / weeks.length;
+    hBy[seed] += (gh.score.party - gh.score.horde) / weeks.length;
     nw += gn.score.party > gn.score.horde ? 1 : 0;
     for (const [k, v] of Object.entries(gn.stats.heroes)) pts[k] = (pts[k] ?? 0) + v.pts;
     stops += gn.stats.party.stops;
@@ -180,14 +191,14 @@ for (const t of top) {
     close += (Math.abs(gn.score.party - gn.score.horde) <= 8 ? 1 : 0) + (Math.abs(gh.score.party - gh.score.horde) <= 8 ? 1 : 0);
     for (const [k, v] of Object.entries(gn.stats.horde)) horde[k] = (horde[k] ?? 0) + (v as number);
   }
-  const per = (x: number) => (x / weeks.length).toFixed(1);
-  const both = (x: number) => (x / (2 * weeks.length)).toFixed(1);
+  const per = (x: number) => (x / runs.length).toFixed(1);
+  const both = (x: number) => (x / (2 * runs.length)).toFixed(1);
   const lairLine =
     ENC === 'dragon-lair'
-      ? ` | woke ${Math.round((woke / (2 * weeks.length)) * 100)}%${woke ? ` at P${(wokeAt / woke).toFixed(1)}, ${ambush} by ambush` : ''} slain ${Math.round((slain / (2 * weeks.length)) * 100)}%${slain ? ` (hard ${Math.round((slainHard / weeks.length) * 100)}%) at P${(slainAt / slain).toFixed(1)}` : ''} chests ${both(opened)} gold kept ${both(kept)}${gor.n ? ` | gorger ${(gor.size / gor.n).toFixed(0)} HP, down ${Math.round((gor.down / gor.n) * 100)}%${gor.down ? ` at P${(gor.downAt / gor.down).toFixed(1)}` : ''}, swallows ${(gor.swallows / gor.n).toFixed(1)}, breaks ${(gor.breaks / gor.n).toFixed(1)}, cut out ${(gor.cuts / gor.n).toFixed(1)}` : ''}`
+      ? ` | woke ${Math.round((woke / (2 * runs.length)) * 100)}%${woke ? ` at P${(wokeAt / woke).toFixed(1)}, ${ambush} by ambush` : ''} slain ${Math.round((slain / (2 * runs.length)) * 100)}%${slain ? ` (hard ${Math.round((slainHard / runs.length) * 100)}%) at P${(slainAt / slain).toFixed(1)}` : ''} chests ${both(opened)} gold kept ${both(kept)}${gor.n ? ` | gorger ${(gor.size / gor.n).toFixed(0)} HP, down ${Math.round((gor.down / gor.n) * 100)}%${gor.down ? ` at P${(gor.downAt / gor.down).toFixed(1)}` : ''}, swallows ${(gor.swallows / gor.n).toFixed(1)}, breaks ${(gor.breaks / gor.n).toFixed(1)}, cut out ${(gor.cuts / gor.n).toFixed(1)}` : ''}`
       : '';
   console.log(
-    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)} (${nw}/${weeks.length}) hard ${per(h)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * weeks.length)) * 100)}%${lairLine} | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * weeks.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * weeks.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / weeks.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
+    `${t.b.map((p) => p.id).join(',')} | sample ${t.sample} | built normal ${per(n)}${seedError(nBy)} (${nw}/${runs.length}) hard ${per(h)}${seedError(hBy)} | stops ${per(stops)} | takedown pts ${per(tk)} | close ${Math.round((close / (2 * runs.length)) * 100)}%${lairLine} | ${ENC === 'crypt' ? 'broke' : 'routed'} ${Math.round((broke / (2 * runs.length)) * 100)}%${ENC === 'crypt' ? '' : ` breached ${Math.round((breach / (2 * runs.length)) * 100)}%`} ${routs ? ` | hard rout at P${(routsAt / routs).toFixed(1)}` : ''} | destroyed (hard) ${Math.round((destroyed / runs.length) * 100)}%${destroyed ? ` at P${(destroyedAt / destroyed).toFixed(1)}` : ''} | heroes ${Object.entries(
       pts,
     )
       .map(([k, v]) => `${k.slice(0, 2)}:${per(v)}`)

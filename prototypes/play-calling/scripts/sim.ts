@@ -2,7 +2,9 @@
  * Plays the prototype's Goblin Raid with simple bots and prints the numbers the concept doc asks for.
  * Run: npx tsx prototypes/play-calling/scripts/sim.ts
  * A cold night for one hero on the sample week: OFFNIGHT=wizard (with or without ENC=crypt).
- * Rosters a player might build (auto-draft, suggested heroes, Smart pick) for the first N weeks: ROSTERS=6 npx tsx …/sim.ts
+ * Rosters a player might build (set up as the app does: auto-draft, its heroes, Smart pick) for the first N weeks:
+ * ROSTERS=6 npx tsx …/sim.ts, each on SALTS dice seeds (default 4; SALTS=1 for the old one-seed numbers, ASSIGN=suggest
+ * to re-deal the heroes with Suggest as the scripts did before Dec 6, 2026)
  * (SEASON=2026-27 for that season's weeks; 2025-26 by default)
  */
 import { PLANS, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
@@ -48,8 +50,11 @@ function bestDefense(g: Game, play: Play, target: string): Defense {
   return autoDefense(g, new Set(play.steps.map((s) => s.cls)));
 }
 
+/** The dice salt for the games `play` starts (the built rosters play several; the sample week plays 0). */
+let salt = 0;
+
 function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
-  let g: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty);
+  let g: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
   let rnd = seed;
   const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
   const gaps: number[] = [];
@@ -122,8 +127,8 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
 }
 
 if (process.env.ROSTERS) {
-  // Rosters a player might build: auto-drafted under the cap (balance), suggested heroes, Smart-picked games,
-  // for the first weeks of 2025-26. Each week is played by the expert and smart bots.
+  // Rosters a player might build (autoSetup: auto-drafted under the cap, the heroes as the app sets them, Smart-picked
+  // games) for the first weeks of 2025-26. Each is played by the expert and smart bots on SALTS seeds.
   const { loadSeasonFile } = await import('../../../scripts/load-season');
   const { formView } = await import('../../../src/data/form');
   const { autoDraft } = await import('../../../src/app/autoDraft');
@@ -133,6 +138,10 @@ if (process.env.ROSTERS) {
   const { buildWeek } = await import('../src/setup/buildWeek');
   const { PICK_WEIGHTS } = await import('../src/setup/picks');
   const { autoSetup } = await import('../src/setup/auto');
+  // SALTS=4 (the default): each roster plays that many dice seeds; the ± is the standard error across seeds (see seeds.ts).
+  const { SALTS, saltOf, seedError } = await import('./seeds');
+  const bySeed = { normal: [[], []], hard: [[], []] } as Record<Difficulty, number[][]>;
+  for (const d of ['normal', 'hard'] as Difficulty[]) bySeed[d] = [new Array<number>(SALTS).fill(0), new Array<number>(SALTS).fill(0)];
   type WeekData = import('../src/week').WeekData;
   // PICKW='{"touch":1.5}' tries other pick weights.
   const pw = { ...PICK_WEIGHTS, ...JSON.parse(process.env.PICKW ?? '{}') };
@@ -169,27 +178,35 @@ if (process.env.ROSTERS) {
       const tuning = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
       const touches = week.heroes.reduce((s2, h) => s2 + (h.out ? 0 : Math.max(2, Math.round(h.trueUsage / tuning.usagePerTouch))), 0);
       touchTotals.push(touches);
-      for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
-        const e = play(difficulty, 'expert', 1);
-        const sm = play(difficulty, 'smart', 1);
-        if (process.env.DEBUG)
-          console.log(
-            `  ${difficulty} expert horde ${JSON.stringify(e.stats.horde)} ritual ${JSON.stringify(e.ritual)} party ${JSON.stringify(e.stats.party)} | smart horde ${JSON.stringify(sm.stats.horde)} ritual ${sm.ritual.phase}`,
+      for (let seed = 0; seed < SALTS; seed++)
+        for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
+          salt = saltOf(seed);
+          const e = play(difficulty, 'expert', 1);
+          const sm = play(difficulty, 'smart', 1);
+          bySeed[difficulty][0][seed] += e.party - e.horde;
+          bySeed[difficulty][1][seed] += sm.party - sm.horde;
+          if (process.env.DEBUG)
+            console.log(
+              `  ${difficulty} expert horde ${JSON.stringify(e.stats.horde)} ritual ${JSON.stringify(e.ritual)} party ${JSON.stringify(e.stats.party)} | smart horde ${JSON.stringify(sm.stats.horde)} ritual ${sm.ritual.phase}`,
+            );
+          totals[difficulty][0] += e.party - e.horde;
+          totals[difficulty][1] += sm.party - sm.horde;
+          totals[difficulty][2] += e.party > e.horde ? 1 : 0;
+          rows.push(
+            `week ${w.index} ${mode} ${difficulty}${SALTS > 1 ? ` seed ${seed}` : ''}: expert ${e.party}-${e.horde}, smart ${sm.party}-${sm.horde} · touches ${touches} · heroes ${week.heroes.map((h) => `${h.cls[0]}:${h.tier}`).join(' ')}`,
           );
-        totals[difficulty][0] += e.party - e.horde;
-        totals[difficulty][1] += sm.party - sm.horde;
-        totals[difficulty][2] += e.party > e.horde ? 1 : 0;
-        rows.push(
-          `week ${w.index} ${mode} ${difficulty}: expert ${e.party}-${e.horde}, smart ${sm.party}-${sm.horde} · touches ${touches} · heroes ${week.heroes.map((h) => `${h.cls[0]}:${h.tier}`).join(' ')}`,
-        );
-      }
+        }
     }
   if (process.env.VERBOSE) console.log(rows.join('\n'));
   const sorted = [...touchTotals].sort((a, b) => a - b);
   console.log(`touches a game: median ${sorted[Math.floor(sorted.length / 2)]}, range ${sorted[0]}–${sorted[sorted.length - 1]} (${games} rosters)`);
   for (const difficulty of ['normal', 'hard'] as Difficulty[]) {
     const [e, sm, wins] = totals[difficulty];
-    console.log(`${difficulty}: expert wins ${wins}/${games}, average margin expert ${(e / games).toFixed(1)}, smart ${(sm / games).toFixed(1)}`);
+    const n = games * SALTS;
+    const err = (i: number) => seedError(bySeed[difficulty][i].map((x) => x / games));
+    console.log(
+      `${difficulty}: expert wins ${wins}/${n}, average margin expert ${(e / n).toFixed(1)}${err(0)}, smart ${(sm / n).toFixed(1)}${err(1)}${SALTS > 1 ? ` (${SALTS} seeds)` : ''}`,
+    );
   }
   process.exit(0);
 }
