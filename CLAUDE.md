@@ -8,7 +8,7 @@
 - **The game's artifact** is https://claude.ai/artifact/MMemEKiBujoQHu4G9GaSbF. After each change, run `node prototypes/play-calling/build.mjs` and republish `prototypes/play-calling/dist/page.html` to that URL. Never make a new one. Another thread may be tuning the game at the same time: `git pull --rebase origin main` right before you build, so you never publish over a newer build.
 - **Setup screens** (Roster, Encounter, Heroes, Games) are in `prototypes/play-calling/src/setup/Setup.tsx`; the rest of the game is in `prototypes/play-calling/src/` (`App.tsx`, `engine.ts`, `content.ts`).
 - **Checks before committing a change to the game:** `npx tsc -p prototypes/play-calling/tsconfig.json`, `npm run format:check`, and the full checks below if you touched shared code. CI doesn't type-check the game's folder yet.
-- **Teaching material:** the title screen, the Guide and the term pop-ups (`terms.tsx`, `<Rich>`) describe the game in words. Update them when a control, rule or flow they mention changes.
+- **Teaching material:** the title screen, the Guide and the term pop-ups (`terms.tsx`, `<Rich>`) describe the game in words. The Practice coach's tips are worded in `prototypes/play-calling/coach-text.yaml`, which the user edits directly: change wording there, not in code. Update them when a control, rule or flow they mention changes.
 - **Balance** uses the game's own simulators and targets (the handoff's "Tuning method"), not the legacy ones below.
 
 ## The legacy app (`src/ui/`, frozen)

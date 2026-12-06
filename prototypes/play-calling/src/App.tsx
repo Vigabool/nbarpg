@@ -105,6 +105,7 @@ import {
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
+import { coach, tip } from './coachText';
 import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
 import { nextFirst } from './firsts';
 import { BoxView, PossessionSummary, Rows, moveRows } from './summary';
@@ -650,23 +651,31 @@ export function App() {
 
   // ---- Teaching: the Practice game's coach and the ? overlay ----
   const coachStep: CoachStep | null = (() => {
-    if (!practice || coachDone || modal || helpOpen) return null;
-    if (screen === 'plan')
-      return {
-        id: 'plan',
-        sel: '.tipoff',
-        title: 'Game plan',
-        text: 'Plays are scripted actions that involve two or more of your heroes. You can choose or create up to four plays for your playbook. We’ve chosen a starting playbook to get right into the action. Tip: tap any underlined word in a tip for its rule. Tap Tip off to start the game.',
-      };
-    if (screen === 'halftime')
-      return coachAck.includes('half')
-        ? null
-        : {
-            id: 'half',
-            title: 'Halftime',
-            text: 'A box score, the horde’s adjustment for the second half, and up to two changes to your playbook. Fallen heroes come back. Keep the plan for now.',
-            ok: 'Got it',
-          };
+    if (!practice || coachDone || helpOpen) return null;
+    // Words come from coach-text.yaml: `tip(key, vars, button)`.
+    const acked = (id: string) => coachAck.includes(id);
+    // The card tour opens the Wizard's details: the one pop-up the coach talks over.
+    if (modal) {
+      if (modal.kind === 'hero' && modal.cls === 'warrior' && screen === 'game' && game.possession === 0 && acked('tour-hero') && !acked('tour-detail')) {
+        const w = game.heroes.warrior;
+        return {
+          id: 'tour-detail',
+          sel: '.modal',
+          low: true,
+          ...tip('tour-detail', { player: w.player, specials: coach(w.td ? 'tour-detail.td' : w.dd ? 'tour-detail.dd' : 'tour-detail.none') }, true),
+        };
+      }
+      return null;
+    }
+    if (screen === 'plan') {
+      // The overview: the heroes, the horde (its tab and scouting report), how a game goes, then the playbook.
+      if (!acked('overview-heroes')) return { id: 'overview-heroes', sel: '.hero-grid', ...tip('overview-heroes', {}, true) };
+      if (!acked('overview-horde-tab')) return { id: 'overview-horde-tab', sel: '#tab-horde', ...tip('overview-horde-tab') };
+      if (!acked('overview-scout')) return { id: 'overview-scout', sel: '.scout', ...tip('overview-scout', {}, true) };
+      if (!acked('overview-game')) return { id: 'overview-game', sel: '#tab-heroes', ...tip('overview-game') };
+      return { id: 'plan', sel: '.tipoff', ...tip('plan') };
+    }
+    if (screen === 'halftime') return acked('half') ? null : { id: 'half', ...tip('half', {}, true) };
     if (screen !== 'game') return null;
     if (replay) {
       // The second possession's summary walks through Lockdown step by step, then explains a stop on the defense page.
@@ -684,31 +693,18 @@ export function App() {
             return e?.kind === 'charge' ? 'the charge' : `the ${(e?.name ?? 'enemy').replace('Goblin ', '')}`;
           };
           const total = fin.reduce((t, f) => t + (f.pts ?? 0), 0);
-          if (!coachAck.includes('off1-spacing'))
-            return {
-              id: 'off1-spacing',
-              sel: '.sum-step[data-step="0"]',
-              low: true,
-              title: 'Lockdown, step by step',
-              text: 'Each card is one hero’s step. The Wizard’s Spacing hit every enemy for 2, except the Sharpshooter: it’s Quick, so it dodged the hit and took no damage, but that used up its Quick (Loses Quick). That’s the point: now the Anchor can’t miss it. Spacing then passed Split and Quick on down the play.',
-              ok: 'Next',
-            };
-          if (!coachAck.includes('off1-heal'))
-            return {
-              id: 'off1-heal',
-              sel: '.sum-step[data-step="1"]',
-              low: true,
-              title: 'Lockdown, step by step',
-              text: `The Cleric’s Empower healed the most injured hero: your Wizard${wiz ? `, back up to ${wiz.hp} HP` : ''}. It passed Crit (+50% damage) on to the Warrior’s Anchor, along with Spacing’s Split and Quick.`,
-              ok: 'Next',
-            };
+          if (!acked('off1-spacing')) return { id: 'off1-spacing', sel: '.sum-step[data-step="0"]', low: true, ...tip('off1-spacing', {}, true) };
+          if (!acked('off1-heal')) return { id: 'off1-heal', sel: '.sum-step[data-step="1"]', low: true, ...tip('off1-heal', { hp: wiz?.hp }, true) };
           return {
             id: 'off1-score',
             sel: '.sum-step[data-step="2"]',
             low: true,
             allow: '.sum-next',
-            title: 'Lockdown, step by step',
-            text: `The Warrior’s Anchor is the finisher, and it scored +${total}.${bucket ? ` A hit on its target is a bucket: +${bucket}.` : ''}${kos.length ? ` Each takedown scores too: ${kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ')}.` : ''} It also Taunted every enemy. Tap Next ▸ for the horde’s turn.`,
+            ...tip('off1-score', {
+              total,
+              bucket: bucket ? coach('off1-score.bucket', { points: bucket }) : '',
+              takedowns: kos.length ? coach('off1-score.takedowns', { list: kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ') }) : '',
+            }),
           };
         }
         if (!replay.after.fastBreak) return null;
@@ -717,24 +713,13 @@ export function App() {
           id: 'summary-stop',
           sel: '.sum-stop',
           allow: '.sum-next',
-          title: 'A stop!',
-          text: `${dodged ? 'Anchor’s Taunt sent the horde’s strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.' : 'Your defense stopped the horde’s strike.'} That’s a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. It works both ways: if your finisher is stopped, that’s a turnover, and the horde scores on the fast break. Tap Next ▸.`,
+          ...tip('summary-stop', { how: coach(dodged ? 'summary-stop.dodged' : 'summary-stop.defense') }),
         };
       }
       if (replay.possession !== 0) return null;
       return sumPage === 'offense'
-        ? {
-            id: 'summary-offense',
-            sel: '.sum-next',
-            title: 'What happened',
-            text: 'After running a play you’ll get a summary of what happened on both offense and defense. The offense screen shows the outcome of your play, including scoring. More on that later. Tap Next ▸.',
-          }
-        : {
-            id: 'summary-defense',
-            sel: '.sum-next',
-            title: 'What happened',
-            text: 'The defense screen shows what the horde did on its possession, including damage done to your heroes, upcoming threats, and an explanation of how they scored. Tap Next ▸ to move on.',
-          };
+        ? { id: 'summary-offense', sel: '.sum-next', ...tip('summary-offense') }
+        : { id: 'summary-defense', sel: '.sum-next', ...tip('summary-defense') };
     }
     if (game.phase !== 'party' || !anyTouches) return null;
     const p = game.possession;
@@ -745,198 +730,90 @@ export function App() {
       const spacing = slots.slice(0, 3).some((x) => x?.move === 'spacing');
       const picks = fin?.picks ?? (fin?.target ? [fin.target] : []);
       const kindOf = (id: string) => game.enemies.find((e) => e.id === id)?.kind;
-      if (!planOpen && !sim.ready)
-        return {
-          id: 'build2',
-          sel: '.plantile.build',
-          title: 'Build a play',
-          text: 'Your stop earned a fast break: your next finisher gets a free Crit. So you don’t need Empower this time. Build the play yourself: a shorter play leaves more heroes on defense. Tap Build.',
-        };
-      if (planOpen && aimSlot === null && !spacing)
-        return {
-          id: 'build-spacing',
-          sel: '.qcard[data-move="spacing"]',
-          title: 'Build a play',
-          text: 'A play starts with enablers, which pass buffs down the play to the finisher. Tap the Wizard’s Spacing: 2 damage to every enemy (enough to finish the Hexer, at 2 HP) and Split, so the finisher hits a second target.',
-        };
+      if (!planOpen && !sim.ready) return { id: 'build2', sel: '.plantile.build', ...tip('build2') };
+      if (planOpen && aimSlot === null && !spacing) return { id: 'build-spacing', sel: '.qcard[data-move="spacing"]', ...tip('build-spacing') };
       if (planOpen && aimSlot === null && spacing && !fin)
         return {
           id: 'build-finisher',
           sel: '.pickfin, .qcard[data-move="aimed"]',
           allow: '.pickfin, .qtabs [role="tab"], .qcard[data-move="aimed"]',
           scrollTo: '.qcard[data-move="aimed"]',
-          title: 'Build a play',
-          text: 'Now the finisher, the move that scores. Tap Pick the finisher, then the Ranger’s Aimed Shot: 18 damage that Pierces, and the fast break’s Crit adds 50%.',
+          ...tip('build-finisher'),
         };
       if (aimSlot === 3 && fin?.move === 'aimed') {
         const want = ['cutthroat', 'shaman'];
-        const both = want.every((k) => picks.some((id) => kindOf(id) === k));
-        return both
-          ? { id: 'build-aim', sel: '.aimdone', title: 'Aim', text: 'Both picked. Tap Done.' }
-          : {
-              id: 'build-aim',
-              sel: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
-              allow: want.map((k) => `.ecard[data-kind="${k}"]`).join(', '),
-              title: 'Aim',
-              text: 'Aim it at the Sapper, who plants a new charge this turn, and the Shaman, who’s charging another bolt. Tap both. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.',
-            };
+        const cards = want.map((k) => `.ecard[data-kind="${k}"]`).join(', ');
+        return want.every((k) => picks.some((id) => kindOf(id) === k))
+          ? { id: 'build-aim', sel: '.aimdone', ...tip('build-aim-done') }
+          : { id: 'build-aim', sel: cards, allow: cards, ...tip('build-aim') };
       }
       if (planOpen && aimSlot === null && sim.ready) {
         const inPlay = new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls));
-        const off = defenders(game, inPlay).length;
         return {
           id: 'build-run',
           sel: '.runfoot',
-          title: 'Run it',
-          text: `Spacing → Aimed Shot: +${sim.shot.points}. The fast break’s Crit is on the finisher (the green banner at the top), and with only two heroes in the play, ${off} are on defense: ${Math.round(stopChance(game, inPlay) * 100)}% to stop the horde. Tap Run ▸.`,
+          ...tip('build-run', { points: sim.shot.points, defenders: defenders(game, inPlay).length, stop: Math.round(stopChance(game, inPlay) * 100) }),
         };
       }
     }
-    if (aimSlot !== null)
-      return {
-        id: 'aim',
-        sel: '.enemies',
-        // Done finishes a multi-target pick; Cancel backs out to the play bar.
-        allow: '.enemies, .aimdone',
-        title: 'Aim',
-        text: 'Tap an enemy to aim the play at it. While you aim, each card shows what the play would do to it: damage, takedowns (KO) and points.',
-      };
-    if (planOpen)
-      return coachAck.includes('builder')
-        ? null
-        : {
-            id: 'builder',
-            sel: '.sheet.builder',
-            title: 'The builder',
-            text: 'Tap up to three enablers (they pass buffs such as Crit or Split), then a finisher and its target. Run is at the bottom, beside what the play scores.',
-            ok: 'Got it',
-          };
+    if (aimSlot !== null) return { id: 'aim', sel: '.enemies', allow: '.enemies, .aimdone', ...tip('aim') };
+    if (planOpen) return acked('builder') ? null : { id: 'builder', sel: '.sheet.builder', ...tip('builder', {}, true) };
     if (p === 0) {
-      if (!sim.ready)
-        return {
-          id: 'suggest0',
-          sel: '.chipbtn.suggest',
-          title: 'Your first call',
-          text: 'Each possession you call a play, then the horde takes its turn. The side with the most points after 12 possessions wins. Let the coach call your first play: tap ✨ Suggest to continue.',
-        };
+      if (!sim.ready) {
+        // The card tour: a hero card, the hero's details (a pop-up, above), an enemy card and the Chieftain.
+        if (!acked('tour-hero')) return { id: 'tour-hero', sel: '.hcard[data-cls="wizard"]', ...tip('tour-hero', {}, true) };
+        if (!acked('tour-detail')) return { id: 'tour-hero-tap', sel: '.hcard[data-cls="warrior"]', ...tip('tour-hero-tap') };
+        if (!acked('tour-enemy')) return { id: 'tour-enemy', sel: '.ecard[data-kind="sharpshooter"]', ...tip('tour-enemy', {}, true) };
+        if (!acked('tour-chief')) return { id: 'tour-chief', sel: '.ecard[data-kind="chieftain"]', ...tip('tour-chief', {}, true) };
+        return { id: 'suggest0', sel: '.chipbtn.suggest', ...tip('suggest0') };
+      }
       // The coach's first call is Split Crit Shot on the Sharpshooter and the Hexer (see suggest()): first the play, then Run.
       const firstCall = presetName === 'Split Crit Shot';
-      if (firstCall && !coachAck.includes('play0'))
+      if (firstCall && !acked('play0')) {
+        const left = (kind: string) => {
+          const e = onField(game).find((x) => x.kind === kind);
+          const h = e && sim.hits.find((x) => x.id === e.id);
+          return h ? (h.ko ? 'down' : `at ${h.after} HP`) : '';
+        };
         return {
           id: 'play0',
           sel: '.playchip[data-play="split-crit-shot"]',
-          title: 'Split Crit Shot',
-          text: (() => {
-            const left = (kind: string) => {
-              const e = onField(game).find((x) => x.kind === kind);
-              const h = e && sim.hits.find((x) => x.id === e.id);
-              return h ? (h.ko ? 'down' : `at ${h.after} HP`) : '';
-            };
-            return `The coach picked this play from your playbook, aimed at the Sharpshooter and the Hexer: the horde’s two hitters. The Wizard’s Spacing adds a second target and clears the Sharpshooter’s Quick, and the Cleric’s Empower adds Crit, so the Ranger’s Aimed Shot hits both of them hard. It scores +${sim.shot.points} now and leaves the Sharpshooter ${left('sharpshooter')} and the Hexer ${left('hexer')}, ready to finish next possession. Each play button shows what it projects: points for you, then points for the horde after its turn.`;
-          })(),
-          ok: 'Next',
+          ...tip('play0', { points: sim.shot.points, sharpshooter: left('sharpshooter'), hexer: left('hexer') }, true),
         };
-      if (firstCall && !coachAck.includes('touches0'))
-        return {
-          id: 'touches0',
-          sel: '.heroes',
-          title: 'Touches',
-          text: `Every play spends one 🏀 touch from each hero in it: the 🏀 number on each hero’s card. Touches come from how much the real player had the ball this week, and a hero out of touches can only defend. Your Ranger has just ${game.heroes.ranger.touches}, so save her for the shots only she can make.`,
-          ok: 'Next',
-        };
-      return {
-        id: 'run0',
-        sel: '.plantile',
-        title: 'Run it',
-        text: firstCall ? 'Tap Run to play it. That’s how you call a play: tap it in the bar, then tap Run.' : `${playWhy(game, slots, sim)} Tap Run.`,
-      };
+      }
+      return { id: 'run0', sel: '.plantile', ...(firstCall ? tip('run0') : tip('run-why', { why: playWhy(game, slots, sim) })) };
     }
     if (p === 1) {
-      if (!coachAck.includes('calls'))
-        return {
-          id: 'calls',
-          sel: '.call',
-          title: 'Read the horde',
-          text: 'Before you call your play, check out the HORDE CALLS box for a read on exactly what the horde will do on its turn and how it plans to score.',
-          ok: 'Next',
-        };
-      if (!coachAck.includes('calls-objective'))
+      if (!acked('timeouts')) return { id: 'timeouts', sel: '.timeoutbtn', ...tip('timeouts', { timeouts: game.timeouts }, true) };
+      if (!acked('calls')) return { id: 'calls', sel: '.call', ...tip('calls', {}, true) };
+      if (!acked('calls-objective'))
         return {
           id: 'calls-objective',
           sel: ['ram', 'charges', 'plant', 'bolt', 'shaman'].map((k) => `.callrowwrap[data-call="${k}"]`).join(', '),
-          title: 'Read the horde',
-          text: 'The horde always has an objective. In this case, they’re trying to batter down the city gate with a ram, an explosive charge planted by the Sapper, and a lightning bolt cast by the Shaman. To stop the ram, defeat the goblins pushing it. To stop the charge from blowing, destroy it. And you can stop the lightning bolt by hitting and disrupting the Shaman.',
-          ok: 'Next',
+          ...tip('calls-objective', {}, true),
         };
-      if (!coachAck.includes('calls-attack')) {
+      if (!acked('calls-attack')) {
         const call = sim.horde ? sim.horde.call : game.call;
         const striker = call && game.enemies.find((e) => e.id === [...call.actors].reverse().find((x) => !!x));
         const victim = aim ?? call?.target ?? undefined;
         return {
           id: 'calls-attack',
           sel: '.callrowwrap[data-call="call"]',
-          title: 'Read the horde',
-          text: `The horde also runs a play to target one of your heroes. A hit scores points. A takedown, reducing your hero to zero health, scores even more.${striker && victim ? ` Here, the ${striker.name.replace('Goblin ', '')} is targeting your ${CLASS_INFO[victim].name}.` : ''}`,
-          ok: 'Next',
+          ...tip('calls-attack', { striker: striker?.name.replace('Goblin ', ''), hero: victim ? CLASS_INFO[victim].name : undefined }, true),
         };
       }
-      if (!coachAck.includes('calls-stop'))
-        return {
-          id: 'calls-stop',
-          sel: '.callrow.called .cbadge',
-          title: 'Read the horde',
-          text: 'Heroes that don’t take part in a play are off the ball and play defense. Each defender adds a percentage chance to stop the horde’s play. A stop results in a fast break, which gives you a free critical hit (Crit) on your next possession.',
-          ok: 'Next',
-        };
-      if (!sim.ready)
-        return {
-          id: 'suggest1',
-          sel: '.chipbtn.suggest',
-          title: 'Answer the read',
-          text: 'Your Wizard is hurt and the horde is after it, the charge blows next turn, and both hitters are low. Tap ✨ Suggest for a play that answers that.',
-        };
+      if (!acked('calls-stop')) return { id: 'calls-stop', sel: '.callrow.called .cbadge', ...tip('calls-stop', {}, true) };
+      if (!sim.ready) return { id: 'suggest1', sel: '.chipbtn.suggest', ...tip('suggest1') };
       // The coach's second call is Lockdown on the Sharpshooter and the charge (see suggest()): the play, then Run.
       const lockdown = presetName === 'Lockdown';
-      if (lockdown && !coachAck.includes('play1'))
-        return {
-          id: 'play1',
-          sel: '.playchip[data-play="lockdown"]',
-          title: 'Lockdown',
-          text: 'The coach picked Lockdown, aimed at the Sharpshooter and the charge. The Wizard’s Spacing clears the Sharpshooter’s Quick and adds the second target. The Cleric’s Empower heals the most injured hero (your Wizard) and adds Crit. The Warrior’s Anchor finishes the Sharpshooter, destroys the charge, and Taunts every enemy, so the horde’s hitters can’t target your Wizard. One play can’t answer everything: the Shaman’s bolt gets through this time.',
-          ok: 'Next',
-        };
-      return {
-        id: 'run1',
-        sel: '.plantile',
-        title: 'Run it',
-        text: lockdown ? 'Tap Run to play it.' : `${playWhy(game, slots, sim)} Tap Run.`,
-      };
+      if (lockdown && !acked('play1')) return { id: 'play1', sel: '.playchip[data-play="lockdown"]', ...tip('play1', {}, true) };
+      return { id: 'run1', sel: '.plantile', ...(lockdown ? tip('run1') : tip('run-why', { why: playWhy(game, slots, sim) })) };
     }
     if (p === 2)
       return sim.ready
-        ? {
-            id: 'run2',
-            sel: '.plantile',
-            title: 'Your call',
-            text: 'Tap Run. To change the play first, tap the line above the bar.',
-            allow: '.plantile, .planline',
-          }
-        : {
-            id: 'chips',
-            sel: '.planrow .presetrow',
-            title: 'Your call',
-            text: 'Now you call it. Tap one of your saved plays (each shows +you / +horde), then the enemy to aim it at. Or tap Build to make your own.',
-            allow: '.planrow .presetrow, .plantile',
-          };
-    if (p === 3 && !coachAck.includes('help'))
-      return {
-        id: 'help',
-        sel: '.helpbtn',
-        allow: '.helpbtn',
-        title: 'You’ve got it',
-        text: 'That’s the game: read the horde, call a play, run it. Tap ? any time to see what everything on the screen is. You’re on your own from here (one more tip at halftime).',
-        ok: 'Got it',
-      };
+        ? { id: 'run2', sel: '.plantile', allow: '.plantile, .planline', ...tip('run2') }
+        : { id: 'chips', sel: '.planrow .presetrow', allow: '.planrow .presetrow, .plantile', ...tip('chips') };
+    if (p === 3 && !acked('help')) return { id: 'help', sel: '.helpbtn', allow: '.helpbtn', ...tip('help', {}, true) };
     return null;
   })();
   // A first-sight card when nothing else is talking (the coach, the ? overlay, a summary); it can sit under a wave banner.
@@ -1056,6 +933,11 @@ export function App() {
           onEdit={(slot) => setModal({ kind: 'designer', play: playbook[slot], slot })}
           onTipOff={() => setScreen('game')}
           onMenu={() => setModal({ kind: 'menu' })}
+          onTab={(t) => {
+            // The overview's tab steps move on when the player taps the tab they point at.
+            if (coachStep?.id === 'overview-horde-tab' && t === 'horde') setCoachAck((a) => [...a, 'overview-horde-tab']);
+            if (coachStep?.id === 'overview-game' && t === 'heroes') setCoachAck((a) => [...a, 'overview-game']);
+          }}
         />
       )}
       {screen === 'game' && (
@@ -1476,7 +1358,17 @@ export function App() {
       )}
       {modal?.kind === 'enemy' && <EnemyDetail game={shown} id={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'hero' && <HeroDetail game={shown} cls={modal.cls} onClose={() => setModal(null)} />}
-      {coachStep && <Coach step={coachStep} onOk={() => setCoachAck((a) => [...a, coachStep.id])} onSkip={() => setCoachDone(true)} />}
+      {coachStep && (
+        <Coach
+          step={coachStep}
+          onOk={() => {
+            setCoachAck((a) => [...a, coachStep.id]);
+            // The card tour's hero details close with the tip.
+            if (coachStep.id === 'tour-detail') setModal(null);
+          }}
+          onSkip={() => setCoachDone(true)}
+        />
+      )}
       {helpOpen && screen === 'game' && !modal && (
         <HelpLayer
           regions={helpRegions}
@@ -2436,6 +2328,8 @@ function PlanScreen(props: {
   onEdit: (slot: number) => void;
   onTipOff: () => void;
   onMenu: () => void;
+  /** Told when the player switches tabs (the Practice coach's overview waits for it). */
+  onTab?: (t: 'heroes' | 'horde') => void;
 }) {
   const g = props.game;
   const [open, setOpen] = useState<string | null>(null);
@@ -2443,6 +2337,7 @@ function PlanScreen(props: {
   const [tab, setTab] = useState<'heroes' | 'horde'>('heroes');
   const pickTab = (t: 'heroes' | 'horde') => {
     setTab(t);
+    props.onTab?.(t);
     setOpen(null);
     window.scrollTo(0, 0);
   };
@@ -3093,7 +2988,7 @@ function Scoreboard(props: {
       </div>
       <div className="board-toolbar">
         <div className="board-tools">
-          <button onClick={props.onTimeout} disabled={!props.canTimeout} title="Take back the last possession">
+          <button className="timeoutbtn" onClick={props.onTimeout} disabled={!props.canTimeout} title="Take back the last possession">
             Timeouts: {g.timeouts}
           </button>
           <span className="row" style={{ gap: 6 }}>
@@ -4505,6 +4400,7 @@ function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null;
           <button
             key={c}
             className={`hcard ${onBall ? 'onball' : ''} ${acting ? 'acting' : ''} ${targeted ? 'targeted' : ''} ${benched ? 'benched' : ''}`}
+            data-cls={c}
             onClick={() => props.onTap(c)}
             aria-label={`${CLASS_INFO[c].name}: ${benched ? `on the bench for ${h.benched}` : `${h.hp} of ${h.maxHp} HP`}, ${h.touches} touches${h.armor > 0 ? `, Armor ${h.armor}` : ''}${state ? `, ${state}` : ''}${targeted ? ', the horde’s target' : ''}`}
           >
