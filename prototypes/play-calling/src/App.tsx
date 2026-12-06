@@ -1673,13 +1673,13 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
     if (st) {
       const aimedId = st.target ?? primary;
       l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
-      // The first enemy a step's hit was evaded by (a one-word name, as the notes have always been matched).
-      const who = l.ctx.frames.map((f) => (f.tag.ev === 'step' ? f.tag.evaded?.find((n) => /^\w+$/.test(n)) : undefined)).find(Boolean);
+      // The first enemy whose Dodge a step's hit was evaded by, so far in the play.
+      const whoId = l.ctx.frames.map((f) => (f.tag.ev === 'step' ? f.tag.evaded?.[0] : undefined)).find(Boolean);
+      const who = l.ctx.g.enemies.find((e) => e.id === whoId)?.name.replace('Goblin ', '');
       const m = MOVE[st.move];
-      const aimed = l.ctx.g.enemies.find((e) => e.id === aimedId);
-      const atAimed = !!who && m.targets !== 'all' && !!aimed && aimed.name.split(' ').includes(who);
+      const atAimed = !!who && m.targets !== 'all' && whoId === aimedId;
       const finIds = fin?.picks?.length ? fin.picks : primary ? [primary] : [];
-      const forFinisher = !!who && l.ctx.g.enemies.some((e) => finIds.includes(e.id) && e.name.split(' ').includes(who));
+      const forFinisher = !!who && finIds.includes(whoId!);
       if (who && !atAimed && forFinisher) quickUsed.push(`${m.name} uses up the ${who}’s Dodge, so the next hit on it lands.`);
       if (who && atAimed) {
         const status = ({ taunt: 'Taunt', expose: 'Exposed', mark: 'Mark', strip: 'Disable', slow: 'Slow' } as Record<string, string>)[m.effect ?? ''];

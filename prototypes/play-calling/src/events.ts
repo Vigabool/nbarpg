@@ -41,7 +41,7 @@ export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snor
 
 export type Tag =
   // ---- The party's play ----
-  /** A hero's step. bucket: the finisher's bucket points; noBucket: a finisher with none; evaded: enemies whose Dodge it used. */
+  /** A hero's step. bucket: the finisher's bucket points; noBucket: a finisher with none; evaded: the ids of enemies whose Dodge it used. */
   | { ev: 'step'; fastBreak?: 'Crit' | 'Sure'; bucket?: number; noBucket?: boolean; evaded?: string[]; barrier?: boolean; split?: PointSplit }
   /** An enemy (or object) goes down. who: its name; bounty: the Shaman's (or Wight's) bounty, by name. */
   | {

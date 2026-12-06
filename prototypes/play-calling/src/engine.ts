@@ -2029,7 +2029,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         if (hasQuick(e)) {
           e.quickUsed = true;
           note(`the ${short(e)} evades`);
-          if (!tag.evaded?.includes(short(e))) tag.evaded = [...(tag.evaded ?? []), short(e)];
+          if (!tag.evaded?.includes(e.id)) tag.evaded = [...(tag.evaded ?? []), e.id];
           return -1;
         }
       }
