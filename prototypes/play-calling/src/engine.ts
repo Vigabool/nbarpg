@@ -646,6 +646,14 @@ export interface Wave {
   others: string[];
 }
 
+/** The Goblin Raid's city gate. */
+export interface Gate {
+  hp: number;
+  max: number;
+  breached: boolean;
+  dmg: number;
+}
+
 export interface Game {
   /** Arrivals that just landed this possession (Q2 and Q3 waves). */
   wave?: Wave | null;
@@ -656,7 +664,6 @@ export interface Game {
   score: { party: number; horde: number };
   heroes: Record<Cls, Hero>;
   enemies: Enemy[];
-  gate: { hp: number; max: number; breached: boolean; dmg: number };
   ramBase: number;
   ramBonus: number;
   bounty: 'open' | 'won' | 'lost';
@@ -694,7 +701,8 @@ export interface Game {
    * The Goblin Raid: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
    * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
    */
-  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[] };
+  /** The Goblin Raid's siege: the gate, the rout and the tolls paid. */
+  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[]; gate: Gate };
   /** The Dragon's Lair: the heist (see LairState). */
   lair?: LairState;
 }
@@ -902,7 +910,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     score: { party: 0, horde: 0 },
     heroes,
     enemies,
-    gate: { hp: tuning.gateHp, max: tuning.gateHp, breached: false, dmg: 0 },
     ramBase: ramDamageFromFg(opponentsFg()),
     ramBonus: 0,
     bounty: 'lost',
@@ -989,6 +996,8 @@ function arrive(g: Game) {
 
 // ---------- Queries ----------
 
+/** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
+export const shortName = (e: Enemy) => e.name.replace('Goblin ', '');
 export const onField = (g: Game) => g.enemies.filter((e) => e.arrived && e.hp > 0);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
 const isChampion = (e: Enemy) => e.kind !== 'goblin' && !isObject(e);
@@ -1394,7 +1403,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     const pierce = !!m.pierce || buff.pierce;
     const deals = (m.damage ?? 0) > 0;
     const extra = buff.split ? 1 : 0;
-    const short = (e: Enemy) => e.name.replace('Goblin ', '');
+    const short = shortName;
     // Fire (Fireball, Meteor), and holy damage where the encounter has it (the Crypt: a Cleric hit, or a Blessed finisher, Guide passed to it).
     const enc = encounterDef(g.encounter);
     const fire = FIRE_MOVES.includes(m.id);
@@ -2127,7 +2136,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
 }
 
 /** Sanctuary freezes the horde's objective this turn: no ram, no pillage, no Ritual. */
-export function sanctuaryHolds(g: Game, frames: Frame[], what = g.gate.breached ? 'the pillage is' : 'the ram is') {
+export function sanctuaryHolds(g: Game, frames: Frame[], what = g.siege?.gate.breached ? 'the pillage is' : 'the ram is') {
   frames.push({
     game: clone(g),
     text: `Sanctuary holds: ${what} frozen this turn.`,

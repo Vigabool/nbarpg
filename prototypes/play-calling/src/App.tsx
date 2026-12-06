@@ -4,7 +4,6 @@ import {
   CLASSES,
   DEFAULT_PLAYBOOK,
   suggestedPlaybook,
-  ENEMY_INFO,
   hordePlays,
   encounterWords,
   minionWord,
@@ -2800,7 +2799,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   // The encounter's own lines, taken before the ram's (the Dragon's Lair's snore and the Goblin Raid's fuses and Wolf Riders are gate lines).
   const lairRowsList = encounterUI(g.encounter)?.callRows?.(g, horde, take) ?? [];
   // The ram (or, once the gate is down, the pillage).
-  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && x.game.gate.breached));
+  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && !!x.game.siege?.gate.breached));
   const ownObj = encounterUI(g.encounter)?.objectiveRow?.(g, horde, ramLines);
   const ramRow: CallRow = {
     key: 'ram',
@@ -3854,7 +3853,7 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
           <select id="preview-vs" value={vs} onChange={(e) => setVs(e.target.value)} style={{ padding: 4, borderRadius: 6 }}>
             {(['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'goblin'] as const).map((k) => (
               <option key={k} value={k}>
-                {ENEMY_INFO[k].name}
+                {enemyInfo(k).name}
               </option>
             ))}
           </select>

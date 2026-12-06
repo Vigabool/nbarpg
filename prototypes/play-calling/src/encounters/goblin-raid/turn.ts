@@ -15,7 +15,7 @@ import {
   type Game,
 } from '../../engine';
 import type { TurnCtx } from '../types';
-import { boltDamage, chargeDamage, charges, crew, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, crew, gateOf, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
 
 /**
  * The Wolf Riders' turn: while the gate stands (and the army hasn't routed) each torches it for wolfGate; once the
@@ -60,14 +60,14 @@ function hitGate(
   fuse = false,
   what: { by: 'ram' | 'charge' | 'earthquake' | 'wolves'; riders?: number } = { by: 'ram' },
 ): number {
-  d = Math.min(d, g.gate.hp);
-  if (d <= 0 || g.gate.breached) return 0;
+  d = Math.min(d, gateOf(g).hp);
+  if (d <= 0 || gateOf(g).breached) return 0;
   let pts = gatePoints(g, d) + extra;
-  g.gate.dmg += d;
-  g.gate.hp -= d;
+  gateOf(g).dmg += d;
+  gateOf(g).hp -= d;
   let t = text.replace('{d}', String(d));
-  if (g.gate.hp <= 0) {
-    g.gate.breached = true;
+  if (gateOf(g).hp <= 0) {
+    gateOf(g).breached = true;
     t += `. The gate falls: +${g.tuning.breachBonus}, and the goblins pour into the city`;
     for (const e of onField(g)) e.onRam = false;
     // The siege is over: unexploded charges no longer matter.
@@ -86,7 +86,7 @@ function hitGate(
     side: 'horde',
     target: 'gate',
     pts: pts || undefined,
-    tag: { ev: 'gate', ...what, dmg: d, gateFalls: g.gate.breached, split: pts ? { gate: pts } : {} },
+    tag: { ev: 'gate', ...what, dmg: d, gateFalls: gateOf(g).breached, split: pts ? { gate: pts } : {} },
   });
   return pts;
 }
@@ -97,13 +97,13 @@ function hitGate(
 function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   if (g.siege?.routed) return;
   for (const c of charges(g)) {
-    if (g.gate.breached) break;
+    if (gateOf(g).breached) break;
     c.hp = 0;
     c.down = true;
     hitGate(g, c.gateDmg ?? 0, frames, '💣 A charge blows at the gate: {d} damage', 0, true, { by: 'charge' });
   }
   for (const sp of onField(g).filter((e) => e.sapper)) {
-    if (g.gate.breached) break;
+    if (gateOf(g).breached) break;
     if (sp.disabled) {
       frames.push({ game: clone(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id, tag: disabledTag(sp, 'charge') });
       continue;
@@ -136,7 +136,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     });
   }
   const shaman = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
-  if (shaman && !g.gate.breached) {
+  if (shaman && !gateOf(g).breached) {
     if (shaman.disabled)
       frames.push({
         game: clone(g),
@@ -160,7 +160,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
       hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true, { by: 'earthquake' });
     }
   }
-  if (g.gate.breached) return;
+  if (gateOf(g).breached) return;
   const p = pushing(g);
   if (p.length > 0) {
     const d = ramHit(g, p.length, ramBoost);
@@ -173,7 +173,7 @@ export function raidObjective(g: Game, t: TurnCtx) {
   const { ramBoost, frames } = t;
   if (g.sanctuary > 0) sanctuaryHolds(g, frames);
   // The siege: charges, Sappers, the Shaman's Earthquake and the ram on the gate; once it falls, the pillage.
-  else if (!g.gate.breached) siegeTurn(g, ramBoost, frames);
+  else if (!gateOf(g).breached) siegeTurn(g, ramBoost, frames);
   else {
     const pillagers = onField(g).filter((e) => e.kind === 'goblin' && !e.summonedThisTurn);
     const pts = g.tuning.pillageCap > 0 ? Math.min(g.tuning.pillageCap, pillagers.length) : pillagers.length;
@@ -199,13 +199,13 @@ export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
     const e = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter);
     e.arrived = true;
     e.summonedThisTurn = true;
-    e.onRam = !g.gate.breached && crew(g).length < g.tuning.ramCap;
+    e.onRam = !gateOf(g).breached && crew(g).length < g.tuning.ramCap;
     g.enemies.push(e);
   }
   const rally = by.kind === 'chieftain';
   frames.push({
     game: clone(g),
-    text: `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${g.gate.breached ? 'the pillage' : 'the ram'}.`,
+    text: `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${gateOf(g).breached ? 'the pillage' : 'the ram'}.`,
     side: 'horde',
     actor: by.id,
     tag: { ev: 'summon', who, n, rally },

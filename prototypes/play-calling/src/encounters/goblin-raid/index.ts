@@ -4,7 +4,7 @@ import { raidAfterCall, raidObjective } from './turn';
 import { raidAddEnemies, raidChampion, raidMoreChampions, raidQuarters } from './setup';
 import { raidAfterHit, raidAfterStep, raidOnTakedown, raidTakedownOf } from './play';
 import { raidValue } from './bot';
-import { crew, HITTERS, siegeRally } from './rules';
+import { crew, gateOf, HITTERS, siegeRally } from './rules';
 import { onField } from '../../engine';
 import type { EncounterDef } from '../types';
 
@@ -14,8 +14,8 @@ export const goblinRaid: EncounterDef = {
   moreChampions: raidMoreChampions,
   quarters: raidQuarters,
   addEnemies: raidAddEnemies,
-  // The siege: the gate's rout and the tolls paid.
-  initialState: () => ({ siege: { routed: false, tolled: [] } }),
+  // The siege: the gate, the rout and the tolls paid.
+  initialState: (t) => ({ siege: { routed: false, tolled: [], gate: { hp: t.gateHp, max: t.gateHp, breached: false, dmg: 0 } } }),
   // A helper on an optional pass stands in for a missing attacker (the Chieftain strikes himself).
   standIns: true,
   // Who can't strike: the Chieftain with chiefStrikes off (a tuning switch for comparisons); out of reach, in a mid-turn
@@ -32,7 +32,7 @@ export const goblinRaid: EncounterDef = {
       for (const e of g.enemies) if (e.kind === 'brute' && !e.arrived && e.hp > 0 && e.quarter > q && e.quarter <= 4) e.quarter = q;
   },
   // A goblin joins the ram's crew while the gate stands and the ram has room.
-  minionOnObjective: (g) => !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap),
+  minionOnObjective: (g) => !gateOf(g).breached && crew(g).length < Math.min(4, g.tuning.ramCap),
   objectiveValue: raidValue,
   afterHit: raidAfterHit,
   afterStep: raidAfterStep,
@@ -51,7 +51,7 @@ export const goblinRaid: EncounterDef = {
   },
   // Behind at halftime with the gate still strong: the second half's goblins push harder.
   adjustment: (g, mild) =>
-    !g.gate.breached && g.gate.hp > g.gate.max / 2
+    !gateOf(g).breached && gateOf(g).hp > gateOf(g).max / 2
       ? { id: 'allHands', name: 'All hands on the ram', text: `The second half's goblins push harder: the ram hits for +${mild ? 1 : 2}.` }
       : undefined,
   atHalftime: (g) => {

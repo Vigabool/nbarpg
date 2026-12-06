@@ -51,7 +51,7 @@ export const FIRSTS: First[] = [
   {
     id: 'breach',
     title: '🚪 The gate has fallen',
-    when: (g) => siege(g) && g.gate.breached,
+    when: (g) => siege(g) && !!g.siege?.gate.breached,
     text: (g) =>
       `The horde scored +${g.tuning.breachBonus}, and the fight moves into the streets: every goblin on the field pillages for 1 a turn (at most ${g.tuning.pillageCap}). Clear goblins, and keep scoring. The game isn’t over.`,
   },

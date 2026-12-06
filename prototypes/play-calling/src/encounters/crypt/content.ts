@@ -2,7 +2,7 @@
 import type { EncounterContent } from '../types';
 import type { BotPath, EnemyInfo, EnemyKind, HordePlay } from '../../content';
 
-/** The Crypt's cast: the same roles as the Goblin Raid, with the dead's own rules. */
+/** The Crypt's cast: the same roles as the Goblin Raid's, with the dead's own rules. */
 export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   goblin: {
     name: 'Skeleton',

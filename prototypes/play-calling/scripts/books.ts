@@ -153,7 +153,7 @@ for (const t of top) {
     tk += gn.stats.party.takedowns;
     // The Crypt: the ritual broken. The Goblin Raid: the army routed (and, separately, the gate breached).
     broke += (gn.siege ? +gn.siege.routed : gn.ritual?.phase === 'broken' ? 1 : 0) + (gh.siege ? +gh.siege.routed : gh.ritual?.phase === 'broken' ? 1 : 0);
-    breach += +gn.gate.breached + +gh.gate.breached;
+    breach += +!!gn.siege?.gate.breached + +!!gh.siege?.gate.breached;
     if (routAt.has(gh)) {
       routs += 1;
       routsAt += routAt.get(gh)!;

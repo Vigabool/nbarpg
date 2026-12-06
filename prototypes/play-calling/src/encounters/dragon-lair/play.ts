@@ -1,10 +1,8 @@
 // The Dragon's Lair during the party's play: guarded chests, the Mimic, Dragonscale and the ambush, hits on its
 // Priest, Wyrmling and Gorger, loud moves, and what its takedowns do.
 import { CLASS_INFO, enemyInfo, type Cls, type HordePlay, type EnemyKind, type Move } from '../../content';
-import { hordeHit, isObject, onField, quarterOf, type Enemy, type Frame, type Game } from '../../engine';
+import { hordeHit, isObject, onField, quarterOf, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
 import { chestLocked, guardsOf, isDragonkin, makeNoise } from './rules';
-
-const short = (e: Enemy) => e.name.replace('Goblin ', '');
 
 /** The Dragon's Lair: once awake, the dragon strikes in the horde's plays (first, or after the other hitters: dragonCalls). */
 export function lairActors(g: Game, s: HordePlay['steps'][number]): EnemyKind[] {

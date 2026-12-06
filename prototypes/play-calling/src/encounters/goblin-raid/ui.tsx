@@ -6,7 +6,7 @@ import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';
-import { boltDamage, chargeDamage, charges, gatePoints, pushing, ramHit, riders, siegeOn, siegeRally, troll, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, gateOf, gatePoints, pushing, ramHit, riders, siegeOn, siegeRally, troll, wolfRaiding } from './rules';
 
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
@@ -42,10 +42,10 @@ function RaidObjectives(props: { game: Game }) {
     <div className="panel objectives">
       <div className="gate">
         <span title="The city gate">🚪 Gate</span>
-        <div className={`bar gate`} role="meter" aria-valuenow={g.gate.hp} aria-valuemin={0} aria-valuemax={g.gate.max} aria-label="Gate HP">
-          <i style={{ width: `${(g.gate.hp / g.gate.max) * 100}%` }} />
+        <div className={`bar gate`} role="meter" aria-valuenow={gateOf(g).hp} aria-valuemin={0} aria-valuemax={gateOf(g).max} aria-label="Gate HP">
+          <i style={{ width: `${(gateOf(g).hp / gateOf(g).max) * 100}%` }} />
         </div>
-        <span className="num small">{g.gate.breached ? 'Broken: pillage!' : `${g.gate.hp}/${g.gate.max}`}</span>
+        <span className="num small">{gateOf(g).breached ? 'Broken: pillage!' : `${gateOf(g).hp}/${gateOf(g).max}`}</span>
       </div>
       <div className="objline">
         <SiegeLine game={g} />
@@ -186,7 +186,7 @@ function raidCallRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Ho
 /** The ram's row (or, once the gate is down, the pillage). */
 function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: HordeLine[]) {
   const detail: string[] = [];
-  if (g.gate.breached) detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
+  if (gateOf(g).breached) detail.push('The gate is down: every goblin on the field pillages for 1 a turn.', ...ramLines.map((x) => x.t));
   else if (g.siege?.routed) detail.push('The army has routed: nobody pushes the ram any more.');
   else if (!horde) detail.push('Each goblin pushing the ram adds a quarter of its hit on the gate.');
   else {
@@ -203,7 +203,7 @@ function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: Ho
       if (isGate(hitLine.tag, 'ram') && hitLine.tag.gateFalls) detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
     }
   }
-  return { label: g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
+  return { label: gateOf(g).breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate', detail, hidden: false };
 }
 
 /** The board's rows after the called play: the Chieftain's call. */
@@ -248,7 +248,7 @@ function raidOutcomeNotes(g: Game, after: Game, frames: Frame[], prior: { t: str
   if (sappers && !after.siege?.routed) notes.push({ t: `Stops ${sappers > 1 ? `${sappers} Sappers’` : 'a Sapper’s'} charges for good.`, ok: true });
   if (after.siege?.routed && !g.siege?.routed) {
     notes.push({
-      t: g.gate.breached
+      t: gateOf(g).breached
         ? 'Takes down the Chieftain: the army routs. The Sappers and the Shaman flee and no more waves come; the goblins in the town keep pillaging.'
         : 'Takes down the Chieftain: the army routs. The goblins, the Sappers and the Shaman flee, and no more waves come.',
       ok: true,
@@ -293,23 +293,26 @@ function RaidPanel(props: {
   return (
     <div className="panel goblins">
       <div className="gob-head">
-        <strong>{g.gate.breached ? '🔥 Pillage' : '🪵 Ram'}</strong>
-        {!g.gate.breached && (
+        <strong>{gateOf(g).breached ? '🔥 Pillage' : '🪵 Ram'}</strong>
+        {!gateOf(g).breached && (
           <span className="small muted">
             {(() => {
               // The projection for your play and defense; in a replay, the ram as the board stands.
               if (g.sanctuary > 0) return 'frozen by Sanctuary';
-              const d = projected ? projected.d : Math.min(ramHit(g, pushing(g).length), g.gate.hp);
+              const d = projected ? projected.d : Math.min(ramHit(g, pushing(g).length), gateOf(g).hp);
               if (d <= 0) return 'stalled';
               const pts = projected
                 ? projected.pts
-                : Math.floor((g.gate.dmg + d) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + g.tuning.pushPoints + (d >= g.gate.hp ? 10 : 0);
+                : Math.floor((gateOf(g).dmg + d) / g.tuning.ramPer) -
+                  Math.floor(gateOf(g).dmg / g.tuning.ramPer) +
+                  g.tuning.pushPoints +
+                  (d >= gateOf(g).hp ? 10 : 0);
               return `hits the gate for ${d} (${pts} point${pts === 1 ? '' : 's'})`;
             })()}
           </span>
         )}
       </div>
-      {!g.gate.breached && (
+      {!gateOf(g).breached && (
         <div className="gob-row">
           <span className="small" style={{ minWidth: 70 }}>
             On the ram
@@ -319,7 +322,7 @@ function RaidPanel(props: {
       )}
       <div className="gob-row">
         <span className="small" style={{ minWidth: 70 }}>
-          {g.gate.breached ? 'Pillaging' : 'Off the ram'}
+          {gateOf(g).breached ? 'Pillaging' : 'Off the ram'}
         </span>
         {free.length ? stacks(free).map(stack) : <span className="small muted">none</span>}
       </div>
@@ -346,7 +349,7 @@ function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string)
         <button className={`mini ${open === 'gate' ? 'on' : ''}`} aria-expanded={open === 'gate'} onClick={() => toggle('gate')}>
           <span>🚪</span>
           <strong>Storm the Gate</strong>
-          <span className="small muted">theirs · {g.gate.max} HP</span>
+          <span className="small muted">theirs · {gateOf(g).max} HP</span>
         </button>
         <button className={`mini ${open === 'fuses' ? 'on' : ''}`} aria-expanded={open === 'fuses'} onClick={() => toggle('fuses')}>
           <span>💣</span>
@@ -363,7 +366,7 @@ function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string)
         <div className="panel detail small">
           <span>
             <Rich>
-              {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+              {`The goblins attack the ${gateOf(g).max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
             </Rich>
           </span>
         </div>
@@ -462,7 +465,7 @@ export const raidUI: EncounterUI = {
     g.siege?.routed
       ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
       : undefined,
-  halftime: (g) => (g.gate.breached ? ' The gate is down.' : ` The gate is at ${g.gate.hp}/${g.gate.max}.`),
+  halftime: (g) => (gateOf(g).breached ? ' The gate is down.' : ` The gate is at ${gateOf(g).hp}/${gateOf(g).max}.`),
   headline: (_g, won) => (won ? 'The heroes hold the city.' : 'The goblins take the city.'),
   objectiveRow: raidObjectiveRow,
   laterRows: raidLaterRows,
