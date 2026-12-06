@@ -1,11 +1,12 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
-import { onField, type Game, type Tuning } from '../../engine';
+import type { ReactNode } from 'react';
+import { blockUp, freeGoblins, onField, opponentsFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';
-import { boltDamage, chargeDamage, charges, gatePoints, pushing, riders, shamanCast, siegeOn, siegeRally, troll, warDrum, wolfRaiding } from './rules';
+import { boltDamage, chargeDamage, charges, gatePoints, pushing, ramHit, riders, shamanCast, siegeOn, siegeRally, troll, warDrum, wolfRaiding } from './rules';
 
 function SiegeLine(props: { game: Game }) {
   const g = props.game;
@@ -254,6 +255,165 @@ function raidLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: H
   return rows;
 }
 
+/** The builder's notes on the play's outcome (after the turnover note): what it does to the siege, and the Troll's toll. */
+function raidOutcomeNotes(g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) {
+  const notes: { t: string; ok: boolean }[] = [];
+  const gone = (e: Enemy) => (after.enemies.find((x) => x.id === e.id)?.hp ?? 0) <= 0;
+  const defused = charges(g).filter(gone).length;
+  if (defused) notes.push({ t: `Defuses ${defused > 1 ? `${defused} charges` : 'the charge'} before it blows.`, ok: true });
+  const sh = onField(g).find((e) => e.kind === 'shaman');
+  const sh2 = sh && after.enemies.find((x) => x.id === sh.id);
+  if (sh && sh2 && sh2.hp > 0 && sh.fuse === 1 && sh2.fuse !== 1) notes.push({ t: 'Breaks the Shaman’s Earthquake.', ok: true });
+  const sappers = onField(g).filter((e) => e.sapper && gone(e)).length;
+  if (sappers && !after.siege?.routed) notes.push({ t: `Stops ${sappers > 1 ? `${sappers} Sappers’` : 'a Sapper’s'} charges for good.`, ok: true });
+  if (after.siege?.routed && !g.siege?.routed) {
+    notes.push({
+      t: g.gate.breached
+        ? 'Takes down the Chieftain: the army routs. The Sappers and the Shaman flee and no more waves come; the goblins in the town keep pillaging.'
+        : 'Takes down the Chieftain: the army routs. The goblins, the Sappers and the Shaman flee, and no more waves come.',
+      ok: true,
+    });
+    if (troll(after)) notes.push({ t: 'The Troll goes berserk: it Rampages every turn on the hero who felled him.', ok: false });
+  }
+  for (const f of frames.slice(-12))
+    if ((isToll(f.tag) || isEvDisabled(f.tag, 'toll')) && f.game.possession === g.possession && ![...prior, ...notes].some((n) => n.t.endsWith(f.text))) {
+      const off = isEvDisabled(f.tag, 'toll');
+      notes.push({ t: off ? f.text : `The Troll’s toll: ${f.text.replace(/^Troll · toll: /, '')}`, ok: off });
+    }
+  return notes;
+}
+
+/** Status chips on an enemy's card: the fuses, the toll and the guard. */
+function raidChips(g: Game, e: Enemy) {
+  const out: { t: string; c: string }[] = [];
+  if (e.kind === 'charge') out.push({ t: `💣 Blows next turn (${e.gateDmg ?? 0})`, c: 'cont' });
+  if (e.sapper && siegeOn(g) && !e.disabled) out.push({ t: (e.fuse ?? 1) <= 1 ? '🧨 Plants this turn' : `🧨 Plants in ${e.fuse}`, c: 'cont' });
+  if (e.kind === 'shaman' && e.fuse !== undefined && siegeOn(g) && !e.disabled)
+    out.push(e.fuse === 1 ? { t: '🌋 Strikes this turn', c: 'cont' } : { t: '🌋 Charging', c: 'cont' });
+  if (e.troll && !e.berserk && !e.disabled) out.push({ t: '🧌 Toll', c: 'cont' });
+  if (e.berserk) out.push({ t: '💢 Berserk', c: 'cont' });
+  if (e.kind === 'wolf' && !e.disabled)
+    out.push({ t: wolfRaiding(g) ? `🐺 Raids +${g.tuning.wolfRaid}` : `🔥 Torches the gate (${g.tuning.wolfGate})`, c: 'cont' });
+  if (e.aloof) out.push({ t: '🏰 Out of reach', c: 'cont' });
+  if (e.kind === 'chieftain' && troll(g) && !troll(g)!.disabled) out.push({ t: '🧌 Guarded', c: 'cont' });
+  return out;
+}
+
+/** The minions' panel: the ram's crew, or the pillage once the gate is down. */
+function RaidPanel(props: {
+  game: Game;
+  field: Enemy[];
+  stacks: (list: Enemy[]) => Enemy[][];
+  stack: (members: Enemy[]) => ReactNode;
+  projected?: { d: number; pts: number };
+}) {
+  const { game: g, field, stacks, stack, projected } = props;
+  const ram = field.filter((e) => e.kind === 'goblin' && e.onRam);
+  const free = freeGoblins(g);
+  return (
+    <div className="panel goblins">
+      <div className="gob-head">
+        <strong>{g.gate.breached ? '🔥 Pillage' : '🪵 Ram'}</strong>
+        {!g.gate.breached && (
+          <span className="small muted">
+            {(() => {
+              // The projection for your play and defense; in a replay, the ram as the board stands.
+              if (g.sanctuary > 0) return 'frozen by Sanctuary';
+              const d = projected ? projected.d : Math.min(ramHit(g, pushing(g).length), g.gate.hp);
+              if (d <= 0) return 'stalled';
+              const pts = projected
+                ? projected.pts
+                : Math.floor((g.gate.dmg + d) / g.tuning.ramPer) - Math.floor(g.gate.dmg / g.tuning.ramPer) + g.tuning.pushPoints + (d >= g.gate.hp ? 10 : 0);
+              return `hits the gate for ${d} (${pts} point${pts === 1 ? '' : 's'})`;
+            })()}
+          </span>
+        )}
+      </div>
+      {!g.gate.breached && (
+        <div className="gob-row">
+          <span className="small" style={{ minWidth: 70 }}>
+            On the ram
+          </span>
+          {ram.length ? stacks(ram).map(stack) : <span className="small muted">none</span>}
+        </div>
+      )}
+      <div className="gob-row">
+        <span className="small" style={{ minWidth: 70 }}>
+          {g.gate.breached ? 'Pillaging' : 'Off the ram'}
+        </span>
+        {free.length ? stacks(free).map(stack) : <span className="small muted">none</span>}
+      </div>
+      {(() => {
+        const t = taunter(g);
+        const b = blockUp(g);
+        const bits = [
+          t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : '',
+          b ? 'The Chieftain’s Block cancels the first hit this possession.' : '',
+        ].filter(Boolean);
+        return bits.length ? (
+          <span className="small muted">
+            <Rich>{bits.join(' ')}</Rich>
+          </span>
+        ) : null;
+      })()}
+    </div>
+  );
+}
+
+/** The plan screen's objective tiles: the gate, the fuses, the Chieftain. */
+function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string) => void }) {
+  const { game: g, open, toggle } = props;
+  return (
+    <section className="stack">
+      <span className="eyebrow">Objectives</span>
+      <div className="mini-grid">
+        <button className={`mini ${open === 'gate' ? 'on' : ''}`} aria-expanded={open === 'gate'} onClick={() => toggle('gate')}>
+          <span>🚪</span>
+          <strong>Storm the Gate</strong>
+          <span className="small muted">theirs · {g.gate.max} HP</span>
+        </button>
+        <button className={`mini ${open === 'fuses' ? 'on' : ''}`} aria-expanded={open === 'fuses'} onClick={() => toggle('fuses')}>
+          <span>💣</span>
+          <strong>Sappers and the Earthquake</strong>
+          <span className="small muted">stop them with offense</span>
+        </button>
+        <button className={`mini ${open === 'chief' ? 'on' : ''}`} aria-expanded={open === 'chief'} onClick={() => toggle('chief')}>
+          <span>👑</span>
+          <strong>The Chieftain</strong>
+          <span className="small muted">his fall routs the army</span>
+        </button>
+      </div>
+      {open === 'gate' && (
+        <div className="panel detail small">
+          <span>
+            <Rich>
+              {`The goblins attack the ${g.gate.max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+            </Rich>
+          </span>
+        </div>
+      )}
+      {open === 'fuses' && (
+        <div className="panel detail small">
+          <span>
+            <Rich>
+              {`Your defense can’t stop the siege: your offense can. A Sapper plants a charge the turn after it arrives, and another every ${g.tuning.sapperReplant} turns: kill it and the charges stop, or hit the charge before it blows next turn (a real hit defuses it, +1; a splash won’t). The Shaman charges an Earthquake for a turn, then strikes the gate: a hit of 6 or more while it’s about to strike (🌋 1) breaks the spell; a splash won’t. ${g.tuning.sappers} Sappers come, one a quarter.`}
+            </Rich>
+          </span>
+        </div>
+      )}
+      {open === 'chief' && (
+        <div className="panel detail small">
+          <span>
+            <Rich>
+              {`${g.tuning.firebomber ? `A Goblin Firebomber arrives with the Brute: its Firepot hits every hero for ${g.tuning.fbSplash} before the horde’s strike. ` : ''}The Goblin Chieftain holds the army together from behind the lines${g.tuning.chiefAloof ? ', out of reach: he comes into reach only when the horde has no one else to strike, and calls him as its finisher (Horde calls shows it a possession ahead)' : ''}. ${g.tuning.brute ? 'A Bugbear Brute arrives in Q2 to shield the horde with Taunt and Armor. ' : ''}Every other turn he Rallies ${g.tuning.rallyGoblins === 1 ? 'another goblin' : `${g.tuning.rallyGoblins} goblins`} to the ram; on the others he Commands the horde’s play (+3), and when no other Champion can strike he strikes himself. The Troll guards him: every finisher that damages the Chieftain or the Troll is hit back once (the toll), and Dodge can’t avoid it. Take him down (+${g.tuning.bossPoints}) and the army routs: the goblins, the Sappers and the Shaman flee (inside a fallen gate the goblins keep pillaging) and no more waves come${g.tuning.wolfRiders ? ' (except the Wolf Riders, who answer to no one and still ride in at halftime)' : ''}, but a standing Troll goes berserk: it can’t be Taunted or Disabled, and it Rampages every turn, going after the hero who felled him. Take the Troll down first and there’s no toll and no berserker.`}
+            </Rich>
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** The plan screen's scouting report. Keep it in step with the rules. */
 function raidScouting(g: Game, practice?: boolean): [string, string][] {
   const t = g.tuning;
@@ -313,6 +473,21 @@ export const raidUI: EncounterUI = {
   turnoverRule: 'When your finisher is evaded (the Sharpshooter has Dodge), the horde scores on the fast break.',
   scoringRules: raidScoringRules,
   callRows: raidCallRows,
+  callNotes: (g, call) => {
+    const fin = g.enemies.find((e) => e.id === [...call.actors].reverse().find((x) => !!x));
+    return fin?.kind === 'chieftain' ? ['No other Champion can strike, so the Chieftain comes in himself: he’s in reach from now on.'] : [];
+  },
+  outcomeNotes: raidOutcomeNotes,
+  chips: raidChips,
+  MinionPanel: RaidPanel,
+  Plan: RaidPlan,
+  boxRows: (g) => [['Pillage', g.stats.horde.pillage]],
+  halftimeLead: (g) =>
+    g.siege?.routed
+      ? `The army has routed: no one else is coming.${troll(g)?.berserk ? ' The berserk Troll Rampages every turn until it falls.' : ''}`
+      : undefined,
+  halftime: (g) => (g.gate.breached ? ' The gate is down.' : ` The gate is at ${g.gate.hp}/${g.gate.max}.`),
+  headline: (_g, won) => (won ? 'The heroes hold the city.' : 'The goblins take the city.'),
   objectiveRow: raidObjectiveRow,
   laterRows: raidLaterRows,
 };

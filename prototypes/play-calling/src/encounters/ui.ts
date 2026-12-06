@@ -1,7 +1,7 @@
 /** Each encounter's own screens and words on the board, beside its rules (index.ts) and its content (content.ts). */
 import type { ReactNode } from 'react';
 import type { Encounter } from '../content';
-import type { Enemy, Game, Tuning } from '../engine';
+import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { Sim } from '../App';
 import type { CallRow, HordeLine } from '../board';
 import { cryptUI } from './crypt/ui';
@@ -28,6 +28,10 @@ export interface EncounterUI {
   /** "How the horde scores": the turnover line, and the encounter's own scoring rows. */
   turnoverRule?: string;
   scoringRules?: (t: Tuning) => [string, string][];
+  /** Lines in the called play's row (the Goblin Raid: the Chieftain steps in himself). */
+  callNotes?: (g: Game, call: HordeCall) => string[];
+  /** The builder's notes on the play's outcome, after the turnover note (`prior`: the notes so far). */
+  outcomeNotes?: (g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) => { t: string; ok: boolean }[];
   /** Status chips on an enemy's card. */
   chips?: (g: Game, e: Enemy) => { t: string; c: string }[];
   /** The minions' panel under the enemy cards (the Lair's kobolds by chest), in place of the Raid's ram crew. */
@@ -42,6 +46,8 @@ export interface EncounterUI {
   /** The box score: the objectives row's name, and the horde's own scoring rows (in place of pillage). */
   objectivesLabel?: string;
   boxRows?: (g: Game) => [string, number][];
+  /** Halftime's first word on the second half, in place of who arrives in Q3 (the Goblin Raid's rout). */
+  halftimeLead?: (g: Game) => string | undefined;
   /** Halftime's word on the encounter for the second half. */
   halftime?: (g: Game) => ReactNode;
   /** The final screen: the eyebrow when it ends early, the headline, and notes under it. */
