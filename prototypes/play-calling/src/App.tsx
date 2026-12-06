@@ -106,6 +106,7 @@ import {
   type Carry,
   type Tuning,
 } from './engine';
+import type { DisabledWhat, HeldWhat, Tag, TagOf } from './events';
 import { Rich, TermLayer } from './terms';
 import { coach, tip } from './coachText';
 import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
@@ -438,7 +439,7 @@ export function App() {
   const aim = useMemo(() => {
     const call = sim.horde ? sim.horde.call : game.call;
     const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
-    const hit = heroHit((sim.horde?.lines ?? []).filter((x) => !!x.actor && actors.has(x.actor) && !/Death Bolt|· Wail/.test(x.t)));
+    const hit = heroHit((sim.horde?.lines ?? []).filter((x) => !!x.actor && actors.has(x.actor) && !isBolt(x.tag) && !isWail(x.tag)));
     return hit ? (hit.toLowerCase() as Cls) : undefined;
   }, [game, sim]);
   const aimMove = aimSlot !== null && slots[aimSlot] ? MOVE[slots[aimSlot]!.move] : null;
@@ -700,7 +701,7 @@ export function App() {
           };
         }
         if (!replay.after.fastBreak) return null;
-        const dodged = replay.frames.some((f) => /Dodges it/.test(f.result ?? f.text));
+        const dodged = replay.frames.some((f) => f.tag.ev === 'hit' && !!f.tag.dodged);
         return {
           id: 'summary-stop',
           sel: '.sum-stop',
@@ -1672,7 +1673,8 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
     if (st) {
       const aimedId = st.target ?? primary;
       l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
-      const who = l.ctx.frames.map((f) => /the (\w+) evades/.exec(f.result ?? f.text)?.[1]).find(Boolean);
+      // The first enemy a step's hit was evaded by (a one-word name, as the notes have always been matched).
+      const who = l.ctx.frames.map((f) => (f.tag.ev === 'step' ? f.tag.evaded?.find((n) => /^\w+$/.test(n)) : undefined)).find(Boolean);
       const m = MOVE[st.move];
       const aimed = l.ctx.g.enemies.find((e) => e.id === aimedId);
       const atAimed = !!who && m.targets !== 'all' && !!aimed && aimed.name.split(' ').includes(who);
@@ -1845,8 +1847,10 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       if (troll(l.ctx.g)) notes.push({ t: 'The Troll goes berserk: it Rampages every turn on the hero who felled him.', ok: false });
     }
     for (const f of l.ctx.frames.slice(-12))
-      if (/· toll:|Disabled: no toll/.test(f.text) && f.game.possession === g.possession && !notes.some((n) => n.t.endsWith(f.text)))
-        notes.push({ t: /Disabled/.test(f.text) ? f.text : `The Troll’s toll: ${f.text.replace(/^Troll · toll: /, '')}`, ok: /Disabled|dodges/.test(f.text) });
+      if ((isToll(f.tag) || isEvDisabled(f.tag, 'toll')) && f.game.possession === g.possession && !notes.some((n) => n.t.endsWith(f.text))) {
+        const off = isEvDisabled(f.tag, 'toll');
+        notes.push({ t: off ? f.text : `The Troll’s toll: ${f.text.replace(/^Troll · toll: /, '')}`, ok: off });
+      }
   }
   // Play out the horde's turn that would follow.
   let horde: Sim['horde'];
@@ -1861,8 +1865,8 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       notes.push({ t: `Dragonslayers: +${bonus}, and the game ends with your win.`, ok: true });
     }
     const lines = res.frames
-      .filter((f) => (f.phase === 'horde' || /^Turnover| · toll:/.test(f.text)) && !/^Possession|^Halftime|^Final/.test(f.text))
-      .map((f) => ({ t: f.text, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));
+      .filter((f) => (f.phase === 'horde' || f.tag.ev === 'turnover' || isToll(f.tag)) && f.tag.ev !== 'end')
+      .map((f) => ({ t: f.text, tag: f.tag, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));
     const inPlay = new Set(l.steps.map((s2) => s2.cls));
     const switched = res.frames.find((f) => f.call)?.call;
     const callGone = !!g.call && g.call.actors.some((a) => a !== null && !l.ctx.g.enemies.some((e) => e.id === a && e.hp > 0 && e.arrived));
@@ -3348,9 +3352,19 @@ function Objectives(props: { game: Game }) {
   );
 }
 
+// The kinds of horde line the rows look for.
+const isToll = (t: Tag) => t.ev === 'hit' && t.how === 'toll';
+const isBolt = (t: Tag) => (t.ev === 'hit' && t.how === 'Death Bolt') || (t.ev === 'held' && t.what === 'bolt');
+const isWail = (t: Tag) => t.ev === 'hit' && t.how === 'Wail';
+const isHeld = (t: Tag, what: HeldWhat) => t.ev === 'held' && t.what === what;
+const isGate = (t: Tag, by: TagOf<'gate'>['by']): t is TagOf<'gate'> => t.ev === 'gate' && t.by === by;
+const isEvDisabled = (t: Tag, what: DisabledWhat) => t.ev === 'disabled' && t.what === what;
+
 /** One line of the horde's projected turn. */
 export interface HordeLine {
   t: string;
+  /** What the line is (src/events.ts): the rows read this, not the words. */
+  tag: Tag;
   pts?: number;
   side: string;
   actor?: string;
@@ -3382,10 +3396,7 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
 /** The hero a projected horde line hits ("… to the Warrior", or a Dodge), so rows follow Taunts and new lowest-HP heroes. */
 function heroHit(lines: HordeLine[]): string | undefined {
-  for (const x of [...lines].reverse()) {
-    const m = /(?:to|on) the (Warrior|Cleric|Rogue|Wizard|Ranger)\b|the (Warrior|Cleric|Rogue|Wizard|Ranger) Dodges/.exec(x.t);
-    if (m) return m[1] ?? m[2];
-  }
+  for (const x of [...lines].reverse()) if (x.tag.ev === 'hit') return CLASS_INFO[x.tag.hero].name;
   return undefined;
 }
 
@@ -3456,7 +3467,7 @@ function siegeRows(
     rows.push({
       key: 'plant',
       label: `🧨 ${due.length > 1 ? `${due.length} Sappers` : 'Sapper'} → plants`,
-      value: planting.some((x) => /plants a charge/.test(x.t)) || !horde ? 'CHARGE' : '—',
+      value: planting.some((x) => x.tag.ev === 'plant') || !horde ? 'CHARGE' : '—',
       effect: true,
       detail: [
         ...planting.map((x) => x.t),
@@ -3465,7 +3476,7 @@ function siegeRows(
     });
   const sh = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (sh && siegeOn(g)) {
-    const strike = horde ? ls.boltLines.find((x) => /Earthquake strikes/.test(x.t)) : sh.fuse === 1 ? ({} as HordeLine) : undefined;
+    const strike = horde ? ls.boltLines.find((x) => isGate(x.tag, 'earthquake')) : sh.fuse === 1 ? ({} as HordeLine) : undefined;
     rows.push({
       key: 'bolt',
       label: `🌋 Shaman → ${strike ? 'Earthquake → Gate' : 'charging'}`,
@@ -3479,7 +3490,7 @@ function siegeRows(
       ],
     });
   }
-  const toll = take((x) => / · toll:/.test(x.t));
+  const toll = take((x) => isToll(x.tag));
   if (toll.length)
     rows.unshift({
       key: 'toll',
@@ -3490,7 +3501,7 @@ function siegeRows(
         'Your finisher damages the Chieftain (or the Troll), so the Troll hits it back once this possession. Dodge can’t avoid it. Disable the Troll to skip the toll, or Taunt it to send the hit to the Warrior.',
       ],
     });
-  const rampage = take((x) => /Rampage/.test(x.t));
+  const rampage = take((x) => (x.tag.ev === 'hit' && x.tag.how === 'Rampage') || isEvDisabled(x.tag, 'rampage'));
   const berserk = onField(g).find((e) => e.berserk);
   if (rampage.length || (!horde && berserk))
     rows.push({
@@ -3513,30 +3524,30 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
   const rows: CallRow[] = [];
   const lair = g.lair!;
   const pts = (xs: HordeLine[]) => xs.reduce((s2, x) => s2 + (x.pts ?? 0), 0);
-  const noise = take((x) => /^Noise \+\d+/.test(x.t));
-  const chant = take((x) => /chant/.test(x.t));
-  const woke = take((x) => /wakes the Dragon|^The Dragon joins/.test(x.t));
-  const roam = take((x) => /moves to guard a chest/.test(x.t));
-  const gorge = take((x) => /^The Gorger|isn’t digested/.test(x.t));
-  const snore = take((x) => /snores|sleeping breath is held back/.test(x.t));
-  const breath = take((x) => /Fire Breath:/.test(x.t));
-  const springs = take((x) => / · (springs|erupts):/.test(x.t));
-  const sets = take((x) => /sets a snare|no snare this turn/.test(x.t));
-  const wyrm = take((x) => /snatches|on the hoard: it’s gone|can’t steal/.test(x.t));
+  const noise = take((x) => x.tag.ev === 'noise');
+  const chant = take((x) => x.tag.ev === 'chant' || isEvDisabled(x.tag, 'chant'));
+  const woke = take((x) => x.tag.ev === 'wake' || x.tag.ev === 'dragon-joins');
+  const roam = take((x) => x.tag.ev === 'kobold-guard');
+  const gorge = take((x) => x.tag.ev === 'gorger' || isEvDisabled(x.tag, 'gorger') || isHeld(x.tag, 'digest'));
+  const snore = take((x) => x.tag.ev === 'snore' || isHeld(x.tag, 'snore'));
+  const breath = take((x) => x.tag.ev === 'breath');
+  const springs = take((x) => x.tag.ev === 'hit' && (x.tag.how === 'springs' || x.tag.how === 'erupts'));
+  const sets = take((x) => x.tag.ev === 'snare-set' || isEvDisabled(x.tag, 'snare'));
+  const wyrm = take((x) => x.tag.ev === 'snatch' || x.tag.ev === 'hoard' || isEvDisabled(x.tag, 'steal'));
   const d = dragon(g);
   if (noise.length && d && !lair.awake) {
-    const m = noise[0].t.match(/^Noise \+(\d+)/);
+    const added = noise[0].tag.ev === 'noise' ? noise[0].tag.total : undefined;
     rows.push({
       key: 'noise',
       label: '🔔 Your play’s noise',
-      value: `+${m?.[1] ?? '?'} NOISE`,
+      value: `+${added ?? '?'} NOISE`,
       effect: true,
       detail: [...noise.map((x) => x.t), 'Tap the sleep meter in the objectives for what makes noise and this game’s tally.'],
     });
   }
   const pr = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (pr && d && (chant.length || !horde)) {
-    const done = horde ? chant.some((x) => /’s chant (stirs|heals) the Dragon/.test(x.t)) : pr.fuse === 1;
+    const done = horde ? chant.some((x) => x.tag.ev === 'chant' && x.tag.step !== 'begins') : pr.fuse === 1;
     rows.push({
       key: 'chant',
       label: `🛐 Priest → ${done ? (lair.awake ? 'heals the Dragon' : 'chant stirs the Dragon') : pr.disabled ? 'Disabled' : 'begins a chant'}`,
@@ -3603,7 +3614,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
     rows.push({
       key: 'snare',
       label: '🪤 Trapper → sets a snare',
-      value: sets.some((x) => /sets a snare/.test(x.t)) || !horde ? 'SNARE' : '—',
+      value: sets.some((x) => x.tag.ev === 'snare-set') || !horde ? 'SNARE' : '—',
       effect: true,
       detail: [
         ...sets.map((x) => x.t),
@@ -3613,17 +3624,20 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
   const w = onField(g).find((e) => e.kind === 'cutthroat');
   const gw = gorgerOf(g);
   if (gw && (gorge.length || !horde)) {
-    const t = gorge.map((x) => x.t).join(' ');
     const inside = gw.inside ? CLASS_INFO[gw.inside].name : '';
-    const label = /swallows the (\w+)/.exec(t)
-      ? `🪱 Gorger → swallows the ${/swallows the (\w+)/.exec(t)![1]}`
-      : /digests the (\w+)/.exec(t)
-        ? `🪱 Gorger → digests the ${/digests the (\w+)/.exec(t)![1]}`
-        : /rears at the (\w+)/.exec(t)
-          ? `🪱 Gorger → rears at the ${/rears at the (\w+)/.exec(t)![1]}`
-          : /Disabled/.test(t)
+    const gt = (step: 'swallows' | 'digests' | 'rears') => {
+      const x = gorge.find((y) => y.tag.ev === 'gorger' && y.tag.step === step)?.tag;
+      return x?.ev === 'gorger' ? CLASS_INFO[x.hero].name : undefined;
+    };
+    const label = gt('swallows')
+      ? `🪱 Gorger → swallows the ${gt('swallows')}`
+      : gt('digests')
+        ? `🪱 Gorger → digests the ${gt('digests')}`
+        : gt('rears')
+          ? `🪱 Gorger → rears at the ${gt('rears')}`
+          : gorge.some((x) => isEvDisabled(x.tag, 'gorger'))
             ? '🪱 Gorger → Disabled'
-            : /isn’t digested/.test(t)
+            : gorge.some((x) => isHeld(x.tag, 'digest'))
               ? '🪱 Gorger → held by Sanctuary'
               : inside
                 ? `🪱 Gorger → digests the ${inside}`
@@ -3633,7 +3647,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
     rows.push({
       key: 'gorger',
       label,
-      value: /swallows/.test(label) ? 'SWALLOW' : pts(gorge) ? `+${pts(gorge)}` : '—',
+      value: label.startsWith('🪱 Gorger → swallows') ? 'SWALLOW' : pts(gorge) ? `+${pts(gorge)}` : '—',
       effect: !pts(gorge),
       detail: [
         ...gorge.map((x) => x.t),
@@ -3645,7 +3659,7 @@ function lairRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeL
     rows.push({
       key: 'roam',
       label: `🦎 Kobolds → ${roam.length > 1 ? `${roam.length} chests` : 'a chest'}`,
-      value: roam.some((x) => /locked again/.test(x.t)) ? '🔒 RELOCK' : '🔒',
+      value: roam.some((x) => x.tag.ev === 'kobold-guard' && x.tag.relock) ? '🔒 RELOCK' : '🔒',
       effect: true,
       detail: [
         ...roam.map((x) => x.t),
@@ -3690,27 +3704,27 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   const crypt = g.encounter === 'crypt';
 
   // The Goblin Raid's fuses: last turn's charges, the Sappers planting, the Shaman's Earthquake.
-  const blastLines = take((x) => /A charge blows/.test(x.t));
-  const plantLines = take((x) => /plants a charge|no charge this turn/.test(x.t));
-  const boltLines = take((x) => /Earthquake (strikes|doesn’t charge)|charges an Earthquake/.test(x.t));
+  const blastLines = take((x) => isGate(x.tag, 'charge'));
+  const plantLines = take((x) => x.tag.ev === 'plant' || isEvDisabled(x.tag, 'charge'));
+  const boltLines = take((x) => isGate(x.tag, 'earthquake') || isEvDisabled(x.tag, 'earthquake') || x.tag.ev === 'quake-charge');
   // The Dragon's Lair: its own lines, taken before the ram's (the snore is a gate line).
   const lairRowsList = g.lair ? lairRows(g, horde, take) : [];
   // The Wolf Riders: they torch the gate (a gate line) or raid, so they're taken before the ram's lines.
-  const wolfLines = take((x) => /Wolf Riders?/.test(x.t));
+  const wolfLines = take((x) => isGate(x.tag, 'wolves') || x.tag.ev === 'wolf-raid' || isHeld(x.tag, 'wolves'));
   // The ram (or, once the gate is down, the pillage).
-  const ramLines = take((x) => x.target === 'gate' || /pillage/i.test(x.t));
+  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && x.game.gate.breached));
   const ramRow: CallRow = {
     key: 'ram',
     label: crypt ? '🕯 Ritual' : g.gate.breached ? '🔥 Pillage' : g.siege?.routed ? '🪵 Ram (abandoned)' : '🪵 Ram → Gate',
     value: val(ramLines),
     detail: [],
   };
-  if (ramLines.some((x) => /Sanctuary holds/.test(x.t))) ramRow.detail.push('Sanctuary holds: the horde’s objective is frozen this turn.');
+  if (ramLines.some((x) => x.tag.ev === 'held')) ramRow.detail.push('Sanctuary holds: the horde’s objective is frozen this turn.');
   else if (crypt) {
     if (g.ritual.phase !== 'ritual')
       ramRow.detail.push(g.ritual.phase === 'broken' ? 'The ritual is broken: it scores nothing more.' : 'The ritual is done: the Lich has risen.');
     else {
-      const scored = pts(ramLines.filter((x) => /The ritual/.test(x.t)));
+      const scored = pts(ramLines.filter((x) => x.tag.ev === 'ritual'));
       ramRow.detail.push(
         `The ritual scores ${horde ? scored : ritualPoints(g)} this turn (${g.tuning.ritualClock}${g.difficulty === 'hard' && g.tuning.hardClock ? `, ${g.tuning.hardClock} more on Hard` : ''}${wight(g) ? `, and ${g.tuning.vigor} more for the Wight's Unholy Vigor` : ''}), every turn until halftime.`,
       );
@@ -3727,18 +3741,18 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   else if (g.siege?.routed) ramRow.detail.push('The army has routed: nobody pushes the ram any more.');
   else if (!horde) ramRow.detail.push('Each goblin pushing the ram adds a quarter of its hit on the gate.');
   else {
-    const hitLine = ramLines.find((x) => /hits the gate/.test(x.t));
+    const hitLine = ramLines.find((x) => isGate(x.tag, 'ram'));
     const scored = pts(ramLines);
     if (!hitLine) ramRow.detail.push('No goblins are pushing: the ram stalls this turn.');
     else {
       const n = pushing(hitLine.game).length;
-      const d = Number(/for (\d+)/.exec(hitLine.t)?.[1] ?? 0);
+      const d = hitLine.tag.ev === 'gate' ? hitLine.tag.dmg : 0;
       ramRow.detail.push(
         `With ${n === 1 ? 'one goblin' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] ?? n} goblins`} pushing, the ram deals ${d} damage to the gate and scores ${scored} point${scored === 1 ? '' : 's'}.`,
       );
       if (warDrum(g)) ramRow.detail.push('The Shaman’s War Drum adds 2 to the full hit while it stands.');
       ramRow.detail.push('Knock goblins off the ram to slow it: each one pushing adds a quarter of its hit. Your defense can’t stop the siege.');
-      if (/gate falls/.test(hitLine.t)) ramRow.detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
+      if (isGate(hitLine.tag, 'ram') && hitLine.tag.gateFalls) ramRow.detail.push(`The gate falls: +${g.tuning.breachBonus}, and the goblins start pillaging.`);
     }
   }
 
@@ -3747,7 +3761,18 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   if (g.call) {
     const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
     const ls = take(
-      (x) => !!x.actor && actors.has(x.actor) && !/calls the pack|Rally|Rampage|absorbs a skeleton|Death Bolt|· Wail|can’t reach the heroes/.test(x.t),
+      (x) =>
+        !!x.actor &&
+        actors.has(x.actor) &&
+        !(
+          x.tag.ev === 'summon' ||
+          (x.tag.ev === 'hit' && x.tag.how === 'Rampage') ||
+          isEvDisabled(x.tag, 'rampage') ||
+          x.tag.ev === 'absorb' ||
+          isBolt(x.tag) ||
+          isWail(x.tag) ||
+          isHeld(x.tag, 'wail')
+        ),
     );
     const stop = horde?.stop ?? 0;
     const who = horde?.defenders ?? [];
@@ -3837,8 +3862,8 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   // The Shaman's cast and the Chieftain's call.
   const shaman = onField(g).find((e) => e.barrier);
   if (shaman) {
-    const ls = take((x) => x.actor === shaman.id && /raises the Barrier|calls the pack/.test(x.t));
-    const cast = horde ? (ls.some((x) => /Barrier/.test(x.t)) ? 'barrier' : ls.length ? 'pack' : null) : shamanCast(g);
+    const ls = take((x) => x.actor === shaman.id && (x.tag.ev === 'barrier' || (x.tag.ev === 'summon' && !x.tag.rally)));
+    const cast = horde ? (ls.some((x) => x.tag.ev === 'barrier') ? 'barrier' : ls.length ? 'pack' : null) : shamanCast(g);
     if (cast)
       rows.push({
         key: 'shaman',
@@ -3854,16 +3879,17 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       });
     else if (shaman.disabled) rows.push({ key: 'shaman', label: `${name(shaman.id)} is Disabled`, value: '—', detail: ['No cast and no War Drum this turn.'] });
   }
-  const chief = take((x) => /calls the pack|· Rally/.test(x.t));
+  const chief = take((x) => x.tag.ev === 'summon');
+  const rally = chief[0]?.tag.ev === 'summon' && chief[0].tag.rally;
   if (chief.length)
     rows.push({
       key: 'chief',
       label: `${name(chief[0].actor)} →`,
-      value: /Rally/.test(chief[0].t) ? `RALLY +${g.tuning.rallyGoblins}` : 'PACK',
+      value: rally ? `RALLY +${g.tuning.rallyGoblins}` : 'PACK',
       effect: true,
       detail: [
         ...chief.map((x) => x.t),
-        ...(/Rally/.test(chief[0].t) ? ['Every other turn the Chieftain Rallies goblins to the ram; on the others he Commands the horde’s play (+3).'] : []),
+        ...(rally ? ['Every other turn the Chieftain Rallies goblins to the ram; on the others he Commands the horde’s play (+3).'] : []),
       ],
     });
   else if (!crypt && !horde && onField(g).some((e) => e.kind === 'chieftain') && siegeRally(g))
@@ -3878,7 +3904,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   // The Crypt: the Wight's cast and the Lich's Death Bolt.
   const w = onField(g).find((e) => e.wight);
   if (w) {
-    const ls = take((x) => x.actor === w.id && /Raise Dead/.test(x.t));
+    const ls = take((x) => x.actor === w.id && x.tag.ev === 'raise-dead');
     const cast = horde ? (ls.length ? 'raise' : null) : piles(g).length ? 'raise' : null;
     if (w.disabled) rows.push({ key: 'wight', label: `${w.name} is Disabled`, value: '—', detail: ['No cast and no Unholy Vigor this turn.'] });
     else if (cast)
@@ -3894,7 +3920,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       });
   }
   // The Shambling Mass absorbs a skeleton: its hit grows and the Necromancer's guard thins.
-  const meal = take((x) => /absorbs a skeleton/.test(x.t));
+  const meal = take((x) => x.tag.ev === 'absorb');
   const mass = onField(g).find((e) => e.absorbed !== undefined);
   if (mass && (meal.length || !horde))
     rows.push({
@@ -3922,7 +3948,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         'Consecrate a grave with holy damage (a finisher Guide passed to, or a Cleric hit) to close it for good: +3. The open graves sink at halftime.',
       ],
     });
-  const hallowed = take((x) => /can’t reach the heroes/.test(x.t));
+  const hallowed = take((x) => isHeld(x.tag, 'bolt') || isHeld(x.tag, 'wail'));
   if (hallowed.length)
     rows.push({
       key: 'hallowed',
@@ -3931,7 +3957,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
       detail: [...hallowed.map((x) => x.t), 'Sanctuary’s holy ground keeps the Death Bolt and the Wail from the heroes while it lasts.'],
     });
   // The loose dead: once the ritual is over, each skeleton beyond the first 3 scores 1 a turn, up to 8.
-  const dead = take((x) => /The dead are loose|loose dead are held back/.test(x.t));
+  const dead = take((x) => x.tag.ev === 'loose-dead' || isHeld(x.tag, 'dead'));
   if (dead.length || (!horde && deadPoints(g) > 0))
     rows.push({
       key: 'dead',
@@ -3942,7 +3968,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         `Once the ritual is over, the skeletons still standing attack: ${deadLooseRule(g.tuning)}. ${wardCount(g)} stand now. Fire and holy kills thin them out.`,
       ],
     });
-  const bolt = take((x) => /Death Bolt/.test(x.t));
+  const bolt = take((x) => isBolt(x.tag));
   if (bolt.length)
     rows.push({
       key: 'bolt',
@@ -3953,7 +3979,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
         'Every enemy turn, on top of the horde’s called play: 1.25× the Lich’s hit on the lowest-HP hero, ignoring Armor. Your defense can’t stop it; Sanctuary blocks it.',
       ],
     });
-  const wail = take((x) => /· Wail/.test(x.t));
+  const wail = take((x) => isWail(x.tag));
   if (wail.length)
     rows.push({
       key: 'wail',
@@ -3963,7 +3989,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     });
 
   // A turnover during your possession.
-  const to = take((x) => /^Turnover/.test(x.t));
+  const to = take((x) => x.tag.ev === 'turnover');
   if (to.length) rows.push({ key: 'turnover', label: 'Fast break (turnover)', value: val(to), detail: to.map((x) => x.t) });
 
   // Anything else that scores.
@@ -4152,8 +4178,9 @@ function WaveBanner({ wave, crypt, lair, onClose }: { wave: Wave; crypt?: boolea
 function ramProjection(horde: Sim['horde'] | undefined): { d: number; pts: number } | undefined {
   if (!horde) return undefined;
   const gate = horde.lines.filter((x) => x.target === 'gate');
-  const hit = gate.find((x) => /hits the gate|The ritual/.test(x.t));
-  return { d: hit ? Number(/(?:for|grows) (\d+)/.exec(hit.t)?.[1] ?? 0) : 0, pts: gate.reduce((s2, x) => s2 + (x.pts ?? 0), 0) };
+  const hit = gate.find((x) => (x.tag.ev === 'gate' && x.tag.by === 'ram') || x.tag.ev === 'ritual');
+  const d = hit?.tag.ev === 'gate' ? hit.tag.dmg : 0;
+  return { d, pts: gate.reduce((s2, x) => s2 + (x.pts ?? 0), 0) };
 }
 
 function Board(props: {

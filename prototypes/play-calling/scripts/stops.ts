@@ -3,7 +3,7 @@
  * Smart bot (the book's four plays, auto defense) on the 32 built rosters.
  * Run: ENC=crypt BOOK=a,b,c,d TUNE='{"protectArmor":8}' npx tsx prototypes/play-calling/scripts/stops.ts
  */
-import { DEFAULT_PLAYBOOK, TEMPLATES, CLASSES } from '../src/content';
+import { DEFAULT_PLAYBOOK, TEMPLATES } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -69,18 +69,17 @@ for (const w of full.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8))
         const off = new Set(defenders(g, inPlay));
         const r = runPossession(g, play, best.targetId, def);
         for (const f of r.frames) {
-          if (/Rogue · Steal: picks/.test(f.text)) add('Steal (Rogue, after Close Out or a Mark)', true);
-          if (/Dodges it/.test(f.text)) add('Dodge (Spacing)', true);
-          if (f.side !== 'horde' || !f.target || !CLASSES.includes(f.target as never)) continue;
-          const m = f.text.match(/: (\d+) to the/);
-          if (!m) continue;
-          const t = f.target;
+          const h = f.tag;
+          if (h.ev !== 'hit') continue;
+          if (h.dodged) add('Dodge (Spacing)', true);
+          if (f.side !== 'horde' || h.dodged) continue;
+          const t = h.hero;
           const tags: string[] = [];
           if (off.has('warrior') && def.protect === t) tags.push('Protect');
           if (off.has('wizard') && def.ward === t) tags.push('Ward');
-          if (/Slowed/.test(f.text)) tags.push('Slowed');
-          if (/Armor/.test(f.text) && !tags.includes('Protect') && !tags.includes('Ward')) tags.push('play Armor');
-          add(tags.length ? tags.join(' + ') : 'nothing', +m[1] === 0);
+          if (h.slowed) tags.push('Slowed');
+          if (h.armor && !tags.includes('Protect') && !tags.includes('Ward')) tags.push('play Armor');
+          add(tags.length ? tags.join(' + ') : 'nothing', h.dmg === 0);
         }
         g = r.game;
       }
