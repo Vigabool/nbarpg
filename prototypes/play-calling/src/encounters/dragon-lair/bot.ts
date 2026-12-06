@@ -3,7 +3,12 @@ import { CLASSES, type BotPath } from '../../content';
 import { BOT, onField, type Game } from '../../engine';
 import { chestLocked, dragon, guardsOf, snorePoints } from './rules';
 
-/** The objective term of a play's projection in the Dragon's Lair (engine.ts `project`). */
+/**
+ * The Dragon's Lair's multi-turn terms for the bots (the objective term of a play's projection, engine.ts `project`): noise costs the snore's rise for the turns left (and waking costs
+ * Fire Breath, unless the plan is to slay); gold counts on the heist; the Priest's chant broken saves its noise; a
+ * Wyrmling down saves the gold it carries; a vent blocked saves its eruptions; and on the slayer's path every point of
+ * damage on the dragon is progress. The paths: 'heist' (quiet, gold), 'grab' (takedowns, noise matters less), 'slayer'.
+ */
 export function lairValue(g: Game, after: Game, path?: BotPath): number {
   const lair = g.lair!;
   const la = after.lair!;

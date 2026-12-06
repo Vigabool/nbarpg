@@ -3,7 +3,9 @@
 import { raidAfterCall, raidObjective, shamanTurn } from './turn';
 import { raidAddEnemies, raidChampion, raidMoreChampions, raidQuarters } from './setup';
 import { raidAfterHit, raidAfterStep, raidOnTakedown, raidTakedownOf } from './play';
-import { siegeRally } from './rules';
+import { raidValue } from './bot';
+import { crew, HITTERS, siegeRally } from './rules';
+import { onField } from '../../engine';
 import type { EncounterDef } from '../types';
 
 export const goblinRaid: EncounterDef = {
@@ -16,6 +18,22 @@ export const goblinRaid: EncounterDef = {
   initialState: () => ({ siege: { routed: false, tolled: [] } }),
   // A helper on an optional pass stands in for a missing attacker (the Chieftain strikes himself).
   standIns: true,
+  // Who can't strike: the Chieftain with chiefStrikes off (a tuning switch for comparisons); out of reach, in a mid-turn
+  // switch or while a hitter is still to arrive (the Bugbear Brute in Q2): every hitter has to come and fall before he's called.
+  holdsBack(g, midTurn) {
+    const hitterDue = g.enemies.some((e) => !e.arrived && e.hp > 0 && e.quarter <= 4 && HITTERS.includes(e.kind));
+    return (e) => e.kind === 'chieftain' && (!g.tuning.chiefStrikes || (!!e.aloof && (midTurn || hitterDue)));
+  },
+  // In the second half the horde hunts the top scorer (huntStar).
+  hunts: true,
+  // The Bugbear Brute answers the call: with no hitter left on the field, it comes now.
+  beforeArrivals(g, q) {
+    if (g.siege && g.tuning.bruteEarly && !g.siege.routed && !onField(g).some((e) => HITTERS.includes(e.kind)))
+      for (const e of g.enemies) if (e.kind === 'brute' && !e.arrived && e.hp > 0 && e.quarter > q && e.quarter <= 4) e.quarter = q;
+  },
+  // A goblin joins the ram's crew while the gate stands and the ram has room.
+  minionOnObjective: (g) => !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap),
+  objectiveValue: raidValue,
   afterHit: raidAfterHit,
   afterStep: raidAfterStep,
   takedownOf: raidTakedownOf,

@@ -29,7 +29,7 @@ export const crypt: EncounterDef = {
   minionsAtTipOff: true,
   minionHp: (t) => t.skeletonHp,
   minionFields: { undead: 99 },
-  guardOnArrive: true,
+  minionOnObjective: () => true,
   // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
   addEnemies({ enemies, tuning, enc, newId }) {
     const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({

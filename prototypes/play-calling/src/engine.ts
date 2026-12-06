@@ -995,17 +995,16 @@ export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encount
 
 function arrive(g: Game) {
   const q = quarterOf(g.possession);
-  // The Goblin Raid's Bugbear Brute answers the call: with no hitter left on the field, it comes now.
-  if (g.siege && g.tuning.bruteEarly && !g.siege.routed && !onField(g).some((e) => HITTERS.includes(e.kind)))
-    for (const e of g.enemies) if (e.kind === 'brute' && !e.arrived && e.hp > 0 && e.quarter > q && e.quarter <= 4) e.quarter = q;
+  // The encounter's own call for an early arrival (the Goblin Raid's Bugbear Brute, when no hitter is left).
+  encounterDef(g.encounter).beforeArrivals?.(g, q);
   const came: Enemy[] = [];
   for (const e of g.enemies)
     if (!e.arrived && e.quarter <= q && e.hp > 0) {
       e.arrived = true;
       came.push(e);
       encounterDef(g.encounter).onArrive?.(g, e);
-      if (e.kind === 'goblin' && (encounterDef(g.encounter).guardOnArrive || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap))))
-        e.onRam = true;
+      // A minion that arrives may take up the objective (the Goblin Raid's ram, the Crypt's guard).
+      if (e.kind === 'goblin' && encounterDef(g.encounter).minionOnObjective?.(g, e)) e.onRam = true;
     }
   g.wave = null;
   if (came.length && g.possession > 0) {
@@ -1097,7 +1096,7 @@ function actorFor(g: Game, kinds: EnemyKind[], taken: Set<string>, skip?: (e: En
 
 /** The hero the horde hunts in the second half (huntStar): your top scorer, if they've scored; lowest HP breaks a tie. */
 export function huntStarOf(g: Game): Cls | null {
-  if (!g.siege || !g.tuning.huntStar || quarterOf(g.possession) < 3) return null;
+  if (!encounterDef(g.encounter).hunts || !g.tuning.huntStar || quarterOf(g.possession) < 3) return null;
   const hs = activeHeroes(g).filter((h) => !h.untargetable && g.stats.heroes[h.cls].pts > 0);
   if (!hs.length) return null;
   return [...hs].sort((a, b) => g.stats.heroes[b.cls].pts - g.stats.heroes[a.cls].pts || a.hp - b.hp)[0].cls;
@@ -1134,7 +1133,6 @@ function triggered(g: Game, p: HordePlay): boolean {
 }
 
 /** The horde's hitters: the Champions who strike in its plays before the Chieftain has to. */
-const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];
 
 /** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
 function callHorde(g: Game) {
@@ -1150,26 +1148,24 @@ function callHorde(g: Game) {
  * a possession before he strikes.
  */
 export function chooseCall(g: Game, midTurn = false): HordeCall | null {
-  // Who can't strike: the Chieftain with chiefStrikes off; out of reach, in a mid-turn switch or while a hitter is
-  // still to arrive (the Bugbear Brute in Q2): every hitter has to come and fall before he's called.
-  const hitterDue = g.enemies.some((e) => !e.arrived && e.hp > 0 && e.quarter <= 4 && HITTERS.includes(e.kind));
-  const benched = (e: Enemy) => e.kind === 'chieftain' && (!g.tuning.chiefStrikes || (!!e.aloof && (midTurn || hitterDue)));
+  // Who the encounter holds back from striking (the Goblin Raid's Chieftain); otherwise a sleeping enemy (the Dragon's Lair's dragon).
+  const enc = encounterDef(g.encounter);
+  const benched = enc.holdsBack?.(g, midTurn);
   for (const p of hordePlays(g.encounter)) {
     if (!triggered(g, p)) continue;
     // Each step takes the first actor on the floor who isn't already in the play.
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
-      // The Goblin Raid's Chieftain strikes only with chiefStrikes on (a tuning switch for comparisons).
       // A sleeping enemy (the Dragon's Lair's dragon) isn't in any play.
-      const a = actorFor(g, encounterDef(g.encounter).stepActors?.(g, s) ?? s.actors, taken, s.kind === 'hit' && !!g.siege ? benched : (e) => !!e.asleep);
+      const a = actorFor(g, enc.stepActors?.(g, s) ?? s.actors, taken, s.kind === 'hit' && benched ? benched : (e) => !!e.asleep);
       if (a) taken.add(a.id);
       return a ?? null;
     });
     // An attacker missing: a helper on an optional pass who can also attack does it instead (the Goblin Raid's
     // Chieftain strikes himself when no other Champion can).
     p.steps.forEach((s, i) => {
-      if (actors[i] || s.optional || !encounterDef(g.encounter).standIns) return;
-      const j = p.steps.findIndex((o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !benched(actors[k]!));
+      if (actors[i] || s.optional || !enc.standIns) return;
+      const j = p.steps.findIndex((o, k) => o.optional && actors[k] && s.actors.includes(actors[k]!.kind) && !benched?.(actors[k]!));
       if (j >= 0) {
         actors[i] = actors[j];
         actors[j] = null;
@@ -2494,7 +2490,6 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   let damage = 0;
   let kills = 0;
   let minionKills = 0;
-  let crewBroken = 0;
   for (const e of partyGame.enemies) {
     const b = before.get(e.id) ?? e.hp;
     if (BOT.killCount && e.kind === 'goblin') {
@@ -2503,11 +2498,6 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
     if (b > 0 && e.hp <= 0) kills += 1;
   }
   const open = partyGame.stats.party.shots > g.stats.party.shots;
-  if (!g.gate.breached) {
-    const pushNow = pushing(g).length;
-    const pushAfter = pushing(partyGame).length;
-    crewBroken = (Math.min(pushNow, 4) - Math.min(pushAfter, 4)) / 4;
-  }
   const points = game.score.party - g.score.party;
   // Breaking the horde's call counts: its finisher Disabled or down.
   const callFin = g.call?.actors[g.call.actors.length - 1];
@@ -2518,15 +2508,9 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // loose dead or pillage stay with the objective terms below, which look several turns ahead.
   const given =
     game.score.horde - g.score.horde - (BOT.seeHorde ? game.stats.horde.gate - g.stats.horde.gate + (game.stats.horde.pillage - g.stats.horde.pillage) : 0);
-  // The objective. Goblin Raid: clearing the ram's crew. The Crypt: what the play does to the Ritual,
-  // looking a few turns ahead: dead that stay down stop feeding it (a weapon kill only leaves a bone pile that
-  // still feeds it and rises again), setbacks now, and closed graves that raise no more skeletons.
-  let objective = crewBroken * 4;
-  // The fuses are one turn ahead: a charge that would blow, or an Earthquake about to strike, counts in full.
-  const fuseGiven = BOT.seeHorde ? (game.stats.horde.fuses ?? 0) - (g.stats.horde.fuses ?? 0) : 0;
-  if (g.siege) objective += siegeValue(g, partyGame, path) - fuseGiven;
-  const encValue = encounterDef(g.encounter).objectiveValue;
-  if (encValue) objective = encValue(g, partyGame, path);
+  // The objective, as the encounter values it, looking a few turns ahead (the Goblin Raid: the ram's crew, the
+  // fuses and the rout; the Crypt: the Ritual; the Dragon's Lair: noise and gold). `game`: after the horde's turn too.
+  const objective = encounterDef(g.encounter).objectiveValue?.(g, partyGame, path, game) ?? 0;
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;
@@ -2539,57 +2523,6 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   return { playId: play.id, targetId, points, horde: given, damage, kills, open, value };
 }
 
-/**
- * The Goblin Raid's multi-turn terms for the bots: Sappers and the Shaman taken out stop the charges and bolts to
- * come; the Chieftain's rout stops the ram and the waves (less the berserk Troll's Rampage if it stands); the paths
- * shift the weights ('behead' and 'troll' value progress on their target, 'street' ignores the siege).
- */
-function siegeValue(g: Game, after: Game, path?: BotPath): number {
-  const left = Math.max(1, 12 - g.possession);
-  const standing = (x: Game, id: string) => (x.enemies.find((e) => e.id === id)?.hp ?? 0) > 0;
-  const gatePer = (d: number) => d / g.tuning.ramPer;
-  const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
-  let v = 0;
-  if (siegeOn(g) && path !== 'street') {
-    // A blast every (sapperReplant) turns for the turns the gate has left, a few at most.
-    for (const sp of onField(g).filter((e) => e.sapper))
-      if (!standing(after, sp.id)) v += gatePer(chargeDamage(g, sp)) * Math.min(3, left / g.tuning.sapperReplant) * 0.6;
-    const sh = onField(g).find((e) => e.kind === 'shaman');
-    if (sh && !standing(after, sh.id)) v += gatePer(boltDamage(g, sh)) * Math.min(3, left / g.tuning.boltCharge) * 0.6;
-  }
-  const chief = onField(g).find((e) => e.kind === 'chieftain');
-  const tr = troll(g);
-  if (chief && !standing(after, chief.id)) {
-    // The rout: no more ram, Rally or waves; a standing Troll Rampages for the rest of the game.
-    if (siegeOn(g) && path !== 'street') v += gatePer(ramHit(g, Math.min(4, pushing(g).length))) * Math.min(6, left) * 0.5;
-    if (tr && standing(after, tr.id)) v -= (hitPts + 1.5) * Math.min(6, left) * 0.5;
-  }
-  if (tr && chief && !standing(after, tr.id) && standing(after, chief.id)) v += 3;
-  // An out-of-reach Chieftain comes in when no one else can strike: each striker down is a step toward him
-  // (worth most to the plans that want the rout).
-  if (chief?.aloof) {
-    const strikers = onField(g).filter((e) => e.kind === 'sharpshooter' || e.kind === 'hexer' || e.kind === 'brute');
-    const down = strikers.filter((e) => !standing(after, e.id)).length;
-    if (down) v += (down / strikers.length) * (path === 'behead' || path === 'troll' ? 8 : 0);
-  }
-  // A Wolf Rider down: the gate damage or the raids it would have made, a few turns ahead.
-  for (const r of riders(g)) if (!standing(after, r.id)) v += (wolfRaiding(after) ? g.tuning.wolfRaid : gatePer(g.tuning.wolfGate)) * Math.min(4, left) * 0.6;
-  const progress = (e: Enemy | undefined, w: number) => {
-    if (!e) return 0;
-    const hp = Math.max(0, after.enemies.find((x) => x.id === e.id)?.hp ?? 0);
-    return ((e.hp - hp) * w) / e.maxHp;
-  };
-  if (path === 'behead') v += progress(chief, 6);
-  if (path === 'troll') v += progress(tr, 6) + (tr ? 0 : progress(chief, 4));
-  return v;
-}
-
-/**
- * The Dragon's Lair's multi-turn terms for the bots: noise costs the snore's rise for the turns left (and waking costs
- * Fire Breath, unless the plan is to slay); gold counts on the heist; the Priest's chant broken saves its noise; a
- * Wyrmling down saves the gold it carries; a vent blocked saves its eruptions; and on the slayer's path every point of
- * damage on the dragon is progress. The paths: 'heist' (quiet, gold), 'grab' (takedowns, noise matters less), 'slayer'.
- */
 export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection | null {
   let best: Projection | null = null;
   for (const p of playbook) {

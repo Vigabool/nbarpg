@@ -50,8 +50,10 @@ export interface EncounterDef {
   minionsAtTipOff?: boolean;
   /** Fields every minion gets (the Crypt's skeletons are undead). */
   minionFields?: Partial<Enemy>;
-  /** Minions take up the objective as they arrive, however many are on it (the Crypt's skeletons all stand guard). */
-  guardOnArrive?: boolean;
+  /** Whether a minion takes up the objective as it arrives (the Goblin Raid's ram, while it has room; the Crypt's skeletons all stand guard). */
+  minionOnObjective?(g: Game, e: Enemy): boolean;
+  /** Before each quarter's arrivals (`q`: the quarter): the encounter may call an enemy early. */
+  beforeArrivals?(g: Game, q: number): void;
   /** The encounter's own pieces on the floor (objects, traps, late arrivals), after the minions. */
   addEnemies?(ctx: { enemies: Enemy[]; champs: Enemy[]; seed: number; tuning: Tuning; enc: Encounter; newId: () => string }): void;
   /** The encounter's own state on the Game (the Dragon's Lair: `lair`). */
@@ -110,6 +112,10 @@ export interface EncounterDef {
   /** The horde's Command and Enervate by their names here (the Crypt: Dark Command, the Ghoul's Paralyzing Claws). */
   commandName?: string;
   enervateName?: string;
+  /** Who can't strike in a horde play's hit (the Goblin Raid's Chieftain); `midTurn`: a switch during the enemy turn. Default: a sleeping enemy. */
+  holdsBack?(g: Game, midTurn: boolean): (e: Enemy) => boolean;
+  /** The horde hunts the top scorer in the second half, with huntStar on (the Goblin Raid). */
+  hunts?: boolean;
   /** The horde's Command adds to the next hit only, not the objective (the Goblin Raid's ram). */
   commandHitOnly?: boolean;
   /** A Command the encounter holds back (the Goblin Raid: the Chieftain on the turns he Rallies). */
@@ -126,7 +132,7 @@ export interface EncounterDef {
   adjustment?(g: Game, mild: boolean): Adjustment | undefined;
   objective(g: Game, t: TurnCtx): void;
   /** The bots' value of what a play did to the objective (replaces the engine's default term). `after`: the game after the party's play. */
-  objectiveValue?(g: Game, after: Game, path?: BotPath): number;
+  objectiveValue?(g: Game, after: Game, path: BotPath | undefined, seen: Game): number;
   // ---- The end ----
   /** An outright win at the end of a possession (the Dragon's Lair: the dragon slain): the final line's words, or undefined. */
   wonOutright?(g: Game): string | undefined;

@@ -1,5 +1,6 @@
 /** The Goblin Raid's helpers: the ram and its crew, the gate, the siege's fuses, the Troll, the Shaman's cast and the Wolf Riders. */
 import { onField, tm, type Enemy, type Game } from '../../engine';
+import type { EnemyKind } from '../../content';
 
 export const crew = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && e.onRam);
 /** Goblins actually pushing the ram this turn. */
@@ -42,3 +43,6 @@ export const riders = (g: Game) => onField(g).filter((e) => e.kind === 'wolf' &&
 export const wolfRaiding = (g: Game) => g.gate.breached || !!g.siege?.routed;
 /** The Goblin Raid: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
 export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
+
+/** The horde's strikers who come and fall before the out-of-reach Chieftain is called. */
+export const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];
