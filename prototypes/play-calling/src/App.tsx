@@ -205,7 +205,7 @@ const freshSalt = () => Math.floor(Math.random() * 0x100000000);
  */
 /** New players get the Simple board for this many games (unless they choose in Menu). */
 const SIMPLE_GAMES = 3;
-const PRACTICE_TUNING: Partial<Tuning> = { sappers: 1, wolfRiders: 0, brute: 0, firebomber: 0, huntStar: 0, chiefAloof: 0 };
+const PRACTICE_TUNING: Partial<Tuning> = { sappers: 1, wolfRiders: 0, brute: 0, firebomber: 0, huntStar: 0 };
 /**
  * The Practice game's dice are fixed, so the coach's walkthrough plays out the same every time (Dec 6). Measured on the
  * sample week: possession 1 (Split Crit Shot on the Sharpshooter and Hexer) has no stop and the horde hits the Wizard (2-4);
@@ -697,6 +697,7 @@ export function App() {
             return {
               id: 'off1-heal',
               sel: '.sum-step[data-step="1"]',
+              low: true,
               title: 'Lockdown, step by step',
               text: `The Cleric’s Empower healed the most injured hero: your Wizard${wiz ? `, back up to ${wiz.hp} HP` : ''}. It passed Crit (+50% damage) on to the Warrior’s Anchor, along with Spacing’s Split and Quick.`,
               ok: 'Next',
@@ -704,6 +705,7 @@ export function App() {
           return {
             id: 'off1-score',
             sel: '.sum-step[data-step="2"]',
+            low: true,
             allow: '.sum-next',
             title: 'Lockdown, step by step',
             text: `The Warrior’s Anchor is the finisher, and it scored +${total}.${bucket ? ` A hit on its target is a bucket: +${bucket}.` : ''}${kos.length ? ` Each takedown scores too: ${kos.map((f) => `+${f.pts} for ${koName(f)}`).join(' and ')}.` : ''} It also Taunted every enemy. Tap Next ▸ for the horde’s turn.`,

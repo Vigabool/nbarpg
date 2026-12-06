@@ -52,7 +52,10 @@ export interface CoachStep {
    * script. Defaults to `sel` for tips without an `ok` button (they wait for that tap) and to nothing for tips with one.
    */
   allow?: string;
-  /** For a target too tall to sit beside: put the bubble at the bottom of the screen, not over the target's top edge. */
+  /**
+   * Keep the bubble at the bottom of the screen, whatever the room beside the target: for a summary card, so the bubble
+   * never covers the summary's Next ▸ at the top.
+   */
   low?: boolean;
 }
 
@@ -122,23 +125,16 @@ export function Coach(props: { step: CoachStep; onOk: () => void; onSkip: () => 
   const h = (bubble.current?.offsetHeight ?? 180) + 20;
   const roomAbove = r ? r.top : 0;
   const roomBelow = r ? vh - r.bottom : 0;
-  const side: 'above' | 'below' | 'over' | 'none' = !r
-    ? 'none'
-    : roomAbove >= h && (roomAbove >= roomBelow || roomBelow < h)
-      ? 'above'
-      : roomBelow >= h
-        ? 'below'
-        : 'over';
+  const side: 'above' | 'below' | 'over' | 'none' =
+    !r || step.low ? 'none' : roomAbove >= h && (roomAbove >= roomBelow || roomBelow < h) ? 'above' : roomBelow >= h ? 'below' : 'over';
   const pos =
     side === 'above'
       ? { bottom: vh - r!.top + 12 }
       : side === 'below'
         ? { top: r!.bottom + 12 }
-        : side === 'over' && step.low
-          ? { bottom: 16 }
-          : side === 'over'
-            ? { top: Math.max(8, Math.min(r!.top + 12, vh - h)) }
-            : { bottom: 16 };
+        : side === 'over'
+          ? { top: Math.max(8, Math.min(r!.top + 12, vh - h)) }
+          : { bottom: 16 };
   return (
     <>
       {rings.length > 1 && <div className="coach-dim" aria-hidden />}

@@ -2092,7 +2092,8 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
 
     // Statuses on the enemy.
     if (m.effect === 'tauntAll') {
-      for (const e of onField(g)) if (!(e.berserk && g.tuning.berserkImmune)) e.taunted = true;
+      // An aloof Chieftain is out of reach: Anchor's Taunt doesn't touch him either.
+      for (const e of onField(g)) if (!(e.berserk && g.tuning.berserkImmune) && !e.aloof) e.taunted = true;
       parts.push('every enemy Taunted');
     } else if (connected && primary.hp > 0 && primary.berserk && g.tuning.berserkImmune && (m.effect === 'taunt' || m.effect === 'strip')) {
       parts.push(`Berserk: it can’t be ${m.effect === 'taunt' ? 'Taunted' : 'Disabled'}`);
