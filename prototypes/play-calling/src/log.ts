@@ -1,7 +1,9 @@
 // The play log: one entry per possession, written two ways.
 // The recap is for people (one line for your play, one for the horde's turn, the score by quarter);
 // the detail is every beat, for tuning.
-import type { Frame, Game, Stats } from './engine';
+import { CLASS_INFO } from './content';
+import type { Frame, Game } from './engine';
+import { splitOf, type PointSplit, type Tag } from './events';
 
 export interface LogBeat {
   text: string;
@@ -9,6 +11,8 @@ export interface LogBeat {
   phase?: Frame['phase'];
   kind?: Frame['kind'];
   pts?: number;
+  /** What the beat is (src/events.ts): the recap reads this, not the text. */
+  tag: Tag;
 }
 
 export interface LogEntry {
@@ -19,7 +23,6 @@ export interface LogEntry {
   secs: number;
   beats: LogBeat[];
   score: { party: number; horde: number };
-  stats: { party: Stats['party']; horde: Stats['horde'] };
   /** The game's phase once the possession ended. */
   after: Game['phase'];
   /** Taken back by a timeout. */
@@ -31,9 +34,8 @@ export function logEntry(n: number, call: string, secs: number, frames: Frame[],
     n,
     call,
     secs,
-    beats: frames.map((f) => ({ text: f.text, side: f.side, phase: f.phase, kind: f.kind, pts: f.pts })),
+    beats: frames.map((f) => ({ text: f.text, side: f.side, phase: f.phase, kind: f.kind, pts: f.pts, tag: f.tag })),
     score: { ...g.score },
-    stats: { party: { ...g.stats.party }, horde: { ...g.stats.horde } },
     after: g.phase,
   };
 }
@@ -90,51 +92,75 @@ export function detailText(log: LogEntry[], m: LogMeta): string {
 
 // ---------- Recap (for people) ----------
 
+/** A hero's name from their class ("Warrior"). */
+const hero = (c: keyof typeof CLASS_INFO) => CLASS_INFO[c].name;
+
 /** What a party beat scored, in a few words. */
 function partyLabel(b: LogBeat): string {
   if (b.kind === 'step') return 'bucket';
-  const t = b.text;
-  let m: RegExpMatchArray | null;
-  if ((m = t.match(/^(.+?) goes down: \+\d+, and the (.+?) bounty/))) return `${m[1]} down + bounty`;
-  if ((m = t.match(/^(.+?) goes down: \+\d+, and the ritual breaks/))) return `${m[1]} down, ritual broken`;
-  if (/^The grave is consecrated/.test(t)) return 'grave closed';
-  if (/^The phylactery shatters/.test(t)) return 'phylactery shattered';
-  if (/^The loot wagon/.test(t)) return 'loot wagon';
-  if (/^The charge is defused/.test(t)) return 'charge defused';
-  if (/^The chest bursts open/.test(t)) return 'chest opened';
-  if (/^The snare is disarmed/.test(t)) return 'snare disarmed';
-  if (/^The fire vent is blocked/.test(t)) return 'vent blocked';
-  if (/^The Dragon is slain/.test(t)) return 'the Dragon slain';
-  if ((m = t.match(/^(.+?) goes down: \+\d+\. The army routs/))) return `${m[1]} down, army routed`;
-  if ((m = t.match(/^(Skeleton|Goblin|Kobold) (?:is destroyed for good|goes down)/))) return m[1].toLowerCase();
-  if ((m = t.match(/^(.+?) is destroyed for good/))) return `${m[1]} destroyed`;
-  if ((m = t.match(/^(.+?) goes down/))) return `${m[1]} down`;
-  return t.split(':')[0];
+  const t = b.tag;
+  if (t.ev === 'takedown') {
+    // A kill that's "destroyed for good" (the Restless Dead) is labelled by who, whatever else came with it.
+    if (!t.forGood) {
+      if (t.bounty) return `${t.who} down + bounty`;
+      if (t.ritualBreaks) return `${t.who} down, ritual broken`;
+      const objective: Partial<Record<string, string>> = {
+        grave: 'grave closed',
+        phylactery: 'phylactery shattered',
+        wagon: 'loot wagon',
+        charge: 'charge defused',
+        chest: 'chest opened',
+        trap: 'snare disarmed',
+        vent: 'vent blocked',
+        dragon: 'the Dragon slain',
+      };
+      if (objective[t.kind]) return objective[t.kind]!;
+      if (t.routs) return `${t.who} down, army routed`;
+    }
+    if (['Skeleton', 'Goblin', 'Kobold'].includes(t.who)) return t.who.toLowerCase();
+    return t.forGood ? `${t.who} destroyed` : `${t.who} down`;
+  }
+  return b.text.split(':')[0];
 }
 
 /** What a horde beat scored, in a few words. */
 function hordeLabel(b: LogBeat): string {
-  const t = b.text;
-  let m: RegExpMatchArray | null;
-  if ((m = t.match(/^(.+?) · (strike|punch|Death Bolt|Wail|toll|Rampage): \d+ to the (\w+)(?: \(([^)]*)\))?/))) {
-    const [, actor, verb, hero, note] = m;
-    const what =
-      verb === 'strike' || verb === 'punch' ? `${actor} hits the ${hero}` : verb === 'toll' ? `Troll’s toll on the ${hero}` : `${verb} on the ${hero}`;
-    return note && /goes down/.test(note) ? `${what}, ${hero} down` : what;
+  const t = b.tag;
+  switch (t.ev) {
+    case 'hit': {
+      const verbs = ['strike', 'punch', 'Death Bolt', 'Wail', 'toll', 'Rampage'];
+      if (!verbs.includes(t.how)) return `${t.who} · ${t.how}`;
+      const what =
+        t.how === 'strike' || t.how === 'punch'
+          ? `${t.who} hits the ${hero(t.hero)}`
+          : t.how === 'toll'
+            ? `Troll’s toll on the ${hero(t.hero)}`
+            : `${t.how} on the ${hero(t.hero)}`;
+      return t.heroDown ? `${what}, ${hero(t.hero)} down` : what;
+    }
+    case 'ritual':
+      return 'ritual';
+    case 'gate':
+      return { ram: 'ram', charge: 'charge', earthquake: 'lightning', wolves: 'wolf riders on the gate' }[t.by];
+    case 'wolf-raid':
+      return 'wolf rider raid';
+    case 'loose-dead':
+      return `loose dead (${t.skeletons} standing)`;
+    case 'pillage':
+      return 'pillage';
+    case 'gorger':
+      if (t.step === 'digests') return t.heroDown ? `Gorger digests the ${hero(t.hero)}, ${hero(t.hero)} down` : `Gorger digests the ${hero(t.hero)}`;
+      break;
+    case 'turnover':
+      return 'turnover fast break';
+    case 'firepot':
+      return `${t.who} · Firepot`;
+    case 'breath':
+      return `${t.who} · Fire Breath`;
+    case 'snore':
+      return 'The Dragon snores';
   }
-  if (/^The ritual/.test(t)) return 'ritual';
-  if (/^The ram hits/.test(t)) return 'ram';
-  if (/A charge blows/.test(t)) return 'charge';
-  if (/Earthquake strikes/.test(t)) return 'lightning';
-  if (/Wolf Riders? torch/.test(t)) return 'wolf riders on the gate';
-  if (/Wolf Riders? raid/.test(t)) return 'wolf rider raid';
-  if ((m = t.match(/^The dead are loose: (\d+) skeletons/))) return `loose dead (${m[1]} standing)`;
-  if (/^The dead are loose/.test(t)) return 'loose dead';
-  if (/pillage/i.test(t)) return 'pillage';
-  if ((m = t.match(/^The Gorger digests the (\w+).*is digested/))) return `Gorger digests the ${m[1]}, ${m[1]} down`;
-  if ((m = t.match(/^The Gorger digests the (\w+)/))) return `Gorger digests the ${m[1]}`;
-  if (/^Turnover/.test(t)) return 'turnover fast break';
-  return t.split(':')[0];
+  return b.text.split(':')[0];
 }
 
 /** "skeleton ×3 +3 · bucket +2", grouping repeats in order. */
@@ -154,32 +180,33 @@ function items(beats: LogBeat[], label: (b: LogBeat) => string): string {
 /** Moments on the horde's turn that change the game without scoring. */
 function hordeNotes(beats: LogBeat[]): string[] {
   const out: string[] = [];
-  for (const b of beats) {
-    let m: RegExpMatchArray | null;
-    if ((m = b.text.match(/^(.+?) is Disabled and drops out/))) out.push(`${m[1]} drops out (Disabled)`);
-    else if (/rises as a Wraith/.test(b.text)) out.push('the Necromancer rises as a Wraith');
-    else if (/^The Wraith re-forms/.test(b.text)) out.push('the Wraith re-forms');
-    else if (/^Sanctuary holds/.test(b.text)) out.push('Sanctuary holds');
-    else if ((m = b.text.match(/^Noise (\+\d+ \(.+?\)): the sleep meter is at (\d+\/\d+)/))) out.push(`noise ${m[1]} → ${m[2]}`);
-    else if (/wakes the Dragon/.test(b.text)) out.push(b.text.replace(/!.*/, '').toLowerCase());
-    else if (/^The Dragon joins/.test(b.text)) out.push('the Dragon joins the play');
-    else if ((m = b.text.match(/^The Gorger rears at the (\w+)/))) out.push(`the Gorger rears at the ${m[1]}`);
-    else if ((m = b.text.match(/^The Gorger swallows the (\w+)/))) out.push(`the Gorger swallows the ${m[1]}`);
-    else if (/^The Gorger is Disabled/.test(b.text)) out.push('the Gorger is Disabled');
-    else if ((m = b.text.match(/^The skeletons reknit: (\d+)/))) out.push(`${m[1]} skeleton${m[1] === '1' ? '' : 's'} reknit`);
-    else if ((m = b.text.match(/^(.+?) · Paralyzing Claws: the (\w+) loses a touch/))) out.push(`${m[1]} takes a touch from the ${m[2]}`);
+  for (const { tag: t } of beats) {
+    if (t.ev === 'disabled' && t.what === 'drops-out') out.push(`${t.who} drops out (Disabled)`);
+    else if (t.ev === 'disabled' && t.what === 'gorger') out.push('the Gorger is Disabled');
+    else if (t.ev === 'wraith') out.push(t.first ? 'the Necromancer rises as a Wraith' : 'the Wraith re-forms');
+    else if (t.ev === 'held') out.push('Sanctuary holds');
+    else if (t.ev === 'noise') out.push(`noise +${t.total} (${t.parts}) → ${t.meter}/${t.max}`);
+    else if (t.ev === 'wake') out.push(t.ambush ? 'the ambush wakes the dragon' : 'the noise wakes the dragon');
+    else if (t.ev === 'dragon-joins') out.push('the Dragon joins the play');
+    else if (t.ev === 'gorger' && t.step === 'rears') out.push(`the Gorger rears at the ${hero(t.hero)}`);
+    else if (t.ev === 'gorger' && t.step === 'swallows') out.push(`the Gorger swallows the ${hero(t.hero)}`);
+    else if (t.ev === 'reknit') out.push(`${t.n} skeleton${t.n === 1 ? '' : 's'} reknit`);
+    else if (t.ev === 'enervate' && t.claws && t.drained && t.hero) out.push(`${t.who} takes a touch from the ${hero(t.hero)}`);
   }
   return [...new Set(out)];
 }
 
-/** The horde's called play this turn: stopped, or landed against what chance. */
+/** The horde's called play this turn: stopped, or landed against what chance (as the log shows it, to the percent). */
 function callResult(beats: LogBeat[]): { text: string; chance: number; stopped: boolean } | null {
-  for (const b of beats) {
-    let m: RegExpMatchArray | null;
-    if ((m = b.text.match(/^(\w+) · (Block|Steal): the horde’s (.+?) is stopped, a stop \(\d+ on defense, (\d+)%\)/)))
-      return { text: `Stopped: the ${m[1]} ${m[2] === 'Block' ? 'blocks' : 'steals'} ${m[3]} (${m[4]}% chance)`, chance: +m[4] / 100, stopped: true };
-    if ((m = b.text.match(/^The defense contests \(\d+ on defense, (\d+)%\), but the horde runs (.+)\.$/)))
-      return { text: `${m[2]} lands (${m[1]}% stop chance)`, chance: +m[1] / 100, stopped: false };
+  for (const { tag: t } of beats) {
+    if (t.ev === 'stop') {
+      const pct = Math.round(t.chance * 100);
+      return { text: `Stopped: the ${hero(t.hero)} ${t.how === 'Block' ? 'blocks' : 'steals'} ${t.call} (${pct}% chance)`, chance: pct / 100, stopped: true };
+    }
+    if (t.ev === 'contest') {
+      const pct = Math.round(t.chance * 100);
+      return { text: `${t.call} lands (${pct}% stop chance)`, chance: pct / 100, stopped: false };
+    }
   }
   return null;
 }
@@ -197,7 +224,28 @@ function hordeLine(e: LogEntry): string {
   return `  ◀ ${parts.length ? parts.join(' · ') : 'nothing'}`;
 }
 
-function sources(stats: LogEntry['stats'], g: Game): [string, string] {
+/** The points so far by source, added up from the tags of the possessions still standing (timeouts take theirs back). */
+function splitOfLog(log: LogEntry[]): Required<PointSplit> {
+  const sum: Required<PointSplit> = {
+    shots: 0,
+    takedowns: 0,
+    objectives: 0,
+    hits: 0,
+    heroTakedowns: 0,
+    gate: 0,
+    pillage: 0,
+    breath: 0,
+    traps: 0,
+    gorger: 0,
+    turnovers: 0,
+    wolves: 0,
+  };
+  for (const e of log)
+    if (!e.undone) for (const b of e.beats) for (const [k, v] of Object.entries(splitOf(b.tag) ?? {}) as [keyof PointSplit, number][]) sum[k] += v;
+  return sum;
+}
+
+function sources(s: Required<PointSplit>, g: Game): [string, string] {
   const join = (xs: [string, number][]) =>
     xs
       .filter(([, v]) => v > 0)
@@ -207,20 +255,20 @@ function sources(stats: LogEntry['stats'], g: Game): [string, string] {
   const lair = g.encounter === 'dragon-lair';
   return [
     join([
-      ['shots', stats.party.shots],
-      ['takedowns', stats.party.takedowns],
-      ['objectives', stats.party.objectives],
+      ['shots', s.shots],
+      ['takedowns', s.takedowns],
+      ['objectives', s.objectives],
     ]),
     join([
-      ['hits', stats.horde.hits],
-      ['takedowns', stats.horde.takedowns],
-      [crypt ? 'ritual' : lair ? 'snore' : 'ram', stats.horde.gate],
-      [crypt ? 'loose dead' : 'pillage', stats.horde.pillage],
-      ['Fire Breath', stats.horde.breath ?? 0],
-      ['snares and vents', stats.horde.traps ?? 0],
-      ['Gorger', stats.horde.gorger ?? 0],
-      ['wolf riders (in the two above)', stats.horde.wolves ?? 0],
-      ['turnovers', stats.horde.turnovers],
+      ['hits', s.hits],
+      ['takedowns', s.heroTakedowns],
+      [crypt ? 'ritual' : lair ? 'snore' : 'ram', s.gate],
+      [crypt ? 'loose dead' : 'pillage', s.pillage],
+      ['Fire Breath', s.breath],
+      ['snares and vents', s.traps],
+      ['Gorger', s.gorger],
+      ['wolf riders (in the two above)', s.wolves],
+      ['turnovers', s.turnovers],
     ]),
   ];
 }
@@ -232,7 +280,7 @@ export function recapText(log: LogEntry[], m: LogMeta): string {
     `Playbook: ${m.playbook.join(', ')}`,
   ];
   let quarter = 0;
-  for (const e of log) {
+  for (const [i, e] of log.entries()) {
     const q = Math.ceil(e.n / 3);
     if (q !== quarter && !e.undone) {
       quarter = q;
@@ -244,14 +292,14 @@ export function recapText(log: LogEntry[], m: LogMeta): string {
     }
     out.push(`P${e.n}  Heroes ${e.score.party}, Horde ${e.score.horde}`, partyLine(e), hordeLine(e));
     if (e.after === 'halftime') {
-      const [p, h] = sources(e.stats, g);
+      const [p, h] = sources(splitOfLog(log.slice(0, i + 1)), g);
       out.push('', `HALFTIME  Heroes ${e.score.party}, Horde ${e.score.horde}`, `  Heroes: ${p}`, `  Horde: ${h}`);
     }
   }
   const live = log.filter((e) => !e.undone);
   const calls = live.map((e) => callResult(e.beats)).filter((x): x is NonNullable<typeof x> => !!x);
   const taken = log.filter((e) => e.undone).map((e) => `P${e.n}`);
-  const [p, h] = sources({ party: g.stats.party, horde: g.stats.horde }, g);
+  const [p, h] = sources(splitOfLog(log), g);
   out.push(
     '',
     `${m.final ? 'FINAL' : 'SO FAR'}  Heroes ${g.score.party}, Horde ${g.score.horde}${g.mercy ? ` (the horde is destroyed: +${g.clearBonus ?? 0})` : ''}`,
