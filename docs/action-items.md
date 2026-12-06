@@ -9,9 +9,8 @@
 
 ## 1. The encounter refactor: what's left
 
-Steps 0–2 (the reference run, event tags, one definition per encounter) were merged to `main` on Dec 6 (merge `db24c10`). The plan and the method are in the handoff's "The reference run and the encounter refactor". Every piece below must leave play unchanged: run the checks under "After each step" (type-check, `format:check`, `check:game`, the Practice walkthrough at 390×844), plus the 160-game random-play hash and a seeded game per encounter compared on the built page.
+Steps 0–2 (the reference run, event tags, one definition per encounter) were merged to `main` on Dec 6 (merge `db24c10`). The plan and the method are in the handoff's "The reference run and the encounter refactor". Every piece below must leave play unchanged: run the checks under "After each step" (type-check, `format:check`, `check:game`, the Practice walkthrough at 390×844), plus `npm run check:random -- --base <the commit before>` and `npm run check:page -- --base <the commit before>` (rebuilt and committed Dec 6, `2d46888`).
 
-- [ ] **Rebuild the refactor's scratch checks.** The random-play hash and the built-page comparison were scratch scripts, never committed. Rebuild them and add them to `prototypes/play-calling/scripts/` with the first piece of step 3 or 4, so later pieces don't have to.
 - [ ] **Step 3: shared building blocks.** Only while building the next new encounter, and only for a piece three encounters would use. Nothing is pulled out ahead of time. Candidates:
   - fuses and countdowns (the Raid's Sapper charges and Earthquake, the Lair's snore and traps, the Crypt's ritual clock);
   - waves and arrivals (`quarters`, `bossQuarter`, `beforeArrivals`, `addEnemies`);
