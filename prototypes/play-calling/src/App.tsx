@@ -206,6 +206,13 @@ const freshSalt = () => Math.floor(Math.random() * 0x100000000);
 /** New players get the Simple board for this many games (unless they choose in Menu). */
 const SIMPLE_GAMES = 3;
 const PRACTICE_TUNING: Partial<Tuning> = { sappers: 1, wolfRiders: 0, brute: 0, firebomber: 0, huntStar: 0, chiefAloof: 0 };
+/**
+ * The Practice game's dice are fixed, so the coach's walkthrough plays out the same every time (Dec 6). Measured on the
+ * sample week: possession 1 (Split Crit Shot on the Sharpshooter and Hexer) has no stop and the horde hits the Wizard (2-4);
+ * possession 2 (the suggested Spacing → Mark → Sanctuary) has no stop either and the Wizard goes down (7-10). Salts 3 and 12
+ * give a stop on possession 1; re-check with a replay if the tuning or the sample week changes.
+ */
+const PRACTICE_SALT = 0;
 function load(): Saved {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved;
@@ -415,7 +422,7 @@ export function App() {
     setHelpOpen(false);
     // The coach points at the play bar, so it starts in view.
     if (asPractice) setPlanTucked(false);
-    const g = asPractice ? newGame({ ...tuning, ...PRACTICE_TUNING }, 'normal', freshSalt()) : newGame(tuning, difficulty, freshSalt());
+    const g = asPractice ? newGame({ ...tuning, ...PRACTICE_TUNING }, 'normal', PRACTICE_SALT) : newGame(tuning, difficulty, freshSalt());
     setGame(g);
     // The Practice game always starts on the suggested book (the coach's first call is in it).
     setActive(asPractice ? suggestedPlaybook(g.encounter) : bookFor(g.encounter));
