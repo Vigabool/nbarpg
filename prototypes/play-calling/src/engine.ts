@@ -25,6 +25,7 @@ import {
   hordePlays,
 } from './content';
 import { getWeek, type WeekLine } from './week';
+import type { DisabledWhat, PointSplit, Tag } from './events';
 
 export interface Tuning {
   gateHp: number;
@@ -689,9 +690,48 @@ export interface Frame {
   roles?: Record<string, 'split' | 'arc'>;
   /** The play the horde switches to when the party's play took out one of its called play's actors. */
   call?: HordeCall;
+  /** What this beat is, as data (src/events.ts): the recap, the summary and Horde calls read this, not the text. */
+  tag: Tag;
 }
 
 const clone = <T>(x: T): T => structuredClone(x);
+
+/** The game's scoring stats as a point split (see PointSplit in events.ts). */
+function statSnap(g: Game): Required<PointSplit> {
+  const p = g.stats.party;
+  const h = g.stats.horde;
+  return {
+    shots: p.shots,
+    takedowns: p.takedowns,
+    objectives: p.objectives,
+    hits: h.hits,
+    heroTakedowns: h.takedowns,
+    gate: h.gate,
+    pillage: h.pillage,
+    breath: h.breath ?? 0,
+    traps: h.traps ?? 0,
+    gorger: h.gorger ?? 0,
+    turnovers: h.turnovers,
+    wolves: h.wolves ?? 0,
+  };
+}
+/** What the stats gained since `from`: the points a beat scored, by source. */
+function splitSince(g: Game, from: Required<PointSplit>): PointSplit {
+  const now = statSnap(g);
+  const out: PointSplit = {};
+  for (const k of Object.keys(now) as (keyof PointSplit)[]) if (now[k] !== from[k]) out[k] = now[k] - from[k];
+  return out;
+}
+/** The tag for an enemy that's Disabled and skips what it would do. */
+const disabledTag = (e: Enemy, what: DisabledWhat): Tag => ({ ev: 'disabled', who: e.name, what });
+/** Adds a later change in the stats to the last frame's split (a hit the caller re-counts, the Wolf Riders' share). */
+function addSplit(frames: Frame[], extra: PointSplit) {
+  const t = frames[frames.length - 1]?.tag;
+  if (!t || !('split' in t)) return;
+  const sp: PointSplit = { ...(t.split ?? {}) };
+  for (const [k, v] of Object.entries(extra) as [keyof PointSplit, number][]) if (v) sp[k] = (sp[k] ?? 0) + v;
+  (t as { split?: PointSplit }).split = sp;
+}
 /** Bench count for a hero who sits out the whole game. */
 const OUT = 99;
 const tm = (t: Tier) => TIER_MULT[t];
@@ -1224,6 +1264,7 @@ function noiseFrame(g: Game, frames: Frame[]) {
     text: `Noise +${total} (${noiseParts(t).join(', ')}): the sleep meter is at ${g.lair.meter}/${g.lair.max}${g.lair.meter >= g.lair.max ? ', and the Dragon wakes' : ''}.`,
     side: 'info',
     target: 'gate',
+    tag: { ev: 'noise', total, parts: noiseParts(t).join(', '), meter: g.lair.meter, max: g.lair.max },
   });
   g.lair.noiseTurn = {};
 }
@@ -1476,6 +1517,7 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
 
 function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, playId?: string) {
   if (e.hp > 0 || e.down) return;
+  const from = statSnap(g);
   e.hp = 0;
   e.down = true;
   // Restless Dead: a weapon kill leaves a bone pile that rises next possession with half the HP. No points.
@@ -1486,13 +1528,15 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     e.maxHp = Math.max(2, Math.floor(e.maxHp / 2));
     e.onRam = false;
     const text = `${e.name} crumbles into a bone pile (rises next possession with ${e.maxHp} HP)`;
-    if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko' });
+    if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
     return;
   }
   const wasCrew = e.kind === 'goblin' && e.onRam;
   e.onRam = false;
   let pts = e.points;
   let text = `${e.name} goes down: +${pts}`;
+  /** What the recap needs to know about this takedown. */
+  const ko: { forGood?: boolean; bounty?: string; ritualBreaks?: boolean; routs?: boolean } = {};
   if (e.kind === 'wagon') {
     g.gold += 5;
     g.stats.party.objectives += pts;
@@ -1529,7 +1573,10 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
           : 'His soul has nowhere to flee: if the Necromancer falls now, he stays down'
     }`;
   } else g.stats.party.takedowns += pts;
-  if (e.undead !== undefined && g.encounter === 'crypt' && g.tuning.restless === 1) text = `${e.name} is destroyed for good: +${pts}`;
+  if (e.undead !== undefined && g.encounter === 'crypt' && g.tuning.restless === 1) {
+    text = `${e.name} is destroyed for good: +${pts}`;
+    ko.forGood = true;
+  }
   if (g.encounter === 'crypt') {
     // The Necromancer before halftime: the ritual breaks, and he rises as a Wraith while the phylactery holds his soul.
     if (e.necro && g.ritual.phase === 'ritual') {
@@ -1537,6 +1584,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
       pts += g.tuning.necroBounty;
       g.stats.party.objectives += g.tuning.necroBounty;
       text += `, and the ritual breaks: +${g.tuning.necroBounty}`;
+      ko.ritualBreaks = true;
       if (phylactery(g)) {
         g.enemies.push({
           ...goblin(`e${g.nextId++}`, g.tuning, 1, 'crypt'),
@@ -1564,7 +1612,10 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
       if (phylactery(g)) {
         e.returnAt = g.possession + g.tuning.wraithReform;
         text += ` (re-forms in ${g.tuning.wraithReform} possessions: the phylactery holds his soul)`;
-      } else text = `${e.name} is destroyed for good: +${pts}`;
+      } else {
+        text = `${e.name} is destroyed for good: +${pts}`;
+        ko.forGood = true;
+      }
     }
     if (e.kind === 'lich') {
       const ph = phylactery(g);
@@ -1576,12 +1627,16 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     }
   }
   // The Goblin Raid: the Chieftain falls, and the army routs.
-  if (e.kind === 'chieftain' && g.siege && !g.siege.routed) text += rout(g, by);
+  if (e.kind === 'chieftain' && g.siege && !g.siege.routed) {
+    text += rout(g, by);
+    ko.routs = true;
+  }
   if (e.kind === 'shaman' && g.bounty === 'open') {
     g.bounty = 'won';
     pts += g.tuning.bountyPoints;
     g.stats.party.objectives += g.tuning.bountyPoints;
     text += `, and the ${e.name.replace('Goblin ', '')} bounty: +${g.tuning.bountyPoints}`;
+    ko.bounty = e.name.replace('Goblin ', '');
   }
   // Champions come back (tuning): once, at half HP, a few possessions later.
   if (g.tuning.champReturn && e.champ && !e.boss && !e.returned && e.kind !== 'wraith') {
@@ -1610,7 +1665,17 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     }
   }
   award(g, by, pts, playId);
-  if (rec) frames.push({ game: clone(g), text, side: 'party', actor: by, target: e.id, pts, kind: 'ko' });
+  if (rec)
+    frames.push({
+      game: clone(g),
+      text,
+      side: 'party',
+      actor: by,
+      target: e.id,
+      pts,
+      kind: 'ko',
+      tag: { ev: 'takedown', who: e.name, kind: e.kind, ...ko, split: splitSince(g, from) },
+    });
 }
 
 /**
@@ -1690,7 +1755,7 @@ function payToll(g: Game, cls: Cls, frames: Frame[]) {
   if (h.benched > 0 || h.hp <= 0) return;
   g.siege.tolled.push(cls);
   if (t.disabled) {
-    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id });
+    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id, tag: { ev: 'disabled', who: t.name, what: 'toll' } });
     return;
   }
   const before = g.score.horde;
@@ -1730,7 +1795,13 @@ function turnover(g: Game, frames: Frame[], rec: boolean, why: string) {
   const pts = g.tuning.turnoverPoints;
   g.score.horde += pts;
   g.stats.horde.turnovers += pts;
-  frames.push({ game: rec ? clone(g) : g, text: `Turnover (${why}): the horde runs the fast break: +${pts}.`, side: 'horde', pts });
+  frames.push({
+    game: rec ? clone(g) : g,
+    text: `Turnover (${why}): the horde runs the fast break: +${pts}.`,
+    side: 'horde',
+    pts,
+    tag: { ev: 'turnover', split: { turnovers: pts } },
+  });
 }
 
 /** One hero's step: receive the pass, act, score, then pass on. */
@@ -1740,6 +1811,9 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
   const snap = () => (rec ? clone(g) : g);
   const carry = ctx.carry;
   const firstFrame = frames.length;
+  const from = statSnap(g);
+  /** The step's tag: what the summary's step card needs, filled in as the step plays. */
+  const tag: Extract<Tag, { ev: 'step' }> = { ev: 'step' };
   const h = g.heroes[step.cls];
   const m = MOVE[step.move];
   const mult = tm(h.tier);
@@ -1762,7 +1836,10 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
   if (m.kind === 'signature' || m.kind === 'legendary') h.usedSpecial.push(m.id);
   const scoreBefore = g.score.party;
   const parts: string[] = [];
-  if (fastBreak) parts.push(buff.sure && carry.crit ? 'fast break: Sure' : 'fast break: Crit');
+  if (fastBreak) {
+    tag.fastBreak = buff.sure && carry.crit ? 'Sure' : 'Crit';
+    parts.push(`fast break: ${tag.fastBreak}`);
+  }
   if (buff.quick) parts.push(`the ${CLASS_INFO[h.cls].name} has Dodge`);
   if (buff.armor && armored !== h) parts.push(`the ${CLASS_INFO[armored.cls].name} has Armor +${buff.armor}`);
   const chosen = g.enemies.find((e) => e.id === primaryId && e.hp > 0 && e.arrived) ?? onField(g)[0];
@@ -1835,7 +1912,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       g.barrierUp = false;
       parts.push('the Barrier absorbs it and breaks');
     } else parts.push('the Barrier takes it: no effect gets through');
-    if (fin) parts.push('no bucket');
+    if (fin) {
+      parts.push('no bucket');
+      tag.noBucket = true;
+    }
+    tag.barrier = true;
     frames.push({
       game: snap(),
       text: `${CLASS_INFO[h.cls].name} · ${m.name}: ${parts.join(', ')}`,
@@ -1844,6 +1925,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       target: 'barrier',
       kind: 'step',
       result: parts.join(', '),
+      tag,
     });
     if (fin && deals) turnover(g, frames, rec, 'the Barrier swallowed the shot');
   } else if (chosen) {
@@ -1947,6 +2029,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         if (hasQuick(e)) {
           e.quickUsed = true;
           note(`the ${short(e)} evades`);
+          if (!tag.evaded?.includes(short(e))) tag.evaded = [...(tag.evaded ?? []), short(e)];
           return -1;
         }
       }
@@ -2144,7 +2227,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         award(g, h.cls, pts, ctx.playId);
         for (const helper of buff.helpers) g.stats.heroes[helper].ast += 1;
         parts.push(`bucket: +${pts}`);
-      } else parts.push('no bucket');
+        tag.bucket = pts;
+      } else {
+        parts.push('no bucket');
+        tag.noBucket = true;
+      }
     }
     frames.push({
       game: snap(),
@@ -2156,6 +2243,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       kind: 'step',
       result: parts.join(', '),
       roles: Object.keys(roles).length ? roles : undefined,
+      tag: { ...tag, split: splitSince(g, from) },
     });
     if (fin && stopped) turnover(g, frames, rec, notes.join(' and ') || 'the shot was stopped');
     // The Dragon's Lair: an area move is loud.
@@ -2171,6 +2259,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
       actor: h.cls,
       kind: 'step',
       result: parts.join(', ') || 'no target',
+      tag,
     });
   }
 
@@ -2192,7 +2281,12 @@ export function runPossession(g0: Game, play: Play, primaryId: string, defense: 
   g.stats.plays[play.id].calls += 1;
   g.last = { crewDowns: {}, clericHealed: 0 };
   if (scouted)
-    frames.push({ game: rec ? clone(g) : g, text: `${play.name} was just run: the defense has it scouted, so its passes count for half.`, side: 'info' });
+    frames.push({
+      game: rec ? clone(g) : g,
+      text: `${play.name} was just run: the defense has it scouted, so its passes count for half.`,
+      side: 'info',
+      tag: { ev: 'scouted' },
+    });
   const startScore = g.score.party;
 
   const ctx: StepCtx = { g, frames, rec, carry: emptyCarry(), scouted, playId: play.id };
@@ -2297,7 +2391,8 @@ export function finishLive(l: Live, defense: Defense, opts: { preview?: boolean 
   const g = clone(l.ctx.g);
   const frames = [...l.ctx.frames];
   const last = l.steps[l.steps.length - 1];
-  if (!last || !isFinisher(MOVE[last.move])) frames.push({ game: clone(g), text: 'Shot-clock violation: the possession ends without a shot.', side: 'info' });
+  if (!last || !isFinisher(MOVE[last.move]))
+    frames.push({ game: clone(g), text: 'Shot-clock violation: the possession ends without a shot.', side: 'info', tag: { ev: 'shot-clock' } });
   g.log.push({ t: `Live possession: +${g.score.party - l.startScore}`, side: 'party', pts: g.score.party - l.startScore });
   g.lastPlayId = null;
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
@@ -2323,7 +2418,7 @@ export function isoPlay(cls: Cls): Play {
 /** No one can touch the ball: the horde gets its turn with every hero on defense. */
 export function holdPossession(g0: Game, defense: Defense): { game: Game; frames: Frame[] } {
   const g = clone(g0);
-  const frames: Frame[] = [{ game: clone(g), text: 'Nobody has touches left: the party holds the ball and defends.', side: 'info' }];
+  const frames: Frame[] = [{ game: clone(g), text: 'Nobody has touches left: the party holds the ball and defends.', side: 'info', tag: { ev: 'hold' } }];
   g.last = { crewDowns: {}, clericHealed: 0 };
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
   enemyTurn(g, new Set(), defense, frames);
@@ -2425,14 +2520,19 @@ function hordeHit(
       side: 'party',
       actor: actor.id,
       target: cls,
+      tag: { ev: 'hit', who: actor.name, how: label, hero: cls, dmg: 0, dodged: true },
     });
     return;
   }
+  const from = statSnap(g);
+  let slowed = false;
+  let heroDown = false;
   let d = actor.damage + bonus + (h.exposed ? 3 : 0);
   if (actor.slowed) {
     d = Math.floor(d / 2);
     actor.slowed = false;
     notes.push('Slowed: half damage');
+    slowed = true;
   }
   const before = d;
   if (opts.ignoreArmor) {
@@ -2462,6 +2562,7 @@ function hordeHit(
       pts += 4;
       g.stats.horde.takedowns += 4;
       notes.push(`the ${CLASS_INFO[cls].name} goes down`);
+      heroDown = true;
     }
   }
   g.score.horde += pts;
@@ -2472,6 +2573,17 @@ function hordeHit(
     actor: actor.id,
     target: cls,
     pts: pts || undefined,
+    tag: {
+      ev: 'hit',
+      who: actor.name,
+      how: label,
+      hero: cls,
+      dmg: d,
+      ...(heroDown ? { heroDown } : {}),
+      ...(slowed ? { slowed } : {}),
+      ...(h.armor > 0 && !opts.ignoreArmor && before > 0 ? { armor: h.armor } : {}),
+      split: splitSince(g, from),
+    },
   });
 }
 
@@ -2480,6 +2592,7 @@ function hordeHit(
  * doesn't spend Dodge). It scores nothing unless it takes a hero down (+4), like Spacing's damage for the party.
  */
 function firepot(g: Game, actor: Enemy, frames: Frame[]) {
+  const from = statSnap(g);
   const downs: Cls[] = [];
   let pts = 0;
   for (const h of activeHeroes(g)) {
@@ -2504,6 +2617,7 @@ function firepot(g: Game, actor: Enemy, frames: Frame[]) {
     side: 'horde',
     actor: actor.id,
     pts: pts || undefined,
+    tag: { ev: 'firepot', who: actor.name, split: splitSince(g, from) },
   });
 }
 
@@ -2524,6 +2638,7 @@ function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
       : `${who} calls the pack: ${n} goblins${g.gate.breached ? '' : ' head for the ram'}.`,
     side: 'horde',
     actor: by.id,
+    tag: { ev: 'summon', who, n, rally },
   });
 }
 
@@ -2550,14 +2665,28 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         text: `${shaman.name} raises the Barrier: it stands in front of the horde for your next possession.`,
         side: 'horde',
         actor: shaman.id,
+        tag: { ev: 'barrier', who: shaman.name },
       });
     }
   } else if (shaman?.disabled)
-    frames.push({ game: clone(g), text: `${shaman.name} is Disabled: no cast and no War Drum this turn.`, side: 'party', actor: shaman.id });
+    frames.push({
+      game: clone(g),
+      text: `${shaman.name} is Disabled: no cast and no War Drum this turn.`,
+      side: 'party',
+      actor: shaman.id,
+      tag: disabledTag(shaman, 'cast'),
+    });
 
   // The Wight casts Raise Dead when there are bone piles to raise.
   const w = onField(g).find((e) => e.wight);
-  if (w && w.disabled) frames.push({ game: clone(g), text: `${w.name} is Disabled: no cast and no Unholy Vigor this turn.`, side: 'party', actor: w.id });
+  if (w && w.disabled)
+    frames.push({
+      game: clone(g),
+      text: `${w.name} is Disabled: no cast and no Unholy Vigor this turn.`,
+      side: 'party',
+      actor: w.id,
+      tag: disabledTag(w, 'vigor'),
+    });
   else if (w) {
     const ps = piles(g);
     if (ps.length) {
@@ -2575,6 +2704,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         text: `${w.name} · Raise Dead: ${ps.length} bone pile${ps.length > 1 ? 's rise' : ' rises'} at full strength.`,
         side: 'horde',
         actor: w.id,
+        tag: { ev: 'raise-dead', who: w.name, n: ps.length },
       });
     }
   }
@@ -2590,7 +2720,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   const alive = (id: string | null) => !!id && g.enemies.some((e) => e.id === id && e.hp > 0 && e.arrived);
   if (!call || call.actors.some((a) => a !== null && !alive(a))) {
     const fresh = chooseCall(g, true);
-    if (fresh && call) frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde', call: clone(fresh) });
+    if (fresh && call)
+      frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde', call: clone(fresh), tag: { ev: 'switch', call: fresh.name } });
     call = fresh;
   }
   let ramBoost = 0;
@@ -2611,6 +2742,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         side: 'party',
         actor: by,
         stop: { stopped: true, chance, onDefense: off.size, call: call.name },
+        tag: { ev: 'stop', hero: by, how: steal ? 'Steal' : 'Block', call: call.name, chance },
       });
     } else if (roll)
       frames.push({
@@ -2618,6 +2750,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         text: `The defense contests (${off.size} on defense, ${Math.round(chance * 100)}%), but the horde runs ${call.name}.`,
         side: 'info',
         stop: { stopped: false, chance, onDefense: off.size, call: call.name },
+        tag: { ev: 'contest', call: call.name, chance },
       });
   }
   if (call && !stopped) {
@@ -2627,7 +2760,13 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       const actor = g.enemies.find((e) => e.id === call!.actors[i]);
       if (!actor || actor.hp <= 0) return;
       if (actor.disabled) {
-        frames.push({ game: clone(g), text: `${actor.name} is Disabled and drops out of ${call!.name}.`, side: 'party', actor: actor.id });
+        frames.push({
+          game: clone(g),
+          text: `${actor.name} is Disabled and drops out of ${call!.name}.`,
+          side: 'party',
+          actor: actor.id,
+          tag: disabledTag(actor, 'drops-out'),
+        });
         bonus = 0;
         return;
       }
@@ -2642,7 +2781,13 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         case 'warDrum':
           ramBoost += 2;
           bonus = 2;
-          frames.push({ game: clone(g), text: `${actor.name} · War Drum: the ram and the next hit +2.`, side: 'horde', actor: actor.id });
+          frames.push({
+            game: clone(g),
+            text: `${actor.name} · War Drum: the ram and the next hit +2.`,
+            side: 'horde',
+            actor: actor.id,
+            tag: { ev: 'war-drum', who: actor.name },
+          });
           break;
         case 'command':
           // The Goblin Raid: the Chieftain Commands on the turns he doesn't Rally, and only the horde's play.
@@ -2657,6 +2802,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the next hit' : g.siege ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
+            tag: { ev: 'command', who: actor.name, dark: g.encounter === 'crypt' },
           });
           break;
         case 'enervate': {
@@ -2672,6 +2818,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
+            tag: { ev: 'enervate', who: actor.name, hero: t?.cls, claws: g.encounter === 'crypt', drained, loseDodge: unquick },
           });
           break;
         }
@@ -2691,6 +2838,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
+            tag: { ev: 'hex', who: actor.name, hero: t?.cls, loseDodge: unquick },
           });
           break;
         }
@@ -2735,7 +2883,14 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         ignoreArmor: true,
         sure: !!g.tuning.trollSure,
       });
-  } else if (berserk?.disabled) frames.push({ game: clone(g), text: `${berserk.name} is Disabled: no Rampage this turn.`, side: 'party', actor: berserk.id });
+  } else if (berserk?.disabled)
+    frames.push({
+      game: clone(g),
+      text: `${berserk.name} is Disabled: no Rampage this turn.`,
+      side: 'party',
+      actor: berserk.id,
+      tag: disabledTag(berserk, 'rampage'),
+    });
   // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
   const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';
   const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
@@ -2745,6 +2900,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       text: `Sanctuary holds: the ${unholy.kind === 'lich' ? 'Lich’s Death Bolt' : 'Wraith’s Wail'} can’t reach the heroes this turn.`,
       side: 'party',
       actor: unholy.id,
+      tag: { ev: 'held', what: unholy.kind === 'lich' ? 'bolt' : 'wail' },
     });
   // The Lich: Death Bolt every enemy turn: 1.5× to the lowest-HP hero, ignoring Armor.
   const lich = hallowed ? undefined : onField(g).find((e) => e.kind === 'lich');
@@ -2774,13 +2930,15 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       text: `Sanctuary holds: ${g.encounter === 'crypt' ? 'the Ritual is' : g.gate.breached ? 'the pillage is' : 'the ram is'} frozen this turn.`,
       side: 'party',
       target: 'gate',
+      tag: { ev: 'held', what: 'objective' },
     });
   // The Crypt's ritual: a steady score while the Necromancer works it, and the open graves raise skeletons.
   else if (g.encounter === 'crypt') {
     if (g.sanctuary <= 0) {
       ritualTurn(g, off, defense, frames);
       deadTurn(g, frames);
-    } else if (deadPoints(g) > 0) frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party' });
+    } else if (deadPoints(g) > 0)
+      frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party', tag: { ev: 'held', what: 'dead' } });
   }
   // The siege: charges, Sappers, the Shaman's Earthquake and the ram on the gate; once it falls, the pillage.
   else if (!g.gate.breached) siegeTurn(g, ramBoost, frames);
@@ -2795,6 +2953,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
         text: `${pillagers.length} goblins pillage the city: +${pts}${pts < pillagers.length ? ` (at most ${pts} a turn)` : ''}.`,
         side: 'horde',
         pts,
+        tag: { ev: 'pillage', goblins: pillagers.length, split: { pillage: pts } },
       });
     }
   }
@@ -2808,6 +2967,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       game: clone(g),
       text: `Fast break: ${g.stopsThisTurn > 1 ? `${g.stopsThisTurn} stops` : 'a stop'}, so your next finisher gets Crit.`,
       side: 'party',
+      tag: { ev: 'fast-break' },
     });
   }
 }
@@ -2817,7 +2977,7 @@ function chantTurn(g: Game, frames: Frame[]) {
   const p = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (!p || !g.lair) return;
   if (p.disabled) {
-    frames.push({ game: clone(g), text: `${p.name} is Disabled: no chant this turn.`, side: 'party', actor: p.id });
+    frames.push({ game: clone(g), text: `${p.name} is Disabled: no chant this turn.`, side: 'party', actor: p.id, tag: disabledTag(p, 'chant') });
     return;
   }
   const d = dragon(g);
@@ -2831,6 +2991,7 @@ function chantTurn(g: Game, frames: Frame[]) {
         : `${p.name} begins a chant: it stirs the Dragon next turn (noise +${g.tuning.chantNoise}) unless a hit breaks it.`,
       side: 'horde',
       actor: p.id,
+      tag: { ev: 'chant', who: p.name, step: 'begins' },
     });
     return;
   }
@@ -2838,7 +2999,14 @@ function chantTurn(g: Game, frames: Frame[]) {
   if (g.lair.awake) {
     const heal = Math.min(d.maxHp - d.hp, Math.round(g.tuning.chantHeal * tm(p.tier ?? 'average')));
     d.hp += heal;
-    frames.push({ game: clone(g), text: `${p.name}’s chant heals the Dragon ${heal}.`, side: 'horde', actor: p.id, target: d.id });
+    frames.push({
+      game: clone(g),
+      text: `${p.name}’s chant heals the Dragon ${heal}.`,
+      side: 'horde',
+      actor: p.id,
+      target: d.id,
+      tag: { ev: 'chant', who: p.name, step: 'heals' },
+    });
     return;
   }
   makeNoise(g, g.tuning.chantNoise, 'chant');
@@ -2847,6 +3015,7 @@ function chantTurn(g: Game, frames: Frame[]) {
     text: `${p.name}’s chant stirs the Dragon: noise +${g.tuning.chantNoise} (${g.lair.meter}/${g.lair.max}).`,
     side: 'horde',
     actor: p.id,
+    tag: { ev: 'chant', who: p.name, step: 'stirs' },
   });
 }
 
@@ -2861,19 +3030,28 @@ function wake(g: Game, frames: Frame[]) {
   d.asleep = false;
   g.lair.wokeBy = g.lair.ambushed ? 'ambush' : 'noise';
 
-  const why = g.lair.ambushed ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
+  const ambush = g.lair.ambushed;
+  const why = ambush ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
   g.lair.ambushed = false;
   frames.push({
     game: clone(g),
     text: `${why}!${g.lair.fury ? ` It smells its stolen gold: Fire Breath +${g.lair.fury}.` : ''}`,
     side: 'horde',
     actor: d.id,
+    tag: { ev: 'wake', ambush },
   });
   // Awake, the dragon takes over the horde's play this turn.
   const fresh = g.tuning.dragonCalls ? chooseCall(g, true) : null;
   if (fresh && fresh.actors.includes(d.id)) {
     g.call = fresh;
-    frames.push({ game: clone(g), text: `The Dragon joins the horde’s play: ${fresh.name}.`, side: 'horde', actor: d.id, call: clone(fresh) });
+    frames.push({
+      game: clone(g),
+      text: `The Dragon joins the horde’s play: ${fresh.name}.`,
+      side: 'horde',
+      actor: d.id,
+      call: clone(fresh),
+      tag: { ev: 'dragon-joins' },
+    });
   }
 }
 
@@ -2900,15 +3078,23 @@ function gorgerTurn(g: Game, frames: Frame[]) {
       text: `The Gorger is Disabled: ${w.inside ? 'no digestion this turn' : was ? `its lunge at the ${CLASS_INFO[was].name} breaks` : 'it lies still this turn'}.`,
       side: 'party',
       actor: w.id,
+      tag: disabledTag(w, 'gorger'),
     });
     return;
   }
   if (w.inside) {
     const h = g.heroes[w.inside];
     if (g.sanctuary > 0) {
-      frames.push({ game: clone(g), text: `Sanctuary holds: the ${CLASS_INFO[h.cls].name} isn’t digested this turn.`, side: 'party', actor: w.id });
+      frames.push({
+        game: clone(g),
+        text: `Sanctuary holds: the ${CLASS_INFO[h.cls].name} isn’t digested this turn.`,
+        side: 'party',
+        actor: w.id,
+        tag: { ev: 'held', what: 'digest', hero: h.cls },
+      });
       return;
     }
+    const from = statSnap(g);
     const dmg = w.slowed ? Math.ceil(w.damage / 2) : w.damage;
     h.hp -= dmg;
     let pts = g.tuning.digestPoints;
@@ -2936,6 +3122,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
       side: 'horde',
       actor: w.id,
       pts,
+      tag: { ev: 'gorger', step: 'digests', hero: h.cls, ...(end ? { heroDown: true } : {}), split: splitSince(g, from) },
     });
     return;
   }
@@ -2952,6 +3139,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
         text: `The Gorger swallows the ${CLASS_INFO[h.cls].name}: out of the game until ${g.tuning.cutOut} damage on the Gorger cuts them out.`,
         side: 'horde',
         actor: w.id,
+        tag: { ev: 'gorger', step: 'swallows', hero: h.cls },
       });
       return;
     }
@@ -2964,6 +3152,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
     text: `The Gorger rears at the ${CLASS_INFO[t].name}${w.taunted ? ' (Taunted)' : ', the biggest meal'}: it swallows them next turn unless a hit of ${g.tuning.gorgerBreak} or more lands on it, or it’s Disabled.`,
     side: 'horde',
     actor: w.id,
+    tag: { ev: 'gorger', step: 'rears', hero: t },
   });
 }
 
@@ -2990,14 +3179,16 @@ function lairTurn(g: Game, frames: Frame[]) {
     hordeHit(g, { ...t, damage: t.trapDmg ?? 0, taunted: false, slowed: false }, who, 0, {}, new Set(), frames, t.kind === 'trap' ? 'springs' : 'erupts', {
       sure: true,
     });
+    const hitsWere = g.stats.horde.hits;
     g.stats.horde.traps = (g.stats.horde.traps ?? 0) + (g.score.horde - before);
     // hordeHit counted it as a hit; keep the hit count for the called plays.
     g.stats.horde.hits -= Math.min(g.stats.horde.hits, g.score.horde - before);
+    if (g.score.horde > before) addSplit(frames, { traps: g.score.horde - before, hits: g.stats.horde.hits - hitsWere });
   }
   // The Kobold Trapper sets a snare every snareEvery turns.
   for (const tr of onField(g).filter((e) => e.kind === 'sharpshooter' && e.fuse !== undefined)) {
     if (tr.disabled) {
-      frames.push({ game: clone(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id });
+      frames.push({ game: clone(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id, tag: disabledTag(tr, 'snare') });
       continue;
     }
     if ((tr.fuse ?? 1) > 1) {
@@ -3023,6 +3214,7 @@ function lairTurn(g: Game, frames: Frame[]) {
       text: `${tr.name} sets a snare: it springs next turn on the hero who finishes your play (${dmg}) unless a hit disarms it.`,
       side: 'horde',
       actor: tr.id,
+      tag: { ev: 'snare-set', who: tr.name },
     });
   }
   gorgerTurn(g, frames);
@@ -3047,6 +3239,7 @@ function lairTurn(g: Game, frames: Frame[]) {
         side: 'horde',
         actor: loose.id,
         target: c.id,
+        tag: { ev: 'kobold-guard', relock: wasOpen },
       });
     }
   }
@@ -3054,10 +3247,17 @@ function lairTurn(g: Game, frames: Frame[]) {
   for (const w of onField(g).filter((e) => e.kind === 'cutthroat')) {
     if (w.carrying) {
       lair.stolen += w.carrying;
-      frames.push({ game: clone(g), text: `${w.name} drops ${w.carrying} gold on the hoard: it’s gone.`, side: 'horde', actor: w.id });
+      frames.push({
+        game: clone(g),
+        text: `${w.name} drops ${w.carrying} gold on the hoard: it’s gone.`,
+        side: 'horde',
+        actor: w.id,
+        tag: { ev: 'hoard', who: w.name, gold: w.carrying },
+      });
       w.carrying = 0;
     } else if (w.disabled) {
-      if (lair.loot > 0) frames.push({ game: clone(g), text: `${w.name} is Disabled: it can’t steal this turn.`, side: 'party', actor: w.id });
+      if (lair.loot > 0)
+        frames.push({ game: clone(g), text: `${w.name} is Disabled: it can’t steal this turn.`, side: 'party', actor: w.id, tag: disabledTag(w, 'steal') });
     } else if (lair.loot > 0) {
       const take = Math.min(lair.loot, g.tuning.stealGold);
       lair.loot -= take;
@@ -3067,6 +3267,7 @@ function lairTurn(g: Game, frames: Frame[]) {
         text: `${w.name} snatches ${take} gold and runs for the hoard: hit it before the next enemy turn to get it back.`,
         side: 'horde',
         actor: w.id,
+        tag: { ev: 'snatch', who: w.name, gold: take },
       });
     }
   }
@@ -3074,7 +3275,13 @@ function lairTurn(g: Game, frames: Frame[]) {
   if (!d) return;
   if (!lair.awake) {
     if (g.sanctuary > 0) {
-      frames.push({ game: clone(g), text: 'Sanctuary holds: the sleeping breath is held back this turn.', side: 'party', target: 'gate' });
+      frames.push({
+        game: clone(g),
+        text: 'Sanctuary holds: the sleeping breath is held back this turn.',
+        side: 'party',
+        target: 'gate',
+        tag: { ev: 'held', what: 'snore' },
+      });
       return;
     }
     const pts = snorePoints(g);
@@ -3086,10 +3293,12 @@ function lairTurn(g: Game, frames: Frame[]) {
       side: 'horde',
       target: 'gate',
       pts,
+      tag: { ev: 'snore', split: { gate: pts } },
     });
     return;
   }
   // Fire Breath: every hero takes it (Armor counts; Dodge doesn't avoid it). It scores breathPoints, and takedowns.
+  const from = statSnap(g);
   const splash = breathDamage(g);
   const downs: Cls[] = [];
   const shielded: string[] = [];
@@ -3128,6 +3337,7 @@ function lairTurn(g: Game, frames: Frame[]) {
     side: 'horde',
     actor: d.id,
     pts,
+    tag: { ev: 'breath', who: d.name, split: splitSince(g, from) },
   });
 }
 
@@ -3155,12 +3365,13 @@ function wolfTurn(g: Game, frames: Frame[]) {
   const n = rs.length;
   const who = n === 1 ? 'A Wolf Rider' : `${n} Wolf Riders`;
   if (g.sanctuary > 0) {
-    frames.push({ game: clone(g), text: `Sanctuary holds: the Wolf Riders are held back this turn.`, side: 'party' });
+    frames.push({ game: clone(g), text: `Sanctuary holds: the Wolf Riders are held back this turn.`, side: 'party', tag: { ev: 'held', what: 'wolves' } });
     return;
   }
   if (!wolfRaiding(g)) {
     const before = g.stats.horde.gate;
-    hitGate(g, n * g.tuning.wolfGate, frames, `🐺 ${who} ${n === 1 ? 'torches' : 'torch'} the gate for {d}`);
+    if (hitGate(g, n * g.tuning.wolfGate, frames, `🐺 ${who} ${n === 1 ? 'torches' : 'torch'} the gate for {d}`, 0, false, { by: 'wolves', riders: n }))
+      addSplit(frames, { wolves: g.stats.horde.gate - before });
     g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + g.stats.horde.gate - before;
     return;
   }
@@ -3169,14 +3380,28 @@ function wolfTurn(g: Game, frames: Frame[]) {
   g.score.horde += pts;
   g.stats.horde.pillage += pts;
   g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + pts;
-  frames.push({ game: clone(g), text: `🐺 ${who} ${n === 1 ? 'raids' : 'raid'} the town: +${pts}.`, side: 'horde', pts });
+  frames.push({
+    game: clone(g),
+    text: `🐺 ${who} ${n === 1 ? 'raids' : 'raid'} the town: +${pts}.`,
+    side: 'horde',
+    pts,
+    tag: { ev: 'wolf-raid', riders: n, split: { pillage: pts, wolves: pts } },
+  });
 }
 
 /** The Goblin Raid: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
 export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
 
 /** Damage to the gate: scores 1 per ramPer and +breachBonus if it falls (then the goblins pour in). Returns the points. */
-function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, fuse = false): number {
+function hitGate(
+  g: Game,
+  d: number,
+  frames: Frame[],
+  text: string,
+  extra = 0,
+  fuse = false,
+  what: { by: 'ram' | 'charge' | 'earthquake' | 'wolves'; riders?: number } = { by: 'ram' },
+): number {
   d = Math.min(d, g.gate.hp);
   if (d <= 0 || g.gate.breached) return 0;
   let pts = gatePoints(g, d) + extra;
@@ -3197,7 +3422,14 @@ function hitGate(g: Game, d: number, frames: Frame[], text: string, extra = 0, f
   g.score.horde += pts;
   g.stats.horde.gate += pts;
   if (fuse) g.stats.horde.fuses = (g.stats.horde.fuses ?? 0) + pts;
-  frames.push({ game: clone(g), text: `${t}${pts ? `: +${pts}` : ''}.`, side: 'horde', target: 'gate', pts: pts || undefined });
+  frames.push({
+    game: clone(g),
+    text: `${t}${pts ? `: +${pts}` : ''}.`,
+    side: 'horde',
+    target: 'gate',
+    pts: pts || undefined,
+    tag: { ev: 'gate', ...what, dmg: d, gateFalls: g.gate.breached, split: pts ? { gate: pts } : {} },
+  });
   return pts;
 }
 
@@ -3211,12 +3443,12 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     if (g.gate.breached) break;
     c.hp = 0;
     c.down = true;
-    hitGate(g, c.gateDmg ?? 0, frames, '💣 A charge blows at the gate: {d} damage', 0, true);
+    hitGate(g, c.gateDmg ?? 0, frames, '💣 A charge blows at the gate: {d} damage', 0, true, { by: 'charge' });
   }
   for (const sp of onField(g).filter((e) => e.sapper)) {
     if (g.gate.breached) break;
     if (sp.disabled) {
-      frames.push({ game: clone(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id });
+      frames.push({ game: clone(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id, tag: disabledTag(sp, 'charge') });
       continue;
     }
     if ((sp.fuse ?? 1) > 1) {
@@ -3243,11 +3475,19 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
       side: 'horde',
       actor: sp.id,
       target: 'gate',
+      tag: { ev: 'plant', who: sp.name },
     });
   }
   const shaman = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (shaman && !g.gate.breached) {
-    if (shaman.disabled) frames.push({ game: clone(g), text: `${shaman.name} is Disabled: the Earthquake doesn’t charge.`, side: 'party', actor: shaman.id });
+    if (shaman.disabled)
+      frames.push({
+        game: clone(g),
+        text: `${shaman.name} is Disabled: the Earthquake doesn’t charge.`,
+        side: 'party',
+        actor: shaman.id,
+        tag: disabledTag(shaman, 'earthquake'),
+      });
     else if ((shaman.fuse ?? 1) > 1) {
       shaman.fuse = (shaman.fuse ?? 1) - 1;
       frames.push({
@@ -3256,10 +3496,11 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
         side: 'horde',
         actor: shaman.id,
         target: 'gate',
+        tag: { ev: 'quake-charge', who: shaman.name },
       });
     } else {
       shaman.fuse = g.tuning.boltCharge;
-      hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true);
+      hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true, { by: 'earthquake' });
     }
   }
   if (g.gate.breached) return;
@@ -3267,7 +3508,8 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   if (p.length > 0) {
     const d = ramHit(g, p.length, ramBoost);
     hitGate(g, d, frames, `The ram hits the gate for {d}${p.length < 4 ? ` (${p.length} of 4 crew pushing)` : ''}`, g.tuning.pushPoints);
-  } else if (crew(g).length > 0) frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate' });
+  } else if (crew(g).length > 0)
+    frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate', tag: { ev: 'ram-stalls' } });
 }
 
 /** The Shambling Mass: the skeleton it will absorb this enemy turn, if any. */
@@ -3295,6 +3537,7 @@ function massTurn(g: Game, frames: Frame[]) {
     text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
     side: 'horde',
     actor: mass.id,
+    tag: { ev: 'absorb', who: mass.name, hit: mass.damage },
   });
 }
 
@@ -3317,6 +3560,7 @@ function deadTurn(g: Game, frames: Frame[]) {
     text: `The dead are loose: ${wardCount(g)} skeletons claw at the heroes: +${pts}.`,
     side: 'horde',
     pts,
+    tag: { ev: 'loose-dead', skeletons: wardCount(g), split: { pillage: pts } },
   });
 }
 
@@ -3334,6 +3578,7 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
     side: 'horde',
     target: 'gate',
     pts: pts || undefined,
+    tag: { ev: 'ritual', ...(wight(g) ? { vigor: g.tuning.vigor } : {}), split: pts ? { gate: pts } : {} },
   });
   const graves = onField(g).filter((e) => e.kind === 'grave');
   for (const grave of graves) {
@@ -3350,6 +3595,7 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
       text: `The open grave${graves.length > 1 ? 's raise' : ' raises'} ${graves.length} skeleton${graves.length > 1 ? 's' : ''}.`,
       side: 'horde',
       target: 'gate',
+      tag: { ev: 'graves', n: graves.length },
     });
 }
 
@@ -3363,6 +3609,7 @@ function endPossession(g: Game, frames: Frame[]) {
         game: clone(g),
         text: `The skeletons reknit: ${hurt.length} wounded ${hurt.length === 1 ? 'one is' : 'are'} back to full.`,
         side: 'horde',
+        tag: { ev: 'reknit', n: hurt.length },
       });
   }
   for (const e of g.enemies) {
@@ -3402,14 +3649,27 @@ function endPossession(g: Game, frames: Frame[]) {
           text: first ? `The Necromancer rises as a Wraith (${e.hp} HP).` : `The Wraith re-forms with ${e.hp} HP.`,
           side: 'horde',
           actor: e.id,
+          tag: { ev: 'wraith', hp: e.hp, first },
         });
         continue;
       }
       e.returned = true;
       e.hp = Math.ceil(e.maxHp / 2);
-      frames.push({ game: clone(g), text: `${e.name} checks back in with ${e.hp} HP.`, side: 'horde', actor: e.id });
+      frames.push({
+        game: clone(g),
+        text: `${e.name} checks back in with ${e.hp} HP.`,
+        side: 'horde',
+        actor: e.id,
+        tag: { ev: 'returns', who: e.name, hp: e.hp },
+      });
     }
-  if (rising.length) frames.push({ game: clone(g), text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`, side: 'info' });
+  if (rising.length)
+    frames.push({
+      game: clone(g),
+      text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`,
+      side: 'info',
+      tag: { ev: 'piles-rise', n: rising.length },
+    });
   if (g.sanctuary > 0) g.sanctuary -= 1;
   g.blockUsed = false;
   if (g.siege) g.siege.tolled = [];
@@ -3473,6 +3733,12 @@ function endPossession(g: Game, frames: Frame[]) {
             : `Possession ${g.possession + 1}.`,
     side: mercy || slain ? 'party' : 'info',
     pts: mercy || slain ? g.clearBonus : undefined,
+    tag: {
+      ev: 'end',
+      phase: g.phase === 'party' ? 'possession' : g.phase,
+      ...(slain ? { bonus: 'slain' as const } : mercy ? { bonus: 'destroyed' as const } : {}),
+      ...(mercy || slain ? { split: { objectives: g.clearBonus ?? 0 } } : {}),
+    },
   });
 }
 

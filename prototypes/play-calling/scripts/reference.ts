@@ -47,6 +47,7 @@ import { detailText, logEntry, recapText, type LogEntry } from '../src/log';
 import { PRACTICE_SALT, PRACTICE_TUNING } from '../src/practice';
 import { Defense, Offense, type SummaryReplay } from '../src/summary';
 import { setWeek, type WeekData } from '../src/week';
+import { splitOf, type Ev, type PointSplit } from '../src/events';
 import { buildWeek, sampleWeek } from '../src/setup/buildWeek';
 import { callRows, presetSlots, simulateBuild, type BuildStep } from '../src/App';
 import { loadSeasonFile } from '../../../scripts/load-season';
@@ -80,6 +81,42 @@ function encDigest(g: Game): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of ENC_FIELDS) if (g[k] !== undefined) out[k] = g[k];
   return out;
+}
+
+// ---------- Checks on the event tags (src/events.ts) ----------
+
+/** Tag kinds the runs produced, to list the ones the reference never sees. */
+const seenEvs = new Set<Ev>();
+const tagProblems: string[] = [];
+/** The final stats as a point split (the same keys as PointSplit). */
+function statsSplit(g: Game): Required<PointSplit> {
+  const p = g.stats.party;
+  const h = g.stats.horde;
+  return {
+    shots: p.shots,
+    takedowns: p.takedowns,
+    objectives: p.objectives,
+    hits: h.hits,
+    heroTakedowns: h.takedowns,
+    gate: h.gate,
+    pillage: h.pillage,
+    breath: h.breath ?? 0,
+    traps: h.traps ?? 0,
+    gorger: h.gorger ?? 0,
+    turnovers: h.turnovers,
+    wolves: h.wolves ?? 0,
+  };
+}
+/** Every frame has a tag, and a game's tags add up to its stats. */
+function checkTags(id: string, frames: Frame[][], g: Game) {
+  const sum: Record<string, number> = {};
+  for (const fs of frames)
+    for (const f of fs) {
+      seenEvs.add(f.tag.ev);
+      for (const [k, v] of Object.entries(splitOf(f.tag) ?? {})) sum[k] = (sum[k] ?? 0) + (v ?? 0);
+    }
+  for (const [k, v] of Object.entries(statsSplit(g)))
+    if ((sum[k] ?? 0) !== v) tagProblems.push(`${id}: the tags' ${k} add up to ${sum[k] ?? 0}, the stats say ${v}`);
 }
 
 const sha = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
@@ -178,6 +215,7 @@ function record(
   meta: { practice?: boolean } = {},
 ): GameRecord {
   let g = g0;
+  const allFrames: Frame[][] = [];
   const rec: GameRecord = { final: '', tuning: sha(g0.tuning), possessions: [], recap: [], detail: [] };
   const log: LogEntry[] = [];
   while (g.phase !== 'final') {
@@ -191,6 +229,7 @@ function record(
     const start = board(g);
     const r = choose(g);
     g = r.game;
+    allFrames.push(r.frames);
     const replay: SummaryReplay = { frames: r.frames, play: r.play, before, after: g, possession: before.possession };
     log.push(logEntry(before.possession + 1, r.call, 0, r.frames, g));
     rec.possessions.push({
@@ -206,6 +245,7 @@ function record(
       enc: encDigest(g),
     });
   }
+  checkTags(`${Object.keys(games).length + Object.keys(rosters).length}`, allFrames, g);
   const m = { game: g, final: true, playbook: book.map((p) => p.name), practice: meta.practice };
   rec.final = `${g.score.party}-${g.score.horde}`;
   rec.recap = recapText(log, m).split('\n');
@@ -380,6 +420,64 @@ for (const enc of ENCOUNTERS) {
 const now = { games, rosters };
 const secs = ((Date.now() - started) / 1000).toFixed(1);
 for (const f of facts) console.log(f);
+for (const t of [...new Set(tagProblems)].slice(0, 10)) console.log(`FAIL tags: ${t}`);
+if (tagProblems.length) facts.push('FAIL tags');
+{
+  // Every tag kind (the compiler checks this list is complete).
+  const ALL: Record<Ev, true> = {
+    step: true,
+    takedown: true,
+    'bone-pile': true,
+    scouted: true,
+    'shot-clock': true,
+    hold: true,
+    turnover: true,
+    hit: true,
+    firepot: true,
+    breath: true,
+    switch: true,
+    stop: true,
+    contest: true,
+    'fast-break': true,
+    disabled: true,
+    'war-drum': true,
+    command: true,
+    enervate: true,
+    hex: true,
+    summon: true,
+    barrier: true,
+    held: true,
+    gate: true,
+    'ram-stalls': true,
+    plant: true,
+    'quake-charge': true,
+    pillage: true,
+    'wolf-raid': true,
+    ritual: true,
+    graves: true,
+    'raise-dead': true,
+    absorb: true,
+    'loose-dead': true,
+    reknit: true,
+    wraith: true,
+    returns: true,
+    'piles-rise': true,
+    noise: true,
+    chant: true,
+    wake: true,
+    'dragon-joins': true,
+    'snare-set': true,
+    'kobold-guard': true,
+    hoard: true,
+    snatch: true,
+    snore: true,
+    gorger: true,
+    end: true,
+  };
+  const all = Object.keys(ALL) as Ev[];
+  const unseen = all.filter((e) => !seenEvs.has(e));
+  if (unseen.length) console.log(`Tags the reference never produces (check those readers by hand): ${unseen.join(', ')}`);
+}
 const factsOk = facts.every((f) => f.startsWith('ok'));
 
 if (UPDATE || !existsSync(FILE)) {
