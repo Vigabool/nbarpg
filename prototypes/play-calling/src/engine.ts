@@ -824,8 +824,6 @@ export const opponentsFg = () => {
 export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
   const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : week.encounter === 'dragon-lair' ? 'dragon-lair' : 'goblin-horde';
-  const crypt = enc === 'crypt';
-  const lair = enc === 'dragon-lair';
   const def = encounterDef(enc);
   const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;
@@ -860,12 +858,9 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   }
   const mult = difficulty === 'normal' ? 1 : tuning.hardMult;
   let id = 1;
-  const siege = !crypt && !lair;
   const champs = week.champions.map((c) => {
     const kind = ROLE_OF[c.kind];
     const elite = c.tier === 'elite';
-    // The Goblin Raid: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
-    const hp = siege && kind === 'ogre' ? c.hp * tuning.trollHp : siege && kind === 'cutthroat' ? tuning.sapperHp / tuning.championHp / mult : c.hp;
     return {
       id: `e${id++}`,
       kind,
@@ -873,11 +868,11 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       player: c.player,
       team: c.team,
       tier: c.tier as Tier,
-      maxHp: Math.round(hp * mult * tuning.championHp),
-      hp: Math.round(hp * mult * tuning.championHp),
+      maxHp: Math.round(c.hp * mult * tuning.championHp),
+      hp: Math.round(c.hp * mult * tuning.championHp),
       damage: Math.round(c.damage * mult * tuning.hordeDamage),
       armor: kind === 'chieftain' ? 2 : 0,
-      points: c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
+      points: c.boss ? tuning.bossPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
       onRam: false,
@@ -889,31 +884,25 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       stripped: false,
       slowed: false,
       taunts: false,
-      quick: kind === 'sharpshooter' && siege,
+      quick: false,
       quickUsed: false,
       barrier: false,
       block: false,
       summonedThisTurn: false,
       down: false,
-      ...(siege && kind === 'ogre' ? { troll: true } : {}),
-      ...(siege && kind === 'cutthroat' ? { sapper: true, fuse: 1 } : {}),
-      ...(siege && kind === 'shaman' ? { fuse: tuning.boltCharge } : {}),
     } as Enemy;
   });
   // The encounter's own Champions (the Dragon's Lair: the dragon's size, the Priest's chant, the Trapper's snares; the Crypt: the Wight, the Necromancer, the Shambling Mass).
   if (def.champion) champs.forEach((e, i) => def.champion!(e, week.champions[i], tuning, mult));
-  // The Goblin Raid: more Sappers, one a quarter (the steals leader's is the first).
-  const sapper = champs.find((e) => e.sapper);
-  if (sapper)
-    for (let i = 1; i < tuning.sappers; i++) champs.push({ ...sapper, id: `e${id++}`, player: undefined, team: undefined, champ: false, quarter: i + 1 });
+  // The encounter's extra Champions (the Goblin Raid's other Sappers).
+  def.moreChampions?.(champs, tuning, () => `e${id++}`);
   // Quarter script: Shaman and Hexer open; the two weaker of the rest arrive in Q2; the strongest and the Chieftain in Q3.
   const tierStrength = (e: Enemy) => tierIndex(e.tier ?? 'cold') * 1000 + e.maxHp;
   for (const e of champs) if (e.kind === 'shaman' || e.kind === 'hexer') e.quarter = 1;
   const rest = champs.filter((e) => !e.quarter && !e.boss).sort((a, b) => tierStrength(a) - tierStrength(b));
-  // The encounter's own quarter script (the Crypt's, the Dragon's Lair's).
+  // The encounter's own quarter script (the Crypt's, the Dragon's Lair's, the Goblin Raid's); by default they all open.
   if (def.quarters) def.quarters(rest, tuning);
-  // The Goblin Raid: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
-  else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
+  else rest.forEach((e) => (e.quarter = e.quarter || 1));
   // The boss is there from tip-off, unless the encounter says otherwise (the Crypt's Lich only comes at halftime).
   for (const e of champs) if (e.boss) e.quarter = def.bossQuarter ?? 1;
 
@@ -925,81 +914,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   // They come in three waves, unless the encounter has them all from tip-off (the Crypt's skeletons stand guard).
   for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, def.minionsAtTipOff ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
   // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger; the Crypt: the open graves and the phylactery).
-  def.addEnemies?.({ enemies, seed, tuning, enc, newId: () => `e${id++}` });
-  const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
-    ...goblin(`e${id++}`, tuning, quarter, enc),
-    kind,
-    name: enemyInfo(kind, enc).name,
-    maxHp: hp,
-    hp,
-    damage: 0,
-    armor,
-    points,
-    undead: undefined,
-  });
-  // The Goblin Raid's Chieftain leads from behind the lines until he's needed as a finisher.
-  if (siege && tuning.chiefAloof) for (const e of champs) if (e.kind === 'chieftain') e.aloof = true;
-  // The Goblin Raid's Bugbear Brute: a Q2 shield with Taunt and Armor, sized from the week's other strikers.
-  if (siege && tuning.brute) {
-    const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
-    if (base.length) {
-      const avg = (f: (e: Enemy) => number) => base.reduce((s, e) => s + f(e), 0) / base.length;
-      const tierOf = [...base].sort((a, b) => tierIndex(a.tier ?? 'cold') - tierIndex(b.tier ?? 'cold'))[Math.floor(base.length / 2)].tier;
-      const hp = Math.round(avg((e) => e.maxHp) * tuning.bruteHp);
-      enemies.push({
-        ...base[0],
-        id: `e${id++}`,
-        kind: 'brute',
-        name: enemyInfo('brute', enc).name,
-        player: undefined,
-        team: undefined,
-        tier: tierOf,
-        maxHp: hp,
-        hp,
-        damage: Math.round(avg((e) => e.damage)),
-        armor: tuning.bruteArmor,
-        points: tuning.championPoints + (tierOf === 'elite' ? 2 : 0),
-        quarter: tuning.bruteQ,
-        taunts: true,
-        quick: false,
-        fuse: undefined,
-        wight: undefined,
-        necro: undefined,
-      });
-    }
-  }
-  // The Goblin Raid's Goblin Firebomber: arrives with the Brute, a splash setup for the horde's strike.
-  if (siege && tuning.firebomber) {
-    const base = champs.filter((e) => e.kind === 'hexer' || e.kind === 'sharpshooter' || e.kind === 'shaman');
-    if (base.length) {
-      const hp = Math.round((base.reduce((s, e) => s + e.maxHp, 0) / base.length) * tuning.fbHp);
-      const tierOf = [...base].sort((a, b) => tierIndex(a.tier ?? 'cold') - tierIndex(b.tier ?? 'cold'))[Math.floor(base.length / 2)].tier;
-      enemies.push({
-        ...base[0],
-        id: `e${id++}`,
-        kind: 'firebomber',
-        name: enemyInfo('firebomber', enc).name,
-        player: undefined,
-        team: undefined,
-        tier: tierOf,
-        maxHp: hp,
-        hp,
-        damage: tuning.fbSplash,
-        armor: 0,
-        points: tuning.championPoints + (tierOf === 'elite' ? 2 : 0),
-        quarter: tuning.bruteQ,
-        taunts: false,
-        quick: false,
-        fuse: undefined,
-        wight: undefined,
-        necro: undefined,
-      });
-    }
-  }
-  // The Goblin Raid's Wolf Riders: outriders at halftime, Dodge.
-  if (siege)
-    for (let i = 0; i < tuning.wolfRiders; i++)
-      enemies.push({ ...object('wolf', tuning.wolfQ, tuning.wolfHp, 0, tuning.wolfPoints), damage: 3, quick: !!tuning.wolfQuick });
+  def.addEnemies?.({ enemies, champs, seed, tuning, enc, newId: () => `e${id++}` });
 
   const stats: Stats = {
     heroes: Object.fromEntries(CLASSES.map((c) => [c, { pts: 0, ast: 0, stops: 0, touches: 0, dmg: 0 }])) as Stats['heroes'],
@@ -1036,7 +951,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     ritual: { phase: 'ritual', scored: 0 },
     seed,
     sanctuary: 0,
-    ...(siege ? { siege: { routed: false, tolled: [] } } : {}),
     ...def.initialState?.(tuning),
   };
   arrive(g);
@@ -1335,7 +1249,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   e.onRam = false;
   let pts = e.points;
   let text = `${e.name} goes down: +${pts}`;
-  // The encounter's own objects and bosses (the Dragon's Lair: chests, traps, the dragon) score their own way.
+  // The encounter's own objects and bosses (the Dragon's Lair: chests, traps, the dragon; the Goblin Raid's charges) score their own way.
   let own: string | undefined;
   /** What the recap needs to know about this takedown. */
   const ko: { forGood?: boolean; bounty?: string; ritualBreaks?: boolean; routs?: boolean } = {};
@@ -1343,22 +1257,15 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     g.gold += 5;
     g.stats.party.objectives += pts;
     text = `The loot wagon breaks open: +${pts} and 5 gold`;
-  } else if (e.kind === 'charge') {
-    g.stats.party.objectives += pts;
-    text = `The charge is defused: +${pts}`;
   } else if ((own = encounterDef(g.encounter).takedownOf?.(g, e, by, pts)) !== undefined) {
     text = own;
   } else g.stats.party.takedowns += pts;
-  // The encounter's own word on the takedown (the Crypt: the Restless Dead, the ritual breaking, the Wraith, the Lich's phylactery).
+  // The encounter's own word on the takedown (the Crypt: the Restless Dead, the ritual breaking, the Wraith, the Lich's phylactery;
+  // the Goblin Raid: the Chieftain falls, and the army routs).
   const k = { pts, text, ko };
   encounterDef(g.encounter).onTakedown?.(g, e, by, k);
   pts = k.pts;
   text = k.text;
-  // The Goblin Raid: the Chieftain falls, and the army routs.
-  if (e.kind === 'chieftain' && g.siege && !g.siege.routed) {
-    text += rout(g, by);
-    ko.routs = true;
-  }
   if (e.kind === 'shaman' && g.bounty === 'open') {
     g.bounty = 'won';
     pts += g.tuning.bountyPoints;
@@ -1387,51 +1294,6 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
       kind: 'ko',
       tag: { ev: 'takedown', who: e.name, kind: e.kind, ...ko, split: splitSince(g, from) },
     });
-}
-
-/**
- * The rout: the Chieftain is down, and nothing holds the army together. The ram is abandoned, the Sappers and the
- * Shaman flee (their charges with them), and so do the goblins unless the gate has fallen; no more waves come, and a standing Troll goes berserk. Returns the log's words.
- */
-function rout(g: Game, by: Cls): string {
-  g.siege = { ...(g.siege ?? { tolled: [] }), routed: true, avenger: by };
-  let sappers = 0;
-  let shaman = false;
-  let goblins = 0;
-  // Before a breach the goblins flee with the rest (routGoblins); inside the town they keep pillaging.
-  const scatter = !g.gate.breached && !!g.tuning.routGoblins;
-  for (const x of g.enemies) {
-    // The Wolf Riders answer to no one: the rout doesn't stop them coming, or send them home.
-    if (x.kind === 'wolf') continue;
-    if (!x.arrived && x.hp > 0) x.quarter = 99;
-    if (!x.arrived || x.hp <= 0) continue;
-    x.onRam = false;
-    if (x.sapper || x.kind === 'shaman' || x.kind === 'charge') {
-      x.hp = 0;
-      x.down = true;
-      if (x.sapper) sappers += 1;
-      if (x.kind === 'shaman') shaman = true;
-    } else if (scatter && x.kind === 'goblin') {
-      x.hp = 0;
-      x.down = true;
-      goblins += 1;
-    }
-  }
-  const t = troll(g);
-  if (t) {
-    t.berserk = true;
-    t.taunted = false;
-    t.disabled = false;
-  }
-  const who = [
-    goblins ? `${goblins > 1 ? `${goblins} goblins` : 'the last goblin'}` : '',
-    sappers > 1 ? 'the Sappers' : sappers ? 'the Sapper' : '',
-    shaman ? 'the Shaman' : '',
-  ].filter(Boolean);
-  const many = goblins + sappers + (shaman ? 1 : 0) > 1;
-  const flee = who.length ? `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}` : who[0]} flee${many ? '' : 's'}, ` : '';
-  const lead = `${g.gate.breached ? '' : 'the ram is abandoned, '}${flee}`;
-  return `. The army routs: ${lead ? `${lead}and no` : 'no'} more goblins are coming${g.enemies.some((e) => e.kind === 'wolf' && !e.arrived && e.hp > 0) ? ' (the Wolf Riders still ride in at halftime)' : ''}${t ? '. The Troll goes berserk' : ''}`;
 }
 
 /** The Troll's toll: it hits back the hero who damaged the Chieftain (or itself), once a possession. */

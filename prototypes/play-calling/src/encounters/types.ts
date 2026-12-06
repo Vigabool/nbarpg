@@ -38,7 +38,9 @@ export interface EncounterDef {
   seedSalt?: number;
   /** Adjust a Champion once the engine has made it (HP, Armor, points, traits, fuses). `mult`: the difficulty's. */
   champion?(e: Enemy, c: ChampionSource, t: Tuning, mult: number): void;
-  /** When the Champions that aren't openers or the boss arrive (sets each one's quarter). */
+  /** Champions the encounter adds to the week's (the Goblin Raid's other Sappers, one a quarter). */
+  moreChampions?(champs: Enemy[], t: Tuning, newId: () => string): void;
+  /** When the Champions that aren't openers or the boss arrive (sets each one's quarter; default: all at tip-off). */
   quarters?(rest: Enemy[], t: Tuning): void;
   /** The boss's quarter (default 1; the Crypt's Lich: 99, it only comes from the Necromancer at halftime). */
   bossQuarter?: number;
@@ -51,7 +53,7 @@ export interface EncounterDef {
   /** Minions take up the objective as they arrive, however many are on it (the Crypt's skeletons all stand guard). */
   guardOnArrive?: boolean;
   /** The encounter's own pieces on the floor (objects, traps, late arrivals), after the minions. */
-  addEnemies?(ctx: { enemies: Enemy[]; seed: number; tuning: Tuning; enc: Encounter; newId: () => string }): void;
+  addEnemies?(ctx: { enemies: Enemy[]; champs: Enemy[]; seed: number; tuning: Tuning; enc: Encounter; newId: () => string }): void;
   /** The encounter's own state on the Game (the Dragon's Lair: `lair`). */
   initialState?(t: Tuning): Partial<Game>;
   /** An enemy takes the floor (each quarter's arrivals). */
