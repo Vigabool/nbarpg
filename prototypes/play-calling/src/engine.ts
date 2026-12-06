@@ -45,6 +45,38 @@ export {
   wakesNow,
 } from './encounters/dragon-lair/rules';
 export { gorgerTarget } from './encounters/dragon-lair/turn';
+import {
+  piles,
+  wight,
+  wardCount,
+  warded,
+  ritualPoints,
+  phylWarded,
+  phylactery,
+  wightCast,
+  isDead,
+  skeletonsStand,
+  graveForecast,
+  massMeal,
+  deadLooseRule,
+  deadPoints,
+} from './encounters/crypt/rules';
+export {
+  piles,
+  wight,
+  wardCount,
+  warded,
+  ritualPoints,
+  phylWarded,
+  phylactery,
+  wightCast,
+  isDead,
+  skeletonsStand,
+  graveForecast,
+  massMeal,
+  deadLooseRule,
+  deadPoints,
+};
 import type { LairState } from './encounters/dragon-lair/state';
 export type { LairState };
 export type { TurnCtx } from './encounters';
@@ -1061,41 +1093,6 @@ export function ramHit(g: Game, pushers: number, boost = 0): number {
   pushers = Math.min(pushers, g.tuning.ramCap);
   const full = g.ramBase + boost + g.ramBonus + warDrum(g);
   return Math.max(1, Math.round((full * Math.min(pushers, 4)) / 4)) + Math.max(0, pushers - 4);
-}
-/** The Crypt's bone piles: crumbled skeletons waiting to rise. */
-export const piles = (g: Game) => g.enemies.filter((e) => e.arrived && e.pile);
-/** The Wight standing (and not Disabled). */
-export const wight = (g: Game) => onField(g).find((e) => e.wight && !e.disabled);
-/** The skeletons guarding the Necromancer now: standing (not bone piles). */
-export const wardCount = (g: Game) => onField(g).filter((e) => e.kind === 'goblin').length;
-/** The Necromancer can't be hit while the ritual lasts and enough skeletons guard him. */
-export const warded = (g: Game) => g.encounter === 'crypt' && g.ritual.phase === 'ritual' && wardCount(g) >= g.tuning.wardMin;
-/** What the ritual scores this enemy turn. */
-export const ritualPoints = (g: Game) =>
-  g.encounter === 'crypt' && g.ritual.phase === 'ritual'
-    ? g.tuning.ritualClock +
-      (g.difficulty === 'hard' ? g.tuning.hardClock : 0) +
-      (wight(g) ? g.tuning.vigor : 0) +
-      Math.floor(g.tuning.graveRitual * onField(g).filter((e) => e.kind === 'grave').length)
-    : 0;
-/** After the ritual, the skeletons guard the phylactery (tuning.phylWard; 0 = off). */
-export const phylWarded = (g: Game) =>
-  g.encounter === 'crypt' && g.tuning.phylWard > 0 && (g.ritual.phase !== 'ritual' || !!g.tuning.phylWardAlways) && wardCount(g) >= g.tuning.phylWard;
-export const phylactery = (g: Game) => onField(g).find((e) => e.kind === 'phylactery');
-/** Whether the Wight will cast Raise Dead (it needs bone piles on the floor). */
-export const wightCast = (g: Game): 'raise' | null => (wight(g) && piles(g).length ? 'raise' : null);
-/**
- * The Crypt's dead, for holy damage (×1.5) and Smite's arcs: skeletons and every undead Champion (the Wight,
- * Ghoul, Shambling Mass, Death Knight, Lich and Wraith). The Necromancer is alive; graves and the phylactery are objects.
- */
-export const isDead = (g: Game, e: Enemy) =>
-  g.encounter === 'crypt' && (e.undead !== undefined || ['shaman', 'cutthroat', 'sharpshooter', 'ogre', 'lich', 'wraith'].includes(e.kind));
-export const skeletonsStand = (g: Game) => onField(g).some((e) => e.kind === 'goblin');
-/** The Crypt's open graves: each raises a skeleton every enemy turn while the ritual lasts. */
-export function graveForecast(g: Game): { graves: number } | null {
-  if (g.encounter !== 'crypt' || g.ritual.phase !== 'ritual') return null;
-  const graves = onField(g).filter((e) => e.kind === 'grave').length;
-  return graves ? { graves } : null;
 }
 /** The Goblin Raid's Troll, standing. */
 export const troll = (g: Game) => onField(g).find((e) => e.troll);
@@ -2393,38 +2390,6 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       tag: disabledTag(shaman, 'cast'),
     });
 
-  // The Wight casts Raise Dead when there are bone piles to raise.
-  const w = onField(g).find((e) => e.wight);
-  if (w && w.disabled)
-    frames.push({
-      game: clone(g),
-      text: `${w.name} is Disabled: no cast and no Unholy Vigor this turn.`,
-      side: 'party',
-      actor: w.id,
-      tag: disabledTag(w, 'vigor'),
-    });
-  else if (w) {
-    const ps = piles(g);
-    if (ps.length) {
-      for (const e of ps) {
-        e.pile = false;
-        e.down = false;
-        e.maxHp = e.prevMax ?? e.maxHp;
-        e.hp = e.maxHp;
-        e.undead = (e.undead ?? 0) + 1;
-        e.onRam = e.kind === 'goblin';
-        e.summonedThisTurn = true;
-      }
-      frames.push({
-        game: clone(g),
-        text: `${w.name} · Raise Dead: ${ps.length} bone pile${ps.length > 1 ? 's rise' : ' rises'} at full strength.`,
-        side: 'horde',
-        actor: w.id,
-        tag: { ev: 'raise-dead', who: w.name, n: ps.length },
-      });
-    }
-  }
-
   // The encounter's setups before the called play (the Dragon's Lair: the chant, and the dragon waking).
   enc.setups?.(g, frames);
 
@@ -2604,36 +2569,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       actor: berserk.id,
       tag: disabledTag(berserk, 'rampage'),
     });
-  // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
-  const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';
-  const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
-  if (hallowed && unholy)
-    frames.push({
-      game: clone(g),
-      text: `Sanctuary holds: the ${unholy.kind === 'lich' ? 'Lich’s Death Bolt' : 'Wraith’s Wail'} can’t reach the heroes this turn.`,
-      side: 'party',
-      actor: unholy.id,
-      tag: { ev: 'held', what: unholy.kind === 'lich' ? 'bolt' : 'wail' },
-    });
-  // The Lich: Death Bolt every enemy turn: 1.5× to the lowest-HP hero, ignoring Armor.
-  const lich = hallowed ? undefined : onField(g).find((e) => e.kind === 'lich');
-  if (lich) {
-    const target = activeHeroes(g)
-      .filter((x) => !x.untargetable)
-      .sort((a, b) => a.hp - b.hp)[0];
-    if (target && !lich.disabled)
-      hordeHit(g, lich, target.cls, Math.round(lich.damage * (g.tuning.boltMult - 1)), defense, off, frames, 'Death Bolt', { ignoreArmor: true });
-  }
-  // The Wraith: a Wail every enemy turn, part of its hit (wailMult) on the lowest-HP hero, ignoring Armor (a lesser Death Bolt).
-  const wraith = hallowed ? undefined : onField(g).find((e) => e.kind === 'wraith');
-  if (wraith && !wraith.disabled) {
-    const target = activeHeroes(g)
-      .filter((x) => !x.untargetable)
-      .sort((a, b) => a.hp - b.hp)[0];
-    if (target) hordeHit(g, wraith, target.cls, Math.round(wraith.damage * (g.tuning.wailMult - 1)), defense, off, frames, 'Wail', { ignoreArmor: true });
-  }
-  // The Crypt's Shambling Mass absorbs a standing skeleton (unless Disabled): its hit grows, and the guard thins.
-  massTurn(g, frames);
+  // The encounter's own actions after the horde's play (the Crypt: the Death Bolt, the Wail, the Shambling Mass).
+  enc.afterCall?.(g, { off, defense, ramBoost, frames });
   // The encounter's own turn: its objective (the ram, the ritual, the lair), after the horde's play.
   enc.objective(g, { off, defense, ramBoost, frames });
 
@@ -2811,104 +2748,6 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate', tag: { ev: 'ram-stalls' } });
 }
 
-/** The Shambling Mass: the skeleton it will absorb this enemy turn, if any. */
-export function massMeal(g: Game): { mass: Enemy; skeleton: Enemy } | null {
-  if (g.encounter !== 'crypt') return null;
-  const mass = onField(g).find((e) => e.absorbed !== undefined);
-  if (!mass || mass.disabled) return null;
-  const skeleton = onField(g)
-    .filter((e) => e.kind === 'goblin')
-    .sort((a, b) => a.hp - b.hp)[0];
-  return skeleton ? { mass, skeleton } : null;
-}
-
-function massTurn(g: Game, frames: Frame[]) {
-  const meal = massMeal(g);
-  if (!meal) return;
-  const { mass, skeleton } = meal;
-  skeleton.hp = 0;
-  skeleton.down = true;
-  skeleton.onRam = false;
-  mass.absorbed = (mass.absorbed ?? 0) + 1;
-  mass.damage += g.tuning.massGrowth;
-  frames.push({
-    game: clone(g),
-    text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
-    side: 'horde',
-    actor: mass.id,
-    tag: { ev: 'absorb', who: mass.name, hit: mass.damage },
-  });
-}
-
-/** What the loose dead score this enemy turn: once the ritual is over, each standing skeleton (beyond the free ones), capped. */
-/** The loose dead's rule in words, for the explainers. */
-export const deadLooseRule = (t: Tuning) => `each skeleton standing beyond the first ${t.deadLooseFree} scores 1 a turn, up to ${t.deadLoose}`;
-
-export const deadPoints = (g: Game) =>
-  g.encounter === 'crypt' && g.tuning.deadLoose > 0 && g.ritual.phase !== 'ritual'
-    ? Math.min(g.tuning.deadLoose, Math.max(0, wardCount(g) - g.tuning.deadLooseFree))
-    : 0;
-
-function deadTurn(g: Game, frames: Frame[]) {
-  const pts = deadPoints(g);
-  if (!pts) return;
-  g.score.horde += pts;
-  g.stats.horde.pillage += pts;
-  frames.push({
-    game: clone(g),
-    text: `The dead are loose: ${wardCount(g)} skeletons claw at the heroes: +${pts}.`,
-    side: 'horde',
-    pts,
-    tag: { ev: 'loose-dead', skeletons: wardCount(g), split: { pillage: pts } },
-  });
-}
-
-function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
-  void off;
-  void defense;
-  if (g.ritual.phase !== 'ritual') return;
-  const pts = ritualPoints(g);
-  g.ritual.scored += pts;
-  g.score.horde += pts;
-  g.stats.horde.gate += pts;
-  frames.push({
-    game: clone(g),
-    text: `The ritual: the Necromancer chants${wight(g) ? `, Unholy Vigor +${g.tuning.vigor}` : ''}: +${pts}.`,
-    side: 'horde',
-    target: 'gate',
-    pts: pts || undefined,
-    tag: { ev: 'ritual', ...(wight(g) ? { vigor: g.tuning.vigor } : {}), split: pts ? { gate: pts } : {} },
-  });
-  const graves = onField(g).filter((e) => e.kind === 'grave');
-  for (const grave of graves) {
-    const sk = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), 'crypt');
-    sk.arrived = true;
-    sk.onRam = true;
-    sk.summonedThisTurn = true;
-    g.enemies.push(sk);
-    void grave;
-  }
-  if (graves.length)
-    frames.push({
-      game: clone(g),
-      text: `The open grave${graves.length > 1 ? 's raise' : ' raises'} ${graves.length} skeleton${graves.length > 1 ? 's' : ''}.`,
-      side: 'horde',
-      target: 'gate',
-      tag: { ev: 'graves', n: graves.length },
-    });
-}
-
-/** The Crypt's objective turn: the ritual and the open graves, then the loose dead; Sanctuary freezes them. */
-export function cryptObjective(g: Game, t: TurnCtx) {
-  const { off, defense, frames } = t;
-  if (g.sanctuary > 0 && g.ritual.phase === 'ritual') sanctuaryHolds(g, frames);
-  else if (g.sanctuary <= 0) {
-    ritualTurn(g, off, defense, frames);
-    deadTurn(g, frames);
-  } else if (deadPoints(g) > 0)
-    frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party', tag: { ev: 'held', what: 'dead' } });
-}
-
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram) or the pillage, then the Wolf Riders. */
 export function raidObjective(g: Game, t: TurnCtx) {
   const { ramBoost, frames } = t;
@@ -2934,7 +2773,7 @@ export function raidObjective(g: Game, t: TurnCtx) {
 }
 
 /** Sanctuary freezes the horde's objective this turn: no ram, no pillage, no Ritual. */
-function sanctuaryHolds(g: Game, frames: Frame[]) {
+export function sanctuaryHolds(g: Game, frames: Frame[]) {
   frames.push({
     game: clone(g),
     text: `Sanctuary holds: ${g.encounter === 'crypt' ? 'the Ritual is' : g.gate.breached ? 'the pillage is' : 'the ram is'} frozen this turn.`,
