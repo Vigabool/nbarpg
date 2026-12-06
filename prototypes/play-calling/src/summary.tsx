@@ -32,6 +32,10 @@ interface StepSum {
 
 const isTurnover = (f: Frame) => f.side === 'horde' && f.tag.ev === 'turnover';
 const isFastBreak = (f: Frame) => f.tag.ev === 'fast-break';
+/** The Troll's toll on a hero (it scores during your play). */
+const isTollFrame = (f: Frame) => f.tag.ev === 'hit' && f.tag.how === 'toll';
+/** A hero Dodges the called play's strike: a stop. */
+const isDodgeStop = (f: Frame) => f.tag.ev === 'hit' && !!f.tag.dodged;
 const isHero = (id: unknown): id is Cls => typeof id === 'string' && (CLASSES as string[]).includes(id);
 const short = (name: string) => name.replace('Goblin ', '');
 
@@ -468,49 +472,79 @@ export function Defense(props: { r: SummaryReplay }) {
 
 // ---------- The compact summary (the default; Menu → Summary → Detailed shows the pages above) ----------
 
+/** An event's words as a label: the sentence without its trailing points ("…: +3") or full stop. */
+const wordsLabel = (text: string) => text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
+
 /**
- * A horde action as a short label, read from its words ("Ritual", "Graves raise 4"): the compact summary's, from main
- * (Dec 6). The rest of the summary reads tags; this one should too (a follow-up).
+ * An event in a few words for the compact summary, read from its tag ("Ritual", "Graves raise 4 skeletons"). A kind
+ * with no label here shows the start of its words, as the Detailed pages do: give a new kind a case when it needs one.
  */
-function hordeLabel(text: string): string {
-  const m = (re: RegExp) => re.exec(text);
-  let x: RegExpExecArray | null;
-  if (/^Turnover/.test(text)) return 'Turnover: fast break';
-  if ((x = m(/^The ritual: the Necromancer chants(?:, Unholy Vigor \+(\d+))?/))) return x[1] ? `Ritual (Unholy Vigor +${x[1]})` : 'Ritual';
-  if ((x = m(/^The open graves? raises? (\d+)/))) return `Graves raise ${x[1]} skeleton${x[1] === '1' ? '' : 's'}`;
-  if ((x = m(/^(.+?) absorbs a skeleton: its hit grows to (\d+)/))) return `${short(x[1])} absorbs a skeleton · hit ${x[2]}`;
-  if ((x = m(/^The dead are loose: (\d+) skeletons/))) return `Loose dead (${x[1]} skeletons)`;
-  if ((x = m(/^The skeletons reknit: (\d+)/))) return `Skeletons reknit (${x[1]})`;
-  if ((x = m(/A charge blows at the gate: (\d+)/))) return /The gate falls/.test(text) ? 'Charge breaks the gate' : `Charge blows (${x[1]})`;
-  if ((x = m(/Earthquake strikes the gate for (\d+)/))) return /The gate falls/.test(text) ? 'Earthquake breaks the gate' : `Earthquake (${x[1]})`;
-  if ((x = m(/Wolf Riders? torch(?:es)? the gate for (\d+)/)))
-    return /The gate falls/.test(text) ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${x[1]})`;
-  if ((x = m(/^🐺 (A|\d+) Wolf Riders? raids?/))) return `Wolf Riders raid (${x[1] === 'A' ? 1 : x[1]})`;
-  if (/plants a charge/.test(text)) return 'Sapper plants a charge';
-  if (/charges an Earthquake/.test(text)) return 'Shaman charges an Earthquake';
-  if ((x = m(/^(.+?) · Rally: (a goblin|\d+)/))) return `${short(x[1])}: Rally (+${x[2] === 'a goblin' ? 1 : x[2]})`;
-  if ((x = m(/^(.+?) is Disabled: (no charge|the Earthquake|no Rampage|no toll)/))) return `${short(x[1])} Disabled`;
-  if (/The gate falls/.test(text)) return 'Ram breaks the gate';
-  if ((x = m(/^The ram hits the gate for (\d+)/))) return `Ram hits the gate (${x[1]})`;
-  if (/^The ram stalls/.test(text)) return 'Ram stalls: no crew';
-  if ((x = m(/^(\d+) goblins pillage/))) return `Pillage (${x[1]} goblins)`;
-  if ((x = m(/^(.+?) is Disabled: no cast/))) return `${short(x[1])} Disabled: no cast`;
-  if ((x = m(/^(.+?) is Disabled and drops out/))) return `${short(x[1])} Disabled: drops out`;
-  if ((x = m(/^(.+?) · Raise Dead: (\d+)/))) return `${short(x[1])}: Raise Dead (${x[2]})`;
-  if ((x = m(/^The horde switches to (.+?)\.?$/))) return `New call: ${x[1]}`;
-  if ((x = m(/^(.+?) · (Dark )?Command/))) return `${short(x[1])}: ${x[2] ?? ''}Command (+3)`;
-  if (/^Sanctuary holds/.test(text))
-    return /Death Bolt|Wail/.test(text) ? 'Sanctuary: blocks the bolt' : /loose dead/.test(text) ? 'Sanctuary: holds the dead' : 'Sanctuary: objective frozen';
-  if ((x = m(/rises as a Wraith \((\d+) HP\)/))) return `Wraith rises (${x[1]} HP)`;
-  if ((x = m(/^The Wraith re-forms with (\d+) HP/))) return `Wraith re-forms (${x[1]} HP)`;
-  if ((x = m(/^(.+?) checks back in with (\d+) HP/))) return `${short(x[1])} returns (${x[2]} HP)`;
-  if ((x = m(/^(\d+) bone piles? reassembles?/))) return `Bone piles rise (${x[1]})`;
-  return text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
+function tagLabel(f: Frame): string {
+  const t = f.tag;
+  const s = (n: number) => (n === 1 ? '' : 's');
+  switch (t.ev) {
+    case 'turnover':
+      return 'Turnover: fast break';
+    // The Goblin Raid.
+    case 'gate':
+      if (t.by === 'charge') return t.gateFalls ? 'Charge breaks the gate' : `Charge blows (${t.dmg})`;
+      if (t.by === 'earthquake') return t.gateFalls ? 'Earthquake breaks the gate' : `Earthquake (${t.dmg})`;
+      if (t.by === 'wolves') return t.gateFalls ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${t.dmg})`;
+      return t.gateFalls ? 'Ram breaks the gate' : `Ram hits the gate (${t.dmg})`;
+    case 'ram-stalls':
+      return 'Ram stalls: no crew';
+    case 'wolf-raid':
+      return `Wolf Riders raid (${t.riders})`;
+    case 'plant':
+      return 'Sapper plants a charge';
+    case 'quake-charge':
+      return 'Shaman charges an Earthquake';
+    case 'pillage':
+      return `Pillage (${t.goblins} goblins)`;
+    case 'summon':
+      return `${short(t.who)}: Rally (+${t.n})`;
+    // The Crypt.
+    case 'ritual':
+      return t.vigor ? `Ritual (Unholy Vigor +${t.vigor})` : 'Ritual';
+    case 'graves':
+      return `Graves raise ${t.n} skeleton${s(t.n)}`;
+    case 'absorb':
+      return `${short(t.who)} absorbs a skeleton · hit ${t.hit}`;
+    case 'loose-dead':
+      return `Loose dead (${t.skeletons} skeletons)`;
+    case 'reknit':
+      return `Skeletons reknit (${t.n})`;
+    case 'raise-dead':
+      return `${short(t.who)}: Raise Dead (${t.n})`;
+    case 'wraith':
+      return t.first ? `Wraith rises (${t.hp} HP)` : `Wraith re-forms (${t.hp} HP)`;
+    case 'returns':
+      return `${short(t.who)} returns (${t.hp} HP)`;
+    case 'piles-rise':
+      return `Bone piles rise (${t.n})`;
+    // Any encounter.
+    case 'disabled':
+      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll') return `${short(t.who)} Disabled`;
+      if (t.what === 'vigor') return `${short(t.who)} Disabled: no cast`;
+      if (t.what === 'drops-out') return `${short(t.who)} Disabled: drops out`;
+      break;
+    case 'switch':
+      return `New call: ${t.call}`;
+    case 'command':
+      return `${short(t.who)}: ${t.dark ? 'Dark ' : ''}Command (+3)`;
+    case 'held':
+      return t.what === 'bolt' || t.what === 'wail'
+        ? 'Sanctuary: blocks the bolt'
+        : t.what === 'dead'
+          ? 'Sanctuary: holds the dead'
+          : 'Sanctuary: objective frozen';
+  }
+  return wordsLabel(f.text);
 }
 
-/** A horde action in a few words: `hordeLabel`, or the start of an unlabelled sentence ("The Dragon snores"). */
-function shortLabel(text: string): string {
-  const l = hordeLabel(text);
+/** An event in a few words: `tagLabel`, or, for a long one, its first clause ("The Dragon snores"). */
+function shortLabel(f: Frame): string {
+  const l = tagLabel(f);
   if (l.length <= 40) return l;
   return l.split(/: |\. /)[0].replace(/\.$/, '');
 }
@@ -562,8 +596,8 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
       return;
     }
     if (f.kind === 'putback') lines.push({ label: 'Putback', pts: f.pts });
-    else if (f.kind === 'step') lines.push({ label: /bucket: \+/.test(f.result ?? '') ? 'Bucket' : 'Points', pts: f.pts });
-    else lines.push({ label: shortLabel(f.text), pts: f.pts });
+    else if (f.kind === 'step') lines.push({ label: f.tag.ev === 'step' && f.tag.bucket ? 'Bucket' : 'Points', pts: f.pts });
+    else lines.push({ label: shortLabel(f), pts: f.pts });
   });
   for (const d of downs.values()) lines.push({ label: downLabel(d.e, d.count), pts: d.pts });
   lines.sort((a, b) => b.pts - a.pts);
@@ -619,9 +653,9 @@ function compactDefense(r: SummaryReplay): { stop: { yes: boolean; text: string 
   // The horde's turn, plus anything it scores during your play (the Troll's toll, a snare, the Gorger): every point gets a line.
   const horde = r.frames
     .map((f, k) => ({ f, k }))
-    .filter((x) => x.f.phase === 'horde' || / · toll:/.test(x.f.text) || (x.f.side === 'horde' && !!x.f.pts && !isTurnover(x.f)));
+    .filter((x) => x.f.phase === 'horde' || isTollFrame(x.f) || (x.f.side === 'horde' && !!x.f.pts && !isTurnover(x.f)));
   const roll = horde.find((x) => x.f.stop)?.f.stop;
-  const dodge = horde.find((x) => /Dodges it: a stop/.test(x.f.text))?.f;
+  const dodge = horde.find((x) => isDodgeStop(x.f))?.f;
   const call = r.before.call?.name;
   const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
   const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
@@ -636,9 +670,9 @@ function compactDefense(r: SummaryReplay): { stop: { yes: boolean; text: string 
   const notes: string[] = [];
   for (const f of r.frames.filter((x) => x.phase === 'party' && isTurnover(x))) lines.push({ label: 'Turnover: their fast break', pts: f.pts ?? 0 });
   for (const { f, k } of horde) {
-    if (f.stop || isFastBreak(f) || /^The defense contests/.test(f.text) || /Dodges it: a stop/.test(f.text)) continue;
+    if (f.stop || isFastBreak(f) || f.tag.ev === 'contest' || isDodgeStop(f)) continue;
     const pts = f.side === 'horde' ? (f.pts ?? 0) : 0;
-    if (/ · Firepot:/.test(f.text)) {
+    if (f.tag.ev === 'firepot') {
       if (pts) lines.push({ label: 'Firebomber: Firepot on every hero', pts });
       else notes.push('Firebomber: Firepot on every hero');
       continue;
@@ -647,20 +681,21 @@ function compactDefense(r: SummaryReplay): { stop: { yes: boolean; text: string 
       const b = snapBefore(r, k).heroes[f.target];
       const h = f.game.heroes[f.target];
       const hero = CLASS_INFO[f.target].name;
-      const who = short(f.text.split(':')[0].split(' · ')[0]);
+      const who = 'who' in f.tag ? short(f.tag.who) : short(f.text.split(':')[0].split(' · ')[0]);
       if (f.side === 'party') notes.push(`${hero} Dodged the ${who}`);
       else if (h.benched > 0 && b.benched === 0) lines.push({ label: `${who} takes the ${hero} down`, pts });
       else if (h.hp < b.hp) lines.push({ label: `${who} hits the ${hero} (${h.hp}/${h.maxHp})`, pts });
       else {
-        const what = /Exposed/.test(f.text) ? 'Exposed' : /loses a touch/.test(f.text) ? 'loses a touch' : /loses Dodge/.test(f.text) ? 'loses Dodge' : '';
+        const t = f.tag;
+        const what = t.ev === 'hex' ? 'Exposed' : t.ev === 'enervate' ? (t.drained ? 'loses a touch' : t.loseDodge ? 'loses Dodge' : '') : '';
         if (pts) lines.push({ label: `${who} on the ${hero}`, pts });
         else notes.push(what ? `${hero} ${what}` : `${who} on the ${hero}`);
       }
       continue;
     }
-    const label = shortLabel(f.text);
+    const label = shortLabel(f);
     if (pts) lines.push({ label, pts });
-    else if (!/^New call/.test(label)) notes.push(label);
+    else if (f.tag.ev !== 'switch') notes.push(label);
   }
   lines.sort((a, b) => b.pts - a.pts);
   const dh = r.after.score.horde - r.before.score.horde;
