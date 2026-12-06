@@ -4,7 +4,8 @@ import { goblin, type Enemy } from '../../engine';
 import { enemyInfo, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
 import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf } from './play';
-import { cryptAfterCall, cryptObjective, raiseDead } from './turn';
+import { cryptAfterCall, cryptHalftime, cryptObjective, raiseDead, reknit } from './turn';
+import { cryptValue } from './bot';
 
 export const crypt: EncounterDef = {
   id: 'crypt',
@@ -57,4 +58,10 @@ export const crypt: EncounterDef = {
   setups: raiseDead,
   afterCall: cryptAfterCall,
   objective: cryptObjective,
+  commandName: 'Dark Command',
+  enervateName: 'Paralyzing Claws',
+  bountyName: 'Wight',
+  endOfPossession: reknit,
+  atHalftime: cryptHalftime,
+  objectiveValue: cryptValue,
 };

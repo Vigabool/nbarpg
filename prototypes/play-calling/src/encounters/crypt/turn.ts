@@ -144,10 +144,54 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
 /** The Crypt's objective turn: the ritual and the open graves, then the loose dead; Sanctuary freezes them. */
 export function cryptObjective(g: Game, t: TurnCtx) {
   const { off, defense, frames } = t;
-  if (g.sanctuary > 0 && g.ritual.phase === 'ritual') sanctuaryHolds(g, frames);
+  if (g.sanctuary > 0 && g.ritual.phase === 'ritual') sanctuaryHolds(g, frames, 'the Ritual is');
   else if (g.sanctuary <= 0) {
     ritualTurn(g, off, defense, frames);
     deadTurn(g, frames);
   } else if (deadPoints(g) > 0)
     frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party', tag: { ev: 'held', what: 'dead' } });
+}
+
+/** Wounded skeletons reknit to full at the end of every possession, so a skeleton has to fall in one. */
+export function reknit(g: Game, frames: Frame[]) {
+  if (g.tuning.reknit) {
+    const hurt = g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp);
+    for (const e of hurt) e.hp = e.maxHp;
+    if (hurt.length)
+      frames.push({
+        game: clone(g),
+        text: `The skeletons reknit: ${hurt.length} wounded ${hurt.length === 1 ? 'one is' : 'are'} back to full.`,
+        side: 'horde',
+        tag: { ev: 'reknit', n: hurt.length },
+      });
+  }
+}
+
+/** Halftime: the ritual completes, and a Necromancer still standing becomes the Lich; the open graves sink. */
+export function cryptHalftime(g: Game) {
+  // The Crypt: the ritual completes at halftime. A Necromancer still standing becomes the Lich.
+  if (g.ritual.phase === 'ritual') {
+    const necro = g.enemies.find((e) => e.necro && e.hp > 0);
+    const lich = g.enemies.find((e) => e.kind === 'lich');
+    if (necro && lich) {
+      necro.hp = 0;
+      necro.down = true;
+      necro.arrived = false;
+      lich.arrived = true;
+      lich.quarter = 3;
+      lich.points = g.tuning.lichPoints;
+      lich.maxHp = Math.round(lich.maxHp * g.tuning.lichHp);
+      lich.hp = lich.maxHp;
+      lich.player = necro.player ?? lich.player;
+      g.ritual.phase = 'lich';
+      g.log.push({ t: 'The ritual completes: the Necromancer rises as the Lich.', side: 'horde' });
+    }
+  }
+  // The Crypt: the open graves sink at halftime, so closing them only scores in the first half.
+  if (g.tuning.graveSink) {
+    const open = g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
+    if (open)
+      g.log.push({ t: `The ${open === 1 ? 'open grave sinks' : `${open} open graves sink`} into the earth: no more points for closing them.`, side: 'info' });
+    g.enemies = g.enemies.filter((e) => e.kind !== 'grave');
+  }
 }

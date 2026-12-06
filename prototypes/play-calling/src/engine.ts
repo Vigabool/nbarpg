@@ -2350,14 +2350,14 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
             bonus = 0;
             break;
           }
-          if (g.encounter === 'crypt' || !g.siege) ramBoost += 3;
+          if (!g.siege) ramBoost += 3;
           bonus = 3;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Dark Command: the next hit' : g.siege ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
+            text: `${actor.name} · ${enc.commandName ? `${enc.commandName}: the next hit` : g.siege ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
-            tag: { ev: 'command', who: actor.name, dark: g.encounter === 'crypt' },
+            tag: { ev: 'command', who: actor.name, dark: enc.commandName === 'Dark Command' },
           });
           break;
         case 'enervate': {
@@ -2369,11 +2369,11 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           bonus = 2;
           frames.push({
             game: clone(g),
-            text: `${actor.name} · ${g.encounter === 'crypt' ? 'Paralyzing Claws' : 'Enervate'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} ${drained ? 'loses a touch' : 'has no touch to lose'}${unquick ? ' and loses Dodge' : ''}, and the next hit +2.`,
+            text: `${actor.name} · ${enc.enervateName ?? 'Enervate'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} ${drained ? 'loses a touch' : 'has no touch to lose'}${unquick ? ' and loses Dodge' : ''}, and the next hit +2.`,
             side: 'horde',
             actor: actor.id,
             target: t?.cls,
-            tag: { ev: 'enervate', who: actor.name, hero: t?.cls, claws: g.encounter === 'crypt', drained, loseDodge: unquick },
+            tag: { ev: 'enervate', who: actor.name, hero: t?.cls, claws: enc.enervateName === 'Paralyzing Claws', drained, loseDodge: unquick },
           });
           break;
         }
@@ -2650,10 +2650,10 @@ export function raidObjective(g: Game, t: TurnCtx) {
 }
 
 /** Sanctuary freezes the horde's objective this turn: no ram, no pillage, no Ritual. */
-export function sanctuaryHolds(g: Game, frames: Frame[]) {
+export function sanctuaryHolds(g: Game, frames: Frame[], what = g.gate.breached ? 'the pillage is' : 'the ram is') {
   frames.push({
     game: clone(g),
-    text: `Sanctuary holds: ${g.encounter === 'crypt' ? 'the Ritual is' : g.gate.breached ? 'the pillage is' : 'the ram is'} frozen this turn.`,
+    text: `Sanctuary holds: ${what} frozen this turn.`,
     side: 'party',
     target: 'gate',
     tag: { ev: 'held', what: 'objective' },
@@ -2661,18 +2661,8 @@ export function sanctuaryHolds(g: Game, frames: Frame[]) {
 }
 
 function endPossession(g: Game, frames: Frame[]) {
-  // The Crypt: wounded skeletons reknit to full at the end of every possession, so a skeleton has to fall in one.
-  if (g.encounter === 'crypt' && g.tuning.reknit) {
-    const hurt = g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp);
-    for (const e of hurt) e.hp = e.maxHp;
-    if (hurt.length)
-      frames.push({
-        game: clone(g),
-        text: `The skeletons reknit: ${hurt.length} wounded ${hurt.length === 1 ? 'one is' : 'are'} back to full.`,
-        side: 'horde',
-        tag: { ev: 'reknit', n: hurt.length },
-      });
-  }
+  // The encounter's own end of a possession (the Crypt: wounded skeletons reknit).
+  encounterDef(g.encounter).endOfPossession?.(g, frames);
   for (const e of g.enemies) {
     e.taunted = false;
     e.disabled = false;
@@ -2744,7 +2734,7 @@ function endPossession(g: Game, frames: Frame[]) {
   // The Shaman bounty runs out at the end of Q1.
   if (g.bounty === 'open' && g.possession === 2) {
     g.bounty = 'lost';
-    g.log.push({ t: `The ${g.encounter === 'crypt' ? 'Wight' : 'Shaman'} bounty expires.`, side: 'info' });
+    g.log.push({ t: `The ${encounterDef(g.encounter).bountyName ?? 'Shaman'} bounty expires.`, side: 'info' });
   }
   g.possession += 1;
   // Benched heroes count down; they return at half HP.
@@ -2856,31 +2846,8 @@ export function halftimeAdjustment(g: Game, playbook: Play[]): Adjustment {
 export function startSecondHalf(g0: Game, adjustment: Adjustment): Game {
   const g = clone(g0);
   g.adjustment = adjustment;
-  // The Crypt: the ritual completes at halftime. A Necromancer still standing becomes the Lich.
-  if (g.encounter === 'crypt' && g.ritual.phase === 'ritual') {
-    const necro = g.enemies.find((e) => e.necro && e.hp > 0);
-    const lich = g.enemies.find((e) => e.kind === 'lich');
-    if (necro && lich) {
-      necro.hp = 0;
-      necro.down = true;
-      necro.arrived = false;
-      lich.arrived = true;
-      lich.quarter = 3;
-      lich.points = g.tuning.lichPoints;
-      lich.maxHp = Math.round(lich.maxHp * g.tuning.lichHp);
-      lich.hp = lich.maxHp;
-      lich.player = necro.player ?? lich.player;
-      g.ritual.phase = 'lich';
-      g.log.push({ t: 'The ritual completes: the Necromancer rises as the Lich.', side: 'horde' });
-    }
-  }
-  // The Crypt: the open graves sink at halftime, so closing them only scores in the first half.
-  if (g.encounter === 'crypt' && g.tuning.graveSink) {
-    const open = g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
-    if (open)
-      g.log.push({ t: `The ${open === 1 ? 'open grave sinks' : `${open} open graves sink`} into the earth: no more points for closing them.`, side: 'info' });
-    g.enemies = g.enemies.filter((e) => e.kind !== 'grave');
-  }
+  // The encounter's own halftime (the Crypt: the ritual completes, the Lich rises, the graves sink).
+  encounterDef(g.encounter).atHalftime?.(g);
   if (adjustment.id === 'allHands') g.ramBonus = g.difficulty === 'normal' ? 1 : 2;
   g.lastPlayId = adjustment.id === 'scout' ? (adjustment.playId ?? null) : null;
   // Locker room.
@@ -2984,56 +2951,6 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   if (g.siege) objective += siegeValue(g, partyGame, path) - fuseGiven;
   const encValue = encounterDef(g.encounter).objectiveValue;
   if (encValue) objective = encValue(g, partyGame, path);
-  if (g.encounter === 'crypt') {
-    const game = partyGame;
-    // The Crypt: the ritual's clock until halftime. Skeletons destroyed for good open the ward on the Necromancer,
-    // closed graves stop raising more, and taking him down stops the clock; the phylactery matters after.
-    const left = Math.max(0, 6 - g.possession);
-    const openGraves = (x: Game) => onField(x).filter((e) => e.kind === 'grave').length;
-    const standing = (x: Game) => onField(x).filter((e) => e.kind === 'goblin').length;
-    objective = 0;
-    if (path === 'lich') {
-      // Preparing for the Lich: the guard and graves don't matter (skeletons are just their takedown points);
-      // every point of damage on the phylactery counts toward the 6 its break is worth once the Lich is up.
-      const ph = g.enemies.find((e) => e.kind === 'phylactery' && e.hp > 0);
-      if (ph) {
-        const after = game.enemies.find((e) => e.id === ph.id)?.hp ?? 0;
-        objective += (ph.hp - Math.max(0, after)) * (6 / ph.maxHp);
-        // When skeletons guard the phylactery after the ritual, every skeleton destroyed opens the way to it.
-        if (g.tuning.phylWard > 0) objective += (standing(g) - standing(game)) * 0.6;
-      }
-      // When open graves feed the ritual, closing one saves its points for the rest of the first half; when the dead
-      // get loose after the ritual, each open grave is another skeleton a turn waiting for halftime.
-      if (g.ritual.phase === 'ritual') objective += (openGraves(g) - openGraves(game)) * left * (g.tuning.graveRitual + (g.tuning.deadLoose > 0 ? 0.6 : 0));
-    } else if (path === 'takedown') {
-      // The takedown race: the ritual and graves don't matter; the phylactery only once the Lich needs it gone.
-      if (g.ritual.phase !== 'ritual' && phylactery(g) && !phylactery(game)) objective += 6;
-    } else {
-      if (g.ritual.phase === 'ritual') {
-        const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
-        objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * (0.6 + g.tuning.graveRitual);
-        // Shooting the moon only pays once the phylactery is gone: taking him with it standing leaves a Wraith.
-        if (game.ritual.phase === 'broken') objective += path === 'moon' && phylactery(game) ? 0 : clock * left;
-        if (path === 'moon') {
-          const ph = g.enemies.find((e) => e.kind === 'phylactery' && e.hp > 0);
-          if (ph) objective += (ph.hp - Math.max(0, game.enemies.find((e) => e.id === ph.id)?.hp ?? 0)) * (8 / ph.maxHp);
-        }
-      }
-      if (phylactery(g) && !phylactery(game) && !(path === 'moon' && g.ritual.phase === 'ritual')) objective += g.ritual.phase === 'ritual' ? 2 : 6;
-    }
-    // The loose dead: each skeleton cleared (beyond the free ones, up to the cap) saves a point every turn once the
-    // ritual is over; before then it's a skeleton that won't be there to score after halftime.
-    if (g.tuning.deadLoose > 0) {
-      const swarm = (x: Game) => Math.min(g.tuning.deadLoose, Math.max(0, standing(x) - g.tuning.deadLooseFree));
-      const turns = g.ritual.phase === 'ritual' ? 6 * 0.4 : Math.max(1, 12 - g.possession) * 0.8;
-      objective += (swarm(g) - swarm(game)) * turns;
-    }
-    // The Shambling Mass eats a standing skeleton every enemy turn until halftime: taking it down early gives that up.
-    if (BOT.massCredit && g.ritual.phase === 'ritual') {
-      const mass = g.enemies.find((e) => e.kind === 'ogre' && e.hp > 0 && e.arrived);
-      if (mass && (game.enemies.find((e) => e.id === mass.id)?.hp ?? 0) <= 0) objective -= Math.min(left, standing(game)) * 0.6;
-    }
-  }
   // Defense: heroes left off the ball may stop the horde's play; worth the chance × what the play would score.
   const hitPts = g.difficulty === 'hard' && g.tuning.hardHitPoints ? g.tuning.hardHitPoints : g.tuning.hordeHitPoints;
   const callPlay = g.call ? hordePlays(g.encounter).find((p) => p.id === g.call!.playId) : undefined;

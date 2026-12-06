@@ -105,6 +105,15 @@ export interface EncounterDef {
   /** After the horde's called play, before the objective (the Crypt: the Death Bolt, the Wail, the Shambling Mass). */
   afterCall?(g: Game, t: TurnCtx): void;
   /** The encounter's own turn, after the horde's play and its other hitters: its objective. */
+  /** The horde's Command and Enervate by their names here (the Crypt: Dark Command, the Ghoul's Paralyzing Claws). */
+  commandName?: string;
+  enervateName?: string;
+  /** Whose bounty runs out after Q1 (default the Shaman; the Crypt: the Wight). */
+  bountyName?: string;
+  /** The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit). */
+  endOfPossession?(g: Game, frames: Frame[]): void;
+  /** Halftime, before the locker room (the Crypt: the ritual completes and the Lich rises; the graves sink). */
+  atHalftime?(g: Game): void;
   objective(g: Game, t: TurnCtx): void;
   /** The bots' value of what a play did to the objective (replaces the engine's default term). `after`: the game after the party's play. */
   objectiveValue?(g: Game, after: Game, path?: BotPath): number;
