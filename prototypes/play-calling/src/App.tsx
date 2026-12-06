@@ -34,6 +34,8 @@ import {
   activeHeroes,
   autoDefense,
   stopChance,
+  armorStopBonus,
+  calledHero,
   beginLive,
   buildCall,
   describeCarry,
@@ -194,7 +196,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 27;
+const TUNING_VERSION = 28;
 /** The friends' site (the `playtest` build sets VITE_PLAYTEST=1): no Tuning panel, no possession timer, default tuning only. */
 const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
@@ -752,7 +754,11 @@ export function App() {
         return {
           id: 'build-run',
           sel: '.runfoot',
-          ...tip('build-run', { points: sim.shot.points, defenders: defenders(game, inPlay).length, stop: Math.round(stopChance(game, inPlay) * 100) }),
+          ...tip('build-run', {
+            points: sim.shot.points,
+            defenders: defenders(game, inPlay).length,
+            stop: Math.round((sim.horde?.stop ?? stopChance(game, inPlay)) * 100),
+          }),
         };
       }
     }
@@ -1565,6 +1571,9 @@ interface Sim {
     /** The chance the heroes off the ball stop the horde's play, and who they are. */
     stop: number;
     defenders: Cls[];
+    /** What Armor on the hero the play is aimed at adds to the stop (after this play), and that hero. */
+    armorStop: number;
+    guard: Cls | null;
     /**
      * The play the horde would actually run: its called play, or the one it switches to when this play takes out
      * one of the called play's actors (null when no one is left to run one).
@@ -1811,12 +1820,17 @@ function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense):
     const inPlay = new Set(l.steps.map((s2) => s2.cls));
     const switched = res.frames.find((f) => f.call)?.call;
     const callGone = !!g.call && g.call.actors.some((a) => a !== null && !l.ctx.g.enemies.some((e) => e.id === a && e.hp > 0 && e.arrived));
+    const call = switched ?? (callGone ? null : g.call);
+    // Read the stop after the play: Armor it leaves on the horde's target counts toward it.
+    const stop = call ? stopChance(l.ctx.g, inPlay, call) : 0;
     horde = {
       points: res.game.score.horde - g.score.horde,
       lines,
-      stop: stopChance(g, inPlay),
+      stop,
       defenders: defenders(g, inPlay),
-      call: switched ?? (callGone ? null : g.call),
+      armorStop: call ? Math.min(stop, armorStopBonus(l.ctx.g, call)) : 0,
+      guard: call ? (calledHero(l.ctx.g, call)?.cls ?? null) : null,
+      call,
     };
   }
   return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, barrierBroken, horde };
@@ -2054,8 +2068,10 @@ function BuilderSheet(props: {
           <span className="small">
             <strong>Defense:</strong>{' '}
             {off.length
-              ? `${off.map((c) => CLASS_INFO[c].icon).join(' ')} ${off.length} off the ball · ${Math.round(stopChance(g, new Set(slots.filter((s): s is BuildStep => !!s).map((s) => s.cls))) * 100)}% to stop their play`
-              : 'nobody off the ball'}
+              ? `${off.map((c) => CLASS_INFO[c].icon).join(' ')} ${off.length} off the ball · ${Math.round((sim.horde?.stop ?? stopChance(g, new Set(slots.filter((s): s is BuildStep => !!s).map((s) => s.cls)))) * 100)}% to stop their play${sim.horde?.armorStop ? ` (🛡 +${Math.round(sim.horde.armorStop * 100)}%)` : ''}`
+              : sim.horde?.armorStop
+                ? `nobody off the ball · 🛡 Armor: ${Math.round(sim.horde.stop * 100)}% to stop their play`
+                : 'nobody off the ball'}
           </span>
         </div>
         {!props.anyTouches && <span className="small muted">No touches left: hold the ball.</span>}
@@ -2070,7 +2086,8 @@ function BuilderSheet(props: {
                       <strong className="party">+{sim.shot.points}</strong> you · <strong className="horde">+{sim.horde?.points ?? 0}</strong> horde
                     </span>
                     <span className="small muted">
-                      {Math.round(stopChance(g, new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls))) * 100)}% to stop their play
+                      {Math.round((sim.horde?.stop ?? stopChance(g, new Set(slots.filter((x): x is BuildStep => !!x).map((x) => x.cls)))) * 100)}% to stop their
+                      play
                     </span>
                   </>
                 ) : (
@@ -2778,7 +2795,7 @@ function scouting(g: Game, practice?: boolean): [string, string][] {
       ],
       [
         'How you stop it',
-        'Stay quiet: chests, takedowns, area moves and the Scale Priest’s chant all make noise. Clear a chest’s kobold guards, then open it for points and gold (kept only if you win). Slay the Dragon and you win on the spot.',
+        'Defense (heroes not in your play, and Armor on the hero it’s aimed at) can stop the guardians’ called play. Stay quiet: chests, takedowns, area moves and the Scale Priest’s chant all make noise. Clear a chest’s kobold guards, then open it for points and gold (kept only if you win). Slay the Dragon and you win on the spot.',
       ],
       [
         'Watch for',
@@ -2807,7 +2824,7 @@ function scouting(g: Game, practice?: boolean): [string, string][] {
     ],
     [
       'How you stop it',
-      'Defense (heroes not in your play) can stop the called play, but only your offense stops the siege: knock goblins off the ram, take down the Sapper or hit its charge, and hit the Shaman when it’s about to strike. Take the Chieftain down and the army routs.',
+      'Defense (heroes not in your play, and Armor on the hero it’s aimed at) can stop the called play, but only your offense stops the siege: knock goblins off the ram, take down the Sapper or hit its charge, and hit the Shaman when it’s about to strike. Take the Chieftain down and the army routs.',
     ],
     [
       'Watch for',
@@ -3698,8 +3715,15 @@ function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
           ? [
               who.length
                 ? `Your ${who.length === 1 ? 'one defender' : `${who.length} defenders`} off the ball (${who.map((c) => CLASS_INFO[c].name).join(', ')}) ${who.length === 1 ? 'has' : 'have'} a ${Math.round(stop * 100)}% chance to stop it: a steal or a block. A stop scores the horde nothing and gives your next finisher Crit (a fast break).`
-                : 'Everyone is in your play: nobody is back on defense to stop it.',
-              'Each hero off the ball adds to the chance (more with a better defensive night), up to ' +
+                : horde.armorStop
+                  ? `Everyone is in your play, but Armor gives a ${Math.round(stop * 100)}% chance to stop it.`
+                  : 'Everyone is in your play: nobody is back on defense to stop it.',
+              ...(horde.armorStop && horde.guard
+                ? [
+                    `Armor on the ${CLASS_INFO[horde.guard].name}, the hero it’s aimed at, adds ${Math.round(horde.armorStop * 100)}% (${Math.round(g.tuning.armorStop! * 100)}% a point).`,
+                  ]
+                : []),
+              `Each hero off the ball adds to the chance (more with a better defensive night)${g.tuning.armorStop ? ', and so does Armor on the hero the play is aimed at' : ''}, up to ` +
                 Math.round(g.tuning.stopCap * 100) +
                 '%. Shorter plays leave more heroes back.',
             ]
@@ -5233,6 +5257,8 @@ function Menu(props: {
     { k: 'hordeHitPoints', label: 'Horde bucket points', step: 1 },
     { k: 'stopBase', label: 'Stop chance per defender', step: 0.01 },
     { k: 'stopCap', label: 'Stop chance cap', step: 0.05 },
+    { k: 'armorStop', label: 'Stop chance per Armor on the horde’s target', step: 0.01 },
+    { k: 'armorGuard', label: 'Provoke’s Armor goes to the horde’s target (1 = on)', step: 1 },
     { k: 'usagePerTouch', label: 'True usage per touch', step: 0.1 },
   ];
   return (
@@ -5366,7 +5392,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'Buffs',
-      'Every helper adds its buff to the finisher, wherever it sits in the play: Crit, Pierce, Sure, Split, Guided, or Armor for the finisher. Each buff counts once. Helpers aim at the finisher’s target unless you aim them elsewhere (🎯 on its chip in the play).',
+      'Every helper adds its buff to the finisher, wherever it sits in the play: Crit, Pierce, Sure, Split, Guided, or Armor (Provoke’s goes to the hero the horde is aiming at). Each buff counts once. Helpers aim at the finisher’s target unless you aim them elsewhere (🎯 on its chip in the play).',
     ],
     [
       'Order',
@@ -5382,7 +5408,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ],
     [
       'Passes',
-      'Armor (protects the next hero), Sure (can’t be evaded or Blocked), Crit (+50% damage), Pierce (ignores Armor), Split (+1 target; on Smite, a second hero healed too), Guided (the finisher ignores Taunt).',
+      'Armor (Provoke’s goes to the hero the horde is aiming at, and adds to the stop chance), Sure (can’t be evaded or Blocked), Crit (+50% damage), Pierce (ignores Armor), Split (+1 target; on Smite, a second hero healed too), Guided (the finisher ignores Taunt).',
     ],
     ['Takedowns', 'Each enemy shows its point value (🏀). Taking it down scores it, and stops it scoring.'],
     [
@@ -5392,7 +5418,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter }) {
     ['Touches', 'From each player’s true usage this week (shots, free throws, turnovers and assists). Out of touches, a hero can’t be in a play.'],
     [
       'Defense',
-      'Heroes not in the play defend. Each one off the ball adds about 12% to the chance of stopping the horde’s play (more with a better defensive night, up to 60%): a steal or a block. Horde calls shows the chance. A stop scores them nothing and gives your next finisher Crit (a fast break). Shorter plays leave more heroes back; an Iso leaves four. The siege on the gate, the Troll’s toll and Rampage, the ritual, the Death Bolt and the Wail can’t be stopped.',
+      'Heroes not in the play defend. Each one off the ball adds about 12% to the chance of stopping the horde’s play (more with a better defensive night, up to 60%): a steal or a block. Horde calls shows the chance. Armor on the hero the horde’s play is aimed at adds 5% a point (Provoke puts its Armor +3 there; Screen, Bulwark and Sanctuary give everyone Armor). A stop scores them nothing and gives your next finisher Crit (a fast break). Shorter plays leave more heroes back; an Iso leaves four. The siege on the gate, the Troll’s toll and Rampage, the ritual, the Death Bolt and the Wail can’t be stopped.',
     ],
     [
       'The horde',

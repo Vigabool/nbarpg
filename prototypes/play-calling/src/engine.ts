@@ -283,8 +283,8 @@ export const DEFAULT_TUNING: Tuning = {
   champReturn: 0,
   stopBase: 0.12,
   stopCap: 0.6,
-  armorStop: 0,
-  armorGuard: 0,
+  armorStop: 0.05,
+  armorGuard: 1,
   hexClearsQuick: true,
   turnoverPoints: 2,
   ritualClock: 4,
@@ -1754,16 +1754,17 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     g.fastBreak = false;
     fastBreak = true;
   }
-  if (buff.armor) {
-    const guard = g.tuning.armorGuard ? calledHero(g) : null;
-    (guard && guard.benched === 0 && guard.hp > 0 ? guard : h).armor += buff.armor;
-  }
+  // Provoke's Armor: on the finisher, or with armorGuard on the hero the horde's play is aimed at.
+  const guard = buff.armor && g.tuning.armorGuard ? calledHero(g) : null;
+  const armored = guard && guard.benched === 0 && guard.hp > 0 ? guard : h;
+  if (buff.armor) armored.armor += buff.armor;
   if (buff.quick) h.quick = true;
   if (m.kind === 'signature' || m.kind === 'legendary') h.usedSpecial.push(m.id);
   const scoreBefore = g.score.party;
   const parts: string[] = [];
   if (fastBreak) parts.push(buff.sure && carry.crit ? 'fast break: Sure' : 'fast break: Crit');
   if (buff.quick) parts.push(`the ${CLASS_INFO[h.cls].name} is Quick`);
+  if (buff.armor && armored !== h) parts.push(`the ${CLASS_INFO[armored.cls].name} has Armor +${buff.armor}`);
   const chosen = g.enemies.find((e) => e.id === primaryId && e.hp > 0 && e.arrived) ?? onField(g)[0];
 
   // Effects on the party.
