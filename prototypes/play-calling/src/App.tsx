@@ -26,11 +26,7 @@ import {
 } from './content';
 import {
   DEFAULT_TUNING,
-  
-  
-  
   minionHp,
-  
   activeHeroes,
   autoDefense,
   stopChance,
@@ -60,12 +56,8 @@ import {
   type Projection,
   pushing,
   ramHit,
-  
-  
   wardCount,
-  
   warded,
-  
   graveForecast,
   shamanCast,
   troll,
@@ -3950,7 +3942,6 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
     </div>
   );
 }
-
 
 function Halftime(props: {
   game: Game;
