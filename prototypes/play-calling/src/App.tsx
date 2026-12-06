@@ -552,6 +552,17 @@ export function App() {
         return;
       }
     }
+    // Its second is Lockdown on the Sharpshooter and the charge: finish one hitter, defuse, and keep the hurt Wizard safe.
+    if (practice && !coachDone && game.possession === 1) {
+      const p = playbook.find((x) => x.id === 'lockdown');
+      const ss = onField(game).find((e) => e.kind === 'sharpshooter');
+      const ch = onField(game).find((e) => e.kind === 'charge');
+      if (p && ss && ch && playAvailable(game, p).ok) {
+        loadPreset(p, ss.id);
+        setSlots((sl) => sl.map((x, i) => (i === 3 && x ? { ...x, target: ss.id, picks: [ss.id, ch.id] } : x)));
+        return;
+      }
+    }
     setSuggesting(true);
     // Let the button show it's thinking before the search runs.
     setTimeout(() => {
@@ -658,6 +669,17 @@ export function App() {
           };
     if (screen !== 'game') return null;
     if (replay) {
+      // A stop on the second possession is the coach's chance to explain the fast break, on the defense page.
+      if (replay.possession === 1) {
+        if (sumPage === 'offense' || !replay.after.fastBreak) return null;
+        const dodged = replay.frames.some((f) => /is Quick and dodges/.test(f.result ?? f.text));
+        return {
+          id: 'summary-stop',
+          sel: '.sum-next',
+          title: 'A stop!',
+          text: `${dodged ? 'Anchor’s Taunt sent the horde’s strike to the Warrior, and Spacing had made the Warrior Quick, so it dodged the hit.' : 'Your defense stopped the horde’s strike.'} That’s a stop: no points for the hit, and a fast break, so your next finisher gets a free Crit. Tap Next ▸.`,
+        };
+      }
       if (replay.possession !== 0) return null;
       return sumPage === 'offense'
         ? {
@@ -763,9 +785,29 @@ export function App() {
           text: 'Heroes that don’t take part in a play are off the ball and play defense. Each defender adds a percentage chance to stop the horde’s play. A stop results in a fast break, which gives you a free critical hit (Crit) on your next possession.',
           ok: 'Next',
         };
-      return sim.ready
-        ? { id: 'run1', sel: '.plantile', title: 'Why this play', text: `${playWhy(game, slots, sim)} Shorter plays leave more heroes on defense. Tap Run.` }
-        : { id: 'suggest1', sel: '.chipbtn.suggest', title: 'Call again', text: 'Tap ✨ Suggest again, and this time read why it picked its play.' };
+      if (!sim.ready)
+        return {
+          id: 'suggest1',
+          sel: '.chipbtn.suggest',
+          title: 'Answer the read',
+          text: 'Your Wizard is hurt and the horde is after it, the charge blows next turn, and both hitters are low. Tap ✨ Suggest for a play that answers that.',
+        };
+      // The coach's second call is Lockdown on the Sharpshooter and the charge (see suggest()): the play, then Run.
+      const lockdown = presetName === 'Lockdown';
+      if (lockdown && !coachAck.includes('play1'))
+        return {
+          id: 'play1',
+          sel: '.playchip[data-play="lockdown"]',
+          title: 'Lockdown',
+          text: 'The coach picked Lockdown, aimed at the Sharpshooter and the charge. The Wizard’s Spacing clears the Sharpshooter’s Quick and adds the second target. The Cleric’s Empower heals the most injured hero (your Wizard) and adds Crit. The Warrior’s Anchor finishes the Sharpshooter, destroys the charge, and Taunts every enemy, so the horde’s hitters can’t target your Wizard. One play can’t answer everything: the Shaman’s bolt gets through this time.',
+          ok: 'Next',
+        };
+      return {
+        id: 'run1',
+        sel: '.plantile',
+        title: 'Run it',
+        text: lockdown ? 'Tap Run to play it.' : `${playWhy(game, slots, sim)} Tap Run.`,
+      };
     }
     if (p === 2)
       return sim.ready

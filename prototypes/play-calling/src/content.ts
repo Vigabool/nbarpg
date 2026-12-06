@@ -596,6 +596,20 @@ export const TEMPLATES: Play[] = [
     blurb:
       'Critical Taunt with Spacing in the middle: every enemy takes 2, the Crit Backstab hits the Taunted target for ×2.5, and Split takes it to a second enemy.',
   },
+  {
+    // The user's own play (Dec 6), the Goblin Siege's fourth: it answers a horde that's after a hurt hero. The Practice
+    // game's coach calls it on the second possession (the Sharpshooter and the charge).
+    id: 'lockdown',
+    name: 'Lockdown',
+    steps: [
+      { cls: 'wizard', move: 'spacing' },
+      { cls: 'cleric', move: 'empower' },
+      { cls: 'warrior', move: 'anchor' },
+    ],
+    tags: ['protect a hero', 'vs Quick'],
+    blurb:
+      'Spacing clears Quick and Splits the Anchor onto a second target; Empower heals the most injured hero and adds Crit; Anchor Taunts every enemy, so the horde’s strikes go to the Warrior.',
+  },
 ];
 
 /**
@@ -785,8 +799,8 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
  */
 /** The Crypt: the user's own Crypt book. Split Crit Shot takes two Champions a possession; Twin Smite closes the graves. +15.5 / +8.3 (+12.8 / +7.9). */
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
-/** The Goblin Siege: Provocative (Critical Taunt with Spacing) for the crew and the Champions behind the Brute. +4.9 / −6.8 (+5.4 / −6.8). */
-export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'provocative'];
+/** The Goblin Siege: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
+export const GOBLIN_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 /** The Dragon's Lair: Shut It Down strips a Champion out of the horde's play. +14.3 / −0.5 (+18.0 / +3.2). */
 export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'split-crit-shot'];
 export const suggestedPlaybook = (encounter?: string) =>

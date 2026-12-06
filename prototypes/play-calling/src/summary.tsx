@@ -351,6 +351,8 @@ function Defense(props: { r: SummaryReplay }) {
   const turnovers = r.frames.filter((f) => f.phase === 'party' && isTurnover(f));
   const stop = horde.find((x) => x.f.stop)?.f.stop;
   const fastBreak = horde.find((x) => isFastBreak(x.f));
+  // A Quick hero (Spacing's pass) dodging the strike is a stop too, even when the defense didn't contest the play away.
+  const dodge = horde.find((x) => /is Quick and dodges it: a stop/.test(x.f.text))?.f;
   const call = r.before.call?.name;
   const inPlay = new Set(r.play?.steps.map((s) => s.cls) ?? []);
   const offBall = CLASSES.filter((c) => !inPlay.has(c) && r.before.heroes[c].benched === 0 && !r.before.heroes[c].out).length;
@@ -425,12 +427,14 @@ function Defense(props: { r: SummaryReplay }) {
   return (
     <div className="stack">
       {stop ? (
-        <div className={`sum-stop ${stop.stopped ? 'yes' : 'no'}`}>
-          <strong>{stop.stopped ? 'Stop!' : 'No stop'}</strong>
+        <div className={`sum-stop ${stop.stopped || dodge ? 'yes' : 'no'}`}>
+          <strong>{stop.stopped || dodge ? 'Stop!' : 'No stop'}</strong>
           <span className="small">
             {stop.stopped
               ? `${stop.call} is stopped (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%).`
-              : `${stop.call} lands (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}% to stop).`}
+              : dodge
+                ? `The defense didn’t stop ${stop.call} (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}%), but the ${CLASS_INFO[dodge.target as Cls].name} was Quick and dodged the strike.`
+                : `${stop.call} lands (${stop.onDefense} on defense, ${Math.round(stop.chance * 100)}% to stop).`}
           </span>
           {fastBreak && (
             <span className="small">
