@@ -5,5 +5,6 @@ import type { EncounterDef } from '../types';
 
 export const crypt: EncounterDef = {
   id: 'crypt',
+  seedSalt: 104729,
   objective: cryptObjective,
 };

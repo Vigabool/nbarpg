@@ -27,7 +27,7 @@ import {
 import { getWeek, type WeekLine } from './week';
 import type { DisabledWhat, PointSplit, Tag } from './events';
 import { encounterDef, type TurnCtx } from './encounters';
-import { chestLocked, gorgerSize, guardsOf, isDragonkin, makeNoise } from './encounters/dragon-lair/rules';
+import { chestLocked, guardsOf, isDragonkin, makeNoise } from './encounters/dragon-lair/rules';
 // The Dragon's Lair's rules, for the code that has always imported them from here.
 export {
   breathDamage,
@@ -792,7 +792,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const enc: Encounter = week.encounter === 'crypt' ? 'crypt' : week.encounter === 'dragon-lair' ? 'dragon-lair' : 'goblin-horde';
   const crypt = enc === 'crypt';
   const lair = enc === 'dragon-lair';
-  const seed = ((week.week.index * 7919 + (crypt ? 104729 : lair ? 130363 : 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
+  const def = encounterDef(enc);
+  const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;
   for (const h of week.heroes) {
     const cls = h.cls as Cls;
@@ -830,14 +831,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     const kind = ROLE_OF[c.kind];
     const elite = c.tier === 'elite';
     // The Goblin Raid: the Troll is big (trollHp), the Sapper a specialist between a goblin and a Champion.
-    const hp =
-      siege && kind === 'ogre'
-        ? c.hp * tuning.trollHp
-        : siege && kind === 'cutthroat'
-          ? tuning.sapperHp / tuning.championHp / mult
-          : lair && kind === 'dragon'
-            ? c.hp * tuning.dragonHp
-            : c.hp;
+    const hp = siege && kind === 'ogre' ? c.hp * tuning.trollHp : siege && kind === 'cutthroat' ? tuning.sapperHp / tuning.championHp / mult : c.hp;
     return {
       id: `e${id++}`,
       kind,
@@ -849,15 +843,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       hp: Math.round(hp * mult * tuning.championHp),
       // The Crypt's Shambling Mass (the rebounder's role) starts small and grows by absorbing skeletons.
       damage: Math.round(c.damage * mult * tuning.hordeDamage * (crypt && kind === 'ogre' ? tuning.massStart : 1)),
-      armor: kind === 'chieftain' ? 2 : lair && kind === 'ogre' ? 1 : 0,
-      points:
-        lair && c.boss
-          ? tuning.dragonPoints
-          : c.boss
-            ? tuning.bossPoints
-            : siege && kind === 'cutthroat'
-              ? tuning.sapperPoints
-              : tuning.championPoints + (elite ? 2 : 0),
+      armor: kind === 'chieftain' ? 2 : 0,
+      points: c.boss ? tuning.bossPoints : siege && kind === 'cutthroat' ? tuning.sapperPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
       onRam: false,
@@ -869,7 +856,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       stripped: false,
       slowed: false,
       taunts: false,
-      quick: (kind === 'sharpshooter' && siege) || (lair && kind === 'cutthroat'),
+      quick: kind === 'sharpshooter' && siege,
       quickUsed: false,
       barrier: false,
       block: false,
@@ -881,12 +868,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       ...(siege && kind === 'ogre' ? { troll: true } : {}),
       ...(siege && kind === 'cutthroat' ? { sapper: true, fuse: 1 } : {}),
       ...(siege && kind === 'shaman' ? { fuse: tuning.boltCharge } : {}),
-      // The Dragon's Lair: the Scale Priest's chant, the Trapper's snares, and the dragon asleep on its hoard.
-      ...(lair && kind === 'shaman' ? { fuse: tuning.chantCharge } : {}),
-      ...(lair && kind === 'sharpshooter' ? { fuse: 1 } : {}),
-      ...(lair && kind === 'dragon' ? { asleep: true } : {}),
     } as Enemy;
   });
+  // The encounter's own Champions (the Dragon's Lair: the dragon's size, the Priest's chant, the Trapper's snares).
+  if (def.champion) champs.forEach((e, i) => def.champion!(e, week.champions[i], tuning, mult));
   // The Goblin Raid: more Sappers, one a quarter (the steals leader's is the first).
   const sapper = champs.find((e) => e.sapper);
   if (sapper)
@@ -898,8 +883,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   // The Crypt: the Shambling Mass is there from the start (it eats the guard), the Ghoul comes in Q2, and the
   // Death Knight (the second scorer's role) arrives at halftime as the Lich's lieutenant, on either path.
   if (crypt) rest.forEach((e) => (e.quarter = e.kind === 'ogre' ? 1 : e.kind === 'sharpshooter' ? 3 : 2));
-  // The Dragon's Lair: the guardians are home from tip-off; the Kobold Trapper comes in Q2 to set its snares.
-  else if (lair) rest.forEach((e) => (e.quarter = e.kind === 'sharpshooter' ? 2 : 1));
+  else if (def.quarters) def.quarters(rest, tuning);
   // The Goblin Raid: the Chieftain, his Troll, the Sharpshooter and the first Sapper are there from tip-off.
   else rest.forEach((e) => (e.quarter = e.quarter || (e.kind === 'sharpshooter' ? tuning.sharpQ : 1)));
   // The Crypt's Lich only comes from the Necromancer's transformation at halftime.
@@ -912,58 +896,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const enemies: Enemy[] = [...champs];
   // The Crypt's skeletons all stand guard from the start; the open graves add more each turn.
   for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, crypt ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
-  // The Dragon's Lair's chests: two in Q1, then one a quarter; one of them is a Mimic. Each quarter's kobolds guard its chests.
-  if (lair) {
-    const mimicAt = seed % Math.max(1, tuning.chests);
-    const chests: Enemy[] = [];
-    for (let i = 0; i < tuning.chests; i++) {
-      const c = goblin(`e${id++}`, tuning, i < 2 ? 1 : i === 2 ? 2 : 3, enc);
-      chests.push({
-        ...c,
-        kind: 'chest',
-        name: enemyInfo('chest', enc).name,
-        maxHp: tuning.chestHp,
-        hp: tuning.chestHp,
-        damage: 0,
-        points: tuning.chestPoints,
-        ...(i === mimicAt ? { mimic: true } : {}),
-      });
-    }
-    const kobolds = enemies.filter((e) => e.kind === 'goblin');
-    for (const q of [1, 2, 3]) {
-      const cs = chests.filter((c) => c.quarter === q);
-      if (!cs.length) continue;
-      // At most chestGuards per chest; the rest are loose on the floor.
-      kobolds
-        .filter((k) => k.quarter === q)
-        .slice(0, cs.length * tuning.chestGuards)
-        .forEach((k, i) => (k.guardOf = cs[i % cs.length].id));
-    }
-    enemies.push(...chests);
-    // The fire vents: built into the lair, each erupting every ventEvery turns, staggered.
-    for (let i = 0; i < tuning.vents; i++)
-      enemies.push({
-        ...goblin(`e${id++}`, tuning, 1, enc),
-        kind: 'vent',
-        name: enemyInfo('vent', enc).name,
-        maxHp: tuning.ventHp,
-        hp: tuning.ventHp,
-        damage: 0,
-        points: 1,
-        fuse: Math.min(tuning.ventEvery, 2 + i),
-        trapDmg: tuning.ventDamage,
-      });
-    // The Gorger: rises at halftime, sized by the first half's bodies (set when it arrives).
-    enemies.push({
-      ...goblin(`e${id++}`, tuning, 3, enc),
-      kind: 'gorger',
-      name: enemyInfo('gorger', enc).name,
-      maxHp: tuning.gorgerHp,
-      hp: tuning.gorgerHp,
-      damage: tuning.gorgerDmg,
-      points: tuning.gorgerPoints,
-    });
-  }
+  // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger).
+  def.addEnemies?.({ enemies, seed, tuning, enc, newId: () => `e${id++}` });
   const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
     ...goblin(`e${id++}`, tuning, quarter, enc),
     kind,
@@ -1080,7 +1014,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     seed,
     sanctuary: 0,
     ...(siege ? { siege: { routed: false, tolled: [] } } : {}),
-    ...(lair ? { lair: { meter: 0, max: tuning.sleepMax, awake: false, ambushed: false, loot: 0, stolen: 0, opened: 0, fury: 0, slain: false } } : {}),
+    ...def.initialState?.(tuning),
   };
   arrive(g);
   callHorde(g);
@@ -1132,13 +1066,7 @@ function arrive(g: Game) {
     if (!e.arrived && e.quarter <= q && e.hp > 0) {
       e.arrived = true;
       came.push(e);
-      if (e.kind === 'gorger' && g.lair) {
-        const meals = g.lair.meals ?? 0;
-        e.maxHp = e.hp = gorgerSize(g.tuning, meals);
-        g.lair.gorger = { size: e.maxHp, swallows: 0, breaks: 0, cuts: 0 };
-        e.damage = g.tuning.gorgerDmg + Math.floor(meals / g.tuning.gorgerDmgStep);
-        makeNoise(g, g.tuning.gorgerNoise, 'the Gorger rising');
-      }
+      encounterDef(g.encounter).onArrive?.(g, e);
       if (e.kind === 'goblin' && (g.encounter === 'crypt' || (!g.lair && !g.gate.breached && crew(g).length < Math.min(4, g.tuning.ramCap)))) e.onRam = true;
     }
   g.wave = null;
@@ -3249,8 +3177,9 @@ function endPossession(g: Game, frames: Frame[]) {
   }
   let mercy = false;
   let slain = false;
-  if (g.lair?.slain) {
-    // Slaying the dragon wins: the game ends here, with the destroy-the-horde bonus or enough to win, whichever is more.
+  const won = encounterDef(g.encounter).wonOutright?.(g);
+  if (won) {
+    // An outright win (the Dragon's Lair: the dragon slain) ends the game here, with the destroy-the-horde bonus or enough to win, whichever is more.
     const bonus = Math.max(destroyBonus(g), g.score.horde - g.score.party + 1);
     g.phase = 'final';
     g.clearBonus = bonus;
@@ -3276,7 +3205,7 @@ function endPossession(g: Game, frames: Frame[]) {
   frames.push({
     game: clone(g),
     text: slain
-      ? `Dragonslayers: the lair is yours: +${g.clearBonus}. Final.`
+      ? `${won}: +${g.clearBonus}. Final.`
       : mercy
         ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
         : g.phase === 'halftime'
