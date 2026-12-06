@@ -955,8 +955,8 @@ export function App() {
               key={game.possession}
               game={shown}
               horde={!replay && game.phase === 'party' ? sim.horde : undefined}
-              // The coach's "Read the horde" tip needs every row in view.
-              closed={coachStep?.id.startsWith('calls') ? false : simple ? !simpleCallsOpen : callsClosed}
+              // The Practice game's second call (the coach's "Read the horde" tips, then Suggest and Run) keeps every row in view.
+              closed={(practice && !coachDone && game.possession === 1) || coachStep?.id.startsWith('calls') ? false : simple ? !simpleCallsOpen : callsClosed}
               onToggle={() => (simple ? setSimpleCallsOpen((o) => !o) : setCallsClosed((c) => !c))}
               onRules={() => setModal({ kind: 'horde' })}
             />
