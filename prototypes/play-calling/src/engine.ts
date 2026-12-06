@@ -2599,7 +2599,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (call && chance > 0) {
     if (roll && defenseRoll(g) < chance) {
       stopped = true;
-      const by = [...off].sort((a, b) => tierIndex(g.heroes[b].defTier) - tierIndex(g.heroes[a].defTier))[0];
+      // With no one off the ball, only Armor on the called hero (armorStop) can make the stop: it's theirs.
+      const by = [...off].sort((a, b) => tierIndex(g.heroes[b].defTier) - tierIndex(g.heroes[a].defTier))[0] ?? calledHero(g, call)?.cls ?? 'warrior';
       const steal = by === 'rogue' || by === 'ranger';
       g.stats.heroes[by].stops += 1;
       recordStop(g, []);
