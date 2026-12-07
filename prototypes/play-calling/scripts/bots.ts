@@ -1,6 +1,7 @@
 /**
  * The simulators' bots, in one place: how a bot plays a whole game. books.ts, the report card (report.ts) and the
- * player-bot calibration (calibrate-player.ts) use it; sim.ts and auto-select.ts still carry their own loops.
+ * player-bot calibration (calibrate-player.ts) use it; auto-select.ts and trace.ts too, and the reference run's smart and builder
+ * bots make their calls with `smartCall` and `builderCall`. Every loop is play.ts's `playOut`.
  *
  * - smart: the four-play book, the best (play, target) by `project` (one turn ahead), an Iso when the book runs dry,
  *   else hold. Automatic defense. **The tuning reference** (the handoff's "Tuning method").
@@ -17,19 +18,18 @@ import {
   autoDefense,
   bestCall,
   buildCall,
-  halftimeAdjustment,
   holdPossession,
   isoPlay,
   newGame,
   playAvailable,
   quietly,
   runPossession,
-  startSecondHalf,
   type BuildStyle,
   type Difficulty,
   type Game,
   type Tuning,
 } from '../src/engine';
+import { playOut, type Possession } from './play';
 
 export type BotKind = 'smart' | 'builder' | 'player';
 
@@ -90,42 +90,58 @@ function rng(seed: number) {
   };
 }
 
+/** What a bot's call leaves: the possession, the play it ran (null: it held the ball) and its target. */
+export interface BotCall extends Possession {
+  play: Play | null;
+  targetId?: string;
+}
+
+const hold = (g: Game): BotCall => ({ ...holdPossession(g, autoDefense(g, new Set())), play: null });
+const run = (g: Game, play: Play, targetId: string): BotCall => ({
+  ...runPossession(g, play, targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls)))),
+  play,
+  targetId,
+});
+
+/** The smart bot's call: the book's best (play, target), an Iso when the book runs dry, else hold. */
+export function smartCall(g: Game, book: Play[], path?: BotPath): BotCall {
+  let pool = book.filter((p) => playAvailable(g, p).ok);
+  if (!pool.length)
+    pool = activeHeroes(g)
+      .map((h) => isoPlay(h.cls))
+      .filter((p) => playAvailable(g, p).ok);
+  const best = pool.length ? bestCall(g, pool, path) : null;
+  return best
+    ? run(
+        g,
+        pool.find((p) => p.id === best.playId)!,
+        best.targetId,
+      )
+    : hold(g);
+}
+
+/** The builder's call (Coach's Call): a play designed from the heroes' moves, its search seeded with `seeds`; else hold. */
+export function builderCall(g: Game, seeds: Play[], path?: BotPath, style?: BuildStyle): BotCall {
+  const b = buildCall(g, seeds, path, style);
+  return b ? run(g, b.play, b.targetId) : hold(g);
+}
+
 /** One game, start to final, by the bot `spec`. `salt` picks the dice (0: the game's own, as the reference run). */
 export function playGame(spec: BotSpec, difficulty: Difficulty, salt = 0, tuning: Tuning = tuningFromEnv()): Played {
   return quietly(() => {
-    let g = newGame(tuning, difficulty, salt);
     let routedOn = 0;
     const random = rng(salt ^ (difficulty === 'hard' ? 0x5bd1e995 : 0x27d4eb2f));
     const style: PlayerStyle & BuildStyle = spec.kind === 'player' ? { ...PLAYER, ...spec.style, random } : { ...spec.style };
     const build = spec.kind === 'smart' ? 0 : spec.kind === 'builder' ? 1 : (style.build ?? 1);
-    while (g.phase !== 'final') {
+    const routed = (g: Game) => {
       if (!routedOn && g.siege?.routed) routedOn = g.possession;
-      if (g.phase === 'halftime') {
-        g = startSecondHalf(g, halftimeAdjustment(g, spec.book));
-        continue;
-      }
-      // The builder always builds; the player bot builds on `build` of its possessions (its own dice decide which).
-      if (build >= 1 || (build > 0 && random() < build)) {
-        const built = buildCall(g, spec.seedWithBook ? spec.book : TEMPLATES, spec.path, style);
-        g = built
-          ? runPossession(g, built.play, built.targetId, autoDefense(g, new Set(built.play.steps.map((s) => s.cls)))).game
-          : holdPossession(g, autoDefense(g, new Set())).game;
-        continue;
-      }
-      let pool = spec.book.filter((p) => playAvailable(g, p).ok);
-      if (!pool.length)
-        pool = activeHeroes(g)
-          .map((h) => isoPlay(h.cls))
-          .filter((p) => playAvailable(g, p).ok);
-      const best = pool.length ? bestCall(g, pool, spec.path) : null;
-      if (!best) {
-        g = holdPossession(g, autoDefense(g, new Set())).game;
-        continue;
-      }
-      const play = pool.find((p) => p.id === best.playId)!;
-      g = runPossession(g, play, best.targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls)))).game;
-    }
-    if (!routedOn && g.siege?.routed) routedOn = g.possession;
-    return { game: g, routedOn };
+    };
+    // The builder always builds; the player bot builds on `build` of its possessions (its own dice decide which).
+    const call = (g: Game) =>
+      build >= 1 || (build > 0 && random() < build)
+        ? builderCall(g, spec.seedWithBook ? spec.book : TEMPLATES, spec.path, style)
+        : smartCall(g, spec.book, spec.path);
+    const game = playOut(newGame(tuning, difficulty, salt), spec.book, call, { halftime: (_, g) => routed(g), possession: (r) => routed(r.game) });
+    return { game, routedOn };
   });
 }

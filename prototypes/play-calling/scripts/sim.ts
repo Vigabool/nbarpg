@@ -14,17 +14,14 @@ import {
   activeHeroes,
   autoDefense,
   bestCall,
-  buildCall,
   holdPossession,
   isoPlay,
-  halftimeAdjustment,
   newGame,
   onField,
   playAvailable,
   project,
   quietly,
   runPossession,
-  startSecondHalf,
   type Defense,
   type Difficulty,
   type Game,
@@ -32,6 +29,8 @@ import {
 // BOT='{"seeHorde":false}' turns parts of the bots' play scoring off (see BOT in the engine).
 Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { CLASSES } from '../src/content';
+import { builderCall } from './bots';
+import { playOut, type Possession } from './play';
 
 const isoOrHold = { iso: 0, hold: 0 };
 // STRATEGY=<plan id> (see PLANS in content.ts): both bots commit to that plan's playbook (the expert can still fall back on an Iso).
@@ -60,26 +59,14 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
 }
 
 function playLoud(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
-  let g: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
+  const g0: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
   let rnd = seed;
   const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
   const gaps: number[] = [];
   const bestIds: string[] = [];
   let breachAt = -1;
-  while (g.phase !== 'final') {
-    if (g.phase === 'halftime') {
-      g = startSecondHalf(g, halftimeAdjustment(g, book));
-      continue;
-    }
-    if (bot === 'builder') {
-      // The builder bot designs each play from the heroes' moves; the library seeds its search.
-      const b = buildCall(g, TEMPLATES, path);
-      g = b
-        ? runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls)))).game
-        : holdPossession(g, autoDefense(g, new Set())).game;
-      if (g.siege?.gate.breached && breachAt < 0) breachAt = g.possession;
-      continue;
-    }
+  const call = (g: Game): Possession => {
+    if (bot === 'builder') return builderCall(g, TEMPLATES, path);
     const avail = (bot === 'expert' ? fullBook : book).filter((p) => playAvailable(g, p).ok);
     // Fall back to any two-step basic play when the book is exhausted.
     const pool = avail.length ? avail : [];
@@ -106,16 +93,19 @@ function playLoud(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'b
       if (best) choice = { play: isos.find((p) => p.id === best.playId)!, target: best.targetId };
       else {
         isoOrHold.hold++;
-        g = holdPossession(g, autoDefense(g, new Set())).game;
-        continue;
+        return holdPossession(g, autoDefense(g, new Set()));
       }
       isoOrHold.iso++;
     }
     const inPlay = new Set(choice.play.steps.map((s) => s.cls));
     const defense = bot === 'expert' ? bestDefense(g, choice.play, choice.target) : autoDefense(g, inPlay);
-    g = runPossession(g, choice.play, choice.target, defense).game;
-    if (g.siege?.gate.breached && breachAt < 0) breachAt = g.possession;
-  }
+    return runPossession(g, choice.play, choice.target, defense);
+  };
+  const g = playOut(g0, book, call, {
+    possession: (r) => {
+      if (r.game.siege?.gate.breached && breachAt < 0) breachAt = r.game.possession;
+    },
+  });
   let changes = 0;
   for (let i = 1; i < bestIds.length; i++) if (bestIds[i] !== bestIds[i - 1]) changes++;
   return {

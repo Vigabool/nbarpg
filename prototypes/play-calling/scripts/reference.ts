@@ -25,21 +25,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ENCOUNTERS, MOVE, PLANS, type Cls, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
-  activeHeroes,
   autoDefense,
   beginLive,
-  bestCall,
   buildCall,
   finishLive,
-  halftimeAdjustment,
   holdPossession,
-  isoPlay,
   liveStep,
   newGame,
   onField,
-  playAvailable,
-  runPossession,
-  startSecondHalf,
   type Difficulty,
   type Frame,
   type Game,
@@ -53,6 +46,8 @@ import { sampleWeek } from '../src/setup/buildWeek';
 import { presetSlots, simulateBuild, type BuildStep } from '../src/build';
 import { callRows } from '../src/callRows';
 import { loadSeasonFile } from '../../../scripts/load-season';
+import { builderCall, smartCall } from './bots';
+import { playOut } from './play';
 
 const FILE = new URL('./reference.json', import.meta.url);
 const UPDATE = process.argv.includes('--update');
@@ -215,37 +210,41 @@ function record(
   choose: (g: Game) => { game: Game; frames: Frame[]; play: Play | null; call: string; aim?: Aim },
   meta: { practice?: boolean } = {},
 ): GameRecord {
-  let g = g0;
   const allFrames: Frame[][] = [];
   const rec: GameRecord = { final: '', tuning: sha(legacyTuning(g0.tuning)), possessions: [], recap: [], detail: [] };
   const log: LogEntry[] = [];
-  while (g.phase !== 'final') {
-    if (g.phase === 'halftime') {
-      const adj = halftimeAdjustment(g, book);
-      rec.halftime = adj;
-      g = startSecondHalf(g, adj);
-      continue;
-    }
-    const before = g;
-    const start = board(g);
-    const r = choose(g);
-    g = r.game;
-    allFrames.push(r.frames);
-    const replay: SummaryReplay = { frames: r.frames, play: r.play, before, after: g, possession: before.possession };
-    log.push(logEntry(before.possession + 1, r.call, 0, r.frames, g));
-    rec.possessions.push({
-      n: before.possession + 1,
-      call: r.call,
-      score: `${g.score.party}-${g.score.horde}`,
-      start,
-      board: r.aim ? board(before, r.aim) : [],
-      frames: r.frames.map(frameLine),
-      offense: pageText(renderToStaticMarkup(createElement(Offense, { r: replay }))),
-      defense: pageText(renderToStaticMarkup(createElement(Defense, { r: replay }))),
-      state: coreDigest(g),
-      enc: encDigest(g),
-    });
-  }
+  let start: string[] = [];
+  const g = playOut(
+    g0,
+    book,
+    (g) => {
+      start = board(g);
+      return choose(g);
+    },
+    {
+      halftime: (adj) => {
+        rec.halftime = adj;
+      },
+      possession: (r, before) => {
+        const g = r.game;
+        allFrames.push(r.frames);
+        const replay: SummaryReplay = { frames: r.frames, play: r.play, before, after: g, possession: before.possession };
+        log.push(logEntry(before.possession + 1, r.call, 0, r.frames, g));
+        rec.possessions.push({
+          n: before.possession + 1,
+          call: r.call,
+          score: `${g.score.party}-${g.score.horde}`,
+          start,
+          board: r.aim ? board(before, r.aim) : [],
+          frames: r.frames.map(frameLine),
+          offense: pageText(renderToStaticMarkup(createElement(Offense, { r: replay }))),
+          defense: pageText(renderToStaticMarkup(createElement(Defense, { r: replay }))),
+          state: coreDigest(g),
+          enc: encDigest(g),
+        });
+      },
+    },
+  );
   checkTags(`${Object.keys(games).length + Object.keys(rosters).length}`, allFrames, g);
   const m = { game: g, final: true, playbook: book.map((p) => p.name), practice: meta.practice };
   rec.final = `${g.score.party}-${g.score.horde}`;
@@ -256,33 +255,24 @@ function record(
 
 const targetName = (g: Game, id: string) => g.enemies.find((e) => e.id === id)?.name ?? id;
 
-/** The smart bot, as books.ts plays it: the book's best call, an Iso when the book runs dry, else hold. */
+/** The smart bot, as books.ts plays it (bots.ts smartCall), with the call in words and its aim. */
 function smart(book: Play[], path?: BotPath) {
   return (g: Game) => {
-    let pool = book.filter((p) => playAvailable(g, p).ok);
-    if (!pool.length)
-      pool = activeHeroes(g)
-        .map((h) => isoPlay(h.cls))
-        .filter((p) => playAvailable(g, p).ok);
-    const best = pool.length ? bestCall(g, pool, path) : null;
-    if (!best) return { ...holdPossession(g, autoDefense(g, new Set())), play: null, call: 'held the ball' };
-    const play = pool.find((p) => p.id === best.playId)!;
-    const r = runPossession(g, play, best.targetId, autoDefense(g, new Set(play.steps.map((s) => s.cls))));
-    return { ...r, play, call: `${play.name} on ${targetName(g, best.targetId)}`, aim: { play, targetId: best.targetId } };
+    const r = smartCall(g, book, path);
+    if (!r.play) return { ...r, call: 'held the ball' };
+    return { ...r, call: `${r.play.name} on ${targetName(g, r.targetId!)}`, aim: { play: r.play, targetId: r.targetId! } };
   };
 }
 
-/** The builder bot, as books.ts plays it (BUILDER=1): designs each play, seeded with the library. */
+/** The builder bot, as books.ts plays it (BOTKIND=builder): designs each play, seeded with the library. */
 function builder(path?: BotPath) {
   return (g: Game) => {
-    const b = buildCall(g, TEMPLATES, path);
-    if (!b) return { ...holdPossession(g, autoDefense(g, new Set())), play: null, call: 'held the ball' };
-    const r = runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls))));
+    const r = builderCall(g, TEMPLATES, path);
+    if (!r.play) return { ...r, call: 'held the ball' };
     return {
       ...r,
-      play: b.play,
-      call: `${b.play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, b.targetId)}`,
-      aim: { play: b.play, targetId: b.targetId },
+      call: `${r.play.steps.map((s) => MOVE[s.move].name).join(' → ')} on ${targetName(g, r.targetId!)}`,
+      aim: { play: r.play, targetId: r.targetId! },
     };
   };
 }

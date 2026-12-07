@@ -23,6 +23,10 @@
     "scripts/bots.ts",
     "scripts/results.ts",
     "scripts/report.ts",
-    "scripts/calibrate-player.ts"
+    "scripts/calibrate-player.ts",
+    "scripts/play.ts",
+    "scripts/random-calls.ts",
+    "scripts/auto-select.ts",
+    "scripts/trace.ts"
   ]
 }

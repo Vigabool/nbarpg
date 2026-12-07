@@ -11,23 +11,9 @@
  * WEEKS (16) weeks of SEASON (2025-26) × MODES × ENCS, on SALTS seeds (default 2 here; seeds.ts), in parallel.
  * The difference is paired: the same weeks, encounters and dice, so its ± is far smaller than either side's.
  */
-import { TEMPLATES, planPlay, suggestedPlaybook, type Play } from '../src/content';
-import {
-  activeHeroes,
-  autoDefense,
-  bestCall,
-  buildCall,
-  DEFAULT_TUNING,
-  halftimeAdjustment,
-  holdPossession,
-  isoPlay,
-  newGame,
-  playAvailable,
-  runPossession,
-  startSecondHalf,
-  type Difficulty,
-  type Game,
-} from '../src/engine';
+import { planPlay, suggestedPlaybook, type Play } from '../src/content';
+import { DEFAULT_TUNING, type Difficulty, type Game } from '../src/engine';
+import { playGame } from './bots';
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { builtRosters, DRAFT_MODE_IDS, DRAFT_WEIGHTS, type AutoSetupOptions } from '../src/setup/auto';
 import { pickWeightsFor } from '../src/setup/picks';
@@ -37,39 +23,9 @@ process.env.SALTS ??= '2';
 const { SALTS, saltOf, runSeeds } = await import('./seeds');
 
 const BOT = process.env.BOT === 'builder' ? 'builder' : 'smart';
-/** A game without copying the state into frames nobody reads (quietly, in the engine). */
-function play(book: Play[], d: Difficulty, salt: number) {
-  return quietly(() => playLoud(book, d, salt));
-}
-
-function playLoud(book: Play[], d: Difficulty, salt: number): Game {
-  let g = newGame(DEFAULT_TUNING, d, salt);
-  while (g.phase !== 'final') {
-    if (g.phase === 'halftime') {
-      g = startSecondHalf(g, halftimeAdjustment(g, book));
-      continue;
-    }
-    if (BOT === 'builder') {
-      const b = buildCall(g, TEMPLATES);
-      g = b
-        ? runPossession(g, b.play, b.targetId, autoDefense(g, new Set(b.play.steps.map((s) => s.cls)))).game
-        : holdPossession(g, autoDefense(g, new Set())).game;
-      continue;
-    }
-    let pool = book.filter((p) => playAvailable(g, p).ok);
-    if (!pool.length)
-      pool = activeHeroes(g)
-        .map((h) => isoPlay(h.cls))
-        .filter((p) => playAvailable(g, p).ok);
-    const best = pool.length ? bestCall(g, pool) : null;
-    if (!best) {
-      g = holdPossession(g, autoDefense(g, new Set())).game;
-      continue;
-    }
-    const p = pool.find((x) => x.id === best.playId)!;
-    g = runPossession(g, p, best.targetId, autoDefense(g, new Set(p.steps.map((s) => s.cls)))).game;
-  }
-  return g;
+/** A game by the smart bot (or the builder), as bots.ts plays it, on the default tuning. */
+function play(book: Play[], d: Difficulty, salt: number): Game {
+  return playGame({ kind: BOT, book }, d, salt, DEFAULT_TUNING).game;
 }
 
 const full = loadSeasonFile(process.env.SEASON ?? '2025-26');
