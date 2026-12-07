@@ -1,45 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_ENCOUNTER, DEFAULT_PLAYBOOK, suggestedPlaybook, MOVE, TEMPLATES, type Play } from '../content';
-import { DEFAULT_TUNING, type Difficulty, type Tuning } from '../engine';
+import { TEMPLATES, type Play } from '../content';
+import { type Difficulty, type Tuning } from '../engine';
 import { restoreSetup, type SetupState } from '../setup/Setup';
-import { PLAYTEST, SIMPLE_GAMES, TUNING_VERSION, load, store } from '../save';
+import { SIMPLE_GAMES, TUNING_VERSION, bookFor as bookFrom, load, restore, store } from '../save';
 
 // The settings and progress the game keeps between visits, as state: read once from storage, written back on every change.
 
 export function useSaved() {
   const saved = useMemo(load, []);
-  const [difficulty, setDifficulty] = useState<Difficulty>(saved.difficulty ?? 'normal');
-  const [tuning, setTuning] = useState<Tuning>({ ...DEFAULT_TUNING, ...(!PLAYTEST && saved.tuningVersion === TUNING_VERSION ? (saved.tuning ?? {}) : {}) });
-  const [custom, setCustom] = useState<Play[]>((saved.custom ?? []).filter((p) => p.steps.every((s) => MOVE[s.move])));
+  const init = useMemo(() => restore(saved), [saved]);
+  const [difficulty, setDifficulty] = useState<Difficulty>(init.difficulty);
+  const [tuning, setTuning] = useState<Tuning>(init.tuning);
+  const [custom, setCustom] = useState<Play[]>(init.custom);
   const library = useMemo(() => [...TEMPLATES, ...custom], [custom]);
-  const [active, setActive] = useState<string[]>(() => {
-    const a = (saved.active ?? DEFAULT_PLAYBOOK).filter((id) =>
-      [...TEMPLATES, ...(saved.custom ?? []).filter((p) => p.steps.every((s) => MOVE[s.move]))].some((p) => p.id === id),
-    );
-    return a.length === 4 ? a : DEFAULT_PLAYBOOK;
-  });
+  const [active, setActive] = useState<string[]>(init.active);
   const playbook = useMemo(() => active.map((id) => library.find((p) => p.id === id)!).filter(Boolean), [active, library]);
-  const [books, setBooks] = useState<Record<string, string[]>>(saved.books ?? {});
+  const [books, setBooks] = useState<Record<string, string[]>>(init.books);
   /** The book an encounter starts on: the player's own for it, if all four plays still exist, else its suggested plays. */
-  const bookFor = (encounter: string) => {
-    const b = (books[encounter] ?? []).filter((id) => library.some((p) => p.id === id));
-    return b.length === 4 ? b : suggestedPlaybook(encounter);
-  };
-  const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
-  const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
-  const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? DEFAULT_ENCOUNTER);
+  const bookFor = (encounter: string) => bookFrom(books, encounter, library);
+  const [callsClosed, setCallsClosed] = useState(init.callsClosed);
+  const [planTucked, setPlanTucked] = useState(init.planTucked);
+  const [sampleEncounter, setSampleEncounter] = useState<string>(init.sampleEncounter);
   const [setup, setSetup] = useState<SetupState>(() => restoreSetup(saved.setup));
-  // A save from before this counter existed belongs to someone who has played (enough to start on the full board).
-  const [played, setPlayed] = useState<number>(saved.played ?? (Object.keys(saved).length ? SIMPLE_GAMES : 0));
-  const [coachDone, setCoachDone] = useState(saved.coachDone ?? false);
+  const [played, setPlayed] = useState<number>(init.played);
+  const [coachDone, setCoachDone] = useState(init.coachDone);
   /** First-sight cards the player has closed, and whether they turned them all off. */
-  const [seen, setSeen] = useState<string[]>(saved.seen ?? []);
-  const [seenOff, setSeenOff] = useState(saved.seenOff ?? false);
+  const [seen, setSeen] = useState<string[]>(init.seen);
+  const [seenOff, setSeenOff] = useState(init.seenOff);
   /** The player's board choice; unset, the board is Simple for their first SIMPLE_GAMES games. */
-  const [simpleSet, setSimpleSet] = useState<boolean | undefined>(saved.simple);
+  const [simpleSet, setSimpleSet] = useState<boolean | undefined>(init.simple);
   const simple = simpleSet ?? played < SIMPLE_GAMES;
   /** The detailed possession summary, which a player opts into in Menu. The Practice game always shows the compact one. */
-  const [detailed, setDetailed] = useState(saved.detailed ?? false);
+  const [detailed, setDetailed] = useState(init.detailed);
 
   useEffect(() => {
     store({

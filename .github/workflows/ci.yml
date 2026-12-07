@@ -30,3 +30,5 @@ jobs:
         run: npm run check:golden
       - name: The game's reference run (play unchanged)
         run: npm run check:game
+      - name: The game's random play (no crash or endless game on calls the bots never make)
+        run: npm run check:random

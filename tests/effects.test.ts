@@ -8,11 +8,11 @@ function files(dir: string): string[] {
   );
 }
 
-describe('React effects', () => {
+describe('React effects, in the legacy app and the game', () => {
   it('never return a value by accident: "useEffect(() => fn())" returns fn’s result, which React calls as a cleanup', () => {
     // A browser's scrollTo/focus return undefined, so this hides in testing, but the claude.ai
     // artifact frame's scrollTo returns a value and crashed the game ("l is not a function").
-    const offenders = files('src').flatMap((f) =>
+    const offenders = ['src', 'prototypes/play-calling/src'].flatMap(files).flatMap((f) =>
       readFileSync(f, 'utf8')
         .split('\n')
         .map((line, i) => ({ line, at: `${f}:${i + 1}` }))
