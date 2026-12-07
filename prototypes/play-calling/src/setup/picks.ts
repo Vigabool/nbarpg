@@ -1,12 +1,12 @@
 /**
- * Suggested heroes and game picks for the play-calling game. The main game's helpers score energy
+ * Game picks (Smart pick) for the play-calling game. The main game's helpers score energy
  * and main-game threats (traits, Fumbles); these score what matters here: the hero's tier, touches,
  * defense tier and double-double/triple-double special, less the Champions and goblins the games bring.
  * Node-safe, so the simulator uses the same picks as the setup screens.
  */
 import type { SeasonData } from '../../../../src/data/types';
 import { buildHorde, playerLine } from '../../../../src/engine/horde';
-import { computePool, seasonTier } from '../../../../src/engine/rating';
+import { computePool } from '../../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../../src/engine/week';
 import { rules, tierIndex as mainTierIndex, type HeroClass } from '../../../../src/rules';
 import { isEncounter, type EnemyKind } from '../content';
@@ -52,16 +52,38 @@ export const PICK_WEIGHTS: PickWeights = {
 type Picks = Partial<Record<HeroClass, string>>;
 const tierStep = (t: string) => mainTierIndex(t as never);
 
-/** A hero's value from one game: tier, touches, defense and special. */
-export function heroValue(data: SeasonData, cls: HeroClass, playerId: number, gameId: string, w: PickWeights = PICK_WEIGHTS): number {
+/** A hero's value from one game, by part: tier, touches, defense and special. */
+function heroParts(data: SeasonData, cls: HeroClass, playerId: number, gameId: string, w: PickWeights) {
   const l = playerLine(data, gameId, playerId)!;
   const pool = computePool(cls, l);
-  return (
-    w.touch * touchesOf(l) +
-    w.tier * tierStep(pool.tier) +
-    w.defense * tierStep(defTierOf(defRating(l))) +
-    (pool.tripleDouble ? w.tripleDouble : pool.doubleDouble ? w.doubleDouble : 0)
-  );
+  return {
+    touches: w.touch * touchesOf(l),
+    tier: w.tier * tierStep(pool.tier),
+    defense: w.defense * tierStep(defTierOf(defRating(l))),
+    special: pool.tripleDouble ? w.tripleDouble : pool.doubleDouble ? w.doubleDouble : 0,
+  };
+}
+
+/** A hero's value from one game: tier, touches, defense and special. */
+export function heroValue(data: SeasonData, cls: HeroClass, playerId: number, gameId: string, w: PickWeights = PICK_WEIGHTS): number {
+  const p = heroParts(data, cls, playerId, gameId, w);
+  return p.touches + p.tier + p.defense + p.special;
+}
+
+/** The horde these picks bring, in Smart pick's terms: its Champions by role and tier, the boss's tier, the minions. */
+function hordeParts(data: SeasonData, assignments: Partial<Record<HeroClass, number>>, picks: Picks, w: PickWeights, encounter: string) {
+  const list = SETUP_CLASSES.filter((c) => picks[c] && assignments[c] !== undefined).map((c) => ({
+    heroClass: c,
+    playerId: assignments[c]!,
+    gameId: picks[c]!,
+  }));
+  if (!list.length) return { champs: 0, boss: 0, minions: 0 };
+  const h = buildHorde(list, data, rules, encounter);
+  return {
+    champs: h.champions.reduce((s, m) => s + (w.threat[ROLE_OF[m.kind]] ?? 0.8) * tierStep(m.tier ?? 'average'), 0),
+    boss: w.boss * tierStep(h.warlord.tier ?? 'average'),
+    minions: w.goblin * list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0),
+  };
 }
 
 /** How much the horde these picks bring is worth to the horde: Champions by role and tier, the boss, goblins. */
@@ -72,16 +94,8 @@ export function hordeThreat(
   w: PickWeights = PICK_WEIGHTS,
   encounter: string = ENCOUNTER,
 ): number {
-  const list = SETUP_CLASSES.filter((c) => picks[c] && assignments[c] !== undefined).map((c) => ({
-    heroClass: c,
-    playerId: assignments[c]!,
-    gameId: picks[c]!,
-  }));
-  if (!list.length) return 0;
-  const h = buildHorde(list, data, rules, encounter);
-  const champs = h.champions.reduce((s, m) => s + (w.threat[ROLE_OF[m.kind]] ?? 0.8) * tierStep(m.tier ?? 'average'), 0);
-  const goblins = list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0);
-  return champs + w.boss * tierStep(h.warlord.tier ?? 'average') + w.goblin * goblins;
+  const p = hordeParts(data, assignments, picks, w, encounter);
+  return p.champs + p.boss + p.minions;
 }
 
 /** The minions an opposing team brings in this encounter (its minionCount; the Goblin Raid's: 1 per 40 points, the team's goblins). */
@@ -135,6 +149,52 @@ export function smartPicks(
   return picks;
 }
 
+/** What tipped a Smart pick: the hero's own line, or a weaker horde (its Champions, the boss, the minions). */
+export type PickReason = 'touches' | 'tier' | 'defense' | 'special' | 'champions' | 'boss' | 'minions';
+
+/**
+ * Why Smart pick chose each hero's game: against the hero's next-best game (the others' picks kept), the parts of
+ * Smart pick's value that favor the pick, largest first (at most two). Heroes with one game, or no pick, are left out.
+ */
+export function smartWhy(
+  data: SeasonData,
+  weekIndex: number,
+  assignments: Partial<Record<HeroClass, number>>,
+  picks: Picks,
+  encounter: string = ENCOUNTER,
+  weights?: PickWeights,
+): Partial<Record<HeroClass, { vs: string; reasons: PickReason[] }>> {
+  const w = weights ?? pickWeightsFor(encounter);
+  const week = data.weeks.find((x) => x.index === weekIndex)!;
+  const out: Partial<Record<HeroClass, { vs: string; reasons: PickReason[] }>> = {};
+  for (const c of SETUP_CLASSES) {
+    const pid = assignments[c];
+    const gid = picks[c];
+    if (pid === undefined || !gid) continue;
+    const others = playerGamesInWeek(data, week, pid).filter((g) => g !== gid);
+    if (!others.length) continue;
+    const vs = others.map((g) => ({ g, v: totalValue(data, assignments, { ...picks, [c]: g }, w, encounter) })).sort((a, b) => b.v - a.v)[0].g;
+    const [hp, ha] = [heroParts(data, c, pid, gid, w), heroParts(data, c, pid, vs, w)];
+    const [op, oa] = [hordeParts(data, assignments, picks, w, encounter), hordeParts(data, assignments, { ...picks, [c]: vs }, w, encounter)];
+    const gain: [PickReason, number][] = [
+      ['touches', hp.touches - ha.touches],
+      ['tier', hp.tier - ha.tier],
+      ['defense', hp.defense - ha.defense],
+      ['special', hp.special - ha.special],
+      ['champions', oa.champs - op.champs],
+      ['boss', oa.boss - op.boss],
+      ['minions', oa.minions - op.minions],
+    ];
+    const reasons = gain
+      .filter(([, d]) => d > 0.05)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([r]) => r);
+    if (reasons.length) out[c] = { vs, reasons };
+  }
+  return out;
+}
+
 /** Each hero's game with the most touches (ties: the higher tier). */
 export function mostTouches(data: SeasonData, weekIndex: number, assignments: Partial<Record<HeroClass, number>>): Picks {
   const week = data.weeks.find((x) => x.index === weekIndex)!;
@@ -150,46 +210,4 @@ export function mostTouches(data: SeasonData, weekIndex: number, assignments: Pa
     if (best) picks[c] = best;
   }
   return picks;
-}
-
-/**
- * Suggested heroes: the assignment of rostered players to the five heroes with the highest total
- * season value in play-calling terms (class tier, touches, defense). Players with a game this week come first.
- * `data` should be the week's form view (ratings as of that week).
- */
-export function suggestHeroes(
-  data: SeasonData,
-  full: SeasonData,
-  weekIndex: number,
-  roster: number[],
-  w: PickWeights = PICK_WEIGHTS,
-): Partial<Record<HeroClass, number>> {
-  const week = full.weeks.find((x) => x.index === weekIndex)!;
-  const value = new Map<string, number>();
-  for (const id of roster) {
-    const p = data.players[id];
-    const plays = playerGamesInWeek(full, week, id).length > 0;
-    for (const c of SETUP_CLASSES) {
-      const v = p ? w.tier * tierStep(seasonTier(c, p.avg)) + w.touch * touchesOf(p.avg) + w.defense * tierStep(defTierOf(defRating(p.avg))) : -50;
-      value.set(`${c}:${id}`, v + (plays ? 100 : 0));
-    }
-  }
-  let best: { v: number; a: Partial<Record<HeroClass, number>> } = { v: -Infinity, a: {} };
-  const walk = (i: number, used: Set<number>, a: Partial<Record<HeroClass, number>>, v: number) => {
-    if (i === SETUP_CLASSES.length || used.size === roster.length) {
-      if (v > best.v) best = { v, a: { ...a } };
-      return;
-    }
-    const c = SETUP_CLASSES[i];
-    for (const id of roster) {
-      if (used.has(id)) continue;
-      used.add(id);
-      a[c] = id;
-      walk(i + 1, used, a, v + value.get(`${c}:${id}`)!);
-      delete a[c];
-      used.delete(id);
-    }
-  };
-  walk(0, new Set(), {}, 0);
-  return best.a;
 }

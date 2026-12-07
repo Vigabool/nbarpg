@@ -22,8 +22,8 @@ import { encounterUI } from '../encounters/ui';
 import { ROLE_OF, type Difficulty } from '../engine';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
-import { minionsFrom, mostTouches, smartPicks, suggestHeroes } from './picks';
-import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft } from './auto';
+import { minionsFrom, mostTouches, smartPicks, smartWhy, type PickReason } from './picks';
+import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft, suggestHeroes } from './auto';
 import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
 export { CURRENT_SEASON, SAMPLE_SEASON };
@@ -94,6 +94,8 @@ function TierChip(props: { t: string; prefix?: string }) {
 const statText = (l: StatLine) =>
   `${l.pts} PTS · ${l.reb} REB · ${l.ast} AST${l.stl ? ` · ${l.stl} STL` : ''}${l.blk ? ` · ${l.blk} BLK` : ''}${l.fg3m ? ` · ${l.fg3m} 3PM` : ''} · ${l.min} MIN`;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+/** Another game, as Smart pick's reason names it: “Tue, Dec 2 vs BOS”. */
+const awayText = (h: { date: string; home: boolean; opp: string }) => `${shortDate(h.date)} ${h.home ? 'vs' : '@'} ${h.opp}`;
 /** "2026-27" → "2026–27". */
 export const seasonLabel = (season: string) => season.replace('-', '–');
 /** For a live season: how fresh its games are, and when the next week arrives. */
@@ -389,7 +391,10 @@ export function RosterScreen(props: {
       {ros.length === 0 && (
         <div className="panel">
           <h3>Quick start: auto-draft</h3>
-          <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill under the cap. You can swap anyone afterwards.</span>
+          <span className="small muted">
+            Pick a style and all {rules.salary.rosterSize} spots fill under the cap. Every style also favors players with more <Rich>touches</Rich> and more
+            games this week. All four play about as well; you can swap anyone afterwards.
+          </span>
           <div className="draftgrid">
             {DRAFT_MODES.map((m) => (
               <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
@@ -838,6 +843,7 @@ export function GamesScreen(props: {
   // smartKey covers what Smart pick reads (the week, encounter and heroes).
   const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter), [smartKey, full]);
   const isSmart = playing.length > 0 && playing.every((c) => state.gamePicks[c] === smart[c]);
+  const why = useMemo(() => smartWhy(full, state.weekIndex, state.slots, smart, state.encounter), [smart, full]);
   // The Champion a single game brings: its opponent, mirrored into the horde.
   const mirror = useMemo(() => {
     const cache = new Map<string, ReturnType<typeof buildHorde>['champions'][number] | undefined>();
@@ -859,6 +865,15 @@ export function GamesScreen(props: {
   const def = isEncounter(enc) ? enc : 'goblin-horde';
   const minions = `${enemyInfo('goblin', def).name.toLowerCase()}s`;
   const minion = (pts: number, goblinsAt40: number) => minionsFrom(def, { pts, goblins: goblinsAt40 });
+  const reasonText: Record<PickReason, string> = {
+    touches: 'more touches',
+    tier: 'a higher tier',
+    defense: 'better defense',
+    special: 'its special',
+    champions: 'a weaker Champion',
+    boss: 'a weaker boss',
+    minions: `fewer ${minions}`,
+  };
   const horde = picks.length ? buildHorde(picks, full, rules, state.encounter) : null;
   const teams = picks.map((p) => teamOf(full, p.playerId, p.gameId));
   const goblins = teams.reduce((s, t) => s + minion(t.pts, t.goblins), 0);
@@ -965,6 +980,11 @@ export function GamesScreen(props: {
                           </span>
                         </>
                       )}
+                    </span>
+                  )}
+                  {selected && smart[c] === gid && why[c] && (
+                    <span className="small muted">
+                      🧠 Picked over {awayText(heroFromGame(full, c, pid, why[c]!.vs))} for {why[c]!.reasons.map((r) => reasonText[r]).join(' and ')}.
                     </span>
                   )}
                 </button>

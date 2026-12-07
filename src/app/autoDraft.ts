@@ -20,7 +20,7 @@ export const DRAFT_MODES: { id: DraftMode; icon: string; label: string; blurb: s
 ];
 
 /** Points per class-fit tier. Concave, so five Great starters beat three Elites and an Average. */
-const FIT_POINTS = [0, 1, 3, 5, 6];
+export const FIT_POINTS = [0, 1, 3, 5, 6];
 /** Balance: Great is the sweet spot; an Elite fit is worth a little less, so the cap spreads out. */
 const BALANCE_POINTS = [0, 1, 3, 5, 4];
 const OFFENSE: HeroClass[] = ['wizard', 'ranger', 'rogue'];
