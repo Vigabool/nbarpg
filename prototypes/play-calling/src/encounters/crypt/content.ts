@@ -62,11 +62,15 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Phylactery',
     icon: '⚱️',
     job: 'Holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich and the Death Knight take half damage and the Wraith keeps re-forming. Breaking it scores.',
+    recapDown: 'phylactery shattered',
+    summaryDown: { one: 'Phylactery shattered' },
   },
   grave: {
     name: 'Open grave',
     icon: '🪦',
     job: 'Raises a skeleton every enemy turn while the ritual lasts. Only holy damage (a Blessed finisher or a Cleric hit) consecrates it, closing it for good: +3.',
+    recapDown: 'grave closed',
+    summaryDown: { one: 'Grave closed', many: '{n} graves closed' },
   },
 };
 

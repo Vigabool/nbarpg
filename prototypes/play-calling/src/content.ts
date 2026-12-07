@@ -711,7 +711,16 @@ export type EnemyKind =
   | 'vent'
   | 'gorger';
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
-export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
+export type EnemyInfo = {
+  name: string;
+  icon: string;
+  mirrors?: string;
+  job: string;
+  /** The Recap's words for its takedown ("grave closed"; default: its name and "down"). */
+  recapDown?: string;
+  /** The summary's words for its takedowns, one and several (`{name}`: the name, counted; `{n}`: how many). Default "{name} down". */
+  summaryDown?: { one: string; many?: string };
+};
 /**
  * The shared fallback for an enemy kind an encounter's cast doesn't name: a neutral role, never another encounter's
  * words. Every encounter names the kinds it uses (the Goblin Raid's cast is in encounters/goblin-raid/content.ts).

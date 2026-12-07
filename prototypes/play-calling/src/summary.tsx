@@ -2,8 +2,21 @@
 // their turn: Menu → Summary → Detailed).
 // Everything here is read from the frames' board snapshots, so numbers match the board exactly.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CLASS_INFO, CLASSES, MOVE, bonusDamage, buffShort, moveBadge, moveEnabler, type Cls, type Move, type Play } from './content';
-import type { Enemy, Frame, Game } from './engine';
+import {
+  CLASS_INFO,
+  CLASSES,
+  MOVE,
+  bonusDamage,
+  enemyInfo,
+  buffShort,
+  moveBadge,
+  moveEnabler,
+  type Cls,
+  type Encounter,
+  type Move,
+  type Play,
+} from './content';
+import { isObject, type Enemy, type Frame, type Game } from './engine';
 import { encounterDef } from './encounters';
 import { tagWords } from './encounters/tags';
 import { encounterUI } from './encounters/ui';
@@ -474,7 +487,6 @@ interface Line {
   label: string;
   pts: number;
 }
-const OBJECTS = new Set(['charge', 'grave', 'phylactery', 'chest', 'trap']);
 const plural = (n: string) => (/s$/.test(n) ? n : `${n}s`);
 /** "Sharpshooter, 3 Wolf Riders": names, with repeats counted. */
 function names(es: Enemy[]): string {
@@ -483,14 +495,12 @@ function names(es: Enemy[]): string {
   return [...count].map(([n, c]) => (c > 1 ? `${c} ${plural(n)}` : n)).join(', ');
 }
 
-/** "Sharpshooter down", "2 Goblins down", "Charge destroyed": a takedown as words. */
-function downLabel(e: Enemy, count: number): string {
+/** "Sharpshooter down", "2 Goblins down", "Charge destroyed": a takedown as words (the cast's `summaryDown`). */
+function downLabel(e: Enemy, count: number, enc: Encounter): string {
   const name = count > 1 ? `${count} ${plural(short(e.name))}` : short(e.name);
-  if (e.kind === 'charge') return count > 1 ? `${count} charges destroyed` : 'Charge destroyed';
-  if (e.kind === 'grave') return count > 1 ? `${count} graves closed` : 'Grave closed';
-  if (e.kind === 'phylactery') return 'Phylactery shattered';
-  if (e.kind === 'chest' || e.kind === 'trap') return `${name} broken`;
-  return `${name} down`;
+  const words = enemyInfo(e.kind, enc).summaryDown;
+  const w = (count > 1 ? words?.many : undefined) ?? words?.one ?? '{name} down';
+  return w.replace('{name}', name).replace('{n}', `${count}`);
 }
 
 /** Your play: its scoring lines (biggest first), what it set up that doesn't score, and a turnover if there was one. */
@@ -519,7 +529,7 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
     else if (f.kind === 'step') lines.push({ label: f.tag.ev === 'step' && f.tag.bucket ? 'Bucket' : 'Points', pts: f.pts });
     else lines.push({ label: shortLabel(f), pts: f.pts });
   });
-  for (const d of downs.values()) lines.push({ label: downLabel(d.e, d.count), pts: d.pts });
+  for (const d of downs.values()) lines.push({ label: downLabel(d.e, d.count, r.before.encounter), pts: d.pts });
   lines.sort((a, b) => b.pts - a.pts);
   if (bonusLine) lines.push(bonusLine);
   const dp = r.after.score.party - r.before.score.party;
@@ -536,7 +546,7 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
   const fx = (key: 'taunted' | 'disabled' | 'slowed', word: string) => {
     const hit = standing.filter((e) => e[key] && !was(e)?.[key]);
     if (!hit.length) return;
-    const reach = standing.filter((e) => !encounterDef(post.encounter).outOfReach?.(post, e) && !OBJECTS.has(e.kind));
+    const reach = standing.filter((e) => !encounterDef(post.encounter).outOfReach?.(post, e) && !isObject(e));
     if (hit.length > 2 && reach.every((e) => e[key])) notes.push(`every enemy ${word}`);
     else notes.push(`${names(hit)} ${word}`);
   };

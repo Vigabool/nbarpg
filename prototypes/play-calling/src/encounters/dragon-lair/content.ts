@@ -50,11 +50,14 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     icon: '🐉',
     mirrors: 'best opposing performance',
     job: 'Asleep on its hoard. Its sleeping breath scorches the floor every turn, hotter as the sleep meter fills. Area attacks pass it by. A hit while it sleeps is an ambush (bonus damage) and wakes it. Awake, it breathes fire on every hero every turn, hotter for the gold you took. Huge HP; dragonkin take half from fire. Slay it and the heroes win, with the hoard.',
+    recapDown: 'the Dragon slain',
   },
   chest: {
     name: 'Treasure chest',
     icon: '🧰',
     job: 'Locked while its kobold guards stand. Break it open for a few points and gold: you keep the gold only if you win or slay the dragon. Opening it is loud.',
+    recapDown: 'chest opened',
+    summaryDown: { one: '{name} broken' },
   },
   mimic: {
     name: 'Mimic',
@@ -65,11 +68,14 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Snare',
     icon: '🪤',
     job: 'A Kobold Trapper’s snare: it springs on the next enemy turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t. Dodge can’t avoid it.',
+    recapDown: 'snare disarmed',
+    summaryDown: { one: '{name} broken' },
   },
   vent: {
     name: 'Fire vent',
     icon: '♨️',
     job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Dodge can’t avoid it.',
+    recapDown: 'vent blocked',
   },
   gorger: {
     name: 'Gorger',

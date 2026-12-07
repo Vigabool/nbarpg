@@ -142,8 +142,13 @@ export interface EncounterDef {
   commandHeld?(g: Game, actor: Enemy): boolean;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
-  /** The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit). */
-  endOfPossession?(g: Game, frames: Frame[]): void;
+  /**
+   * The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit, bone piles rise). It may
+   * return what to tell once the Champions' returns are told (the Crypt: the piles reassemble).
+   */
+  endOfPossession?(g: Game, frames: Frame[]): void | (() => void);
+  /** A Champion due back that the encounter brings back its own way (the Crypt's Wraith): does it and returns true. */
+  returns?(g: Game, e: Enemy, frames: Frame[]): boolean;
   /** Halftime, before the locker room (the Crypt: the ritual completes and the Lich rises; the graves sink). */
   atHalftime?(g: Game): void;
   /** The horde's halftime adjustment when it isn't protecting a lead (default: Dig in). `mild`: Normal. */

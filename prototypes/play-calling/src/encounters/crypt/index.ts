@@ -5,7 +5,7 @@ import { enemyInfo, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
 import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf, restlessDead } from './play';
 import { warded } from './rules';
-import { cryptAfterCall, cryptHalftime, cryptObjective, raiseDead, reknit } from './turn';
+import { cryptAfterCall, cryptHalftime, cryptObjective, pilesRise, raiseDead, reknit, wraithReturns } from './turn';
 import { cryptValue } from './bot';
 
 export const crypt: EncounterDef = {
@@ -73,7 +73,9 @@ export const crypt: EncounterDef = {
       g.crypt!.bounty = 'lost';
       g.log.push({ t: 'The Wight bounty expires.', side: 'info' });
     }
+    return pilesRise(g, frames);
   },
+  returns: wraithReturns,
   atHalftime: cryptHalftime,
   objectiveValue: cryptValue,
 };

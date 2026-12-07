@@ -4,7 +4,6 @@
  */
 import { CLASSES, CLASS_INFO, MOVE, isFinisher, type Cls, type Play, type PlayStep } from '../content';
 import { encounterDef } from '../encounters';
-import { piles } from '../encounters/crypt/rules';
 import { clone, snapshot, type Defense, type Frame, type Game } from './state';
 import { arrive } from './setup';
 import { activeHeroes, isObject, onField } from './queries';
@@ -149,8 +148,10 @@ export function holdPossession(g0: Game, defense: Defense): { game: Game; frames
 }
 
 export function endPossession(g: Game, frames: Frame[]) {
-  // The encounter's own end of a possession (the Crypt: wounded skeletons reknit).
-  encounterDef(g.encounter).endOfPossession?.(g, frames);
+  // The encounter's own end of a possession (the Crypt: wounded skeletons reknit, bone piles rise), and what it tells
+  // once the Champions' returns are told.
+  const enc = encounterDef(g.encounter);
+  const tellLater = enc.endOfPossession?.(g, frames);
   for (const e of g.enemies) {
     e.taunted = false;
     e.disabled = false;
@@ -159,38 +160,12 @@ export function endPossession(g: Game, frames: Frame[]) {
     e.quickUsed = false;
     e.summonedThisTurn = false;
   }
-  // Restless Dead: bone piles rise at their halved HP.
-  const rising = piles(g);
-  for (const e of rising) {
-    e.pile = false;
-    e.down = false;
-    e.hp = e.maxHp;
-    e.onObjective = e.kind === 'minion';
-  }
   // Champions come back (tuning) at the start of the possession they're due.
   for (const e of g.enemies)
     if (e.returnAt !== undefined && e.returnAt === g.possession + 1) {
       e.returnAt = undefined;
       e.down = false;
-      if (e.kind === 'wraith') {
-        // The Necromancer's Wraith: rises once he falls, and re-forms at half HP while the phylactery stands.
-        const first = !e.arrived;
-        e.arrived = true;
-        if (!first) {
-          e.maxHp = Math.max(4, Math.ceil(e.maxHp / 2));
-          // A re-formed Wraith scores nothing: knocking it down buys time; breaking the phylactery ends it.
-          e.points = 0;
-        }
-        e.hp = e.maxHp;
-        frames.push({
-          game: snapshot(g),
-          text: first ? `The Necromancer rises as a Wraith (${e.hp} HP).` : `The Wraith re-forms with ${e.hp} HP.`,
-          side: 'horde',
-          actor: e.id,
-          tag: { ev: 'wraith', hp: e.hp, first },
-        });
-        continue;
-      }
+      if (enc.returns?.(g, e, frames)) continue;
       e.returned = true;
       e.hp = Math.ceil(e.maxHp / 2);
       frames.push({
@@ -201,13 +176,7 @@ export function endPossession(g: Game, frames: Frame[]) {
         tag: { ev: 'returns', who: e.name, hp: e.hp },
       });
     }
-  if (rising.length)
-    frames.push({
-      game: snapshot(g),
-      text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`,
-      side: 'info',
-      tag: { ev: 'piles-rise', n: rising.length },
-    });
+  if (tellLater) tellLater();
   if (g.sanctuary > 0) g.sanctuary -= 1;
   for (const c of CLASSES) {
     const h = g.heroes[c];

@@ -3,7 +3,7 @@
 // the detail is every beat, for tuning.
 import { tagWords } from './encounters/tags';
 import { encounterUI } from './encounters/ui';
-import { CLASS_INFO, encounterWords } from './content';
+import { CLASS_INFO, encounterWords, enemyInfo, type Encounter } from './content';
 import type { Frame, Game } from './engine';
 import { splitOf, type PointSplit, type Tag } from './events';
 
@@ -92,7 +92,7 @@ export function detailText(log: LogEntry[], m: LogMeta): string {
 const hero = (c: keyof typeof CLASS_INFO) => CLASS_INFO[c].name;
 
 /** What a party beat scored, in a few words. */
-function partyLabel(b: LogBeat): string {
+function partyLabel(b: LogBeat, enc: Encounter): string {
   if (b.kind === 'step') return 'bucket';
   const t = b.tag;
   if (t.ev === 'takedown') {
@@ -100,19 +100,11 @@ function partyLabel(b: LogBeat): string {
     if (!t.forGood) {
       if (t.bounty) return `${t.who} down + bounty`;
       if (t.ritualBreaks) return `${t.who} down, ritual broken`;
-      const objective: Partial<Record<string, string>> = {
-        grave: 'grave closed',
-        phylactery: 'phylactery shattered',
-        charge: 'charge defused',
-        chest: 'chest opened',
-        trap: 'snare disarmed',
-        vent: 'vent blocked',
-        dragon: 'the Dragon slain',
-      };
-      if (objective[t.kind]) return objective[t.kind]!;
+      const own = enemyInfo(t.kind, enc).recapDown;
+      if (own) return own;
       if (t.routs) return `${t.who} down, army routed`;
     }
-    if (['Skeleton', 'Goblin', 'Kobold'].includes(t.who)) return t.who.toLowerCase();
+    if (t.kind === 'minion') return t.who.toLowerCase();
     return t.forGood ? `${t.who} destroyed` : `${t.who} down`;
   }
   return b.text.split(':')[0];
@@ -184,9 +176,9 @@ function callResult(beats: LogBeat[]): { text: string; chance: number; stopped: 
   return null;
 }
 
-function partyLine(e: LogEntry): string {
+function partyLine(e: LogEntry, enc: Encounter): string {
   const scored = e.beats.filter((b) => b.side === 'party' && b.phase === 'party' && (b.pts ?? 0) > 0);
-  return `  ▶ ${e.call}: ${scored.length ? items(scored, partyLabel) : 'no points'}`;
+  return `  ▶ ${e.call}: ${scored.length ? items(scored, (b) => partyLabel(b, enc)) : 'no points'}`;
 }
 
 function hordeLine(e: LogEntry): string {
@@ -262,7 +254,7 @@ export function recapText(log: LogEntry[], m: LogMeta): string {
       out.push(`P${e.n}  taken back (timeout): ${e.call}`);
       continue;
     }
-    out.push(`P${e.n}  Heroes ${e.score.party}, Horde ${e.score.horde}`, partyLine(e), hordeLine(e));
+    out.push(`P${e.n}  Heroes ${e.score.party}, Horde ${e.score.horde}`, partyLine(e, g.encounter), hordeLine(e));
     if (e.after === 'halftime') {
       const [p, h] = sources(splitOfLog(log.slice(0, i + 1)), g);
       out.push('', `HALFTIME  Heroes ${e.score.party}, Horde ${e.score.horde}`, `  Heroes: ${p}`, `  Horde: ${h}`);

@@ -71,6 +71,8 @@ export const RAID_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Charge',
     icon: '💣',
     job: 'A Sapper’s explosive at the gate. It blows on the next enemy turn, damaging the gate. Take its HP down first to defuse it (+1): a real hit will, a splash like Spacing’s won’t. No bucket.',
+    recapDown: 'charge defused',
+    summaryDown: { one: 'Charge destroyed', many: '{n} charges destroyed' },
   },
 };
 

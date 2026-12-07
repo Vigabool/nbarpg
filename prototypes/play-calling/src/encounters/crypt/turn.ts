@@ -1,5 +1,18 @@
 /** The Crypt's enemy turn: the Wight's Raise Dead, the Death Bolt and the Wail, the Shambling Mass, the ritual, the graves and the loose dead. */
-import { activeHeroes, disabledTag, minion, hordeHit, onField, quarterOf, sanctuaryHolds, type Defense, type Frame, type Game, snapshot } from '../../engine';
+import {
+  activeHeroes,
+  disabledTag,
+  minion,
+  hordeHit,
+  onField,
+  quarterOf,
+  sanctuaryHolds,
+  type Defense,
+  type Enemy,
+  type Frame,
+  type Game,
+  snapshot,
+} from '../../engine';
 import type { Cls } from '../../content';
 import type { TurnCtx } from '../types';
 import { deadPoints, massMeal, piles, ritualPoints, wardCount, wight } from './rules';
@@ -165,6 +178,49 @@ export function reknit(g: Game, frames: Frame[]) {
         tag: { ev: 'reknit', n: hurt.length },
       });
   }
+}
+
+/**
+ * Restless Dead: bone piles rise at their halved HP at the end of every possession. Returns the telling of it, which
+ * comes after the Champions' returns.
+ */
+export function pilesRise(g: Game, frames: Frame[]): (() => void) | undefined {
+  const rising = piles(g);
+  for (const e of rising) {
+    e.pile = false;
+    e.down = false;
+    e.hp = e.maxHp;
+    e.onObjective = e.kind === 'minion';
+  }
+  if (!rising.length) return undefined;
+  return () =>
+    frames.push({
+      game: snapshot(g),
+      text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`,
+      side: 'info',
+      tag: { ev: 'piles-rise', n: rising.length },
+    });
+}
+
+/** The Necromancer's Wraith: rises once he falls, and re-forms at half HP while the phylactery stands. */
+export function wraithReturns(g: Game, e: Enemy, frames: Frame[]): boolean {
+  if (e.kind !== 'wraith') return false;
+  const first = !e.arrived;
+  e.arrived = true;
+  if (!first) {
+    e.maxHp = Math.max(4, Math.ceil(e.maxHp / 2));
+    // A re-formed Wraith scores nothing: knocking it down buys time; breaking the phylactery ends it.
+    e.points = 0;
+  }
+  e.hp = e.maxHp;
+  frames.push({
+    game: snapshot(g),
+    text: first ? `The Necromancer rises as a Wraith (${e.hp} HP).` : `The Wraith re-forms with ${e.hp} HP.`,
+    side: 'horde',
+    actor: e.id,
+    tag: { ev: 'wraith', hp: e.hp, first },
+  });
+  return true;
 }
 
 /** Halftime: the ritual completes, and a Necromancer still standing becomes the Lich; the open graves sink. */
