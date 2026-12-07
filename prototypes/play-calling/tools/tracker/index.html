@@ -191,9 +191,8 @@
     <p>
       Three plans per encounter, each a four-play playbook that commits to one way to win. In the Goblin Raid,
       <b data-draw="lead-gh" data-source="plans" data-field="plan">—</b> leads. In the Crypt,
-      <b data-draw="lead-cr" data-source="plans" data-field="plan">—</b> leads. On a cold night for the Wizard, Holy Chain still wins in the Crypt while the
-      default book loses. After the Nov 28 difficulty re-tune, the default playbook sits near +12 on Normal and +2 on Hard for the smart bot, and about 40% of
-      games end within 8 points.
+      <b data-draw="lead-cr" data-source="plans" data-field="plan">—</b> leads. The tuning targets are about +16 on Normal and +6 on Hard for the smart bot on
+      each encounter's suggested book; on Dec 7 most plans here run above them.
     </p>
     <p class="pt-muted">
       Margin is heroes minus horde, averaged over 32 built rosters on 4 dice seeds each. The smart bot plays the plan's four plays with automatic defense (the
@@ -242,8 +241,8 @@
   <details id="method">
     <summary>How these numbers are made</summary>
     <p>
-      Rosters: weeks 1–8 of 2025-26, each auto-drafted four ways (balance, offense, defense, flexibility), with suggested heroes and Smart-picked games: 32
-      games per bot and difficulty.
+      Rosters: weeks 1–8 of 2025-26, each auto-drafted four ways (balance, offense, defense, flexibility), with the heroes and Smart-picked games the app sets
+      up, each played on 4 dice seeds: 128 games per bot and difficulty.
     </p>
     <p>
       Both bots: scripts/books.ts with BOOKS set to the plan and BOTPATH to its path (BOTKIND=player for the player bot); tools/tracker/make.mjs reads their

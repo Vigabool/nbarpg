@@ -17,7 +17,7 @@ const plans = [
     'Hold the Gate',
     'Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Its book was the Goblin Raid’s suggested playbook until Dec 5. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Thin on Hard',
+    'Works',
     'gate',
   ],
   [
@@ -26,7 +26,7 @@ const plans = [
     'Behead the Horde',
     'Clear the three hitters until the Chieftain steps in (he’s out of reach until then), pay the Troll’s toll for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Thin on Hard',
+    'Works',
     'behead',
   ],
   [
@@ -35,7 +35,7 @@ const plans = [
     'Troll First',
     'Shoot the moon: the Troll, then the hitters, then the Chieftain, so no toll and no berserker, while the gate takes the full siege. The bots never reach the rout on this path since the Chieftain went out of reach.',
     'critical-taunt,spread-the-floor,twin-smite,kick-out',
-    'Not working',
+    'Thin on Hard',
     'troll',
   ],
   [
