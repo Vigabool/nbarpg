@@ -1,0 +1,25 @@
+/**
+ * Questions about the floor: who is on it, who can act, and what reduces a hit.
+ */
+import { CLASSES, short } from '../content';
+import { quarterOf, type Adjustment, type Enemy, type Game } from './state';
+
+/** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
+export const shortName = (e: Enemy) => short(e.name);
+export const onField = (g: Game) => g.enemies.filter((e) => e.arrived && e.hp > 0);
+export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
+export const isChampion = (e: Enemy) => e.kind !== 'minion' && !isObject(e);
+
+const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);
+
+/** The enemy whose Taunt is forcing hits onto itself, if any. */
+export const taunter = (g: Game) => onField(g).find((e) => e.taunts && !e.disabled);
+/** Whether this enemy will evade the next hit. */
+export const hasQuick = (e: Enemy) => e.quick && !e.quickUsed && !e.slowed && !e.disabled;
+/** Everything that reduces a hit on this enemy. */
+export const armorOf = (g: Game, e: Enemy) => e.armor + (adjusting(g, 'lead') && isChampion(e) ? 1 : 0);
+
+/** The objects on the field (graves, the phylactery, chests, traps, charges): not enemies when destroying the horde. */
+export function isObject(e: Enemy) {
+  return ['grave', 'phylactery', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
+}
