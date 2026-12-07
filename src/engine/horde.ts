@@ -42,7 +42,7 @@ export function playerLine(data: SeasonData, gameId: string, playerId: number): 
   return data.games[gameId]?.lines.find((l) => l.playerId === playerId);
 }
 
-function championTier(kind: ChampionKind, line: BoxLine, rules: Rules): Tier {
+export function championTier(kind: ChampionKind, line: BoxLine, rules: Rules = defaultRules): Tier {
   const cfg = rules.horde.championRating[kind];
   let tier = tierFor(computeRating(cfg.rating, line), rules.tiers.thresholds[cfg.thresholds]);
   const s = cfg.tierShift;

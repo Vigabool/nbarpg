@@ -5,14 +5,15 @@
  * Node-safe, so the simulator uses the same picks as the setup screens.
  */
 import type { SeasonData } from '../../../../src/data/types';
-import { buildHorde, playerLine } from '../../../../src/engine/horde';
+import { playerLine } from '../../../../src/engine/horde';
 import { computePool } from '../../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../../src/engine/week';
-import { rules, tierIndex as mainTierIndex, type HeroClass } from '../../../../src/rules';
-import { isEncounter, type EnemyKind } from '../content';
+import { tierIndex as mainTierIndex, type HeroClass } from '../../../../src/rules';
+import { DEFAULT_ENCOUNTER, isEncounter, type EnemyKind } from '../content';
 import { encounterDef } from '../encounters';
-import { DEFAULT_TUNING, ROLE_OF } from '../engine';
-import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, teamOf, touchesOf } from './buildWeek';
+import { DEFAULT_TUNING } from '../engine';
+import { weekHorde } from './horde';
+import { SETUP_CLASSES, defRating, defTierOf, teamOf, touchesOf } from './buildWeek';
 
 export interface PickWeights {
   /** Per touch. */
@@ -78,10 +79,10 @@ function hordeParts(data: SeasonData, assignments: Partial<Record<HeroClass, num
     gameId: picks[c]!,
   }));
   if (!list.length) return { champs: 0, boss: 0, minions: 0 };
-  const h = buildHorde(list, data, rules, encounter);
+  const h = weekHorde(list, data, encounter);
   return {
-    champs: h.champions.reduce((s, m) => s + (w.threat[ROLE_OF[m.kind]] ?? 0.8) * tierStep(m.tier ?? 'average'), 0),
-    boss: w.boss * tierStep(h.warlord.tier ?? 'average'),
+    champs: h.champions.reduce((s, m) => s + (w.threat[m.enemy] ?? 0.8) * tierStep(m.tier), 0),
+    boss: w.boss * tierStep(h.boss.tier),
     minions: w.goblin * list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0),
   };
 }
@@ -92,7 +93,7 @@ export function hordeThreat(
   assignments: Partial<Record<HeroClass, number>>,
   picks: Picks,
   w: PickWeights = PICK_WEIGHTS,
-  encounter: string = ENCOUNTER,
+  encounter: string = DEFAULT_ENCOUNTER,
 ): number {
   const p = hordeParts(data, assignments, picks, w, encounter);
   return p.champs + p.boss + p.minions;
@@ -108,7 +109,7 @@ const totalValue = (data: SeasonData, a: Partial<Record<HeroClass, number>>, pic
   hordeThreat(data, a, picks, w, encounter);
 
 /** Smart pick's weights for an encounter: the shared ones with the encounter's own over them. */
-export function pickWeightsFor(encounter: string = ENCOUNTER): PickWeights {
+export function pickWeightsFor(encounter: string = DEFAULT_ENCOUNTER): PickWeights {
   const own = isEncounter(encounter) ? encounterDef(encounter).pickWeights : undefined;
   return { ...PICK_WEIGHTS, ...own };
 }
@@ -122,7 +123,7 @@ export function smartPicks(
   weekIndex: number,
   assignments: Partial<Record<HeroClass, number>>,
   weights?: PickWeights,
-  encounter: string = ENCOUNTER,
+  encounter: string = DEFAULT_ENCOUNTER,
 ): Picks {
   const w = weights ?? pickWeightsFor(encounter);
   const week = data.weeks.find((x) => x.index === weekIndex)!;
@@ -161,7 +162,7 @@ export function smartWhy(
   weekIndex: number,
   assignments: Partial<Record<HeroClass, number>>,
   picks: Picks,
-  encounter: string = ENCOUNTER,
+  encounter: string = DEFAULT_ENCOUNTER,
   weights?: PickWeights,
 ): Partial<Record<HeroClass, { vs: string; reasons: PickReason[] }>> {
   const w = weights ?? pickWeightsFor(encounter);

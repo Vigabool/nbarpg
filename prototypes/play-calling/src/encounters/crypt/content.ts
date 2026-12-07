@@ -165,6 +165,10 @@ const CRYPT_PLANS: Plan<'crypt', CryptPath>[] = [
 export const CRYPT_CONTENT: EncounterContent<'crypt', CryptPath> = {
   id: 'crypt',
   plans: CRYPT_PLANS,
+  horde: {
+    boss: { kind: 'lich', hp: [14, 18, 22, 25, 29], damage: [6, 7, 8, 10, 11] },
+    statScale: { hp: 1.25, damage: 1.25 },
+  },
   info: CRYPT_INFO,
   plays: CRYPT_PLAYS,
   playbook: CRYPT_PLAYBOOK,

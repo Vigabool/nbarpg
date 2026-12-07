@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CLASS_INFO,
   CLASSES,
+  DEFAULT_ENCOUNTER,
   DEFAULT_PLAYBOOK,
   suggestedPlaybook,
   hordePlays,
@@ -305,7 +306,7 @@ export function App() {
   const [lastReplay, setLastReplay] = useState<Replay | null>(null);
   const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
   const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
-  const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? 'goblin-horde');
+  const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? DEFAULT_ENCOUNTER);
   const [setup, setSetup] = useState<SetupState>(() => restoreSetup(saved.setup));
   const frames = replay?.frames ?? null;
   const [modal, setModal] = useState<Modal | null>(null);

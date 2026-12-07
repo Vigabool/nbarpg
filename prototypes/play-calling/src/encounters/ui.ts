@@ -14,9 +14,9 @@ export interface EncounterUI {
   tile: { icon: string; name: string; line: string };
   /** The Guide's entry: its row's name and paragraph (the ? help's Guide link opens it). */
   guide: { name: string; text: string };
-  /** The setup's Choose your encounter card: the line under its name (default: the season data's tagline), the boss line, and Foes and rules. */
+  /** The setup's Choose your encounter card: the line under its name, the boss line, and Foes and rules. */
   pick: {
-    blurb?: string;
+    blurb: string;
     boss: () => ReactNode;
     rules: () => ReactNode;
     /** The Pick games screen's line on the horde the picked games bring: `minions` of them, and the opponents' shooting. */

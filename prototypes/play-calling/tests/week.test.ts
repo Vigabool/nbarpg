@@ -1,6 +1,6 @@
 // Building the week from the setup's choices, in every encounter.
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTERS } from '../src/content';
+import { ENCOUNTERS, TIERS, encounterHorde, type Tier } from '../src/content';
 import { newGame } from '../src/engine';
 import { buildWeek } from '../src/setup/buildWeek';
 import { setWeek } from '../src/week';
@@ -45,5 +45,16 @@ describe.each(ENCOUNTERS)('a week in %s', (encounter) => {
     const g = newGame();
     expect(g.encounter).toBe(encounter);
     expect(g.enemies.filter((e) => e.champ).length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('the boss', () => {
+  it.each(ENCOUNTERS)('in %s is its own boss, at the best opposing performance’s tier', (encounter) => {
+    const week = buildWeek(data, 1, { warrior: 1 }, { warrior: 'g1' }, encounter);
+    const boss = week.champions.find((c) => c.boss)!;
+    const spec = encounterHorde(encounter).boss;
+    expect(boss.kind).toBe(spec.kind);
+    expect(boss.player).toBe('Their Scorer');
+    expect(boss.hp).toBe(spec.hp[TIERS.indexOf(boss.tier as Tier)]);
   });
 });

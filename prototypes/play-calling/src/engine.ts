@@ -5,6 +5,7 @@
 import {
   CLASS_INFO,
   CLASSES,
+  DEFAULT_ENCOUNTER,
   MOVE,
   MOVES,
   TIER_MULT,
@@ -777,16 +778,19 @@ export const quarterOf = (possession: number) => Math.min(4, Math.floor(possessi
 
 // ---------- Setup ----------
 
+/**
+ * The week's role Champions by their shared role names (src/rules/horde.json's mirrors) as the game's enemy kinds. A
+ * boss's kind in the week is already the game's (its encounter's `horde.boss.kind`).
+ */
 export const ROLE_OF: Record<string, EnemyKind> = {
   warlock: 'hexer',
   hunter: 'sharpshooter',
   ogre: 'ogre',
   assassin: 'cutthroat',
   shaman: 'shaman',
-  chieftain: 'chieftain',
-  lich: 'lich',
-  dragon: 'dragon',
 };
+/** A week Champion's kind in the game. */
+export const enemyKindOf = (kind: string): EnemyKind => ROLE_OF[kind] ?? (kind as EnemyKind);
 
 export function ramDamageFromFg(pct: number): number {
   if (pct < 0.44) return 5;
@@ -806,7 +810,7 @@ export const opponentsFg = () => {
  */
 export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const week = getWeek();
-  const enc: Encounter = week.encounter && isEncounter(week.encounter) ? week.encounter : 'goblin-horde';
+  const enc: Encounter = week.encounter && isEncounter(week.encounter) ? week.encounter : DEFAULT_ENCOUNTER;
   const def = encounterDef(enc);
   const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
   const heroes = {} as Record<Cls, Hero>;
@@ -842,7 +846,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const mult = difficulty === 'normal' ? 1 : tuning.hardMult;
   let id = 1;
   const champs = week.champions.map((c) => {
-    const kind = ROLE_OF[c.kind];
+    const kind = enemyKindOf(c.kind);
     const elite = c.tier === 'elite';
     return {
       id: `e${id++}`,
@@ -939,7 +943,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
 /** Each minion type's HP: goblins in the Goblin Raid, skeletons in the Crypt, kobolds in the Lair (its definition's minionHp). */
 export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? t.goblinHp;
 
-export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = 'goblin-horde'): Enemy {
+export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = DEFAULT_ENCOUNTER): Enemy {
   return {
     id,
     kind: 'goblin',

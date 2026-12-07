@@ -153,6 +153,8 @@ export interface EncounterContent<Id extends string = string, Path extends strin
   id: Id;
   /** The bots' plans for it (the reference run and the simulators play them), each with its bot path. */
   plans: Plan<Id, Path>[];
+  /** Its horde's Champions: the boss and the role Champions' scale (setup/horde.ts builds them from the week's games). */
+  horde: EncounterHorde;
   /** Its cast: every enemy kind it uses, named and described (a kind left out falls back to a neutral role, ENEMY_INFO). */
   info: Partial<Record<EnemyKind, EnemyInfo>>;
   /** The horde's plays, in priority order. */
@@ -174,6 +176,22 @@ export interface EncounterContent<Id extends string = string, Path extends strin
   /** An extra badge on a move's card here, by move id (the Crypt's Smite: 3 arc kills). */
   moveBadges?: Record<string, { v?: string; cap: string }>;
 }
+
+/**
+ * The Champions an encounter's week brings. The five role Champions are the same in every encounter (each hero's
+ * opponent, by the shared rules in src/rules/horde.json and monsters.json); the encounter scales them and names its boss.
+ */
+export interface EncounterHorde {
+  /**
+   * The boss: the best opposing performance this week, as this enemy kind. Its HP and damage by tier (cold, average,
+   * good, great, elite), at the tier that performance earns as any role Champion.
+   */
+  boss: { kind: EnemyKind; hp: TierStats; damage: TierStats };
+  /** The role Champions' HP and damage, times this (default 1). */
+  statScale?: { hp: number; damage: number };
+}
+/** A number for each tier: cold, average, good, great, elite. */
+export type TierStats = [number, number, number, number, number];
 
 export interface EncounterWords {
   /** Its name ("The Crypt"), and in a sentence ("the Crypt"). */

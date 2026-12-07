@@ -164,6 +164,10 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
 export const RAID_CONTENT: EncounterContent<'goblin-horde', RaidPath> = {
   id: 'goblin-horde',
   plans: RAID_PLANS,
+  horde: {
+    boss: { kind: 'chieftain', hp: [36, 45, 54, 63, 72], damage: [10, 12, 14, 16, 19] },
+    statScale: { hp: 1.15, damage: 1.15 },
+  },
   info: RAID_INFO,
   plays: RAID_PLAYS,
   playbook: RAID_PLAYBOOK,

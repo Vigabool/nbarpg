@@ -3,10 +3,9 @@
 // and its screens (encounters/ui.ts). The type-check fails when one of those three lacks an encounter; this test checks
 // what the types can't.
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTERS, PLANS, encounterWords, enemyInfo, hordePlays, planPlay, suggestedPlaybook, ENEMY_INFO } from '../src/content';
+import { ENCOUNTERS, PLANS, encounterHorde, encounterWords, enemyInfo, hordePlays, planPlay, suggestedPlaybook, ENEMY_INFO } from '../src/content';
 import { encounterDef } from '../src/encounters';
 import { encounterUI } from '../src/encounters/ui';
-import { encounterIds } from '../../../src/engine/encounter';
 
 describe('the encounter registry', () => {
   it('lists each encounter once', () => {
@@ -25,7 +24,7 @@ describe('the encounter registry', () => {
       expect(ui!.tile.name).toBeTruthy();
       expect(ui!.guide.name).toBeTruthy();
       expect(ui!.guide.text).toBeTruthy();
-      expect(ui!.pick).toBeDefined();
+      expect(ui!.pick.blurb).toBeTruthy();
     });
 
     it('has words', () => {
@@ -52,10 +51,17 @@ describe('the encounter registry', () => {
       for (const k of kinds) expect(enemyInfo(k, id), `${k} is named`).not.toBe(ENEMY_INFO[k]);
     });
 
-    // Until the encounter list and the Champions leave the legacy rules (Action Items, section 1), setup lists the
-    // encounters from src/rules/encounters.json and builds their horde from it.
-    it('has an entry in the legacy encounter rules', () => {
-      expect(encounterIds()).toContain(id);
+    it('has a boss, named in its cast, with HP and damage for every tier', () => {
+      const { boss, statScale } = encounterHorde(id);
+      expect(enemyInfo(boss.kind, id), `${boss.kind} is named`).not.toBe(ENEMY_INFO[boss.kind]);
+      for (const stat of [boss.hp, boss.damage]) {
+        expect(stat).toHaveLength(5);
+        for (const [i, v] of stat.entries()) {
+          expect(v).toBeGreaterThan(0);
+          if (i > 0) expect(v).toBeGreaterThanOrEqual(stat[i - 1]);
+        }
+      }
+      if (statScale) expect(Math.min(statScale.hp, statScale.damage)).toBeGreaterThan(0);
     });
   });
 

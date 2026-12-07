@@ -18,6 +18,10 @@ export type Encounter = (typeof ENCOUNTER_LIST)[number]['id'];
 const ENCOUNTER_CONTENT = Object.fromEntries(ENCOUNTER_LIST.map((c) => [c.id, c])) as Record<Encounter, EncounterContent>;
 /** The encounters, in the order the title screen, the Guide and setup list them. */
 export const ENCOUNTERS: Encounter[] = ENCOUNTER_LIST.map((c) => c.id);
+/** The Goblin Raid: the sample week's own encounter, setup's first choice, and what a week that names none plays. */
+export const DEFAULT_ENCOUNTER: Encounter = 'goblin-horde';
+/** The Champions its week brings: its boss and the role Champions' scale (setup/horde.ts). */
+export const encounterHorde = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].horde;
 
 export type Cls = 'warrior' | 'cleric' | 'rogue' | 'wizard' | 'ranger';
 export type Tier = 'cold' | 'average' | 'good' | 'great' | 'elite';
@@ -731,12 +735,12 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
 
 /** An enemy kind's name, icon and description in an encounter. */
 /** A hero's off-ball defense, in the words of the encounter (the Warrior and Rogue defend its objective). */
-export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): string {
+export function defenseText(cls: Cls, encounter: Encounter = DEFAULT_ENCOUNTER): string {
   void encounter;
   return CLASS_INFO[cls].defenseText;
 }
 
-export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
+export const enemyInfo = (kind: EnemyKind, encounter: Encounter = DEFAULT_ENCOUNTER): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
 /** The encounter's words on screen and in the log (its name, its minions' job, its objective's word). */
 export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;
 /** Its minions in a word, from its cast: "goblins" (or "goblin" for one; `cap`: "Goblins"). */
@@ -763,4 +767,4 @@ export interface HordePlay {
   target: 'disruptor' | 'cleric' | 'wounded' | 'lowest';
   steps: HordeStep[];
 }
-export const hordePlays = (encounter: Encounter = 'goblin-horde') => ENCOUNTER_CONTENT[encounter].plays;
+export const hordePlays = (encounter: Encounter = DEFAULT_ENCOUNTER) => ENCOUNTER_CONTENT[encounter].plays;

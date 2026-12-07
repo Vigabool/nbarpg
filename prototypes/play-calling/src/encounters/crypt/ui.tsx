@@ -365,6 +365,7 @@ export const cryptUI: EncounterUI = {
     text: 'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
   },
   pick: {
+    blurb: "A necromancer's tomb where the dead won't stay down. Fire and holy power end them for good.",
     boss: () => (
       <>
         Boss: {enemyInfo('lich', 'crypt').icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a

@@ -157,6 +157,7 @@ const LAIR_PLANS: Plan<'dragon-lair', LairPath>[] = [
 export const LAIR_CONTENT: EncounterContent<'dragon-lair', LairPath> = {
   id: 'dragon-lair',
   plans: LAIR_PLANS,
+  horde: { boss: { kind: 'dragon', hp: [64, 81, 96, 112, 128], damage: [8, 9, 10, 12, 13] } },
   info: LAIR_INFO,
   plays: LAIR_PLAYS,
   playbook: LAIR_PLAYBOOK,
