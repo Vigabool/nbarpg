@@ -2,12 +2,13 @@
  * One hero's step in the party's possession: the buffs passed to the finisher (Carry), the move's hits and effects, takedowns
  * and the points they score.
  */
-import { CLASSES, CLASS_INFO, FIRE_MOVES, MOVE, isFinisher, type Cls, type Enabler, type Move, type PlayStep } from '../content';
+import { CLASS_INFO, FIRE_MOVES, MOVE, isFinisher, type Cls, type Enabler, type Move, type PlayStep } from '../content';
 import type { Tag } from '../events';
 import { encounterDef } from '../encounters';
 import { snapshot, splitSince, statSnap, tm, type Enemy, type Frame, type Game } from './state';
-import { activeHeroes, armorOf, hasQuick, isChampion, onField, shortName, taunter } from './queries';
+import { armorOf, hasQuick, isChampion, onField, shortName, taunter } from './queries';
 import { calledHero } from './horde';
+import { EFFECTS, type EffectCtx } from './effects';
 
 /** The buffs the possession's helpers have built up for the finisher. Each counts once; Armor keeps the biggest. */
 export interface Carry {
@@ -43,6 +44,43 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
     .filter((e) => e.id !== primary.id && !enc.dormant?.(e) && !enc.splitSkips?.(g, e))
     .sort((a, b) => Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
+}
+
+/**
+ * Who the move hits: the chosen target, or the player's picks, or the floor; a Taunting enemy pulls single hits onto
+ * itself and must be among several. `roles` marks the Split's extra target for the replay.
+ */
+function aim(g: Game, m: Move, buff: Carry, chosen: Enemy, parts: string[], picks?: string[]) {
+  const enc = encounterDef(g.encounter);
+  const deals = (m.damage ?? 0) > 0;
+  const extra = buff.split ? 1 : 0;
+  // Taunt: a single-target hit must go to the taunter; a wider one must include it.
+  const t = deals && !buff.guided ? taunter(g) : undefined;
+  if (deals && buff.guided && taunter(g)) parts.push('Guided: past the Taunt');
+  let primary = chosen;
+  if (t && m.targets === 'primary' && t.id !== chosen.id) {
+    primary = t;
+    parts.push(`the ${shortName(t)} Taunts: the hit goes to it`);
+  }
+  let targets: Enemy[] = [];
+  const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
+  const n = maxPicks(m, buff);
+  if (m.targets === 'all') targets = onField(g).filter((e) => !enc.dormant?.(e) && !enc.locked?.(g, e));
+  else if (picked.length && n > 1) {
+    // The player's own picks; a Taunting big must be one of them.
+    targets = picked.slice(0, n);
+    if (t && !targets.some((x) => x.id === t.id)) {
+      targets = [t, ...targets].slice(0, n);
+      parts.push(`the ${shortName(t)} Taunts: it takes one of the picks`);
+    }
+    primary = targets[0];
+  } else if (m.targets === 'multi') {
+    targets = pickTargets(g, chosen, n);
+    if (t && !targets.some((x) => x.id === t.id)) targets = [t, ...targets].slice(0, n);
+  } else if (m.targets === 'primary') targets = extra && !m.hits ? pickTargets(g, primary, 2) : [primary];
+  const roles: Record<string, 'split' | 'arc'> = {};
+  if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
+  return { primary, targets, roles };
 }
 
 function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, playId?: string) {
@@ -170,58 +208,10 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
   if (buff.armor && armored !== h) parts.push(`the ${CLASS_INFO[armored.cls].name} has Armor +${buff.armor}`);
   const chosen = g.enemies.find((e) => e.id === primaryId && e.hp > 0 && e.arrived) ?? onField(g)[0];
 
-  // Effects on the party.
-  switch (m.effect) {
-    case 'partyArmor': {
-      const a = Math.round((m.amount ?? 0) * mult);
-      for (const x of activeHeroes(g)) x.armor += a;
-      parts.push(`every hero Armor +${a}`);
-      break;
-    }
-    case 'healAlly': {
-      // The most injured heroes; a Split finisher heals a second one.
-      const ts = [...activeHeroes(g)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, buff.split ? 2 : 1);
-      const healedText: string[] = [];
-      for (const t of ts) {
-        const healed = Math.min(t.maxHp - t.hp, Math.round((m.amount ?? 0) * mult));
-        t.hp += healed;
-        g.last.clericHealed += healed;
-        if (healed) healedText.push(`the ${CLASS_INFO[t.cls].name} ${healed}`);
-      }
-      if (ts.length) parts.push(healedText.length ? `heals ${healedText.join(' and ')}` : 'no one needs healing');
-      break;
-    }
-    case 'healParty': {
-      let total = 0;
-      for (const x of activeHeroes(g)) {
-        const healed = Math.min(x.maxHp - x.hp, Math.round((m.amount ?? 0) * mult));
-        x.hp += healed;
-        total += healed;
-      }
-      g.last.clericHealed += total;
-      parts.push(`heals the party ${total}`);
-      break;
-    }
-    case 'sanctuary':
-      g.sanctuary = 2;
-      parts.push(encounterDef(g.encounter).sanctuaryText?.(g) ?? 'the horde’s objective is frozen and every hero has Armor +3, this enemy turn and the next');
-      break;
-    case 'lastStand':
-      h.lastStand = true;
-      parts.push("can't fall for the rest of the game");
-      break;
-    case 'shadow':
-      h.untargetable = true;
-      break;
-    case 'revive':
-      for (const x of CLASSES.map((c) => g.heroes[c]))
-        if (x.benched > 0 && !x.out) {
-          x.benched = 0;
-          x.hp = x.maxHp;
-          parts.push(`the ${CLASS_INFO[x.cls].name} returns`);
-        }
-      break;
-  }
+  // The move's effect on the party.
+  const fx = m.effect ? EFFECTS[m.effect] : undefined;
+  const fxc: EffectCtx = { g, h, m, mult, buff, parts };
+  fx?.party?.(fxc);
 
   if (m.enabler?.kind === 'guided') parts.push('lights a lane: the finisher ignores Taunt');
 
@@ -238,32 +228,7 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
     const spell = h.cls === 'wizard';
     if (holy && h.cls !== 'cleric') parts.push('Blessed');
 
-    // Taunt: a single-target hit must go to the taunter; a wider one must include it.
-    const t = deals && !buff.guided ? taunter(g) : undefined;
-    if (deals && buff.guided && taunter(g)) parts.push('Guided: past the Taunt');
-    let primary = chosen;
-    if (t && m.targets === 'primary' && t.id !== chosen.id) {
-      primary = t;
-      parts.push(`the ${short(t)} Taunts: the hit goes to it`);
-    }
-    let targets: Enemy[] = [];
-    const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
-    const n = maxPicks(m, buff);
-    if (m.targets === 'all') targets = onField(g).filter((e) => !enc.dormant?.(e) && !enc.locked?.(g, e));
-    else if (picked.length && n > 1) {
-      // The player's own picks; a Taunting big must be one of them.
-      targets = picked.slice(0, n);
-      if (t && !targets.some((x) => x.id === t.id)) {
-        targets = [t, ...targets].slice(0, n);
-        parts.push(`the ${short(t)} Taunts: it takes one of the picks`);
-      }
-      primary = targets[0];
-    } else if (m.targets === 'multi') {
-      targets = pickTargets(g, chosen, n);
-      if (t && !targets.some((x) => x.id === t.id)) targets = [t, ...targets].slice(0, n);
-    } else if (m.targets === 'primary') targets = extra && !m.hits ? pickTargets(g, primary, 2) : [primary];
-    const roles: Record<string, 'split' | 'arc'> = {};
-    if (extra && m.targets !== 'all' && targets.length > 1) roles[targets[targets.length - 1].id] = 'split';
+    const { primary, targets, roles } = aim(g, m, buff, chosen, parts, picks);
 
     let champDamaged = false;
     /** A hit in this step provoked the encounter's reprisal (the Goblin Raid: the Chieftain or the Troll was hit, so the Troll hits back). */
@@ -321,12 +286,9 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
     let connected = !deals;
     /** Every hit was Blocked or evaded: a finisher like that is a turnover. */
     let stopped = false;
-    if (m.effect === 'assassinate' && !primary.boss) {
-      g.stats.heroes[h.cls].dmg += primary.hp;
+    if (fx?.strike?.(fxc, primary)) {
       if (isChampion(primary)) champDamaged = true;
-      primary.hp = 0;
       connected = true;
-      parts.push(`assassinates the ${short(primary)}`);
     } else if (deals && m.hits) {
       const total = m.hits + extra;
       let idx = 0;
@@ -354,11 +316,7 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
       const res = targets.map((x) => ({ x, d: hit(x, m.damage!) }));
       // The encounter's own follow-ups to a strike (the Crypt: Smite arcs).
       enc.afterStrike?.(g, m, res, { hit: (x, dmg) => hit(x, dmg), roles, note });
-      if (m.effect === 'markAll') {
-        const marked = res.filter((r) => r.d >= 0 && r.x.hp > 0);
-        for (const r of marked) r.x.exposed = 2;
-        if (marked.length) note(`${marked.length > 1 ? 'both' : 'the target'} Marked`);
-      }
+      fx?.onHits?.(fxc, res, note);
       connected = res.some((r) => r.x.id === primary.id && r.d >= 0);
       const landed = res.filter((r) => r.d >= 0);
       const dmg = landed.reduce((s, r) => s + r.d, 0);
@@ -370,41 +328,12 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
     }
     for (const n of notes) parts.push(n);
 
-    // Statuses on the enemy.
-    if (m.effect === 'tauntAll') {
-      // An enemy out of reach (the aloof Chieftain) or that shrugs off statuses (the berserk Troll) isn't Taunted.
-      for (const e of onField(g)) if (!enc.statusProof?.(g, e) && !enc.outOfReach?.(g, e)) e.taunted = true;
-      parts.push('every enemy Taunted');
-    } else if (connected && primary.hp > 0 && (m.effect === 'taunt' || m.effect === 'strip') && enc.statusProof?.(g, primary)) {
-      parts.push(`${enc.statusProof!(g, primary)}: it can’t be ${m.effect === 'taunt' ? 'Taunted' : 'Disabled'}`);
-    } else if (connected && primary.hp > 0) {
-      switch (m.effect) {
-        case 'taunt':
-          primary.taunted = true;
-          parts.push('Taunted');
-          break;
-        case 'expose':
-          primary.exposed = Math.max(primary.exposed, 1);
-          parts.push('Exposed');
-          break;
-        case 'mark':
-          primary.exposed = 2;
-          parts.push('Marked');
-          break;
-        case 'strip':
-          if (isChampion(primary) && !primary.boss) {
-            primary.disabled = true;
-            parts.push('Disabled');
-          } else {
-            primary.exposed = Math.max(primary.exposed, 1);
-            parts.push('Exposed');
-          }
-          break;
-        case 'slow':
-          primary.slowed = true;
-          parts.push('Slowed');
-          break;
-      }
+    // The move's effect after the strike: on the floor, or a status on its target.
+    if (fx?.floor) fx.floor(fxc);
+    else if (fx?.status && connected && primary.hp > 0) {
+      const proof = fx.status.shrugged && enc.statusProof?.(g, primary);
+      if (proof) parts.push(`${proof}: it can’t be ${fx.status.shrugged}`);
+      else fx.status.apply(fxc, primary);
     }
 
     if (fin) {
