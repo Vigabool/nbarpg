@@ -9,3 +9,4 @@ __pycache__/
 .venv/
 dist-artifact
 prototypes/play-calling/scripts/.page-check/
+prototypes/play-calling/.sim-cache/

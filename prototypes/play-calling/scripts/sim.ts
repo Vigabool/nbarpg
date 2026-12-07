@@ -22,6 +22,7 @@ import {
   onField,
   playAvailable,
   project,
+  quietly,
   runPossession,
   startSecondHalf,
   type Defense,
@@ -53,7 +54,12 @@ function bestDefense(g: Game, play: Play, target: string): Defense {
 /** The dice salt for the games `play` starts (the built rosters play several; the sample week plays 0). */
 let salt = 0;
 
+/** A game without copying the state into frames nobody reads (quietly, in the engine). */
 function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
+  return quietly(() => playLoud(difficulty, bot, seed));
+}
+
+function playLoud(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
   let g: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
   let rnd = seed;
   const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;

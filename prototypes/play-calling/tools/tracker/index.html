@@ -196,8 +196,9 @@
       games end within 8 points.
     </p>
     <p class="pt-muted">
-      Margin is heroes minus horde, averaged over 32 built rosters. The smart bot plays the plan's four plays with automatic defense; the expert also searches
-      defenses and can call Isos.
+      Margin is heroes minus horde, averaged over 32 built rosters on 4 dice seeds each. The smart bot plays the plan's four plays with automatic defense (the
+      tuning reference); the player bot builds its plays as Coach's Call does, but like a person: it sees fewer combinations and sometimes calls a play that
+      looks a little worse.
     </p>
   </header>
 
@@ -245,12 +246,12 @@
       games per bot and difficulty.
     </p>
     <p>
-      Smart bot: scripts/books.ts with BOOKS set to the plan. Expert bot: scripts/sim.ts with ROSTERS=8 and STRATEGY set to the plan. The plans were picked from
-      a search of every four-play book that uses all five heroes.
+      Both bots: scripts/books.ts with BOOKS set to the plan and BOTPATH to its path (BOTKIND=player for the player bot); tools/tracker/make.mjs reads their
+      JSON results. The plans were picked from a search of every four-play book that uses all five heroes.
     </p>
     <p>
-      Status: Works means ahead on Normal and Hard for both bots; Thin on Hard means the smart bot's Hard margin is under +6; Expert only means only the bot
-      that searches defenses wins with it.
+      Status: Works means ahead on Normal and Hard for both bots; Thin on Hard means the smart bot's Hard margin is under +6; Expert only (before Dec 7) meant
+      only the bot that searched defenses won with it.
     </p>
     <p>
       Difficulty (Nov 28): the horde scores more instead of Champions getting more HP. The ram or Ritual scores +1 each turn it scores, and on Hard a Champion’s
@@ -422,16 +423,16 @@
             head('Smart'),
             num('smart_normal'),
             num('smart_hard'),
-            head('Expert'),
-            num('expert_normal'),
-            num('expert_hard'),
+            head('Player'),
+            num('player_normal'),
+            num('player_hard'),
           );
           const wins = document.createElement('p');
           wins.className = 'pt-muted';
           wins.append(
             'Smart wins ',
             mk('span', 'smart_wins_normal', String(r.smart_wins_normal)),
-            ' of 32 on Normal · top scorers ',
+            ` of ${r.smart_games ?? 32} on Normal · ${r.smart_close ?? '?'}% close · Hard lost ${r.smart_hard_lost ?? '?'}% · top scorers `,
             mk('span', 'top_scorer', r.top_scorer),
           );
           card.append(top, mk('p', 'idea', r.idea), mk('p', 'playbook', r.playbook, 'pt-book'), nums, wins);

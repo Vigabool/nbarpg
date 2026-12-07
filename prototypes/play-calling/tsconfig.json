@@ -13,5 +13,16 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "tests", "scripts/sim.ts", "scripts/reference.ts", "scripts/random-play.ts"]
+  "include": [
+    "src",
+    "tests",
+    "scripts/sim.ts",
+    "scripts/reference.ts",
+    "scripts/random-play.ts",
+    "scripts/books.ts",
+    "scripts/bots.ts",
+    "scripts/results.ts",
+    "scripts/report.ts",
+    "scripts/calibrate-player.ts"
+  ]
 }

@@ -37,7 +37,12 @@ process.env.SALTS ??= '2';
 const { SALTS, saltOf, runSeeds } = await import('./seeds');
 
 const BOT = process.env.BOT === 'builder' ? 'builder' : 'smart';
-function play(book: Play[], d: Difficulty, salt: number): Game {
+/** A game without copying the state into frames nobody reads (quietly, in the engine). */
+function play(book: Play[], d: Difficulty, salt: number) {
+  return quietly(() => playLoud(book, d, salt));
+}
+
+function playLoud(book: Play[], d: Difficulty, salt: number): Game {
   let g = newGame(DEFAULT_TUNING, d, salt);
   while (g.phase !== 'final') {
     if (g.phase === 'halftime') {

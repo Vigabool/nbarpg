@@ -1,8 +1,14 @@
-// Builds the Strategy Tracker's data from the simulator's output.
-// smart: scripts/books.ts with BOOKS=<each plan> (smart bot, four plays, auto defense, 32 built rosters).
-// expert: scripts/sim.ts ROSTERS=8 MODES=balance,offense,defense,flexibility STRATEGY=<plan> (expert bot, the plan's book + Isos, best defense).
+// Builds the Strategy Tracker's data from the simulator's results (JSON): node make.mjs <folder>
+// Plays each plan with scripts/books.ts (BOOKS=<the plan's book>, BOTPATH=<its path>, 32 built rosters × SALTS seeds)
+// for the smart bot (the tuning reference) and the player bot (about a skilled player; bots.ts), unless
+// <folder>/results/<plan>-<bot>.json is already there. books.ts caches its results, so a rerun on the same code is
+// quick. SMART_ONLY=1 skips the player bot (it takes about a minute and a half a plan). Writes <folder>/tracker/plans.json
+// and ideas.json.
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 const dir = process.argv[2];
+if (!dir) throw new Error('node make.mjs <folder>');
+const root = new URL('../../../../', import.meta.url).pathname;
 const self = fs.readFileSync(new URL(import.meta.url), 'utf8');
 const plans = [
   [
@@ -114,32 +120,27 @@ const plans = [
     'lich',
   ],
 ];
-const smart = {};
-for (const enc of ['gh', 'cr'])
-  for (const line of fs.readFileSync(`${dir}/final-${enc}.txt`, 'utf8').trim().split('\n')) {
-    const [book, , built, , heroes] = line.split(' | '); // a book run on the bots' Lich path is prefixed "lich:"
-    const m = built.match(/normal (-?[\d.]+) \((\d+)\/32\) hard (-?[\d.]+)/);
-    const h = Object.fromEntries(
-      heroes
-        .replace('heroes ', '')
-        .split(' ')
-        .map((x) => x.split(':')),
-    );
-    smart[`${enc === 'gh' ? 'goblin-raid' : 'crypt'}|${book}`] = { normal: +m[1], wins: +m[2], hard: +m[3], h };
+fs.mkdirSync(`${dir}/results`, { recursive: true });
+fs.mkdirSync(`${dir}/tracker`, { recursive: true });
+/** A plan's results for one bot: books.ts's JSON (read from the folder, or played now). */
+function results(encounter, id, playbook, path, bot) {
+  const file = `${dir}/results/${id}-${bot}.json`;
+  if (!fs.existsSync(file)) {
+    console.error(`${id}: the ${bot} bot…`);
+    execFileSync('npx', ['tsx', 'prototypes/play-calling/scripts/books.ts'], {
+      cwd: root,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, ENC: encounter, BOOKS: playbook, BOTPATH: path ?? '', BOTKIND: bot, JSON_OUT: file, QUIET: '1' },
+    });
   }
-const expert = {};
-let cur = null;
-for (const line of fs.readFileSync(`${dir}/plans2.txt`, 'utf8').split('\n')) {
-  const head = line.match(/^=== (.+) \((goblin-raid|crypt)\)/);
-  if (head) cur = `${head[2]}|${head[1].startsWith('baseline') ? 'Default playbook' : head[1]}`;
-  const m = line.match(/built\s+(normal|hard): expert wins (\d+)\/32, average margin expert (-?[\d.]+)/);
-  if (m && cur) (expert[cur] ??= {})[m[1]] = { wins: +m[2], margin: +m[3] };
+  return JSON.parse(fs.readFileSync(file, 'utf8')).books[0];
 }
 const names = { wa: 'Warrior', cl: 'Cleric', ro: 'Rogue', wi: 'Wizard', ra: 'Ranger' };
+const round = (x) => (x == null ? null : Math.round(x * 10) / 10);
 const rows = plans.map(([encounter, id, name, idea, playbook, status, path]) => {
-  const s = smart[`${encounter}|${path ? `${path}:` : ''}${playbook}`];
-  const e = expert[`${encounter}|${name}`];
-  const top = Object.entries(s.h).sort((a, b) => b[1] - a[1]);
+  const s = results(encounter, id, playbook, path, 'smart');
+  const p = process.env.SMART_ONLY ? null : results(encounter, id, playbook, path, 'player');
+  const top = Object.entries(s.heroes).sort((a, b) => b[1] - a[1]);
   return {
     encounter: encounter === 'crypt' ? 'The Crypt' : 'Goblin Raid',
     id,
@@ -155,20 +156,32 @@ const rows = plans.map(([encounter, id, name, idea, playbook, status, path]) => 
       )
       .join(' · '),
     status,
-    smart_normal: s.normal,
-    smart_hard: s.hard,
-    smart_wins_normal: s.wins,
-    expert_normal: e?.normal?.margin ?? null,
-    expert_hard: e?.hard?.margin ?? null,
-    expert_wins_normal: e?.normal?.wins ?? null,
-    expert_wins_hard: e?.hard?.wins ?? null,
+    smart_normal: round(s.normal.mean),
+    smart_hard: round(s.hard.mean),
+    smart_normal_err: round(s.normal.err),
+    smart_hard_err: round(s.hard.err),
+    smart_wins_normal: s.normal.wins,
+    smart_games: s.normal.n,
+    smart_close: Math.round(s.close * 100),
+    smart_hard_lost: Math.round(s.hard.loss * 100),
+    smart_hard_p10: s.hard.p10,
+    player_normal: round(p?.normal.mean),
+    player_hard: round(p?.hard.mean),
     top_scorer: `${names[top[0][0]]} ${top[0][1]}, ${names[top[1][0]]} ${top[1][1]}`,
   };
 });
 const meta = [
   { label: 'make.mjs', value: self, type: 'code', lang: 'javascript' },
   { label: 'Rosters', value: '32 built rosters: weeks 1–8 of 2025-26, four auto-draft modes, suggested heroes, Smart-picked games' },
-  { label: 'Margins', value: 'Average heroes minus horde a game; wins out of 32 on Normal (Hard where named)' },
+  {
+    label: 'Margins',
+    value: 'Average heroes minus horde a game over 32 built rosters × 4 dice seeds (± the standard error across seeds); wins out of those games on Normal',
+  },
+  {
+    label: 'Bots',
+    value:
+      'Smart: the plan’s four plays, the best call one turn ahead (the tuning reference). Player: Coach’s Call’s builder played like a person (a narrower search, one of its best few plays at random), calibrated to about the user’s lead over the smart bot.',
+  },
   {
     label: 'Bot paths',
     value:
