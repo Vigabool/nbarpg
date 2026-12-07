@@ -75,7 +75,8 @@ export function restoreSetup(saved: Partial<SetupState> | undefined): SetupState
   const season = saved.season ?? SAMPLE_SEASON;
   if (!SEASONS.some((s) => s.season === season)) return emptySetup();
   if (!seasonData(season).weeks.some((w) => w.index === saved.weekIndex && w.gameIds.length > 0)) return emptySetup();
-  return { ...emptySetup(season, saved.weekIndex), ...saved, season };
+  const encounter = saved.encounter && isEncounter(saved.encounter) ? saved.encounter : DEFAULT_ENCOUNTER;
+  return { ...emptySetup(season, saved.weekIndex), ...saved, season, encounter };
 }
 
 const RESERVES = rules.salary.rosterSize - rules.salary.heroSlots;

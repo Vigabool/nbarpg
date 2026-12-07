@@ -1,9 +1,10 @@
 // What a visit starts with from localStorage: an old, partial or broken save must load, and stale parts fall back to the
 // defaults rather than reaching the game.
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ENCOUNTER, DEFAULT_PLAYBOOK, ENCOUNTERS, TEMPLATES, suggestedPlaybook, type Play } from '../src/content';
 import { DEFAULT_TUNING } from '../src/engine';
-import { SIMPLE_GAMES, TUNING_VERSION, bookFor, load, restore, store, type Saved } from '../src/save';
+import { SAVE_VERSION, SIMPLE_GAMES, TUNING_VERSION, bookFor, load, migrate, restore, store, type Saved } from '../src/save';
 
 /** A stand-in for the browser's localStorage, holding one raw value. */
 function storage(raw: string | null, opts: { throws?: boolean } = {}) {
@@ -33,7 +34,18 @@ describe('load and store', () => {
   it('reads back what it stored', () => {
     storage(null);
     store({ difficulty: 'hard', played: 4 });
-    expect(load()).toEqual({ difficulty: 'hard', played: 4 });
+    expect(load()).toEqual({ version: SAVE_VERSION, difficulty: 'hard', played: 4 });
+  });
+
+  it('stamps what it stores with the save version', () => {
+    const box = storage(null);
+    store({ played: 1 });
+    expect(JSON.parse(box.raw!)).toEqual({ version: SAVE_VERSION, played: 1 });
+  });
+
+  it('brings an old save up to date as it loads', () => {
+    storage(JSON.stringify({ sampleEncounter: 'goblin-horde' }));
+    expect(load()).toEqual({ version: SAVE_VERSION, sampleEncounter: 'goblin-raid' });
   });
 
   it('starts empty with nothing saved', () => {
@@ -165,5 +177,61 @@ describe('bookFor', () => {
   it('falls back to the suggested plays when a play in the book is gone', () => {
     const book = [t[3], 'gone', t[1], t[0]];
     expect(bookFor({ [ENCOUNTERS[0]]: book }, ENCOUNTERS[0], library)).toEqual(suggestedPlaybook(ENCOUNTERS[0]));
+  });
+});
+
+describe('migrate', () => {
+  it('stamps a save with no version (version 0) as current', () => {
+    expect(migrate({ played: 2 }).version).toBe(SAVE_VERSION);
+  });
+
+  it('0 → 1: the Goblin Raid’s old id goblin-horde becomes goblin-raid (its book, the sample encounter, the setup)', () => {
+    const book = [t[0], t[1], t[2], t[3]];
+    const m = migrate({ books: { 'goblin-horde': book, crypt: book }, sampleEncounter: 'goblin-horde', setup: { weekIndex: 3, encounter: 'goblin-horde' } });
+    expect(m.books).toEqual({ 'goblin-raid': book, crypt: book });
+    expect(m.sampleEncounter).toBe('goblin-raid');
+    expect(m.setup).toEqual({ weekIndex: 3, encounter: 'goblin-raid' });
+  });
+
+  it('0 → 1 keeps a book already saved under the new id', () => {
+    const old = [t[0], t[1], t[2], t[3]];
+    const now = [t[3], t[2], t[1], t[0]];
+    expect(migrate({ books: { 'goblin-horde': old, 'goblin-raid': now } }).books?.['goblin-raid']).toEqual(now);
+  });
+
+  it('leaves a save that is already current alone', () => {
+    const s: Saved = { version: SAVE_VERSION, sampleEncounter: 'crypt', books: { 'goblin-horde': [t[0]] } };
+    expect(migrate(s)).toEqual(s);
+  });
+
+  it('leaves a save from a newer build at its version', () => {
+    expect(migrate({ version: SAVE_VERSION + 1, played: 3 })).toEqual({ version: SAVE_VERSION + 1, played: 3 });
+  });
+
+  it('a new player stays new: the version alone isn’t a save from someone who has played', () => {
+    expect(restore(migrate({}), false).played).toBe(0);
+  });
+
+  it('every encounter the migrated save names is one that exists', () => {
+    const m = migrate({ sampleEncounter: 'goblin-horde', setup: { encounter: 'goblin-horde' } });
+    expect(ENCOUNTERS).toContain(m.sampleEncounter);
+    expect(ENCOUNTERS).toContain(m.setup?.encounter);
+  });
+});
+
+describe('stale ids', () => {
+  it('a sample encounter that no longer exists falls back to the default', () => {
+    expect(restore({ sampleEncounter: 'the-old-keep' }, false).sampleEncounter).toBe(DEFAULT_ENCOUNTER);
+  });
+});
+
+describe('TUNING_VERSION', () => {
+  // DEFAULT_TUNING's values, keys sorted. When this fails, DEFAULT_TUNING changed: bump TUNING_VERSION in src/save.ts
+  // (so players' saved tuning picks up the new defaults), then record the new version and fingerprint here.
+  const RECORDED = { version: 29, fingerprint: '125b2c13f945c478' };
+  it('is bumped whenever DEFAULT_TUNING changes', () => {
+    const sorted = Object.fromEntries(Object.entries(DEFAULT_TUNING).sort(([a], [b]) => (a < b ? -1 : 1)));
+    const fingerprint = createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 16);
+    expect({ version: TUNING_VERSION, fingerprint }).toEqual(RECORDED);
   });
 });
