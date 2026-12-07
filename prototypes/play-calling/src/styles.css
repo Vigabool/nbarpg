@@ -575,24 +575,6 @@ body::before {
   opacity: 0.75;
   border-style: dashed;
 }
-.crewpips {
-  display: flex;
-  gap: 3px;
-}
-.crewpips span {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--horde);
-}
-.crewpips span.off {
-  background: transparent;
-  border: 1.5px dashed var(--horde);
-}
-.crewpips span.idle {
-  background: var(--surface-2);
-  border: 1.5px solid var(--horde);
-}
 .objline {
   display: flex;
   gap: 12px;
@@ -886,82 +868,8 @@ body::before {
 .touches.low {
   color: var(--ball);
 }
-.hchips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px;
-}
-.hchips:empty {
-  display: none;
-}
-.hchip {
-  font-size: 0.62rem;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 1px 5px;
-  white-space: nowrap;
-}
-.hchip.def {
-  background: var(--party-soft);
-  color: var(--party);
-}
-.hchip.ball {
-  background: var(--ball);
-  color: #fff;
-}
-.hchip.armor {
-  background: var(--surface-2);
-  color: var(--ink);
-}
 
-/* Playbook dock */
-.dock {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.pcard {
-  background: var(--surface);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r);
-  padding: 8px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.pcard .pn {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  line-height: 1;
-}
-.pcard .chain {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-.pcard.glow {
-  border-color: var(--party);
-  box-shadow: 0 0 0 3px var(--party-soft);
-}
-.pcard.sel {
-  border-color: var(--ball);
-  background: var(--ball-soft);
-}
-.pcard:disabled {
-  opacity: 0.45;
-}
-.isorow {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: 0.85rem;
-}
-
-/* Confirm sheet and ticker */
+/* Confirm sheet */
 .sheet {
   position: fixed;
   left: 0;
@@ -982,38 +890,6 @@ body::before {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.ticker {
-  border-top-color: var(--ink);
-}
-.ticker .line {
-  font-size: 1rem;
-  min-height: 2.8em;
-}
-.ticker .line.horde {
-  color: var(--horde);
-}
-.ticker .line.party {
-  color: var(--party);
-}
-.floatpts {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.4rem;
-  color: var(--ball);
-}
-.defrow {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 8px;
-  align-items: center;
-  font-size: 0.85rem;
-}
-.defrow select {
-  padding: 4px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--surface);
 }
 .spacer {
   height: 230px;
@@ -1143,16 +1019,6 @@ details[open].panel > summary::after {
   flex-direction: column;
   gap: 6px;
 }
-.herochoice {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.movechoice {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 .mv {
   text-align: left;
   border: 1px solid var(--line);
@@ -1177,9 +1043,6 @@ details[open].panel > summary::after {
 }
 .pass.good {
   border-left-color: var(--party);
-}
-.pass.bad {
-  border-left-color: var(--horde);
 }
 
 /* Box score */
@@ -1487,67 +1350,8 @@ th {
   cursor: default;
   gap: 3px;
 }
-.stepcard.todo {
-  opacity: 0.5;
-}
 .stepcard.done {
   background: var(--surface);
-}
-.sc-res {
-  font-size: 0.72rem;
-  line-height: 1.25;
-}
-.sc-pass {
-  font-size: 0.68rem;
-  color: var(--party);
-  font-weight: 700;
-  line-height: 1.2;
-}
-.sc-pts {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1rem;
-  color: var(--ball);
-}
-.turnhead {
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
-}
-.hordelist {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.hrow {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.85rem;
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: var(--surface-2);
-}
-.hrow.horde {
-  color: var(--horde);
-}
-.hrow.party {
-  color: var(--party);
-}
-.hrow.info {
-  color: var(--muted);
-}
-.hrow.on {
-  outline: 2px solid currentColor;
-}
-.hpts {
-  font-family: var(--font-display);
-  font-weight: 800;
-}
-.recapline {
-  font-weight: 700;
-  font-size: 0.9rem;
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
 }
 
 /* Possession summary: a scoreboard line, then Offense and Defense pages */
@@ -1683,10 +1487,6 @@ th {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   min-width: 0;
-}
-.sum-none {
-  color: var(--muted);
-  align-self: center;
 }
 .bx {
   min-height: 48px;
@@ -1828,7 +1628,6 @@ th {
   background: var(--party-soft);
   color: var(--party);
 }
-.sum-step .specialchip,
 .sum-stephead > :last-child:not(.sum-who):not(.sum-pts) {
   margin-left: auto;
 }
@@ -1889,115 +1688,6 @@ th {
   color: var(--horde);
 }
 
-/* Live offense panel */
-.livepanel {
-  max-height: 62vh;
-  overflow-y: auto;
-}
-.shotclock {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.shotclock .pip {
-  color: var(--ball);
-}
-.ballchip {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
-  max-width: 60%;
-  text-align: right;
-}
-.ballchip.has {
-  background: var(--ball-soft);
-  color: var(--ball);
-}
-.livesteps {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-}
-.lstep {
-  flex: 0 0 auto;
-  max-width: 150px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 5px 7px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 0.8rem;
-  background: var(--bg);
-}
-.lstep .small {
-  font-size: 0.7rem;
-  line-height: 1.2;
-}
-.livepick {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
-}
-.lhero {
-  border: 1.5px solid var(--line);
-  background: var(--surface);
-  border-radius: 8px;
-  padding: 6px 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  min-width: 0;
-}
-.lhero strong {
-  font-size: 0.75rem;
-}
-.lhero .small {
-  font-size: 0.66rem;
-  white-space: nowrap;
-}
-.lhero:disabled {
-  opacity: 0.45;
-}
-.livemoves {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.lmove {
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.lmove.fin {
-  border-style: dashed;
-}
-.lmove.on {
-  border-color: var(--ball);
-  background: var(--ball-soft);
-  border-style: solid;
-}
-.lmove-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.lmove-btn:disabled {
-  opacity: 0.45;
-}
-
 .boardwrap {
   position: relative;
 }
@@ -2030,17 +1720,7 @@ th {
   padding: 0 7px;
 }
 
-/* Looking at a hero before passing */
-.lhero.on {
-  border-color: var(--ball);
-  background: var(--ball-soft);
-}
-.lmove-btn.preview:disabled {
-  opacity: 1;
-  cursor: default;
-}
-
-/* Big-night specials and the off-ball card */
+/* Big-night specials */
 .chip.special {
   background: var(--gold);
   color: var(--bg);
@@ -2048,90 +1728,6 @@ th {
 .chip.special.td {
   background: linear-gradient(90deg, var(--gold), var(--ball));
   color: #fff;
-}
-.specialrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.lmove.special {
-  border-color: var(--gold);
-}
-.offball {
-  border: 1.5px solid var(--party);
-  background: var(--party-soft);
-  border-radius: 8px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-/* The hero's moves as small cards (like the Horde tab) */
-.movegrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.mcard {
-  background: var(--bg);
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: left;
-  min-width: 0;
-}
-.mcard strong {
-  font-size: 0.88rem;
-  line-height: 1.15;
-}
-.mcard .small {
-  font-size: 0.7rem;
-}
-.mcard.fin {
-  border-style: dashed;
-}
-.mcard.special {
-  border-color: var(--gold);
-}
-.mcard.dim {
-  opacity: 0.6;
-}
-.mcard.on {
-  border-color: var(--ball);
-  border-style: solid;
-  background: var(--ball-soft);
-  opacity: 1;
-}
-.mcard.offball-card {
-  border-color: var(--party);
-  background: var(--party-soft);
-}
-.mkind {
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-.mkind.fin {
-  color: var(--ball);
-}
-.mkind.special {
-  color: var(--gold);
-}
-.mdetail.special {
-  border-color: var(--gold);
-}
-
-.shamanline {
-  border-top: 1px dashed var(--horde);
-  padding-top: 4px;
-  margin-top: 2px;
 }
 
 /* Possession builder: saved plays, four slots, the shot, defense and Run */
@@ -2166,79 +1762,6 @@ th {
 }
 .chipbtn:disabled {
   opacity: 0.45;
-}
-.slotstrip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.slot2 {
-  position: relative;
-  min-height: 86px;
-  border: 1.5px dashed var(--line);
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: left;
-  min-width: 0;
-}
-.slot2.filled {
-  border-style: solid;
-  background: var(--surface);
-}
-.slot2.finish {
-  border-color: var(--ball);
-}
-.slot2.finish.filled {
-  background: var(--ball-soft);
-}
-.slot2:not(:last-child)::after {
-  content: '→';
-  position: absolute;
-  right: -10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.slotlabel {
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-.slot2.finish .slotlabel {
-  color: var(--ball);
-}
-.slotmove {
-  font-weight: 700;
-  font-size: 0.8rem;
-  line-height: 1.15;
-}
-.slotbuff {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--party);
-}
-.slottarget {
-  font-size: 0.66rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.slottarget.err {
-  color: var(--horde);
-  font-weight: 700;
-}
-.slotempty {
-  margin: auto 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 700;
 }
 .shotpanel {
   border: 1.5px solid var(--ball);
@@ -2362,29 +1885,6 @@ th {
   min-height: 44px;
   padding-inline: 20px;
 }
-.planbtn {
-  flex: 1;
-  width: auto;
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  letter-spacing: 0.12em;
-}
-.runbtn {
-  flex: 1;
-  width: auto;
-  border-color: var(--ball);
-  color: var(--ball);
-}
-
-/* HP on the builder's hero chips */
-.lhero .hpnum {
-  width: 100%;
-}
-.lhero .small {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Builder previews: damage by target, and the horde's turn that follows */
 .dmglist {
@@ -2403,21 +1903,6 @@ th {
 }
 .dmgbar {
   height: 6px;
-}
-.hordepanel {
-  border: 1.5px solid var(--horde);
-  background: var(--horde-soft);
-  border-radius: 10px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.hordepts {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: var(--horde);
 }
 .hline.horde {
   color: var(--horde);
@@ -2523,12 +2008,6 @@ th {
   margin-top: 6px;
   padding: 6px 0;
 }
-/* The play designer's slot being edited */
-.slot2.editing {
-  outline: 2px solid var(--ball);
-  outline-offset: 1px;
-}
-
 /* Horde calls: one tappable row per action */
 .callrows {
   display: flex;
