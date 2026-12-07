@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Encounter, EnemyKind } from '../content';
 import type { First } from '../firsts';
 import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
-import type { Sim } from '../App';
+import type { Sim } from '../build';
 import type { CallRow, HordeLine } from '../board';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';

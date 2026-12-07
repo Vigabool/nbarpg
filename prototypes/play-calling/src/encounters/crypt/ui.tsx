@@ -6,7 +6,7 @@ import { onKind } from '../../firsts';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import { heroHit, isBolt, isHeld, isWail, type CallRow, type HordeLine } from '../../board';
-import type { Sim } from '../../App';
+import type { Sim } from '../../build';
 import type { EncounterUI } from '../ui';
 import { deadLooseRule, deadPoints, graveForecast, phylactery, piles, ritualPoints, wardCount, warded, wight } from './rules';
 

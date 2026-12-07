@@ -7,7 +7,7 @@ import { DEFAULT_TUNING, onField, quarterOf, taunter, type Enemy, type Game, typ
 import { Rich } from '../../terms';
 import { ModalShell } from '../../modal';
 import { heroHit, isEvDisabled, isHeld, type CallRow, type HordeLine } from '../../board';
-import type { Sim } from '../../App';
+import type { Sim } from '../../build';
 import type { EncounterUI } from '../ui';
 import {
   breathDamage,

@@ -5,7 +5,7 @@ import { CLASS_INFO, enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
 import { rules } from '../../../../../src/rules';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, tierLabel, type CallRow, type HordeLine } from '../../board';
-import type { Sim } from '../../App';
+import type { Sim } from '../../build';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
 import type { EncounterUI } from '../ui';

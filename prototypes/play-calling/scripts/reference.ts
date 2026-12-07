@@ -50,7 +50,8 @@ import { Defense, Offense, type SummaryReplay } from '../src/summary';
 import { setWeek, type WeekData } from '../src/week';
 import { splitOf, type Ev, type PointSplit } from '../src/events';
 import { sampleWeek } from '../src/setup/buildWeek';
-import { callRows, presetSlots, simulateBuild, type BuildStep } from '../src/App';
+import { presetSlots, simulateBuild, type BuildStep } from '../src/build';
+import { callRows } from '../src/callRows';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
 const FILE = new URL('./reference.json', import.meta.url);

@@ -37,14 +37,11 @@ import {
   activeHeroes,
   autoDefense,
   stopChance,
-  armorStopBonus,
-  calledHero,
   beginLive,
   buildCall,
   describeCarry,
   finishLive,
   liveStep,
-  liveStepFast,
   maxPicks,
   armorOf,
   hasQuick,
@@ -58,7 +55,6 @@ import {
   playAvailable,
   project,
   type Projection,
-  huntStarOf,
   quarterOf,
   startSecondHalf,
   validatePlay,
@@ -70,14 +66,12 @@ import {
   type Game,
   type HordeCall,
   type Wave,
-  type Carry,
   type Tuning,
 } from './engine';
 import { Rich, TermLayer } from './terms';
 import { ModalShell } from './modal';
-import { heroHit, isBolt, isToll, isWail, tierLabel, type CallRow, type HordeLine } from './board';
+import { heroHit, isBolt, isWail, tierLabel, type CallRow } from './board';
 import { encounterUI, type EncounterUI, type TuningField } from './encounters/ui';
-import { encounterDef } from './encounters';
 import { coach, tip } from './coachText';
 import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
 import { nextFirst } from './firsts';
@@ -100,6 +94,8 @@ import {
 import { buildWeek, sampleWeek } from './setup/buildWeek';
 import { PRACTICE_SALT, PRACTICE_TUNING } from './practice';
 import { OFFENSE_STAT, defenseSum, offenseKeys, offenseSum, usageSum } from './statLink';
+import { type BuildStep, type Proj, type Sim, needsTarget, playWhy, playWhyShort, presetSlots, simulateBuild } from './build';
+import { callRows } from './callRows';
 
 type Screen = 'intro' | 'roster' | 'encounter' | 'assign' | 'games' | 'plan' | 'game' | 'halftime' | 'final';
 type Modal =
@@ -114,9 +110,6 @@ type Modal =
   | { kind: 'horde' }
   | { kind: 'calls' }
   | { kind: 'log' };
-
-type Proj = { damage: number; kills: number; points: number };
-const needsTarget = (m: { targets?: string }) => m.targets === 'primary' || m.targets === 'multi' || m.targets === 'double';
 interface Replay {
   frames: Frame[];
   play: Play | null;
@@ -1464,201 +1457,6 @@ function Intro(props: {
   );
 }
 
-// ---------- The possession builder ----------
-
-/** One slot of the builder: a hero, their move, and (for aimed moves) a target or the finisher's picks. */
-export interface BuildStep {
-  cls: Cls;
-  move: string;
-  target?: string;
-  picks?: string[];
-}
-export interface Sim {
-  /** The buffs the helpers have built up for the finisher. */
-  buffs: Carry;
-  /** What the play does: damage, takedowns and points. */
-  shot: Proj;
-  bucket: boolean;
-  notes: { t: string; ok: boolean }[];
-  ready: boolean;
-  /** Every enemy the whole play damages: HP before and after. */
-  hits: { id: string; name: string; before: number; after: number; max: number; ko: boolean }[];
-  /** The horde's turn that would follow this play (with the current defenders). */
-  horde?: {
-    points: number;
-    lines: HordeLine[];
-    /** What the ram would score if the Rogue weren't Stripping the Ball (only when the Rogue defends). */
-    /** The chance the heroes off the ball stop the horde's play, and who they are. */
-    stop: number;
-    defenders: Cls[];
-    /** What Armor on the hero the play is aimed at adds to the stop (after this play), and that hero. */
-    armorStop: number;
-    guard: Cls | null;
-    /**
-     * The play the horde would actually run: its called play, or the one it switches to when this play takes out
-     * one of the called play's actors (null when no one is left to run one).
-     */
-    call: HordeCall | null;
-  };
-}
-
-/** Play the built slots on a copy of the game, without frames, to show what the shot will do. */
-/** The coach's reason for a play: what sets up whom, what it scores, and who stays back on defense. */
-/** Why? on the Simple board: one sentence, the finisher, what it scores and takes down, and the defense left back. */
-function playWhyShort(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
-  const fin = slots[3];
-  if (!fin) return '';
-  const target = g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target));
-  const count = new Map<string, number>();
-  for (const h of sim.hits) if (h.ko) count.set(short(h.name), (count.get(short(h.name)) ?? 0) + 1);
-  const downs = [...count].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`));
-  const back = sim.horde ? `, with ${sim.horde.defenders.length} back on defense (${Math.round(sim.horde.stop * 100)}% to stop)` : '';
-  return `${MOVE[fin.move].name}${target ? ` on the ${short(target.name)}` : ''}: +${sim.shot.points}${downs.length ? `, taking down ${downs.join(' and ')}` : ''}${back}.`;
-}
-
-function playWhy(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
-  const fin = slots[3];
-  if (!fin) return '';
-  const hero = (c: Cls) => CLASS_INFO[c].name;
-  const helpers = slots.slice(0, 3).flatMap((st) => {
-    if (!st) return [];
-    const m = MOVE[st.move];
-    const b = buffShort(m, g.encounter);
-    return [`the ${hero(st.cls)}’s ${m.name}${b ? ` (${b})` : ''}`];
-  });
-  const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  const target = g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target));
-  const shot = `the ${hero(fin.cls)}’s ${MOVE[fin.move].name}${target ? ` on the ${short(target.name)}` : ''}`;
-  const head = helpers.length ? `${list(helpers)} set${helpers.length === 1 ? 's' : ''} up ${shot}` : `An Iso: ${shot}`;
-  const downs = new Map<string, number>();
-  for (const h of sim.hits) if (h.ko) downs.set(short(h.name), (downs.get(short(h.name)) ?? 0) + 1);
-  const downText = list([...downs].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`)));
-  const def = sim.horde
-    ? ` ${sim.horde.defenders.length} ${sim.horde.defenders.length === 1 ? 'hero stays' : 'heroes stay'} back: ${Math.round(sim.horde.stop * 100)}% to stop the horde’s play.`
-    : '';
-  const sentence = `${head}: +${sim.shot.points}${downText ? `, taking down ${downText}` : ''}.${def}`;
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
-}
-
-/** A saved play laid into the builder's slots: its last step finishes, the rest start and support. */
-export function presetSlots(p: Play, targetId?: string): (BuildStep | null)[] {
-  const next: (BuildStep | null)[] = [null, null, null, null];
-  p.steps.slice(0, -1).forEach((st, k) => (next[k] = { cls: st.cls, move: st.move }));
-  const last = p.steps[p.steps.length - 1];
-  next[3] = { cls: last.cls, move: last.move, target: targetId };
-  return next;
-}
-
-export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: Defense): Sim {
-  const fin = slots[3];
-  const primary = fin?.picks?.[0] ?? fin?.target;
-  const finMove = fin ? MOVE[fin.move] : null;
-  const ready = !!fin && (!needsTarget(finMove!) || !!primary);
-  let l = beginLive(g);
-  // An enabler evaded by Dodge (the Sharpshooter) lands nothing on it: no damage and no status. Warn only when that enemy
-  // is the one the move was aimed at. A move that reaches several enemies (Spacing) using up a Dodge on the way is the
-  // point of it: say so (✓) when the finisher goes on to hit that enemy, and say nothing otherwise.
-  const evaded: string[] = [];
-  const quickUsed: string[] = [];
-  for (const st of slots.slice(0, 3))
-    if (st) {
-      const aimedId = st.target ?? primary;
-      l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
-      // The first enemy whose Dodge a step's hit was evaded by, so far in the play.
-      const whoId = l.ctx.frames.map((f) => (f.tag.ev === 'step' ? f.tag.evaded?.[0] : undefined)).find(Boolean);
-      const who = short(l.ctx.g.enemies.find((e) => e.id === whoId)?.name);
-      const m = MOVE[st.move];
-      const atAimed = !!who && m.targets !== 'all' && whoId === aimedId;
-      const finIds = fin?.picks?.length ? fin.picks : primary ? [primary] : [];
-      const forFinisher = !!who && finIds.includes(whoId!);
-      if (who && !atAimed && forFinisher) quickUsed.push(`${m.name} uses up the ${who}’s Dodge, so the next hit on it lands.`);
-      if (who && atAimed) {
-        const status = ({ taunt: 'Taunt', expose: 'Exposed', mark: 'Mark', strip: 'Disable', slow: 'Slow' } as Record<string, string>)[m.effect ?? ''];
-        evaded.push(
-          `${m.name} misses: the ${who} has Dodge (the first hit on it each possession misses)${status ? `, so no ${status}` : ''}. Hit it first with another move, Slow it, or use a Sure pass.`,
-        );
-      }
-    }
-  const buffs = l.ctx.carry;
-  const before = new Map(l.ctx.g.enemies.map((e) => [e.id, e.hp]));
-  const shotsBefore = l.ctx.g.stats.party.shots;
-  if (fin && ready) l = liveStepFast(l, { cls: fin.cls, move: fin.move }, primary, fin.picks);
-  let damage = 0;
-  let kills = 0;
-  for (const e of l.ctx.g.enemies) {
-    const b0 = g.enemies.find((x) => x.id === e.id)?.hp ?? 0;
-    if (b0 > 0) damage += b0 - Math.max(0, e.hp);
-    if (b0 > 0 && e.hp <= 0) kills += 1;
-  }
-  void before;
-  const hits = g.enemies
-    .filter((e) => e.arrived && e.hp > 0)
-    .map((e) => {
-      const after = Math.max(0, l.ctx.g.enemies.find((x) => x.id === e.id)?.hp ?? e.hp);
-      return { id: e.id, name: short(e.name), before: e.hp, after, max: e.maxHp, ko: after <= 0 };
-    })
-    .filter((x) => x.after < x.before);
-  const points = l.ctx.g.score.party - g.score.party;
-  const bucket = l.ctx.g.stats.party.shots > shotsBefore;
-
-  // Notes on the defenses in the way, and what handles them.
-  const notes: { t: string; ok: boolean }[] = [];
-  for (const t of evaded) notes.push({ t, ok: false });
-  for (const t of quickUsed) notes.push({ t, ok: true });
-  const t = taunter(g);
-  if (t && fin && buffs.guided && (finMove?.damage ?? 0) > 0) notes.push({ t: `Guided: your finisher goes past the ${short(t.name)}’s Taunt.`, ok: true });
-  else if (t && fin && finMove?.targets === 'primary' && primary && primary !== t.id && (finMove.damage ?? 0) > 0)
-    notes.push({ t: `The ${short(t.name)} Taunts: your finisher will hit it instead.`, ok: false });
-  if (fin && ready && !bucket) {
-    const target = g.enemies.find((e) => e.id === primary);
-    notes.push({
-      t:
-        target?.kind === 'minion'
-          ? `No bucket: ${minionWord(g.encounter)} only score their takedowns.`
-          : ((target && encounterUI(g.encounter)?.noBucketNote?.(g, target)) ?? 'No bucket: the finisher doesn’t get damage through.'),
-      ok: false,
-    });
-  }
-  // The encounter's own notes (the Dragon's Lair: noise, chests, the chant, the Wyrmling's haul, traps and the dragon).
-  notes.push(...(encounterUI(g.encounter)?.builderNotes?.(g, l.ctx.g, primary, { fin: !!fin, guided: !!buffs.guided }) ?? []));
-  if (l.ctx.g.stats.horde.turnovers > g.stats.horde.turnovers)
-    notes.push({ t: `Turnover: your finisher is stopped, and the horde scores ${g.tuning.turnoverPoints} on the fast break.`, ok: false });
-  // The encounter's notes on the play's outcome, after the turnover (the Goblin Raid: the siege and the Troll's toll).
-  notes.push(...(encounterUI(g.encounter)?.outcomeNotes?.(g, l.ctx.g, l.ctx.frames, notes) ?? []));
-  // Play out the horde's turn that would follow.
-  let horde: Sim['horde'];
-  let bonus = 0;
-  if (defense) {
-    const res = finishLive(l, defense, { preview: true });
-    if (res.game.mercy && res.game.clearBonus) {
-      bonus = res.game.clearBonus;
-      notes.push({ t: `Destroys the horde: no one left and no one coming, +${bonus}, and the game ends.`, ok: true });
-    } else if (res.game.clearBonus && encounterUI(res.game.encounter)?.wonNote?.(res.game)) {
-      bonus = res.game.clearBonus;
-      notes.push({ t: encounterUI(res.game.encounter)!.wonNote!(res.game)!, ok: true });
-    }
-    const lines = res.frames
-      .filter((f) => (f.phase === 'horde' || f.tag.ev === 'turnover' || isToll(f.tag)) && f.tag.ev !== 'end')
-      .map((f) => ({ t: f.text, tag: f.tag, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));
-    const inPlay = new Set(l.steps.map((s2) => s2.cls));
-    const switched = res.frames.find((f) => f.call)?.call;
-    const callGone = !!g.call && g.call.actors.some((a) => a !== null && !l.ctx.g.enemies.some((e) => e.id === a && e.hp > 0 && e.arrived));
-    const call = switched ?? (callGone ? null : g.call);
-    // Read the stop after the play: Armor it leaves on the horde's target counts toward it.
-    const stop = call ? stopChance(l.ctx.g, inPlay, call) : 0;
-    horde = {
-      points: res.game.score.horde - g.score.horde,
-      lines,
-      stop,
-      defenders: defenders(g, inPlay),
-      armorStop: call ? Math.min(stop, armorStopBonus(l.ctx.g, call)) : 0,
-      guard: call ? (calledHero(l.ctx.g, call)?.cls ?? null) : null,
-      call,
-    };
-  }
-  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, horde };
-}
-
 /** A stop on the horde's last turn: the next finisher gets Crit (Sure too if the play already gives it Crit). */
 function FastBreakLine(props: { game: Game }) {
   if (!props.game.fastBreak || props.game.phase !== 'party') return null;
@@ -2706,168 +2504,6 @@ function Scoreboard(props: {
 function Objectives(props: { game: Game }) {
   const Own = encounterUI(props.game.encounter)?.Objectives;
   return Own ? <Own game={props.game} /> : null;
-}
-
-// The kinds of horde line the rows look for.
-
-/** One line of the horde's projected turn. */
-
-/** What a horde helper's step adds to the attack that follows. */
-const HORDE_BUFF: Partial<Record<string, string>> = {
-  hex: 'Hex +3',
-  firepot: 'Firepot',
-  enervate: 'Enervate +2',
-  command: 'Command +3',
-};
-
-/** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */
-function CallChain(props: { game: Game; call: HordeCall | null; target?: string }) {
-  const g = props.game;
-  const call = props.call;
-  const play = call && hordePlays(g.encounter).find((x) => x.id === call.playId);
-  if (!call || !play) return null;
-  const name = (id: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? '';
-  // A Command the encounter holds back (the Goblin Raid's Chieftain Rallies on alternate turns): no Command in the chain then.
-  const steps = play.steps
-    .map((st, i) => ({ st, id: call.actors[i] }))
-    .filter((x): x is { st: (typeof play.steps)[number]; id: string } => !!x.id)
-    .filter(
-      (x) =>
-        !(
-          x.st.kind === 'command' &&
-          encounterDef(g.encounter).commandHeld?.(
-            g,
-            g.enemies.find((e) => e.id === x.id)!,
-          )
-        ),
-    );
-  const last = steps[steps.length - 1];
-  const helpers = steps.slice(0, -1);
-  return (
-    <span className="chain">
-      {helpers.map(({ st, id }) => (
-        <span key={id} className="chelper">
-          {name(id)}{' '}
-          <span className="cbuff">
-            {st.kind === 'command' && encounterDef(g.encounter).commandName ? `${encounterDef(g.encounter).commandName} +3` : (HORDE_BUFF[st.kind] ?? 'buff')}
-          </span>
-          <span className="carrow" aria-hidden="true">
-            {' '}
-            →{' '}
-          </span>
-        </span>
-      ))}
-      {last && (
-        <span className="cattack">
-          {name(last.id)} <span aria-label="attacks">⚔</span> {props.target ?? (call.target ? CLASS_INFO[call.target].name : 'a hero')}
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** The horde's turn as a short list of actions, from the projection of the play you're building. */
-export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
-  const rows: CallRow[] = [];
-  const lines = horde?.lines ?? [];
-  const used = new Set<HordeLine>();
-  const take = (f: (x: HordeLine) => boolean) => {
-    const out = lines.filter((x) => !used.has(x) && f(x));
-    out.forEach((x) => used.add(x));
-    return out;
-  };
-  const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
-  const val = (ls: HordeLine[]) => (horde ? `+${pts(ls)}` : undefined);
-  const name = (id?: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? 'The horde';
-  // The play the horde would run: the called one, or the one it switches to if this play takes out a caller.
-  const call = horde ? horde.call : g.call;
-  const switched = !!horde && !!call && !!g.call && call.actors.join() !== g.call.actors.join();
-  // The called play's actors this play takes out (so the switch can say why).
-  const gone = (g.call?.actors ?? []).filter((id): id is string => !!id && !(call?.actors ?? []).includes(id)).map(name);
-  const pound = call?.playId === 'pound';
-
-  // The encounter's own lines, taken before the ram's (the Dragon's Lair's snore and the Goblin Raid's fuses and Wolf Riders are gate lines).
-  const lairRowsList = encounterUI(g.encounter)?.callRows?.(g, horde, take) ?? [];
-  // The objective (the ram, or once the gate is down the pillage), and any lines the encounter adds to it.
-  const ui = encounterUI(g.encounter);
-  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || !!ui?.objectiveLine?.(x));
-  const ownObj = ui?.objectiveRow?.(g, horde, ramLines);
-  const ramRow: CallRow = {
-    key: 'ram',
-    label: ownObj?.label ?? 'Objective',
-    value: val(ramLines),
-    detail: [],
-  };
-  if (ramLines.some((x) => x.tag.ev === 'held')) ramRow.detail.push('Sanctuary holds: the horde’s objective is frozen this turn.');
-  else if (ownObj) ramRow.detail.push(...ownObj.detail);
-
-  // The called play.
-  let callRow: CallRow | null = null;
-  if (g.call) {
-    const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
-    // What the encounter shows in its own rows (the Chieftain's Rally, the Troll's Rampage, the Death Bolt…) isn't the called play.
-    const ls = take((x) => !!x.actor && actors.has(x.actor) && !ui?.outsideCall?.(x));
-    const stop = horde?.stop ?? 0;
-    const who = horde?.defenders ?? [];
-    callRow = {
-      key: 'call',
-      label: call ? <CallChain game={g} call={call} target={heroHit(ls)} /> : <span className="muted">No one left to run {g.call.name}</span>,
-      value: val(ls),
-      badge: horde && stop > 0 ? `${Math.round(stop * 100)}% stop` : undefined,
-      detail: [
-        ...(call?.playId === 'pound' && huntStarOf(g) === call.target
-          ? [
-              `Second half: the horde hunts your top scorer, the ${CLASS_INFO[call.target!].name} (${g.stats.heroes[call.target!].pts} points). A hit on them scores +${g.tuning.huntBonus} more. Spread your scoring around to move the hunt.`,
-            ]
-          : []),
-        ...(call ? (ui?.callNotes?.(g, call) ?? []) : []),
-        ...(switched && call ? [`Your play takes out the ${gone.join(' and ') || 'horde’s caller'}, so the horde switches: ${call.name} (${call.text}).`] : []),
-        ...(horde
-          ? ls.length
-            ? ls.map((x) => (x.pts ? `If it lands: ${x.t}` : `Setup: ${x.t}`))
-            : [
-                call
-                  ? 'Its players are out of the play: nothing happens.'
-                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.${ui?.noPlayNote?.(g) ?? ''}`,
-              ]
-          : [`${g.call.name}: ${g.call.text}.`]),
-        ...(horde
-          ? [
-              who.length
-                ? `Your ${who.length === 1 ? 'one defender' : `${who.length} defenders`} off the ball (${who.map((c) => CLASS_INFO[c].name).join(', ')}) ${who.length === 1 ? 'has' : 'have'} a ${Math.round(stop * 100)}% chance to stop it: a steal or a block. A stop scores the horde nothing and gives your next finisher Crit (a fast break).`
-                : horde.armorStop
-                  ? `Everyone is in your play, but Armor gives a ${Math.round(stop * 100)}% chance to stop it.`
-                  : 'Everyone is in your play: nobody is back on defense to stop it.',
-              ...(horde.armorStop && horde.guard
-                ? [
-                    `Armor on the ${CLASS_INFO[horde.guard].name}, the hero it’s aimed at, adds ${Math.round(horde.armorStop * 100)}% (${Math.round(g.tuning.armorStop! * 100)}% a point).`,
-                  ]
-                : []),
-              `Each hero off the ball adds to the chance (more with a better defensive night)${g.tuning.armorStop ? ', and so does Armor on the hero the play is aimed at' : ''}, up to ` +
-                Math.round(g.tuning.stopCap * 100) +
-                '%. Shorter plays leave more heroes back.',
-            ]
-          : []),
-      ],
-    };
-  }
-  // The encounter's objective row can go (the Crypt's once the ritual is over, unless Sanctuary has something to say; the Lair has its own rows).
-  const objectiveHidden = !!ownObj?.hidden;
-  const objective = objectiveHidden ? [] : [ramRow];
-  rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
-  rows.push(...lairRowsList);
-
-  // The encounter's own rows after the called play (the Crypt: the Wight, the Mass, the graves, the loose dead, the Death Bolt, the Wail).
-  rows.push(...(ui?.laterRows?.(g, horde, take) ?? []));
-
-  // A turnover during your possession.
-  const to = take((x) => x.tag.ev === 'turnover');
-  if (to.length) rows.push({ key: 'turnover', label: 'Fast break (turnover)', value: val(to), detail: to.map((x) => x.t) });
-
-  // Anything else that scores.
-  const rest = take((x) => x.side === 'horde' && (x.pts ?? 0) > 0);
-  if (rest.length) rows.push({ key: 'other', label: 'Other', value: val(rest), detail: rest.map((x) => x.t) });
-  return rows;
 }
 
 /** A scoring row that isn't the called play: your defense can't stop it (the objective, the toll, the Wail…). */
