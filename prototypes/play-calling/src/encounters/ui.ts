@@ -1,6 +1,6 @@
 /** Each encounter's own screens and words on the board, beside its rules (index.ts) and its content (content.ts). */
 import type { ReactNode } from 'react';
-import type { Encounter } from '../content';
+import type { Encounter, EnemyKind } from '../content';
 import type { First } from '../firsts';
 import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { Sim } from '../App';
@@ -8,6 +8,13 @@ import type { CallRow, HordeLine } from '../board';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
+
+/** A field in the Menu's tuning panel. */
+export interface TuningField {
+  k: keyof Tuning;
+  label: string;
+  step: number;
+}
 
 export interface EncounterUI {
   /** The title screen's Quick-game tile: an icon, its name and a line under it. */
@@ -49,6 +56,38 @@ export interface EncounterUI {
   outcomeNotes?: (g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) => { t: string; ok: boolean }[];
   /** Status chips on an enemy's card. */
   chips?: (g: Game, e: Enemy) => { t: string; c: string }[];
+  /**
+   * The line under an enemy card's name when no player is behind it (a charge, a chest, the graves…). `n`: how many
+   * cards it stands for (see `cardGroup`).
+   */
+  cardLine?: (g: Game, e: Enemy, n: number) => string | undefined;
+  /** Enemies of this kind are identical and share one card with a count (the Crypt's open graves): its name for `n`. */
+  cardGroup?: { kind: EnemyKind; name: (n: number) => string };
+  /** An enemy card's bar in the objective's color (the Lair's chests), in place of the horde's. */
+  objectBar?: (e: Enemy) => boolean;
+  /** Why an enemy can't be targeted right now (the Crypt's warded Necromancer, the Raid's aloof Chieftain); none if it can. */
+  untargetable?: (g: Game, e: Enemy) => string | undefined;
+  /** Kinds on the field with no player behind them, left out of the plan's Champions (the Crypt's graves). */
+  notChampions?: EnemyKind[];
+  /** The builder's "no bucket" note when the finisher's target is one of its objects (a grave, a charge, a chest…). */
+  noBucketNote?: (g: Game, target: Enemy) => string | undefined;
+  /** The objective's projected hit and points from the horde's turn after your play, for its MinionPanel. */
+  objectiveProjection?: (horde: NonNullable<Sim['horde']>) => { d: number; pts: number };
+  /** Horde-call lines that go in the objective's row besides those aimed at the objective and pillage (the Raid's Rally once the gate is down). */
+  objectiveLine?: (x: HordeLine) => boolean;
+  /** A called-play actor's lines that belong to the encounter's own rows, not the called play's (the Troll's Rampage, the Crypt's Death Bolt…). */
+  outsideCall?: (x: HordeLine) => boolean;
+  /** Added when your play leaves no one to run the horde's play (the Raid: the Chieftain won't strike from out of reach). */
+  noPlayNote?: (g: Game) => string | undefined;
+  /** The Play designer's preview: the enemies to try a play against (the first is the default), the board it sets, and a note on a target. */
+  designer?: { vs: EnemyKind[]; setup?: (g: Game) => void; note?: (kind: EnemyKind) => string | undefined };
+  /** The Menu's tuning fields for this encounter's own settings. */
+  tuning?: TuningField[];
+  /**
+   * Its pieces of the Guide's shared Rules entries: who has Armor and Dodge, more defenses, what your defense can't stop
+   * (a phrase joined with the others), the objective in a phrase ("the ritual in the Crypt"), and what Hard adds.
+   */
+  rules?: { armor?: string; dodge?: string; defenses?: string; unstoppable?: string; objective?: string; hard?: string };
   /** The minions' panel under the enemy cards (the Lair's kobolds by chest), in place of the Raid's ram crew. */
   MinionPanel?: (props: {
     game: Game;

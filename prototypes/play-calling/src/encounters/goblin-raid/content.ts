@@ -171,5 +171,13 @@ export const RAID_CONTENT: EncounterContent<'goblin-horde', RaidPath> = {
   info: RAID_INFO,
   plays: RAID_PLAYS,
   playbook: RAID_PLAYBOOK,
-  words: { name: 'Goblin Raid', nameIn: 'Goblin Raid', minionJob: 'crew the ram', toObjective: 'to the ram', objective: 'ram', minionScore: 'pillage' },
+  words: {
+    name: 'Goblin Raid',
+    nameIn: 'Goblin Raid',
+    minionJob: 'crew the ram',
+    toObjective: 'to the ram',
+    onObjective: 'on the ram',
+    objective: 'ram',
+    minionScore: 'pillage',
+  },
 };

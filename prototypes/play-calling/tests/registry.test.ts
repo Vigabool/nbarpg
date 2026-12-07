@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS, PLANS, encounterHorde, encounterWords, enemyInfo, hordePlays, planPlay, suggestedPlaybook, ENEMY_INFO } from '../src/content';
 import { encounterDef } from '../src/encounters';
+import { DEFAULT_TUNING } from '../src/engine';
 import { encounterUI } from '../src/encounters/ui';
 
 describe('the encounter registry', () => {
@@ -63,6 +64,12 @@ describe('the encounter registry', () => {
       }
       if (statScale) expect(Math.min(statScale.hp, statScale.damage)).toBeGreaterThan(0);
     });
+  });
+
+  it('gives the Menu tuning fields that name real settings, each once', () => {
+    const keys = ENCOUNTERS.flatMap((id) => (encounterUI(id)?.tuning ?? []).map((f) => f.k));
+    for (const k of keys) expect(DEFAULT_TUNING, `${k} is a setting`).toHaveProperty(k);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('gives every bot plan its own id', () => {

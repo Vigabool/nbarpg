@@ -1,8 +1,11 @@
 /** The horde-call board's shared pieces: its lines and rows, and the predicates that read the lines' tags. */
 import type { ReactNode } from 'react';
-import { CLASS_INFO } from './content';
+import { CLASS_INFO, type Tier } from './content';
 import type { Game } from './engine';
 import type { DisabledWhat, HeldWhat, Tag, TagOf } from './events';
+
+/** A tier in a word: Cold, Average, Good, Great, Elite. */
+export const tierLabel = (t: Tier) => t[0].toUpperCase() + t.slice(1);
 
 export const isToll = (t: Tag) => t.ev === 'hit' && t.how === 'toll';
 export const isBolt = (t: Tag) => (t.ev === 'hit' && t.how === 'Death Bolt') || (t.ev === 'held' && t.what === 'bolt');

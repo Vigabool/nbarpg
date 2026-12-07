@@ -642,4 +642,26 @@ export const lairUI: EncounterUI = {
         ]
       : [],
   finalStatus: (g) => (g.lair?.slain ? `final (the Dragon is slain after ${g.possession} of 12)` : undefined),
+  cardLine: (g, e) =>
+    e.kind === 'chest'
+      ? chestLocked(g, e)
+        ? `Locked: ${guardsOf(g, e).length} kobold guard${guardsOf(g, e).length > 1 ? 's' : ''}`
+        : `Open it: +${g.tuning.chestPoints} and ${g.tuning.chestGold} gold`
+      : e.kind === 'trap'
+        ? `Springs on your finisher · ${e.trapDmg ?? 0}`
+        : e.kind === 'vent'
+          ? `Erupts every ${g.tuning.ventEvery} turns · ${e.trapDmg ?? 0}`
+          : e.kind === 'gorger'
+            ? `Swallows the biggest meal · digests ${e.damage}`
+            : e.kind === 'mimic'
+              ? 'A chest with teeth'
+              : undefined,
+  objectBar: (e) => e.kind === 'chest',
+  notChampions: ['chest', 'vent', 'trap'],
+  noBucketNote: (g, e) =>
+    e.kind === 'chest'
+      ? `No bucket: a chest is treasure. Opening it scores ${g.tuning.chestPoints} and ${g.tuning.chestGold} gold.`
+      : e.kind === 'trap' || e.kind === 'vent'
+        ? `No bucket for a trap: disarming it scores 1.`
+        : undefined,
 };

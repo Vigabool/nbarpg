@@ -463,4 +463,31 @@ export const cryptUI: EncounterUI = {
     </>
   ),
   headline: (_g, won) => (won ? 'The crypt is sealed.' : 'The dead walk free.'),
+  cardLine: (g, e, n) =>
+    e.kind === 'grave'
+      ? graveForecast(g)
+        ? n > 1
+          ? 'Each raises a skeleton every turn'
+          : 'Raises a skeleton every turn'
+        : 'Quiet now'
+      : e.kind === 'phylactery'
+        ? 'Holds his soul · holy only'
+        : undefined,
+  // Open graves are identical: one card with a count.
+  cardGroup: { kind: 'grave', name: (n) => `${n} open graves` },
+  untargetable: (g, e) => (e.necro && warded(g) ? `Warded: ${wardCount(g)} skeletons guard him` : undefined),
+  notChampions: ['grave', 'phylactery'],
+  noBucketNote: (_g, e) => (e.kind === 'grave' ? 'No bucket for a grave: consecrating it scores 3.' : undefined),
+  objectiveProjection: (horde) => {
+    const lines = horde.lines.filter((x) => x.target === 'gate');
+    return { d: 0, pts: lines.reduce((s, x) => s + (x.pts ?? 0), 0) };
+  },
+  outsideCall: (x) => x.tag.ev === 'absorb' || isBolt(x.tag) || isWail(x.tag) || isHeld(x.tag, 'wail'),
+  tuning: [{ k: 'skeletonHp', label: 'Skeleton HP (Crypt)', step: 1 }],
+  rules: {
+    defenses: 'In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
+    unstoppable: 'the ritual, the Death Bolt and the Wail',
+    objective: 'the ritual in the Crypt',
+    hard: 'the Crypt’s ritual scores 1 more a turn',
+  },
 };

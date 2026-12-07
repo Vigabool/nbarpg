@@ -4,7 +4,7 @@ import { freeGoblins, huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter
 import { CLASS_INFO, enemyInfo } from '../../content';
 import { onKind } from '../../firsts';
 import { rules } from '../../../../../src/rules';
-import { heroHit, isEvDisabled, isGate, isHeld, isToll, type CallRow, type HordeLine } from '../../board';
+import { heroHit, isEvDisabled, isGate, isHeld, isToll, tierLabel, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../App';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
@@ -565,4 +565,68 @@ export const raidUI: EncounterUI = {
   headline: (_g, won) => (won ? 'The heroes hold the city.' : 'The goblins take the city.'),
   objectiveRow: raidObjectiveRow,
   laterRows: raidLaterRows,
+  cardLine: (g, e) =>
+    e.kind === 'charge'
+      ? `Blows next turn · ${e.gateDmg ?? 0} to the gate`
+      : e.sapper
+        ? `Sapper · ${tierLabel(e.tier!)}`
+        : e.kind === 'brute'
+          ? `Taunt · ${tierLabel(e.tier!)}`
+          : e.kind === 'firebomber'
+            ? `Firepot ${g.tuning.fbSplash} to all · ${tierLabel(e.tier!)}`
+            : e.kind === 'wolf'
+              ? 'Outrider · Dodge'
+              : undefined,
+  untargetable: (_g, e) => (e.aloof ? 'Out of reach: he comes in when the horde calls him as its finisher' : undefined),
+  noBucketNote: (_g, e) => (e.kind === 'charge' ? 'No bucket for a charge: defusing it scores 1 and saves the gate.' : undefined),
+  objectiveProjection: (horde) => {
+    const gate = horde.lines.filter((x) => x.target === 'gate');
+    const hit = gate.find((x) => x.tag.ev === 'gate' && x.tag.by === 'ram');
+    return { d: hit?.tag.ev === 'gate' ? hit.tag.dmg : 0, pts: gate.reduce((s, x) => s + (x.pts ?? 0), 0) };
+  },
+  // Once the gate is down, a Rally's goblins go to the pillage.
+  objectiveLine: (x) => x.tag.ev === 'summon' && !!x.tag.rally && !!x.game.siege?.gate.breached,
+  outsideCall: (x) => (x.tag.ev === 'hit' && x.tag.how === 'Rampage') || isEvDisabled(x.tag, 'rampage'),
+  noPlayNote: (g) =>
+    g.enemies.some((e) => e.aloof && e.hp > 0)
+      ? ' The Chieftain won’t strike from out of reach: next turn the horde calls him as its finisher, and he comes into reach.'
+      : undefined,
+  // The whole horde on the floor and four goblins on the ram, so the Troll's toll is in play.
+  designer: {
+    vs: ['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'goblin'],
+    setup: (g) => {
+      g.enemies.filter((e) => e.kind === 'goblin').forEach((gb, i) => (gb.onRam = i < 4));
+    },
+    note: (k) => (k === 'chieftain' || k === 'ogre' ? ' The Troll hits the finisher back (the toll).' : undefined),
+  },
+  tuning: [
+    { k: 'gateHp', label: 'Gate HP', step: 5 },
+    { k: 'goblinHp', label: 'Goblin HP', step: 1 },
+    { k: 'sapperHp', label: 'Sapper HP', step: 1 },
+    { k: 'chargeGate', label: 'Charge gate damage', step: 1 },
+    { k: 'sapperReplant', label: 'Sapper replants every (turns)', step: 1 },
+    { k: 'boltGate', label: 'Earthquake gate damage', step: 1 },
+    { k: 'trollHp', label: 'Troll HP ×', step: 0.25 },
+    { k: 'tollMult', label: 'Troll toll × its hit', step: 0.1 },
+    { k: 'tollEnablers', label: 'Enablers pay the toll (1 = on)', step: 1 },
+    { k: 'rampageMult', label: 'Berserk Rampage × its hit', step: 0.1 },
+    { k: 'trollSure', label: 'Dodge can’t avoid the Troll (1 = on)', step: 1 },
+    { k: 'chiefAloof', label: 'Chieftain out of reach until called (1 = on)', step: 1 },
+    { k: 'brute', label: 'Bugbear Brute in Q2 (1 = on)', step: 1 },
+    { k: 'bruteEarly', label: 'Brute comes when the hitters fall (1 = on)', step: 1 },
+    { k: 'huntStar', label: 'Second half: hunt your top scorer (1 = on)', step: 1 },
+    { k: 'firebomber', label: 'Goblin Firebomber in Q2 (1 = on)', step: 1 },
+    { k: 'fbSplash', label: 'Firepot damage to every hero', step: 1 },
+    { k: 'huntBonus', label: 'Hit on the top scorer: extra points', step: 1 },
+    { k: 'breachBonus', label: 'Gate falls: points', step: 1 },
+    { k: 'wolfRiders', label: 'Wolf Riders at halftime', step: 1 },
+  ],
+  rules: {
+    armor: 'the Chieftain has 2',
+    dodge: 'the Sharpshooter',
+    defenses:
+      'The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once (Dodge can’t avoid it); Disable the Troll to skip it, or Taunt it to send the hit to the Warrior.',
+    unstoppable: 'the siege on the gate, the Troll’s toll and Rampage',
+    objective: 'the siege on the gate in the Goblin Raid',
+  },
 };

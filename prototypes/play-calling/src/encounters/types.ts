@@ -203,6 +203,8 @@ export interface EncounterWords {
   minionsLabel?: string;
   /** Where arriving minions go, in the wave banner ("to the ram"), when they take up the objective there. */
   toObjective?: string;
+  /** A minion on the objective, in the screen reader's words for its button ("on the ram"). */
+  onObjective?: string;
   /** The log's words for the objective's points and the minions' own points (ram and pillage). */
   objective: string;
   minionScore: string;
