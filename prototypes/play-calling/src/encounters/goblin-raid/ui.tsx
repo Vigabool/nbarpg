@@ -1,6 +1,7 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
-import { freeGoblins, huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { freeGoblins } from './rules';
 import { CLASS_INFO, enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
 import { rules } from '../../../../../src/rules';

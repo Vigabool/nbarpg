@@ -11,8 +11,8 @@ import {
   playAvailable,
   runPossession,
   startSecondHalf,
-  wardCount,
 } from '../src/engine';
+import { wardCount } from '../src/encounters/crypt/rules';
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { setWeek, type WeekData } from '../src/week';
 const full = loadSeasonFile('2025-26');
