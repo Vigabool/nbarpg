@@ -131,6 +131,8 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
       for (const page of [Offense, Defense, Compact]) h.update(text(renderToStaticMarkup(createElement(page, { r: replay }))));
       const state = legacyState(g);
       delete state.tuning;
+      // Game.log (removed Dec 7) was written and never shown: left out, so --base matches a commit that still has it.
+      delete state.log;
       h.update(canonical(state));
     },
   });

@@ -117,11 +117,13 @@ function checkTags(id: string, frames: Frame[][], g: Game) {
 
 const sha = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 
-/** Everything else in the game state (minus tuning, checked once per game), as a checksum (see state-view.ts). */
+/** Everything else in the game state (minus tuning, checked once per game, and the old log), as a checksum (see state-view.ts). */
 function coreDigest(g: Game): string {
   const core = legacyState(g);
   for (const k of ENC_FIELDS) delete core[k];
   delete core.tuning;
+  // Game.log (removed Dec 7): written and never shown, so it's left out of the checksum.
+  delete core.log;
   return createHash('sha256').update(canonical(core)).digest('hex').slice(0, 16);
 }
 
