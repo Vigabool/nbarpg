@@ -69,10 +69,7 @@ export const crypt: EncounterDef = {
     reknit(g, frames);
     for (const e of g.enemies) if (e.intangible) e.solid = false;
     // The Wight's bounty runs out at the end of Q1.
-    if (g.crypt!.bounty === 'open' && g.possession === 2) {
-      g.crypt!.bounty = 'lost';
-      g.log.push({ t: 'The Wight bounty expires.', side: 'info' });
-    }
+    if (g.crypt!.bounty === 'open' && g.possession === 2) g.crypt!.bounty = 'lost';
     return pilesRise(g, frames);
   },
   returns: wraithReturns,

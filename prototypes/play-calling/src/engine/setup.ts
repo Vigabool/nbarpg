@@ -167,7 +167,6 @@ export function newGame(week: WeekData, tuning: Tuning = DEFAULT_TUNING, difficu
     nextId: id,
     last: { crewDowns: {}, clericHealed: 0 },
     stats,
-    log: [],
     blocked: false,
     encounter: enc,
     oppFg: opponentsFg(week),
@@ -228,7 +227,6 @@ export function arrive(g: Game) {
     }
   g.wave = null;
   if (came.length && g.possession > 0) {
-    g.log.push({ t: `Quarter ${q}: new arrivals take the floor.`, side: 'info' });
     const gobs = came.filter((e) => e.kind === 'minion');
     g.wave = {
       quarter: q,

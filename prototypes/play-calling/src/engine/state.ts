@@ -125,12 +125,6 @@ export interface Stats {
   };
 }
 
-export interface LogLine {
-  t: string;
-  side: 'party' | 'horde' | 'info';
-  pts?: number;
-}
-
 /** The quarter's scheduled arrivals, shown as a banner on the possession they land. */
 export interface Wave {
   quarter: number;
@@ -157,7 +151,6 @@ export interface Game extends EncounterGame {
   nextId: number;
   last: { crewDowns: Partial<Record<Cls, number>>; clericHealed: number };
   stats: Stats;
-  log: LogLine[];
   /** An Elite Protect has blocked a hit this enemy turn. */
   blocked: boolean;
   encounter: Encounter;

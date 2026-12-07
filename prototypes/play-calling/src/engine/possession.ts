@@ -30,12 +30,9 @@ export function runPossession(g0: Game, play: Play, primaryId: string, defense: 
       side: 'info',
       tag: { ev: 'scouted' },
     });
-  const startScore = g.score.party;
-
   const ctx: StepCtx = { g, frames, rec, carry: emptyCarry(), scouted, playId: play.id };
   play.steps.forEach((step, i) => doStep(ctx, step, i, primaryId));
 
-  g.log.push({ t: `${play.name}: +${g.score.party - startScore}`, side: 'party', pts: g.score.party - startScore });
   g.lastPlayId = play.id;
   // Exposed fades at the end of the possession (a Mark lasts one more).
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
@@ -53,7 +50,6 @@ export function runPossession(g0: Game, play: Play, primaryId: string, defense: 
 export interface Live {
   ctx: StepCtx;
   steps: PlayStep[];
-  startScore: number;
 }
 
 /** Starts a possession the player builds step by step. `playId` credits the calls and points to a saved play the steps match (halftime's play stats); otherwise they go to 'live'. */
@@ -62,7 +58,7 @@ export function beginLive(g0: Game, playId = 'live'): Live {
   g.last = { crewDowns: {}, clericHealed: 0 };
   g.stats.plays[playId] ??= { calls: 0, pts: 0 };
   g.stats.plays[playId].calls += 1;
-  return { ctx: { g, frames: [], rec: true, carry: emptyCarry(), scouted: false, playId }, steps: [], startScore: g.score.party };
+  return { ctx: { g, frames: [], rec: true, carry: emptyCarry(), scouted: false, playId }, steps: [] };
 }
 
 export function liveStep(l0: Live, step: PlayStep, targetId?: string, picks?: string[]): Live {
@@ -76,7 +72,7 @@ export function liveStep(l0: Live, step: PlayStep, targetId?: string, picks?: st
 export function liveStepFast(l: Live, step: PlayStep, targetId?: string, picks?: string[]): Live {
   const ctx: StepCtx = { ...l.ctx, g: clone(l.ctx.g), frames: [], rec: false, carry: { ...l.ctx.carry } };
   doStep(ctx, step, l.steps.length, targetId ?? picks?.[0] ?? onField(ctx.g)[0]?.id ?? '', picks);
-  return { ctx, steps: [...l.steps, step], startScore: l.startScore };
+  return { ctx, steps: [...l.steps, step] };
 }
 
 /** What a step would do, without recording it. */
@@ -113,7 +109,6 @@ export function finishLive(l: Live, defense: Defense, opts: { preview?: boolean 
   const last = l.steps[l.steps.length - 1];
   if (!last || !isFinisher(MOVE[last.move]))
     frames.push({ game: snapshot(g), text: 'Shot-clock violation: the possession ends without a shot.', side: 'info', tag: { ev: 'shot-clock' } });
-  g.log.push({ t: `Live possession: +${g.score.party - l.startScore}`, side: 'party', pts: g.score.party - l.startScore });
   g.lastPlayId = null;
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
   const inPlay = new Set(l.steps.map((s) => s.cls));

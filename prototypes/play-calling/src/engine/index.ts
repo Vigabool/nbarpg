@@ -20,7 +20,6 @@ export {
   type Adjustment,
   type Defense,
   type Stats,
-  type LogLine,
   type Wave,
   type Game,
   type Frame,

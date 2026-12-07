@@ -240,14 +240,8 @@ export function cryptHalftime(g: Game) {
       lich.hp = lich.maxHp;
       lich.player = necro.player ?? lich.player;
       g.crypt!.ritual.phase = 'lich';
-      g.log.push({ t: 'The ritual completes: the Necromancer rises as the Lich.', side: 'horde' });
     }
   }
   // The Crypt: the open graves sink at halftime, so closing them only scores in the first half.
-  if (g.tuning.graveSink) {
-    const open = g.enemies.filter((e) => e.kind === 'grave' && e.hp > 0).length;
-    if (open)
-      g.log.push({ t: `The ${open === 1 ? 'open grave sinks' : `${open} open graves sink`} into the earth: no more points for closing them.`, side: 'info' });
-    g.enemies = g.enemies.filter((e) => e.kind !== 'grave');
-  }
+  if (g.tuning.graveSink) g.enemies = g.enemies.filter((e) => e.kind !== 'grave');
 }
