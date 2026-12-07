@@ -3,7 +3,7 @@
  * when the reference was recorded, with the keys sorted. A refactor that moves or renames a field maps it back here,
  * so a pure refactor still matches; one that changes play changes the values, which still shows.
  */
-import { opponentsFg, ramDamageFromFg, type Game } from '../src/engine';
+import { opponentsFg, ramDamageFromFg, type Game, type Tuning } from '../src/engine';
 import type { Tag } from '../src/events';
 
 /**
@@ -26,12 +26,34 @@ export function legacyState(g: Game): Record<string, unknown> {
     void [ramBase, ramBonus, chieftainTurns];
     out.siege = s;
   }
+  // Renamed (Dec 7): an enemy's `onRam` is `onObjective`, the minions' kind 'goblin' is 'minion', the wave's `onRam`
+  // is `onObjective`, and the horde's `gate` points are `objective`.
+  out.enemies = g.enemies.map((e) => renamed(e as unknown as Record<string, unknown>, ENEMY_KEYS, true));
+  if (g.wave) out.wave = renamed(g.wave as unknown as Record<string, unknown>, ENEMY_KEYS);
+  out.stats = { ...g.stats, horde: renamed(g.stats.horde as unknown as Record<string, unknown>, SPLIT_KEYS) };
   return out;
 }
 
-/** A tag, with renamed fields back under their recorded names. */
+const ENEMY_KEYS: Record<string, string> = { onObjective: 'onRam' };
+const SPLIT_KEYS: Record<string, string> = { objective: 'gate' };
+const TUNING_KEYS: Record<string, string> = { minionHp: 'goblinHp' };
+const kindOf = (k: unknown) => (k === 'minion' ? 'goblin' : k);
+
+/** An object with its keys renamed in place (the order kept), and its `kind` mapped back if `kind` is set. */
+function renamed(o: Record<string, unknown>, keys: Record<string, string>, kind = false): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [keys[k] ?? k, kind && k === 'kind' ? kindOf(v) : v]));
+}
+
+/** A tag, with renamed fields back under their recorded names (the order kept: check:random hashes it as it stands). */
 export function legacyTag(t: Tag): unknown {
-  return t;
+  return Object.fromEntries(
+    Object.entries(t).map(([k, v]) => [k, k === 'split' && v ? renamed(v as Record<string, unknown>, SPLIT_KEYS) : k === 'kind' ? kindOf(v) : v]),
+  );
+}
+
+/** The tuning, with renamed settings back under their recorded names (the order kept). */
+export function legacyTuning(t: Tuning): Record<string, unknown> {
+  return renamed(t as unknown as Record<string, unknown>, TUNING_KEYS);
 }
 
 /** JSON with every object's keys sorted, so where a field sits doesn't change the hash. */

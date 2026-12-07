@@ -3,7 +3,7 @@
  * possession summary's Defense page and in its compact summary (summary.tsx). The shared kinds are worded there; an
  * encounter's kinds are worded in its folder, and a kind with no words shows its own text, as the frame wrote it.
  */
-import { CLASS_INFO, type Cls } from '../content';
+import { CLASS_INFO, short, type Cls } from '../content';
 import type { Box, Row } from '../summary';
 
 export interface TagWords<T> {
@@ -22,7 +22,7 @@ export type EncounterTagWords<T extends { ev: string }> = { [E in T['ev']]: TagW
 
 /** A hero's name from their class ("Warrior"). */
 export const heroName = (c: Cls) => CLASS_INFO[c].name;
-/** An enemy's name without "Goblin " ("Chieftain"). */
-export const short = (name: string) => name.replace('Goblin ', '');
+/** An enemy's short name ("Chieftain"): see `short` in content.ts. */
+export { short };
 /** "s" unless it's one. */
 export const s = (n: number) => (n === 1 ? '' : 's');

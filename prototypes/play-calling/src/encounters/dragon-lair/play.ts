@@ -135,7 +135,7 @@ export function afterTakedown(g: Game, e: Enemy, by: Cls): string {
   let text = '';
   // The Dragon's Lair: takedowns make noise; guards taken down provoke Stop, Thief!; a Wyrmling down drops its haul.
   if (g.lair && !isObject(e) && e.kind !== 'dragon' && e.kind !== 'gorger' && quarterOf(g.possession) <= 2)
-    g.lair.meals = (g.lair.meals ?? 0) + (e.kind === 'goblin' ? 1 : 2);
+    g.lair.meals = (g.lair.meals ?? 0) + (e.kind === 'minion' ? 1 : 2);
   if (g.lair?.gorger && e.kind === 'gorger') g.lair.gorger.downAt = g.possession;
   if (g.lair && e.kind === 'gorger' && e.inside) {
     const h = g.heroes[e.inside];
@@ -144,8 +144,8 @@ export function afterTakedown(g: Game, e: Enemy, by: Cls): string {
     e.inside = undefined;
   }
   if (g.lair && !isObject(e) && e.kind !== 'dragon') {
-    makeNoise(g, e.kind === 'goblin' ? g.tuning.noiseKobold : g.tuning.noiseChampion, e.kind === 'goblin' ? 'kobold' : 'guardian');
-    if (e.kind === 'goblin' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+    makeNoise(g, e.kind === 'minion' ? g.tuning.noiseKobold : g.tuning.noiseChampion, e.kind === 'minion' ? 'kobold' : 'guardian');
+    if (e.kind === 'minion' && e.guardOf) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
     if (e.carrying) {
       g.lair.loot += e.carrying;
       text += ` and drops the ${e.carrying} gold it was carrying`;

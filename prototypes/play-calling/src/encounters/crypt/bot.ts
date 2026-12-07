@@ -13,7 +13,7 @@ export function cryptValue(g: Game, game: Game, path?: BotPath): number {
   // closed graves stop raising more, and taking him down stops the clock; the phylactery matters after.
   const left = Math.max(0, 6 - g.possession);
   const openGraves = (x: Game) => onField(x).filter((e) => e.kind === 'grave').length;
-  const standing = (x: Game) => onField(x).filter((e) => e.kind === 'goblin').length;
+  const standing = (x: Game) => onField(x).filter((e) => e.kind === 'minion').length;
   let objective = 0;
   if (path === 'lich') {
     // Preparing for the Lich: the guard and graves don't matter (skeletons are just their takedown points);

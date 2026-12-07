@@ -6,7 +6,7 @@ import {
   clone,
   hordeHit,
   disabledTag,
-  goblin,
+  minion,
   onField,
   quarterOf,
   sanctuaryHolds,
@@ -31,10 +31,10 @@ function wolfTurn(g: Game, frames: Frame[]) {
     return;
   }
   if (!wolfRaiding(g)) {
-    const before = g.stats.horde.gate;
+    const before = g.stats.horde.objective;
     if (hitGate(g, n * g.tuning.wolfGate, frames, `🐺 ${who} ${n === 1 ? 'torches' : 'torch'} the gate for {d}`, 0, false, { by: 'wolves', riders: n }))
-      addSplit(frames, { wolves: g.stats.horde.gate - before });
-    g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + g.stats.horde.gate - before;
+      addSplit(frames, { wolves: g.stats.horde.objective - before });
+    g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + g.stats.horde.objective - before;
     return;
   }
   const pts = n * g.tuning.wolfRaid;
@@ -69,7 +69,7 @@ function hitGate(
   if (gateOf(g).hp <= 0) {
     gateOf(g).breached = true;
     t += `. The gate falls: +${g.tuning.breachBonus}, and the goblins pour into the city`;
-    for (const e of onField(g)) e.onRam = false;
+    for (const e of onField(g)) e.onObjective = false;
     // The siege is over: unexploded charges no longer matter.
     for (const c of charges(g)) {
       c.hp = 0;
@@ -78,7 +78,7 @@ function hitGate(
   }
   pts = Math.max(0, pts);
   g.score.horde += pts;
-  g.stats.horde.gate += pts;
+  g.stats.horde.objective += pts;
   if (fuse) g.stats.horde.fuses = (g.stats.horde.fuses ?? 0) + pts;
   frames.push({
     game: clone(g),
@@ -86,7 +86,7 @@ function hitGate(
     side: 'horde',
     target: 'gate',
     pts: pts || undefined,
-    tag: { ev: 'gate', ...what, dmg: d, gateFalls: gateOf(g).breached, split: pts ? { gate: pts } : {} },
+    tag: { ev: 'gate', ...what, dmg: d, gateFalls: gateOf(g).breached, split: pts ? { objective: pts } : {} },
   });
   return pts;
 }
@@ -114,7 +114,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     }
     sp.fuse = g.tuning.sapperReplant;
     const c: Enemy = {
-      ...goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession)),
+      ...minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession)),
       kind: 'charge',
       name: enemyInfo('charge').name,
       maxHp: g.tuning.chargeHp,
@@ -175,7 +175,7 @@ export function raidObjective(g: Game, t: TurnCtx) {
   // The siege: charges, Sappers, the Shaman's Earthquake and the ram on the gate; once it falls, the pillage.
   else if (!gateOf(g).breached) siegeTurn(g, ramBoost, frames);
   else {
-    const pillagers = onField(g).filter((e) => e.kind === 'goblin' && !e.summonedThisTurn);
+    const pillagers = onField(g).filter((e) => e.kind === 'minion' && !e.summonedThisTurn);
     const pts = g.tuning.pillageCap > 0 ? Math.min(g.tuning.pillageCap, pillagers.length) : pillagers.length;
     if (pts) {
       g.score.horde += pts;
@@ -196,10 +196,10 @@ export function raidObjective(g: Game, t: TurnCtx) {
 export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
   const who = by.name;
   for (let i = 0; i < n; i++) {
-    const e = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter);
+    const e = minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter);
     e.arrived = true;
     e.summonedThisTurn = true;
-    e.onRam = !gateOf(g).breached && crew(g).length < g.tuning.ramCap;
+    e.onObjective = !gateOf(g).breached && crew(g).length < g.tuning.ramCap;
     g.enemies.push(e);
   }
   const rally = by.kind === 'chieftain';

@@ -11,7 +11,7 @@ export type RaidPath = 'gate' | 'behead' | 'troll' | 'street';
 
 /** The Goblin Raid's cast. */
 export const RAID_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
+  minion: {
     name: 'Goblin',
     icon: '👺',
     job: 'Pushes the ram: each one pushing adds a quarter of its hit on the gate. Once the gate falls, every goblin on the field pillages for 1 a turn. A finisher that only hits goblins scores no bucket, just their takedowns.',
@@ -174,6 +174,7 @@ export const RAID_CONTENT: EncounterContent<'goblin-horde', RaidPath> = {
   words: {
     name: 'Goblin Raid',
     nameIn: 'Goblin Raid',
+    namePrefix: 'Goblin ',
     minionJob: 'crew the ram',
     toObjective: 'to the ram',
     onObjective: 'on the ram',

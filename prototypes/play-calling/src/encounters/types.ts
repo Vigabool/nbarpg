@@ -183,7 +183,7 @@ export interface EncounterContent<Id extends string = string, Path extends strin
   guidedShort?: string;
   /** Added to the fire moves' action (in the Lair, dragonkin take half). */
   fireNote?: string;
-  /** Its words on screen and in the log. Its minions' word is its cast's 'goblin' (Goblin, Skeleton, Kobold). */
+  /** Its words on screen and in the log. Its minions' word is its cast's `minion` (Goblin, Skeleton, Kobold). */
   words: EncounterWords;
   /** A damage multiplier shown on move cards (the Crypt: holy damage from the Cleric and fire ×1.5 against the dead). */
   bonusDamage?: { v: string; cls: Cls; clsCap: string; moves: string[]; movesCap: string };
@@ -211,6 +211,8 @@ export interface EncounterWords {
   /** Its name ("The Crypt"), and in a sentence ("the Crypt"). */
   name: string;
   nameIn: string;
+  /** The word its enemies' names start with, left off where a short name fits ("Goblin ": the Chieftain). */
+  namePrefix?: string;
   /** What its minions do, on the plan's minion card ("crew the ram"). */
   minionJob: string;
   /** The ? help's name for the minions' panel (default "Minions"). */

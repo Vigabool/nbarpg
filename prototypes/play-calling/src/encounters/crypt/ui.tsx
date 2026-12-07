@@ -1,7 +1,7 @@
 /** The Crypt on screen: the ritual's board row and rows, the objectives, the ritual panel, the plan's objective tiles, the scouting report, the builder's notes and the rest. */
 import type { ReactNode } from 'react';
 import { DEFAULT_TUNING, onField, type Enemy, type Game, type Tuning } from '../../engine';
-import { enemyInfo } from '../../content';
+import { enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
@@ -20,7 +20,7 @@ function cryptNotes(g: Game, after: Game, primary: string | undefined, ctx: { fi
   const crumbled = piles(after).length - piles(g).length;
   const destroyed = after.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
   if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
-  const wounded = after.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
+  const wounded = after.enemies.filter((e) => e.kind === 'minion' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
   if (g.tuning.reknit && wounded > 0)
     notes.push({
       t: `${wounded} skeleton${wounded > 1 ? 's' : ''} wounded but standing: ${wounded > 1 ? 'they reknit' : 'it reknits'} to full at the end of the turn.`,
@@ -107,7 +107,7 @@ function cryptLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: 
   const rows: CallRow[] = [];
   const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
   const val = (ls: HordeLine[]) => (horde ? `+${pts(ls)}` : undefined);
-  const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
+  const name = (id?: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? 'The horde';
   // The Crypt: the Wight's cast and the Lich's Death Bolt.
   const w = onField(g).find((e) => e.wight);
   if (w) {
@@ -201,7 +201,7 @@ function cryptLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: 
 function cryptChips(g: Game, e: Enemy): { t: string; c: string }[] {
   const out: { t: string; c: string }[] = [];
   if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
-  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
+  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'minion') out.push({ t: '💀 Restless', c: 'cont' });
   if (e.wight && !e.disabled) out.push({ t: '🧟 Unholy Vigor', c: 'cont' });
   if (e.absorbed !== undefined) out.push({ t: `🦴 ${e.absorbed} absorbed · hits ${e.damage}`, c: 'cont' });
   if (e.kind === 'grave' || e.kind === 'phylactery') out.push({ t: 'Holy only', c: 'cont' });
@@ -220,7 +220,7 @@ function RitualPanel(props: {
   projected?: { d: number; pts: number };
 }) {
   const { game: g, field, stacks, stack, projected } = props;
-  const ram = field.filter((e) => e.kind === 'goblin' && e.onRam);
+  const ram = field.filter((e) => e.kind === 'minion' && e.onObjective);
   return (
     <div className="panel goblins">
       <div className="gob-head">

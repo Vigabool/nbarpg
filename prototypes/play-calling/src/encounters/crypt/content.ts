@@ -12,7 +12,7 @@ export type CryptPath = 'break' | 'lich' | 'moon' | 'takedown';
 
 /** The Crypt's cast: the same roles as the Goblin Raid's, with the dead's own rules. */
 export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
+  minion: {
     name: 'Skeleton',
     icon: '💀',
     job: 'Guards the Necromancer: while 3 or more skeletons stand, he can’t be hit. Once the ritual is over, the skeletons still standing score (the loose dead).',

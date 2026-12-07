@@ -13,7 +13,7 @@ export interface PointSplit {
   /** The horde: hits on heroes, hero takedowns, the objective (ram, charges, Earthquake, ritual, snore), pillage and loose dead. */
   hits?: number;
   heroTakedowns?: number;
-  gate?: number;
+  objective?: number;
   pillage?: number;
   breath?: number;
   traps?: number;

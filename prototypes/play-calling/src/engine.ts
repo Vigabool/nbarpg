@@ -25,6 +25,7 @@ import {
   enemyInfo,
   hordePlays,
   isEncounter,
+  short,
 } from './content';
 import { getWeek, type WeekLine } from './week';
 import type { DisabledWhat, PointSplit, Tag } from './events';
@@ -104,7 +105,8 @@ export type { TurnCtx } from './encounters';
 
 export interface Tuning {
   gateHp: number;
-  goblinHp: number;
+  /** The minions' HP, where the encounter doesn't set its own (the Goblin Raid's goblins). */
+  minionHp: number;
   /** The Crypt's skeletons (each minion type has its own HP). */
   skeletonHp: number;
   shotPoints: number;
@@ -341,7 +343,7 @@ export interface Tuning {
 }
 export const DEFAULT_TUNING: Tuning = {
   gateHp: 70,
-  goblinHp: 9,
+  minionHp: 9,
   skeletonHp: 7,
   shotPoints: 2,
   championPoints: 4,
@@ -528,7 +530,7 @@ export interface Enemy extends EncounterEnemy {
   armor: number;
   points: number;
   boss: boolean;
-  onRam: boolean;
+  onObjective: boolean;
   quarter: number;
   arrived: boolean;
   taunted: boolean;
@@ -577,11 +579,11 @@ export interface Stats {
   heroes: Record<Cls, { pts: number; ast: number; stops: number; touches: number; dmg: number }>;
   plays: Record<string, { calls: number; pts: number }>;
   party: { shots: number; takedowns: number; objectives: number; stops: number };
-  /** gate: the objective's points (the ram on the gate, or the Crypt's Ritual). */
+  /** objective: the horde's points from its objective (the ram on the gate, the Crypt's Ritual, the Dragon's snore). */
   horde: {
     hits: number;
     takedowns: number;
-    gate: number;
+    objective: number;
     pillage: number;
     turnovers: number;
     toll?: number;
@@ -605,7 +607,7 @@ export interface LogLine {
 export interface Wave {
   quarter: number;
   goblins: number;
-  onRam: number;
+  onObjective: number;
   others: string[];
 }
 
@@ -681,7 +683,7 @@ export function statSnap(g: Game): Required<PointSplit> {
     objectives: p.objectives,
     hits: h.hits,
     heroTakedowns: h.takedowns,
-    gate: h.gate,
+    objective: h.objective,
     pillage: h.pillage,
     breath: h.breath ?? 0,
     traps: h.traps ?? 0,
@@ -798,7 +800,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       points: c.boss ? tuning.bossPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
-      onRam: false,
+      onObjective: false,
       quarter: 0,
       arrived: false,
       taunted: false,
@@ -833,7 +835,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   const q2 = Math.round(goblins * 0.35);
   const enemies: Enemy[] = [...champs];
   // They come in three waves, unless the encounter has them all from tip-off (the Crypt's skeletons stand guard).
-  for (let i = 0; i < goblins; i++) enemies.push(goblin(`e${id++}`, tuning, def.minionsAtTipOff ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
+  for (let i = 0; i < goblins; i++) enemies.push(minion(`e${id++}`, tuning, def.minionsAtTipOff ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
   // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger; the Crypt: the open graves and the phylactery).
   def.addEnemies?.({ enemies, champs, seed, tuning, enc, newId: () => `e${id++}` });
 
@@ -841,7 +843,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     heroes: Object.fromEntries(CLASSES.map((c) => [c, { pts: 0, ast: 0, stops: 0, touches: 0, dmg: 0 }])) as Stats['heroes'],
     plays: {},
     party: { shots: 0, takedowns: 0, objectives: 0, stops: 0 },
-    horde: { hits: 0, takedowns: 0, gate: 0, pillage: 0, turnovers: 0 },
+    horde: { hits: 0, takedowns: 0, objective: 0, pillage: 0, turnovers: 0 },
   };
   const g: Game = {
     tuning,
@@ -871,13 +873,14 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
 }
 
 /** Each minion type's HP: goblins in the Goblin Raid, skeletons in the Crypt, kobolds in the Lair (its definition's minionHp). */
-export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? t.goblinHp;
+export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? t.minionHp;
 
-export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encounter = DEFAULT_ENCOUNTER): Enemy {
+/** A minion of the encounter (its cast's `minion`: a goblin, a skeleton, a kobold). */
+export function minion(id: string, tuning: Tuning, quarter: number, enc: Encounter = DEFAULT_ENCOUNTER): Enemy {
   return {
     id,
-    kind: 'goblin',
-    name: enemyInfo('goblin', enc).name,
+    kind: 'minion',
+    name: enemyInfo('minion', enc).name,
     ...encounterDef(enc).minionFields,
     maxHp: minionHp(tuning, enc),
     hp: minionHp(tuning, enc),
@@ -885,7 +888,7 @@ export function goblin(id: string, tuning: Tuning, quarter: number, enc: Encount
     armor: 0,
     points: 1,
     boss: false,
-    onRam: false,
+    onObjective: false,
     quarter,
     arrived: false,
     taunted: false,
@@ -914,17 +917,17 @@ function arrive(g: Game) {
       came.push(e);
       encounterDef(g.encounter).onArrive?.(g, e);
       // A minion that arrives may take up the objective (the Goblin Raid's ram, the Crypt's guard).
-      if (e.kind === 'goblin' && encounterDef(g.encounter).minionOnObjective?.(g, e)) e.onRam = true;
+      if (e.kind === 'minion' && encounterDef(g.encounter).minionOnObjective?.(g, e)) e.onObjective = true;
     }
   g.wave = null;
   if (came.length && g.possession > 0) {
     g.log.push({ t: `Quarter ${q}: new arrivals take the floor.`, side: 'info' });
-    const gobs = came.filter((e) => e.kind === 'goblin');
+    const gobs = came.filter((e) => e.kind === 'minion');
     g.wave = {
       quarter: q,
       goblins: gobs.length,
-      onRam: gobs.filter((e) => e.onRam).length,
-      others: came.filter((e) => e.kind !== 'goblin').map((e) => (e.player ? `${e.name} (${e.player})` : e.name)),
+      onObjective: gobs.filter((e) => e.onObjective).length,
+      others: came.filter((e) => e.kind !== 'minion').map((e) => (e.player ? `${e.name} (${e.player})` : e.name)),
     };
   }
 }
@@ -932,10 +935,10 @@ function arrive(g: Game) {
 // ---------- Queries ----------
 
 /** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
-export const shortName = (e: Enemy) => e.name.replace('Goblin ', '');
+export const shortName = (e: Enemy) => short(e.name);
 export const onField = (g: Game) => g.enemies.filter((e) => e.arrived && e.hp > 0);
 export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
-const isChampion = (e: Enemy) => e.kind !== 'goblin' && !isObject(e);
+const isChampion = (e: Enemy) => e.kind !== 'minion' && !isObject(e);
 
 const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);
 
@@ -1082,7 +1085,7 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     if (p.steps.some((s, i) => !actors[i] && !s.optional)) continue;
     const target = heroTarget(g, p.target);
     if (!target) return null;
-    const names = actors.filter((a): a is Enemy => !!a).map((a) => a.name.replace('Goblin ', ''));
+    const names = actors.filter((a): a is Enemy => !!a).map((a) => short(a.name));
     return { playId: p.id, name: p.name, actors: actors.map((a) => a?.id ?? null), target, text: `${names.join(' → ')} → ${CLASS_INFO[target].name}` };
   }
   return null;
@@ -1122,7 +1125,7 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
   // A dormant enemy is only hit on purpose, and the encounter's own skips (objects, the ward, the Chieftain out of reach) never.
   const others = onField(g)
     .filter((e) => e.id !== primary.id && !enc.dormant?.(e) && !enc.splitSkips?.(g, e))
-    .sort((a, b) => Number(b.onRam) - Number(a.onRam) || a.hp - b.hp);
+    .sort((a, b) => Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
 
@@ -1133,8 +1136,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   e.down = true;
   // A takedown the encounter turns into something else (the Crypt's Restless Dead: a bone pile, no points).
   if (encounterDef(g.encounter).downInstead?.(g, e, by, frames, rec)) return;
-  const wasCrew = e.kind === 'goblin' && e.onRam;
-  e.onRam = false;
+  const wasCrew = e.kind === 'minion' && e.onObjective;
+  e.onObjective = false;
   let pts = e.points;
   let text = `${e.name} goes down: +${pts}`;
   // The encounter's own objects and bosses (the Dragon's Lair: chests, traps, the dragon; the Goblin Raid's charges) score their own way.
@@ -2074,7 +2077,7 @@ function endPossession(g: Game, frames: Frame[]) {
     e.pile = false;
     e.down = false;
     e.hp = e.maxHp;
-    e.onRam = e.kind === 'goblin';
+    e.onObjective = e.kind === 'minion';
   }
   // Champions come back (tuning) at the start of the possession they're due.
   for (const e of g.enemies)
@@ -2309,7 +2312,7 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   let minionKills = 0;
   for (const e of partyGame.enemies) {
     const b = before.get(e.id) ?? e.hp;
-    if (BOT.killCount && e.kind === 'goblin') {
+    if (BOT.killCount && e.kind === 'minion') {
       if (b > 0 && e.hp <= 0) minionKills += 1;
     } else if (b > 0) damage += b - e.hp;
     if (b > 0 && e.hp <= 0) kills += 1;
@@ -2324,7 +2327,9 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   // Seeing the horde's turn counts its hits, hero takedowns, Death Bolt and Wail; the objective (ram, ritual) and the
   // loose dead or pillage stay with the objective terms below, which look several turns ahead.
   const given =
-    game.score.horde - g.score.horde - (BOT.seeHorde ? game.stats.horde.gate - g.stats.horde.gate + (game.stats.horde.pillage - g.stats.horde.pillage) : 0);
+    game.score.horde -
+    g.score.horde -
+    (BOT.seeHorde ? game.stats.horde.objective - g.stats.horde.objective + (game.stats.horde.pillage - g.stats.horde.pillage) : 0);
   // The objective, as the encounter values it, looking a few turns ahead (the Goblin Raid: the ram's crew, the
   // fuses and the rout; the Crypt: the Ritual; the Dragon's Lair: noise and gold). `game`: after the horde's turn too.
   const objective = encounterDef(g.encounter).objectiveValue?.(g, partyGame, path, game) ?? 0;

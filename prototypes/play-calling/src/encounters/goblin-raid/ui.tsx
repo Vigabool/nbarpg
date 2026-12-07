@@ -1,7 +1,7 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
 import { freeGoblins, huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
-import { CLASS_INFO, enemyInfo } from '../../content';
+import { CLASS_INFO, enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
 import { rules } from '../../../../../src/rules';
 import { heroHit, isEvDisabled, isGate, isHeld, isToll, tierLabel, type CallRow, type HordeLine } from '../../board';
@@ -212,7 +212,7 @@ function raidObjectiveRow(g: Game, horde: Sim['horde'] | undefined, ramLines: Ho
 /** The board's rows after the called play: the Chieftain's call. */
 function raidLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
   const rows: CallRow[] = [];
-  const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
+  const name = (id?: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? 'The horde';
   // The Chieftain's call.
   const chief = take((x) => x.tag.ev === 'summon');
   const rally = chief[0]?.tag.ev === 'summon' && chief[0].tag.rally;
@@ -291,7 +291,7 @@ function RaidPanel(props: {
   projected?: { d: number; pts: number };
 }) {
   const { game: g, field, stacks, stack, projected } = props;
-  const ram = field.filter((e) => e.kind === 'goblin' && e.onRam);
+  const ram = field.filter((e) => e.kind === 'minion' && e.onObjective);
   const free = freeGoblins(g);
   return (
     <div className="panel goblins">
@@ -331,7 +331,7 @@ function RaidPanel(props: {
       </div>
       {(() => {
         const t = taunter(g);
-        const bits = [t ? `The ${t.name.replace('Goblin ', '')} Taunts: single-target hits go to it.` : ''].filter(Boolean);
+        const bits = [t ? `The ${short(t.name)} Taunts: single-target hits go to it.` : ''].filter(Boolean);
         return bits.length ? (
           <span className="small muted">
             <Rich>{bits.join(' ')}</Rich>
@@ -593,15 +593,15 @@ export const raidUI: EncounterUI = {
       : undefined,
   // The whole horde on the floor and four goblins on the ram, so the Troll's toll is in play.
   designer: {
-    vs: ['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'goblin'],
+    vs: ['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'minion'],
     setup: (g) => {
-      g.enemies.filter((e) => e.kind === 'goblin').forEach((gb, i) => (gb.onRam = i < 4));
+      g.enemies.filter((e) => e.kind === 'minion').forEach((gb, i) => (gb.onObjective = i < 4));
     },
     note: (k) => (k === 'chieftain' || k === 'ogre' ? ' The Troll hits the finisher back (the toll).' : undefined),
   },
   tuning: [
     { k: 'gateHp', label: 'Gate HP', step: 5 },
-    { k: 'goblinHp', label: 'Goblin HP', step: 1 },
+    { k: 'minionHp', label: 'Goblin HP', step: 1 },
     { k: 'sapperHp', label: 'Sapper HP', step: 1 },
     { k: 'chargeGate', label: 'Charge gate damage', step: 1 },
     { k: 'sapperReplant', label: 'Sapper replants every (turns)', step: 1 },

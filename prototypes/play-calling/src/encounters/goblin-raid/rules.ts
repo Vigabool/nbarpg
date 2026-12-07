@@ -2,7 +2,7 @@
 import { onField, tm, type Enemy, type Game } from '../../engine';
 import type { EnemyKind } from '../../content';
 
-export const crew = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && e.onRam);
+export const crew = (g: Game) => onField(g).filter((e) => e.kind === 'minion' && e.onObjective);
 /** Goblins actually pushing the ram this turn. */
 export const pushing = (g: Game) => crew(g).filter((e) => !e.stripped);
 /** What the ram hits the gate for with this many goblins pushing: each of the first four pushes a quarter of the hit, each extra adds 1. */
@@ -30,7 +30,7 @@ export const gatePoints = (g: Game, d: number) => {
     Math.floor((gateOf(g).dmg + dd) / g.tuning.ramPer) - Math.floor(gateOf(g).dmg / g.tuning.ramPer) + (dd >= gateOf(g).hp && dd > 0 ? g.tuning.breachBonus : 0)
   );
 };
-export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
+export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'minion' && !e.onObjective);
 /** The Wolf Riders on the field and able to ride (not Disabled). */
 export const riders = (g: Game) => onField(g).filter((e) => e.kind === 'wolf' && !e.disabled);
 /** What the Wolf Riders do this enemy turn: torch the gate while it stands and the army holds, otherwise raid. */

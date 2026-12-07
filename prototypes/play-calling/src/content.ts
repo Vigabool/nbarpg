@@ -19,6 +19,13 @@ const ENCOUNTER_CONTENT = Object.fromEntries(ENCOUNTER_LIST.map((c) => [c.id, c]
 /** The encounters, in the order the title screen, the Guide and setup list them. */
 export const ENCOUNTERS: Encounter[] = ENCOUNTER_LIST.map((c) => c.id);
 /** The Goblin Raid: the sample week's own encounter, setup's first choice, and what a week that names none plays. */
+/** The prefixes the encounters' enemy names start with (the Goblin Raid's "Goblin "). */
+const NAME_PREFIXES = ENCOUNTER_LIST.flatMap((c): string[] => ('namePrefix' in c.words && c.words.namePrefix ? [c.words.namePrefix] : []));
+/** An enemy's short name, without its encounter's prefix ("Chieftain" for "Goblin Chieftain"); undefined stays undefined. */
+export function short<T extends string | undefined>(name: T): T {
+  return (name === undefined ? name : NAME_PREFIXES.reduce((n, p) => n.replace(p, ''), name as string)) as T;
+}
+
 export const DEFAULT_ENCOUNTER: Encounter = 'goblin-horde';
 /** The Champions its week brings: its boss and the role Champions' scale (setup/horde.ts). */
 export const encounterHorde = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].horde;
@@ -682,7 +689,7 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
 export const suggestedPlaybook = (encounter?: string) => (ENCOUNTER_CONTENT[encounter as Encounter] ?? RAID_CONTENT).playbook;
 
 export type EnemyKind =
-  | 'goblin'
+  | 'minion'
   | 'shaman'
   | 'hexer'
   | 'sharpshooter'
@@ -710,7 +717,7 @@ export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: str
  * words. Every encounter names the kinds it uses (the Goblin Raid's cast is in encounters/goblin-raid/content.ts).
  */
 export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
-  goblin: { name: 'Minion', icon: '👺', job: 'The horde’s minions.' },
+  minion: { name: 'Minion', icon: '👺', job: 'The horde’s minions.' },
   shaman: { name: 'Caster', icon: '🌋', mirrors: 'assists leader', job: 'A caster.' },
   hexer: { name: 'Hexer', icon: '🔮', mirrors: 'top scorer', job: 'Sets up the horde’s hits.' },
   sharpshooter: { name: 'Sharpshooter', icon: '🎯', mirrors: 'second scorer', job: 'The horde’s main hitter.' },
@@ -745,7 +752,7 @@ export const enemyInfo = (kind: EnemyKind, encounter: Encounter = DEFAULT_ENCOUN
 export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;
 /** Its minions in a word, from its cast: "goblins" (or "goblin" for one; `cap`: "Goblins"). */
 export const minionWord = (encounter: Encounter, n = 2, cap = false) => {
-  const w = enemyInfo('goblin', encounter).name;
+  const w = enemyInfo('minion', encounter).name;
   return `${cap ? w : w.toLowerCase()}${n === 1 ? '' : 's'}`;
 };
 /** The move-card multiplier the encounter shows (the Crypt's holy and fire damage). */

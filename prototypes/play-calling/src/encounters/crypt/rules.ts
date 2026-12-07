@@ -6,7 +6,7 @@ export const piles = (g: Game) => g.enemies.filter((e) => e.arrived && e.pile);
 /** The Wight standing (and not Disabled). */
 export const wight = (g: Game) => onField(g).find((e) => e.wight && !e.disabled);
 /** The skeletons guarding the Necromancer now: standing (not bone piles). */
-export const wardCount = (g: Game) => onField(g).filter((e) => e.kind === 'goblin').length;
+export const wardCount = (g: Game) => onField(g).filter((e) => e.kind === 'minion').length;
 /** The Necromancer can't be hit while the ritual lasts and enough skeletons guard him. */
 export const warded = (g: Game) => g.encounter === 'crypt' && g.crypt!.ritual.phase === 'ritual' && wardCount(g) >= g.tuning.wardMin;
 /** What the ritual scores this enemy turn. */
@@ -29,7 +29,7 @@ export const wightCast = (g: Game): 'raise' | null => (wight(g) && piles(g).leng
  */
 export const isDead = (g: Game, e: Enemy) =>
   g.encounter === 'crypt' && (e.undead !== undefined || ['shaman', 'cutthroat', 'sharpshooter', 'ogre', 'lich', 'wraith'].includes(e.kind));
-export const skeletonsStand = (g: Game) => onField(g).some((e) => e.kind === 'goblin');
+export const skeletonsStand = (g: Game) => onField(g).some((e) => e.kind === 'minion');
 /** The Crypt's open graves: each raises a skeleton every enemy turn while the ritual lasts. */
 export function graveForecast(g: Game): { graves: number } | null {
   if (g.encounter !== 'crypt' || g.crypt!.ritual.phase !== 'ritual') return null;
@@ -43,7 +43,7 @@ export function massMeal(g: Game): { mass: Enemy; skeleton: Enemy } | null {
   const mass = onField(g).find((e) => e.absorbed !== undefined);
   if (!mass || mass.disabled) return null;
   const skeleton = onField(g)
-    .filter((e) => e.kind === 'goblin')
+    .filter((e) => e.kind === 'minion')
     .sort((a, b) => a.hp - b.hp)[0];
   return skeleton ? { mass, skeleton } : null;
 }

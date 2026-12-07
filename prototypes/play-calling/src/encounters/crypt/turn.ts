@@ -1,5 +1,5 @@
 /** The Crypt's enemy turn: the Wight's Raise Dead, the Death Bolt and the Wail, the Shambling Mass, the ritual, the graves and the loose dead. */
-import { activeHeroes, clone, disabledTag, goblin, hordeHit, onField, quarterOf, sanctuaryHolds, type Defense, type Frame, type Game } from '../../engine';
+import { activeHeroes, clone, disabledTag, minion, hordeHit, onField, quarterOf, sanctuaryHolds, type Defense, type Frame, type Game } from '../../engine';
 import type { Cls } from '../../content';
 import type { TurnCtx } from '../types';
 import { deadPoints, massMeal, piles, ritualPoints, wardCount, wight } from './rules';
@@ -25,7 +25,7 @@ export function raiseDead(g: Game, frames: Frame[]) {
         e.maxHp = e.prevMax ?? e.maxHp;
         e.hp = e.maxHp;
         e.undead = (e.undead ?? 0) + 1;
-        e.onRam = e.kind === 'goblin';
+        e.onObjective = e.kind === 'minion';
         e.summonedThisTurn = true;
       }
       frames.push({
@@ -80,7 +80,7 @@ function massTurn(g: Game, frames: Frame[]) {
   const { mass, skeleton } = meal;
   skeleton.hp = 0;
   skeleton.down = true;
-  skeleton.onRam = false;
+  skeleton.onObjective = false;
   mass.absorbed = (mass.absorbed ?? 0) + 1;
   mass.damage += g.tuning.massGrowth;
   frames.push({
@@ -113,20 +113,20 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
   const pts = ritualPoints(g);
   g.crypt!.ritual.scored += pts;
   g.score.horde += pts;
-  g.stats.horde.gate += pts;
+  g.stats.horde.objective += pts;
   frames.push({
     game: clone(g),
     text: `The ritual: the Necromancer chants${wight(g) ? `, Unholy Vigor +${g.tuning.vigor}` : ''}: +${pts}.`,
     side: 'horde',
     target: 'gate',
     pts: pts || undefined,
-    tag: { ev: 'ritual', ...(wight(g) ? { vigor: g.tuning.vigor } : {}), split: pts ? { gate: pts } : {} },
+    tag: { ev: 'ritual', ...(wight(g) ? { vigor: g.tuning.vigor } : {}), split: pts ? { objective: pts } : {} },
   });
   const graves = onField(g).filter((e) => e.kind === 'grave');
   for (const grave of graves) {
-    const sk = goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), 'crypt');
+    const sk = minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), 'crypt');
     sk.arrived = true;
-    sk.onRam = true;
+    sk.onObjective = true;
     sk.summonedThisTurn = true;
     g.enemies.push(sk);
     void grave;
@@ -155,7 +155,7 @@ export function cryptObjective(g: Game, t: TurnCtx) {
 /** Wounded skeletons reknit to full at the end of every possession, so a skeleton has to fall in one. */
 export function reknit(g: Game, frames: Frame[]) {
   if (g.tuning.reknit) {
-    const hurt = g.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp);
+    const hurt = g.enemies.filter((e) => e.kind === 'minion' && e.arrived && e.hp > 0 && e.hp < e.maxHp);
     for (const e of hurt) e.hp = e.maxHp;
     if (hurt.length)
       frames.push({

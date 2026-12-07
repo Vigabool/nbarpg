@@ -55,13 +55,13 @@ export function rout(g: Game, by: Cls): string {
     if (x.kind === 'wolf') continue;
     if (!x.arrived && x.hp > 0) x.quarter = 99;
     if (!x.arrived || x.hp <= 0) continue;
-    x.onRam = false;
+    x.onObjective = false;
     if (x.sapper || x.kind === 'shaman' || x.kind === 'charge') {
       x.hp = 0;
       x.down = true;
       if (x.sapper) sappers += 1;
       if (x.kind === 'shaman') shaman = true;
-    } else if (scatter && x.kind === 'goblin') {
+    } else if (scatter && x.kind === 'minion') {
       x.hp = 0;
       x.down = true;
       goblins += 1;

@@ -446,7 +446,7 @@ function KoboldPanel(props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]
       </div>
       {(() => {
         const chests = field.filter((e) => e.kind === 'chest');
-        const kob = field.filter((e) => e.kind === 'goblin');
+        const kob = field.filter((e) => e.kind === 'minion');
         const loose = kob.filter((k) => !chests.some((c) => c.id === k.guardOf));
         return (
           <>

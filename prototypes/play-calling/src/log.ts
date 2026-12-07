@@ -205,7 +205,7 @@ function splitOfLog(log: LogEntry[]): Required<PointSplit> {
     objectives: 0,
     hits: 0,
     heroTakedowns: 0,
-    gate: 0,
+    objective: 0,
     pillage: 0,
     breath: 0,
     traps: 0,
@@ -234,7 +234,7 @@ function sources(s: Required<PointSplit>, g: Game): [string, string] {
     join([
       ['hits', s.hits],
       ['takedowns', s.heroTakedowns],
-      [w.objective, s.gate],
+      [w.objective, s.objective],
       [w.minionScore, s.pillage],
       ['Fire Breath', s.breath],
       ['snares and vents', s.traps],

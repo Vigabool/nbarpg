@@ -29,7 +29,7 @@ export interface PickWeights {
   /** Per tier step of the boss. */
   boss: number;
   /** Per goblin. */
-  goblin: number;
+  minion: number;
 }
 
 /**
@@ -47,7 +47,7 @@ export const PICK_WEIGHTS: PickWeights = {
   tripleDouble: 3,
   threat: { shaman: 3.6, hexer: 1.8, ogre: 2.4, cutthroat: 2.4, sharpshooter: 2.4 },
   boss: 4.5,
-  goblin: 0.75,
+  minion: 0.75,
 };
 
 type Picks = Partial<Record<HeroClass, string>>;
@@ -83,7 +83,7 @@ function hordeParts(data: SeasonData, assignments: Partial<Record<HeroClass, num
   return {
     champs: h.champions.reduce((s, m) => s + (w.threat[m.enemy] ?? 0.8) * tierStep(m.tier), 0),
     boss: w.boss * tierStep(h.boss.tier),
-    minions: w.goblin * list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0),
+    minions: w.minion * list.reduce((s, p) => s + minionsFrom(encounter, teamOf(data, p.playerId, p.gameId)), 0),
   };
 }
 

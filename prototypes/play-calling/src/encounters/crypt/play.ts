@@ -1,6 +1,6 @@
 /** The Crypt in the party's play: its objects' takedowns, and what a takedown does to the ritual and the dead. */
 import { enemyInfo, type Cls, type Move } from '../../content';
-import { clone, goblin, onField, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
+import { clone, minion, onField, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
 import type { TakedownNote } from '../types';
 import { isDead, phylWarded, phylactery, wardCount, warded } from './rules';
 
@@ -34,7 +34,7 @@ export function restlessDead(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: b
   e.undead -= 1;
   e.prevMax = e.maxHp;
   e.maxHp = Math.max(2, Math.floor(e.maxHp / 2));
-  e.onRam = false;
+  e.onObjective = false;
   const text = `${e.name} crumbles into a bone pile (rises next possession with ${e.maxHp} HP)`;
   if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
   return true;
@@ -55,7 +55,7 @@ export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
     k.ko.ritualBreaks = true;
     if (phylactery(g)) {
       g.enemies.push({
-        ...goblin(`e${g.nextId++}`, g.tuning, 1, 'crypt'),
+        ...minion(`e${g.nextId++}`, g.tuning, 1, 'crypt'),
         kind: 'wraith',
         name: enemyInfo('wraith', 'crypt').name,
         player: e.player,
@@ -98,8 +98,8 @@ export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
     g.crypt!.bounty = 'won';
     k.pts += g.tuning.bountyPoints;
     g.stats.party.objectives += g.tuning.bountyPoints;
-    k.text += `, and the ${e.name.replace('Goblin ', '')} bounty: +${g.tuning.bountyPoints}`;
-    k.ko.bounty = e.name.replace('Goblin ', '');
+    k.text += `, and the ${short(e)} bounty: +${g.tuning.bountyPoints}`;
+    k.ko.bounty = short(e);
   }
 }
 
@@ -114,7 +114,7 @@ export function cryptGuarded(g: Game, e: Enemy, s: Strike): string | undefined {
   if (e.kind === 'phylactery' && !holy) {
     return 'only holy damage touches the phylactery';
   }
-  if (g.tuning.restless === 2 && e.kind === 'goblin' && !fire && !holy) {
+  if (g.tuning.restless === 2 && e.kind === 'minion' && !fire && !holy) {
     return 'only fire or holy damage touches skeletons';
   }
   if (e.kind === 'phylactery' && phylWarded(g)) {
@@ -158,7 +158,7 @@ export function cryptAfterStrike(
     let kills = res.filter((r) => isDead(g, r.x) && r.x.hp <= 0).length;
     let arcs = 0;
     while (kills > 0 && kills < 3) {
-      const next = onField(g).find((e) => e.kind === 'goblin' && !res.some((r) => r.x.id === e.id));
+      const next = onField(g).find((e) => e.kind === 'minion' && !res.some((r) => r.x.id === e.id));
       if (!next) break;
       const d = ctx.hit(next, m.damage!);
       res.push({ x: next, d });

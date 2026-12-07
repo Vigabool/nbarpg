@@ -1,6 +1,6 @@
 // The Crypt: the Necromancer's ritual to halftime, then the Lich or the Wraith (see docs/play-calling-handoff.md).
 // Its helpers are in rules.ts and its enemy turn in turn.ts; the rest of its rules move here slice by slice.
-import { goblin, type Enemy } from '../../engine';
+import { minion, type Enemy } from '../../engine';
 import { enemyInfo, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
 import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf, restlessDead } from './play';
@@ -35,7 +35,7 @@ export const crypt: EncounterDef = {
   // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
   addEnemies({ enemies, tuning, enc, newId }) {
     const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
-      ...goblin(newId(), tuning, quarter, enc),
+      ...minion(newId(), tuning, quarter, enc),
       kind,
       name: enemyInfo(kind, enc).name,
       maxHp: hp,

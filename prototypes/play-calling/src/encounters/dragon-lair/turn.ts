@@ -6,7 +6,7 @@ import {
   chooseCall,
   clone,
   disabledTag,
-  goblin,
+  minion,
   hordeHit,
   onField,
   quarterOf,
@@ -245,7 +245,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
     tr.fuse = g.tuning.snareEvery;
     const dmg = Math.round(g.tuning.snareDamage * tm(tr.tier ?? 'average'));
     g.enemies.push({
-      ...goblin(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter),
+      ...minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter),
       kind: 'trap',
       name: enemyInfo('trap', g.encounter).name,
       maxHp: g.tuning.snareHp,
@@ -274,7 +274,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
       if (moves >= g.tuning.koboldRoam) break;
       if (guardsOf(g, c).length >= g.tuning.chestGuards) continue;
       const loose = onField(g).find(
-        (k) => k.kind === 'goblin' && !k.disabled && (!k.guardOf || !onField(g).some((x) => x.id === k.guardOf && x.kind === 'chest')),
+        (k) => k.kind === 'minion' && !k.disabled && (!k.guardOf || !onField(g).some((x) => x.id === k.guardOf && x.kind === 'chest')),
       );
       if (!loose) break;
       const wasOpen = !chestLocked(g, c);
@@ -333,14 +333,14 @@ export function lairTurn(g: Game, frames: Frame[]) {
     }
     const pts = snorePoints(g);
     g.score.horde += pts;
-    g.stats.horde.gate += pts;
+    g.stats.horde.objective += pts;
     frames.push({
       game: clone(g),
       text: `The Dragon snores: its sleeping breath scorches the floor: +${pts} (noise ${lair.meter}/${lair.max}).`,
       side: 'horde',
       target: 'gate',
       pts,
-      tag: { ev: 'snore', split: { gate: pts } },
+      tag: { ev: 'snore', split: { objective: pts } },
     });
     return;
   }

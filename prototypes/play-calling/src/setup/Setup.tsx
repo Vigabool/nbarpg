@@ -16,7 +16,7 @@ import { playerGamesInWeek } from '../../../../src/engine/week';
 import { playerLine } from '../../../../src/engine/horde';
 import { teamName } from '../../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../../src/rules';
-import { CLASS_INFO, DEFAULT_ENCOUNTER, ENCOUNTERS, encounterWords, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
+import { CLASS_INFO, DEFAULT_ENCOUNTER, short, ENCOUNTERS, encounterWords, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
 import { encounterUI } from '../encounters/ui';
 import type { Difficulty } from '../engine';
 import { weekHorde, type HordeChampion } from './horde';
@@ -657,7 +657,7 @@ export function EncounterScreen(props: {
                 <span className="small">
                   {HORDE_FOES.map((k) => (
                     <span key={k} className="foe">
-                      {enemyInfo(k, e).icon} {enemyInfo(k, e).name.replace('Goblin ', '')}
+                      {enemyInfo(k, e).icon} {short(enemyInfo(k, e).name)}
                     </span>
                   ))}
                 </span>
@@ -858,7 +858,7 @@ export function GamesScreen(props: {
   const enc = state.encounter as Encounter;
   // An encounter this game can't play yet reads as the Goblin Raid here.
   const def = isEncounter(enc) ? enc : DEFAULT_ENCOUNTER;
-  const minions = `${enemyInfo('goblin', def).name.toLowerCase()}s`;
+  const minions = `${enemyInfo('minion', def).name.toLowerCase()}s`;
   const minion = (pts: number, goblinsAt40: number) => minionsFrom(def, { pts, goblins: goblinsAt40 });
   const reasonText: Record<PickReason, string> = {
     touches: 'more touches',
@@ -965,8 +965,8 @@ export function GamesScreen(props: {
                   </span>
                   {m && kind && (
                     <span className="small brings">
-                      Brings {enemyInfo(kind, enc).icon} <strong>{enemyInfo(kind, enc).name.replace('Goblin ', '')}</strong> · {tierLabel(m.tier ?? 'average')}{' '}
-                      · {m.hp} HP · {minion(t.pts, t.goblins)} {minions}
+                      Brings {enemyInfo(kind, enc).icon} <strong>{short(enemyInfo(kind, enc).name)}</strong> · {tierLabel(m.tier ?? 'average')} · {m.hp} HP ·{' '}
+                      {minion(t.pts, t.goblins)} {minions}
                       {open[c] && (
                         <>
                           <br />
@@ -996,7 +996,7 @@ export function GamesScreen(props: {
               const kind = m.enemy;
               return (
                 <span key={m.kind} className={`chip ${m.boss ? 'ball' : ''}`}>
-                  {enemyInfo(kind, enc).icon} {enemyInfo(kind, enc).name.replace('Goblin ', '')} · {tierLabel(m.tier)}
+                  {enemyInfo(kind, enc).icon} {short(enemyInfo(kind, enc).name)} · {tierLabel(m.tier)}
                   {m.boss ? ' · boss' : ''}
                 </span>
               );

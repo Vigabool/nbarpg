@@ -10,7 +10,7 @@ export type LairPath = 'heist' | 'grab' | 'slayer';
 
 /** The Dragon's Lair's cast: the same roles, guarding a sleeping dragon's hoard. */
 export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
+  minion: {
     name: 'Kobold',
     icon: '🦎',
     job: 'Guards a treasure chest: the chest can’t be touched until its kobolds are down. Every takedown makes noise.',

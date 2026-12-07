@@ -9,7 +9,7 @@ export const gorgerOf = (g: Game) => onField(g).find((e) => e.kind === 'gorger')
 /** The dragon (asleep or awake), standing. */
 export const dragon = (g: Game) => onField(g).find((e) => e.kind === 'dragon');
 /** The kobolds still guarding a chest: it can't be touched until they're down. */
-export const guardsOf = (g: Game, chest: Enemy) => onField(g).filter((e) => e.kind === 'goblin' && e.guardOf === chest.id);
+export const guardsOf = (g: Game, chest: Enemy) => onField(g).filter((e) => e.kind === 'minion' && e.guardOf === chest.id);
 /** Whether a chest (or a Mimic still posing as one) is locked by its guards. */
 export const chestLocked = (g: Game, e: Enemy) => e.kind === 'chest' && guardsOf(g, e).length > 0;
 /** Dragonkin take half damage from fire (Dragonscale): the dragon, the Magma Drake and the Wyrmling. */

@@ -49,7 +49,7 @@ describe('the encounter registry', () => {
 
     it('names every enemy kind its horde plays use, and its minions', () => {
       const kinds = new Set(hordePlays(id).flatMap((p) => p.steps.flatMap((s) => s.actors)));
-      kinds.add('goblin');
+      kinds.add('minion');
       for (const k of kinds) expect(enemyInfo(k, id), `${k} is named`).not.toBe(ENEMY_INFO[k]);
     });
 
