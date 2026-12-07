@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => ({
         }
       : {},
   test: {
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'prototypes/play-calling/tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
   },
 }));

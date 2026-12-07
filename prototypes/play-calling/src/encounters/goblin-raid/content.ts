@@ -1,10 +1,17 @@
 /** The Goblin Raid's own words and plays: its cast, the horde's plays, the suggested book and the bots' plans. Data only. */
 import type { EncounterContent } from '../types';
-import type { BotPath, EnemyInfo, EnemyKind, HordePlay } from '../../content';
+import type { EnemyInfo, EnemyKind, HordePlay, Plan } from '../../content';
+
+/**
+ * The bots' path in the Goblin Raid: 'gate' holds the gate (defuse, interrupt, clear the crew; the Chieftain late);
+ * 'behead' pays the Troll's toll early for the rout; 'troll' takes the Troll first, then the Chieftain (no berserker);
+ * 'street' lets the gate fall and races for takedowns.
+ */
+export type RaidPath = 'gate' | 'behead' | 'troll' | 'street';
 
 /** The Goblin Raid's cast. */
 export const RAID_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
-  goblin: {
+  minion: {
     name: 'Goblin',
     icon: '👺',
     job: 'Pushes the ram: each one pushing adds a quarter of its hit on the gate. Once the gate falls, every goblin on the field pillages for 1 a turn. A finisher that only hits goblins scores no bucket, just their takedowns.',
@@ -110,15 +117,8 @@ const RAID_PLAYS: HordePlay[] = [
 /** The Goblin Raid: Lockdown (Dec 6, for Provocative) protects a hurt hero while it finishes a hitter and a charge. Same bots and rosters, Dec 6: +3.0 / −2.9 (Provocative there: +2.1 / −5.1). */
 const RAID_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 
-export const RAID_CONTENT: EncounterContent = {
-  info: RAID_INFO,
-  plays: RAID_PLAYS,
-  playbook: RAID_PLAYBOOK,
-  words: { name: 'Goblin Raid', nameIn: 'Goblin Raid', minionJob: 'crew the ram', toObjective: 'to the ram', objective: 'ram', minionScore: 'pillage' },
-};
-
 /** The bots' plans for the Goblin Raid (their paths in goblin-raid/bot.ts). */
-export const RAID_PLANS: { id: string; encounter: 'goblin-horde'; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
+const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   {
     id: 'gh-gate',
     encounter: 'goblin-horde',
@@ -160,3 +160,25 @@ export const RAID_PLANS: { id: string; encounter: 'goblin-horde'; name: string; 
     path: 'gate',
   },
 ];
+
+export const RAID_CONTENT: EncounterContent<'goblin-horde', RaidPath> = {
+  id: 'goblin-horde',
+  plans: RAID_PLANS,
+  horde: {
+    boss: { kind: 'chieftain', hp: [36, 45, 54, 63, 72], damage: [10, 12, 14, 16, 19] },
+    statScale: { hp: 1.15, damage: 1.15 },
+  },
+  info: RAID_INFO,
+  plays: RAID_PLAYS,
+  playbook: RAID_PLAYBOOK,
+  words: {
+    name: 'Goblin Raid',
+    nameIn: 'Goblin Raid',
+    namePrefix: 'Goblin ',
+    minionJob: 'crew the ram',
+    toObjective: 'to the ram',
+    onObjective: 'on the ram',
+    objective: 'ram',
+    minionScore: 'pillage',
+  },
+};

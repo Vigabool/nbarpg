@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CLASS_INFO,
   CLASSES,
+  DEFAULT_ENCOUNTER,
   DEFAULT_PLAYBOOK,
   suggestedPlaybook,
   hordePlays,
   encounterWords,
   minionWord,
+  encounterHorde,
+  type EnemyKind,
   enemyInfo,
   defenseText,
   type Encounter,
@@ -26,6 +29,7 @@ import {
   buffShort,
   ENCOUNTERS,
   isEncounter,
+  short,
 } from './content';
 import {
   DEFAULT_TUNING,
@@ -54,15 +58,10 @@ import {
   playAvailable,
   project,
   type Projection,
-  wardCount,
-  warded,
-  graveForecast,
   huntStarOf,
   quarterOf,
   startSecondHalf,
   validatePlay,
-  guardsOf,
-  chestLocked,
   type Adjustment,
   type Defense,
   type Difficulty,
@@ -76,8 +75,8 @@ import {
 } from './engine';
 import { Rich, TermLayer } from './terms';
 import { ModalShell } from './modal';
-import { heroHit, isBolt, isEvDisabled, isHeld, isToll, isWail, type CallRow, type HordeLine } from './board';
-import { encounterUI } from './encounters/ui';
+import { heroHit, isBolt, isToll, isWail, tierLabel, type CallRow, type HordeLine } from './board';
+import { encounterUI, type EncounterUI, type TuningField } from './encounters/ui';
 import { encounterDef } from './encounters';
 import { coach, tip } from './coachText';
 import { Coach, HelpLayer, type CoachStep, type HelpRegion } from './coach';
@@ -173,7 +172,7 @@ interface Saved {
 }
 const KEY = 'play-calling-prototype-v1';
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-const TUNING_VERSION = 28;
+const TUNING_VERSION = 29;
 /** The friends' site (the `playtest` build sets VITE_PLAYTEST=1): no Tuning panel, no possession timer, default tuning only. */
 const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';
 /** A new game's own dice: each game rolls its defense differently (a timeout still replays the same roll). */
@@ -256,7 +255,6 @@ const lastName = (n: string) => {
   while (parts.length > 1 && /^(Jr\.?|Sr\.?|II|III|IV|V)$/.test(parts[parts.length - 1])) parts.pop();
   return parts[parts.length - 1];
 };
-const tierLabel = (t: Tier) => t[0].toUpperCase() + t.slice(1);
 function playForm(p: Play): string {
   const tiers = p.steps.map((s) => getWeek().heroes.find((h) => h.cls === s.cls)!.tier as Tier);
   if (tiers.some((t) => t === 'cold')) return '❄️ a cold hero';
@@ -305,7 +303,7 @@ export function App() {
   const [lastReplay, setLastReplay] = useState<Replay | null>(null);
   const [callsClosed, setCallsClosed] = useState(saved.callsClosed ?? false);
   const [planTucked, setPlanTucked] = useState(saved.planTucked ?? false);
-  const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? 'goblin-horde');
+  const [sampleEncounter, setSampleEncounter] = useState<string>(saved.sampleEncounter ?? DEFAULT_ENCOUNTER);
   const [setup, setSetup] = useState<SetupState>(() => restoreSetup(saved.setup));
   const frames = replay?.frames ?? null;
   const [modal, setModal] = useState<Modal | null>(null);
@@ -440,8 +438,8 @@ export function App() {
     if (game.phase !== 'party') return out;
     const seen = new Set<string>();
     const targets = onField(game).filter((e) => {
-      if (e.kind !== 'goblin') return true;
-      const k = `${e.hp}|${e.onRam}|${e.stripped}|${e.exposed > 0}|${e.slowed}`;
+      if (e.kind !== 'minion') return true;
+      const k = `${e.hp}|${e.onObjective}|${e.stripped}|${e.exposed > 0}|${e.slowed}`;
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -653,7 +651,7 @@ export function App() {
           const kos = fin.filter((f) => f.kind === 'ko');
           const koName = (f: (typeof kos)[number]) => {
             const e = replay.before.enemies.find((x) => x.id === f.target);
-            return e?.kind === 'charge' ? 'the charge' : `the ${(e?.name ?? 'enemy').replace('Goblin ', '')}`;
+            return e?.kind === 'charge' ? 'the charge' : `the ${short(e?.name ?? 'enemy')}`;
           };
           const total = fin.reduce((t, f) => t + (f.pts ?? 0), 0);
           if (!acked('off1-score'))
@@ -769,7 +767,7 @@ export function App() {
         return {
           id: 'calls-attack',
           sel: '.callrowwrap[data-call="call"]',
-          ...tip('calls-attack', { striker: striker?.name.replace('Goblin ', ''), hero: victim ? CLASS_INFO[victim].name : undefined }, true),
+          ...tip('calls-attack', { striker: short(striker?.name), hero: victim ? CLASS_INFO[victim].name : undefined }, true),
         };
       }
       if (!acked('calls-stop')) return { id: 'calls-stop', sel: '.callrow.called .cbadge', ...tip('calls-stop', {}, true) };
@@ -978,7 +976,7 @@ export function App() {
               pickRoom={aimSlot === 3 && aimMax > 1 ? (finisher?.picks?.length ?? (aimTaunter ? 1 : 0)) < aimMax : false}
               frame={curFrame}
               onPick={(id) => (aimSlot !== null && !frames ? aimAt(id) : setModal({ kind: 'enemy', id }))}
-              ram={!replay && game.phase === 'party' ? ramProjection(sim.horde) : undefined}
+              projected={!replay && game.phase === 'party' && sim.horde ? encounterUI(game.encounter)?.objectiveProjection?.(sim.horde) : undefined}
               call={!replay && game.phase === 'party' && sim.horde ? sim.horde.call : undefined}
             />
             <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '150px' }} />
@@ -1011,7 +1009,7 @@ export function App() {
                   <div className="planline-row">
                     <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder">
                       <span className="planline-text">
-                        {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${game.enemies.find((e) => e.id === primaryId)?.name.replace('Goblin ', '')}` : '') : ' · no finisher yet'}`}
+                        {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${short(game.enemies.find((e) => e.id === primaryId)?.name)}` : '') : ' · no finisher yet'}`}
                       </span>
                       <span className="planline-edit">Edit ✎</span>
                     </button>
@@ -1412,8 +1410,11 @@ function Intro(props: {
         <details className="more">
           <summary>What Hard changes</summary>
           <span className="small muted">
-            A Champion’s hit on a hero scores 3 instead of 2, the Crypt’s ritual scores 1 more a turn, and the horde’s halftime adjustment lasts the whole
-            second half (on Normal, only the third quarter).
+            A Champion’s hit on a hero scores 3 instead of 2,{' '}
+            {ENCOUNTERS.map((id) => encounterUI(id)?.rules?.hard)
+              .filter(Boolean)
+              .map((t) => `${t}, `)}
+            and the horde’s halftime adjustment lasts the whole second half (on Normal, only the third quarter).
           </span>
         </details>
       </div>
@@ -1509,17 +1510,16 @@ function playWhyShort(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
   if (!fin) return '';
   const target = g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target));
   const count = new Map<string, number>();
-  for (const h of sim.hits) if (h.ko) count.set(h.name.replace(/^Goblin /, ''), (count.get(h.name.replace(/^Goblin /, '')) ?? 0) + 1);
+  for (const h of sim.hits) if (h.ko) count.set(short(h.name), (count.get(short(h.name)) ?? 0) + 1);
   const downs = [...count].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`));
   const back = sim.horde ? `, with ${sim.horde.defenders.length} back on defense (${Math.round(sim.horde.stop * 100)}% to stop)` : '';
-  return `${MOVE[fin.move].name}${target ? ` on the ${target.name.replace(/^Goblin /, '')}` : ''}: +${sim.shot.points}${downs.length ? `, taking down ${downs.join(' and ')}` : ''}${back}.`;
+  return `${MOVE[fin.move].name}${target ? ` on the ${short(target.name)}` : ''}: +${sim.shot.points}${downs.length ? `, taking down ${downs.join(' and ')}` : ''}${back}.`;
 }
 
 function playWhy(g: Game, slots: (BuildStep | null)[], sim: Sim): string {
   const fin = slots[3];
   if (!fin) return '';
   const hero = (c: Cls) => CLASS_INFO[c].name;
-  const short = (n: string) => n.replace(/^Goblin /, '');
   const helpers = slots.slice(0, 3).flatMap((st) => {
     if (!st) return [];
     const m = MOVE[st.move];
@@ -1566,7 +1566,7 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       l = liveStepFast(l, { cls: st.cls, move: st.move }, aimedId);
       // The first enemy whose Dodge a step's hit was evaded by, so far in the play.
       const whoId = l.ctx.frames.map((f) => (f.tag.ev === 'step' ? f.tag.evaded?.[0] : undefined)).find(Boolean);
-      const who = l.ctx.g.enemies.find((e) => e.id === whoId)?.name.replace('Goblin ', '');
+      const who = short(l.ctx.g.enemies.find((e) => e.id === whoId)?.name);
       const m = MOVE[st.move];
       const atAimed = !!who && m.targets !== 'all' && whoId === aimedId;
       const finIds = fin?.picks?.length ? fin.picks : primary ? [primary] : [];
@@ -1595,7 +1595,7 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
     .filter((e) => e.arrived && e.hp > 0)
     .map((e) => {
       const after = Math.max(0, l.ctx.g.enemies.find((x) => x.id === e.id)?.hp ?? e.hp);
-      return { id: e.id, name: e.name.replace('Goblin ', ''), before: e.hp, after, max: e.maxHp, ko: after <= 0 };
+      return { id: e.id, name: short(e.name), before: e.hp, after, max: e.maxHp, ko: after <= 0 };
     })
     .filter((x) => x.after < x.before);
   const points = l.ctx.g.score.party - g.score.party;
@@ -1606,25 +1606,16 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
   for (const t of evaded) notes.push({ t, ok: false });
   for (const t of quickUsed) notes.push({ t, ok: true });
   const t = taunter(g);
-  if (t && fin && buffs.guided && (finMove?.damage ?? 0) > 0)
-    notes.push({ t: `Guided: your finisher goes past the ${t.name.replace('Goblin ', '')}’s Taunt.`, ok: true });
+  if (t && fin && buffs.guided && (finMove?.damage ?? 0) > 0) notes.push({ t: `Guided: your finisher goes past the ${short(t.name)}’s Taunt.`, ok: true });
   else if (t && fin && finMove?.targets === 'primary' && primary && primary !== t.id && (finMove.damage ?? 0) > 0)
-    notes.push({ t: `The ${t.name.replace('Goblin ', '')} Taunts: your finisher will hit it instead.`, ok: false });
+    notes.push({ t: `The ${short(t.name)} Taunts: your finisher will hit it instead.`, ok: false });
   if (fin && ready && !bucket) {
     const target = g.enemies.find((e) => e.id === primary);
     notes.push({
       t:
-        target?.kind === 'goblin'
+        target?.kind === 'minion'
           ? `No bucket: ${minionWord(g.encounter)} only score their takedowns.`
-          : target?.kind === 'grave'
-            ? 'No bucket for a grave: consecrating it scores 3.'
-            : target?.kind === 'charge'
-              ? 'No bucket for a charge: defusing it scores 1 and saves the gate.'
-              : target?.kind === 'chest'
-                ? `No bucket: a chest is treasure. Opening it scores ${g.tuning.chestPoints} and ${g.tuning.chestGold} gold.`
-                : target?.kind === 'trap' || target?.kind === 'vent'
-                  ? `No bucket for a trap: disarming it scores 1.`
-                  : 'No bucket: the finisher doesn’t get damage through.',
+          : ((target && encounterUI(g.encounter)?.noBucketNote?.(g, target)) ?? 'No bucket: the finisher doesn’t get damage through.'),
       ok: false,
     });
   }
@@ -1750,7 +1741,7 @@ function BuilderSheet(props: {
   const [playsOpen, setPlaysOpen] = useState(false);
   const fin = slots[3];
   const primary = fin?.picks?.[0] ?? fin?.target;
-  const name = (id?: string) => (id ? (g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '') : '');
+  const name = (id?: string) => (id ? (short(g.enemies.find((e) => e.id === id)?.name) ?? '') : '');
   const targetText = (st: BuildStep, i: number) => {
     const m = MOVE[st.move];
     if (!needsTarget(m)) return m.targets === 'all' ? 'every enemy' : '';
@@ -1944,7 +1935,7 @@ function CallLine(props: { game: Game; horde?: Sim['horde']; onOpen: () => void 
   const hcall = props.horde ? props.horde.call : g.call;
   const hero = CLASSES.find((c) => CLASS_INFO[c].name === hitName) ?? hcall?.target ?? undefined;
   const lastActor = [...(hcall?.actors ?? [])].reverse().find((a): a is string => !!a);
-  const striker = g.enemies.find((e) => e.id === lastActor)?.name.replace('Goblin ', '') ?? '';
+  const striker = short(g.enemies.find((e) => e.id === lastActor)?.name) ?? '';
   return (
     <button className="callline" onClick={props.onOpen} aria-label="Horde calls: open every call">
       <span className="cl-main">
@@ -1972,7 +1963,7 @@ function HordeStrip(props: { game: Game; target?: string; picks?: string[]; onEn
   const groups: Enemy[][] = [];
   for (const e of onField(g)) {
     const same =
-      e.kind === 'goblin' ? groups.find((x) => x[0].kind === 'goblin' && x[0].name === e.name && x[0].hp === e.hp && x[0].maxHp === e.maxHp) : undefined;
+      e.kind === 'minion' ? groups.find((x) => x[0].kind === 'minion' && x[0].name === e.name && x[0].hp === e.hp && x[0].maxHp === e.maxHp) : undefined;
     if (same) same.push(e);
     else groups.push([e]);
   }
@@ -1984,7 +1975,7 @@ function HordeStrip(props: { game: Game; target?: string; picks?: string[]; onEn
         return (
           <button key={e.id} className={`hmini ${grp.some((x) => aimed(x.id)) ? 'aimed' : ''}`} onClick={() => props.onEnemy(e.id)}>
             <span className="hm-name">
-              {e.name.replace('Goblin ', '')}
+              {short(e.name)}
               {grp.length > 1 ? ` ×${grp.length}` : ''}
             </span>
             <span className="hm-hp num">
@@ -2248,10 +2239,11 @@ function PlanScreen(props: {
       return plays >= 3 || n > h.touchesMax / 2 ? `${CLASS_INFO[c].name} is in ${plays} of ${props.playbook.length} plays with ${h.touchesMax} touches.` : null;
     })
     .filter(Boolean) as string[];
-  // Champions and the boss: everything with a player behind it (not the goblins, graves, the Phylactery or the Lair's objects).
-  const champs = g.enemies.filter((e) => !['goblin', 'grave', 'phylactery', 'chest', 'vent', 'trap'].includes(e.kind)).sort((a, b) => a.quarter - b.quarter);
+  // Champions and the boss: everything but the minions and the encounter's objects (the Crypt's graves, the Lair's chests…).
+  const notChamps: string[] = ['minion', ...(encounterUI(g.encounter)?.notChampions ?? [])];
+  const champs = g.enemies.filter((e) => !notChamps.includes(e.kind)).sort((a, b) => a.quarter - b.quarter);
   const OwnPlan = encounterUI(g.encounter)?.Plan;
-  const goblins = g.enemies.filter((e) => e.kind === 'goblin');
+  const goblins = g.enemies.filter((e) => e.kind === 'minion');
   const openChamp = champs.find((e) => e.id === open);
   const openHero = CLASSES.find((c) => `hero-${c}` === open);
   const openPlay = hordePlays(g.encounter).find((p) => `hp-${p.id}` === open);
@@ -2299,7 +2291,7 @@ function PlanScreen(props: {
                       <span>{enemyInfo(e.kind, g.encounter).icon}</span>
                       {e.tier && <span className={`tier ${e.tier}`}>{tierLabel(e.tier)}</span>}
                     </span>
-                    <strong>{e.name.replace('Goblin ', '')}</strong>
+                    <strong>{short(e.name)}</strong>
                     <span className="small muted">
                       {e.player ? `${lastName(e.player)} · ` : ''}
                       {e.quarter > 4 ? 'Halftime' : `Q${e.quarter}`}
@@ -2308,7 +2300,7 @@ function PlanScreen(props: {
                 ))}
                 <button className={`mini ${open === 'goblins' ? 'on' : ''}`} aria-expanded={open === 'goblins'} onClick={() => toggle('goblins')}>
                   <span className="mini-top">
-                    <span>{enemyInfo('goblin', g.encounter).icon}</span>
+                    <span>{enemyInfo('minion', g.encounter).icon}</span>
                     <span className="tier">×{goblins.length}</span>
                   </span>
                   <strong>{minionWord(g.encounter, 2, true)}</strong>
@@ -2348,7 +2340,7 @@ function PlanScreen(props: {
                   </span>
                   <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 1 pt</span>
                   <span className="small">
-                    <Rich>{enemyInfo('goblin', g.encounter).job}</Rich>
+                    <Rich>{enemyInfo('minion', g.encounter).job}</Rich>
                   </span>
                 </div>
               )}
@@ -2376,9 +2368,9 @@ function PlanScreen(props: {
                 {openPlay && (
                   <div className="panel detail small">
                     Called {openPlay.when === 'otherwise' ? 'when nothing else fits' : `when ${openPlay.when}`}:{' '}
-                    {openPlay.steps.map((s) => s.actors.map((a) => enemyInfo(a, g.encounter).name.replace('Goblin ', '')).join(' or ')).join(' → ')}. Only their
-                    call shows during the game; if your play breaks it, they switch to the next play that fits, in this order. Horde calls shows the switch as
-                    you build the play.
+                    {openPlay.steps.map((s) => s.actors.map((a) => short(enemyInfo(a, g.encounter).name)).join(' or ')).join(' → ')}. Only their call shows
+                    during the game; if your play breaks it, they switch to the next play that fits, in this order. Horde calls shows the switch as you build
+                    the play.
                   </div>
                 )}
               </section>
@@ -2734,7 +2726,7 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
   const call = props.call;
   const play = call && hordePlays(g.encounter).find((x) => x.id === call.playId);
   if (!call || !play) return null;
-  const name = (id: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? '';
+  const name = (id: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? '';
   // A Command the encounter holds back (the Goblin Raid's Chieftain Rallies on alternate turns): no Command in the chain then.
   const steps = play.steps
     .map((st, i) => ({ st, id: call.actors[i] }))
@@ -2786,7 +2778,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   };
   const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
   const val = (ls: HordeLine[]) => (horde ? `+${pts(ls)}` : undefined);
-  const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
+  const name = (id?: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? 'The horde';
   // The play the horde would run: the called one, or the one it switches to if this play takes out a caller.
   const call = horde ? horde.call : g.call;
   const switched = !!horde && !!call && !!g.call && call.actors.join() !== g.call.actors.join();
@@ -2796,9 +2788,10 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
 
   // The encounter's own lines, taken before the ram's (the Dragon's Lair's snore and the Goblin Raid's fuses and Wolf Riders are gate lines).
   const lairRowsList = encounterUI(g.encounter)?.callRows?.(g, horde, take) ?? [];
-  // The ram (or, once the gate is down, the pillage).
-  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || (x.tag.ev === 'summon' && x.tag.rally && !!x.game.siege?.gate.breached));
-  const ownObj = encounterUI(g.encounter)?.objectiveRow?.(g, horde, ramLines);
+  // The objective (the ram, or once the gate is down the pillage), and any lines the encounter adds to it.
+  const ui = encounterUI(g.encounter);
+  const ramLines = take((x) => x.target === 'gate' || x.tag.ev === 'pillage' || !!ui?.objectiveLine?.(x));
+  const ownObj = ui?.objectiveRow?.(g, horde, ramLines);
   const ramRow: CallRow = {
     key: 'ram',
     label: ownObj?.label ?? 'Objective',
@@ -2812,20 +2805,8 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   let callRow: CallRow | null = null;
   if (g.call) {
     const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
-    const ls = take(
-      (x) =>
-        !!x.actor &&
-        actors.has(x.actor) &&
-        !(
-          x.tag.ev === 'summon' ||
-          (x.tag.ev === 'hit' && x.tag.how === 'Rampage') ||
-          isEvDisabled(x.tag, 'rampage') ||
-          x.tag.ev === 'absorb' ||
-          isBolt(x.tag) ||
-          isWail(x.tag) ||
-          isHeld(x.tag, 'wail')
-        ),
-    );
+    // What the encounter shows in its own rows (the Chieftain's Rally, the Troll's Rampage, the Death Bolt…) isn't the called play.
+    const ls = take((x) => !!x.actor && actors.has(x.actor) && !ui?.outsideCall?.(x));
     const stop = horde?.stop ?? 0;
     const who = horde?.defenders ?? [];
     callRow = {
@@ -2839,7 +2820,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
               `Second half: the horde hunts your top scorer, the ${CLASS_INFO[call.target!].name} (${g.stats.heroes[call.target!].pts} points). A hit on them scores +${g.tuning.huntBonus} more. Spread your scoring around to move the hunt.`,
             ]
           : []),
-        ...(call ? (encounterUI(g.encounter)?.callNotes?.(g, call) ?? []) : []),
+        ...(call ? (ui?.callNotes?.(g, call) ?? []) : []),
         ...(switched && call ? [`Your play takes out the ${gone.join(' and ') || 'horde’s caller'}, so the horde switches: ${call.name} (${call.text}).`] : []),
         ...(horde
           ? ls.length
@@ -2847,7 +2828,7 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
             : [
                 call
                   ? 'Its players are out of the play: nothing happens.'
-                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.${g.enemies.some((e) => e.aloof && e.hp > 0) ? ' The Chieftain won’t strike from out of reach: next turn the horde calls him as its finisher, and he comes into reach.' : ''}`,
+                  : `Your play takes out the players in ${g.call.name}, and no one is left to run a play: nothing happens.${ui?.noPlayNote?.(g) ?? ''}`,
               ]
           : [`${g.call.name}: ${g.call.text}.`]),
         ...(horde
@@ -2871,13 +2852,13 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
     };
   }
   // The encounter's objective row can go (the Crypt's once the ritual is over, unless Sanctuary has something to say; the Lair has its own rows).
-  const ritualDone = !!ownObj?.hidden;
-  const objective = ritualDone ? [] : [ramRow];
+  const objectiveHidden = !!ownObj?.hidden;
+  const objective = objectiveHidden ? [] : [ramRow];
   rows.push(...(pound || !callRow ? [...objective, ...(callRow ? [callRow] : [])] : [callRow, ...objective]));
   rows.push(...lairRowsList);
 
   // The encounter's own rows after the called play (the Crypt: the Wight, the Mass, the graves, the loose dead, the Death Bolt, the Wail).
-  rows.push(...(encounterUI(g.encounter)?.laterRows?.(g, horde, take) ?? []));
+  rows.push(...(ui?.laterRows?.(g, horde, take) ?? []));
 
   // A turnover during your possession.
   const to = take((x) => x.tag.ev === 'turnover');
@@ -3001,14 +2982,14 @@ function projText(p: Proj | undefined) {
 function WaveBanner({ wave, encounter, onClose }: { wave: Wave; encounter: Encounter; onClose: () => void }) {
   const to = encounterWords(encounter).toObjective;
   const parts = [
-    wave.goblins ? `${wave.goblins} ${minionWord(encounter, wave.goblins)}${to && wave.onRam ? ` (${wave.onRam} ${to})` : ''}` : '',
+    wave.goblins ? `${wave.goblins} ${minionWord(encounter, wave.goblins)}${to && wave.onObjective ? ` (${wave.onObjective} ${to})` : ''}` : '',
     ...wave.others,
   ].filter(Boolean);
   return (
     <div className="wavebanner" role="status">
       <div>
         <strong>
-          {enemyInfo('goblin', encounter).icon} Q{wave.quarter} wave: the horde reinforces
+          {enemyInfo('minion', encounter).icon} Q{wave.quarter} wave: the horde reinforces
         </strong>
         <span className="small">{parts.join(', ')} just took the floor.</span>
       </div>
@@ -3019,19 +3000,10 @@ function WaveBanner({ wave, encounter, onClose }: { wave: Wave; encounter: Encou
   );
 }
 
-/** The ram's projected hit and points from the horde's turn after your play (the same numbers as the Horde calls row). */
-function ramProjection(horde: Sim['horde'] | undefined): { d: number; pts: number } | undefined {
-  if (!horde) return undefined;
-  const gate = horde.lines.filter((x) => x.target === 'gate');
-  const hit = gate.find((x) => (x.tag.ev === 'gate' && x.tag.by === 'ram') || x.tag.ev === 'ritual');
-  const d = hit?.tag.ev === 'gate' ? hit.tag.dmg : 0;
-  return { d, pts: gate.reduce((s2, x) => s2 + (x.pts ?? 0), 0) };
-}
-
 function Board(props: {
   game: Game;
-  /** The ram's projected hit for the play you're building (none during replays). */
-  ram?: { d: number; pts: number };
+  /** The objective's projected hit for the play you're building (none during replays): the encounter's objectiveProjection. */
+  projected?: { d: number; pts: number };
   projections: Map<string, Proj>;
   picking: boolean;
   target: string | null;
@@ -3047,22 +3019,25 @@ function Board(props: {
   simple?: boolean;
 }) {
   const g = props.game;
+  const ui = encounterUI(g.encounter);
+  const group = ui?.cardGroup;
+  const onObjective = encounterWords(g.encounter).onObjective;
   const pickNo = (id: string) => (props.picks ? props.picks.indexOf(id) + 1 : 0);
   const isPicked = (id: string) => props.target === id || pickNo(id) > 0;
   const field = onField(g);
-  const big = field.filter((e) => e.kind !== 'goblin');
+  const big = field.filter((e) => e.kind !== 'minion');
   const shownCall = props.call !== undefined ? props.call : g.call;
   const callIdx = (id: string) => (shownCall ? shownCall.actors.indexOf(id) : -1);
   const hit = (id: string) => props.frame?.target === id;
   const gob = (e: Enemy) => (
     <button
       key={e.id}
-      className={`gob ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${isPicked(e.id) ? 'picked' : ''} ${hit(e.id) ? 'hit' : ''}`}
+      className={`gob ${e.onObjective ? 'ram' : ''} ${props.picking ? 'target' : ''} ${isPicked(e.id) ? 'picked' : ''} ${hit(e.id) ? 'hit' : ''}`}
       onClick={() => props.onPick(e.id)}
-      aria-label={`${e.name}, ${e.hp} HP${e.onRam && g.encounter !== 'crypt' ? ', on the ram' : ''}`}
+      aria-label={`${e.name}, ${e.hp} HP${e.onObjective && onObjective ? `, ${onObjective}` : ''}`}
     >
       {pickNo(e.id) > 0 && <span className="pickno">{pickNo(e.id)}</span>}
-      {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp} HP</span>
+      {enemyInfo('minion', g.encounter).icon} <span className="num">{e.hp} HP</span>
       {e.stripped && <span className="chip ball">Stripped</span>}
       {e.exposed > 0 && <span className="chip ball">Exp</span>}
       {props.picking && !props.picks && <span className="proj">+{props.projections.get(e.id)?.points ?? 0}</span>}
@@ -3071,7 +3046,7 @@ function Board(props: {
   const OwnPanel = encounterUI(g.encounter)?.MinionPanel;
   // Identical minions (same HP and status) share one chip: "💀 9 ×12". A tap picks the next one in the stack;
   // with a multi-target move and no room left, it unpicks the last one picked from it.
-  const stackKey = (e: Enemy) => `${e.hp}|${e.maxHp}|${e.onRam}|${e.stripped}|${e.exposed > 0}|${e.slowed}|${e.disabled}|${e.taunted}`;
+  const stackKey = (e: Enemy) => `${e.hp}|${e.maxHp}|${e.onObjective}|${e.stripped}|${e.exposed > 0}|${e.slowed}|${e.disabled}|${e.taunted}`;
   const stacks = (list: Enemy[]) => {
     const out: Enemy[][] = [];
     for (const e of list) {
@@ -3096,12 +3071,12 @@ function Board(props: {
     return (
       <button
         key={e.id}
-        className={`gob gobstack ${e.onRam ? 'ram' : ''} ${props.picking ? 'target' : ''} ${picked.length ? 'picked' : ''} ${members.some((x) => hit(x.id)) ? 'hit' : ''}`}
+        className={`gob gobstack ${e.onObjective ? 'ram' : ''} ${props.picking ? 'target' : ''} ${picked.length ? 'picked' : ''} ${members.some((x) => hit(x.id)) ? 'hit' : ''}`}
         onClick={tap}
         aria-label={`${members.length} ${noun}, ${e.hp} HP each${picked.length ? `, ${picked.length} picked` : ''}`}
       >
         {picked.length > 0 && <span className="pickno">{props.picks ? picked.length : '✓'}</span>}
-        {enemyInfo('goblin', g.encounter).icon} <span className="num">{e.hp} HP</span>
+        {enemyInfo('minion', g.encounter).icon} <span className="num">{e.hp} HP</span>
         <span className="num stackn">×{members.length}</span>
         {e.stripped && <span className="chip ball">Stripped</span>}
         {e.exposed > 0 && <span className="chip ball">Exp</span>}
@@ -3113,12 +3088,12 @@ function Board(props: {
     <div className="stack boardwrap">
       <div className="enemies">
         {(() => {
-          // Open graves are identical: one card with a count. A tap aims at the next one (or unpicks, as with minions).
-          const graves = big.filter((e) => e.kind === 'grave');
-          return big.filter((e) => e.kind !== 'grave' || e === graves[0]);
+          // Identical enemies (the Crypt's open graves) share one card with a count. A tap aims at the next one (or unpicks, as with minions).
+          const grouped = big.filter((e) => e.kind === group?.kind);
+          return big.filter((e) => e.kind !== group?.kind || e === grouped[0]);
         })().map((e) => {
           const ci = callIdx(e.id);
-          const graveSet = e.kind === 'grave' ? big.filter((x) => x.kind === 'grave') : [e];
+          const graveSet = e.kind === group?.kind ? big.filter((x) => x.kind === group.kind) : [e];
           const gPicked = graveSet.filter((x) => isPicked(x.id));
           const tapCard = () => {
             if (graveSet.length === 1 || !props.picks) return props.onPick((graveSet.find((x) => !isPicked(x.id)) ?? e).id);
@@ -3133,14 +3108,8 @@ function Board(props: {
               className={`ecard ${props.picking ? 'target' : ''} ${gPicked.length ? 'picked' : ''} ${ci >= 0 ? 'inCall' : ''} ${graveSet.some((x) => hit(x.id)) ? 'hit' : ''}`}
               onClick={tapCard}
               data-kind={e.kind}
-              disabled={!!props.picking && ((!!e.necro && warded(g)) || !!e.aloof)}
-              title={
-                props.picking && e.necro && warded(g)
-                  ? `Warded: ${wardCount(g)} skeletons guard him`
-                  : props.picking && e.aloof
-                    ? 'Out of reach: he comes in when the horde calls him as its finisher'
-                    : undefined
-              }
+              disabled={!!props.picking && !!ui?.untargetable?.(g, e)}
+              title={props.picking ? ui?.untargetable?.(g, e) : undefined}
               aria-pressed={props.picks ? pickNo(e.id) > 0 : undefined}
             >
               {graveSet.length > 1
@@ -3148,44 +3117,12 @@ function Board(props: {
                 : pickNo(e.id) > 0 && <span className="pickno corner">{pickNo(e.id)}</span>}
               {ci >= 0 && <span className="callstep">{ci + 1}</span>}
               <span className="nm">
-                {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 ? `${graveSet.length} open graves` : e.name.replace('Goblin ', '')}
+                {enemyInfo(e.kind, g.encounter).icon} {graveSet.length > 1 && group ? group.name(graveSet.length) : short(e.name)}
               </span>
               <span className="who">
-                {e.player
-                  ? `${lastName(e.player)}${e.tier && !props.simple ? ` · ${tierLabel(e.tier)}` : ''}`
-                  : e.kind === 'grave'
-                    ? graveForecast(g)
-                      ? graveSet.length > 1
-                        ? 'Each raises a skeleton every turn'
-                        : 'Raises a skeleton every turn'
-                      : 'Quiet now'
-                    : e.kind === 'phylactery'
-                      ? 'Holds his soul · holy only'
-                      : e.kind === 'charge'
-                        ? `Blows next turn · ${e.gateDmg ?? 0} to the gate`
-                        : e.sapper
-                          ? `Sapper · ${tierLabel(e.tier!)}`
-                          : e.kind === 'brute'
-                            ? `Taunt · ${tierLabel(e.tier!)}`
-                            : e.kind === 'firebomber'
-                              ? `Firepot ${g.tuning.fbSplash} to all · ${tierLabel(e.tier!)}`
-                              : e.kind === 'wolf'
-                                ? 'Outrider · Dodge'
-                                : e.kind === 'chest'
-                                  ? chestLocked(g, e)
-                                    ? `Locked: ${guardsOf(g, e).length} kobold guard${guardsOf(g, e).length > 1 ? 's' : ''}`
-                                    : `Open it: +${g.tuning.chestPoints} and ${g.tuning.chestGold} gold`
-                                  : e.kind === 'trap'
-                                    ? `Springs on your finisher · ${e.trapDmg ?? 0}`
-                                    : e.kind === 'vent'
-                                      ? `Erupts every ${g.tuning.ventEvery} turns · ${e.trapDmg ?? 0}`
-                                      : e.kind === 'gorger'
-                                        ? `Swallows the biggest meal · digests ${e.damage}`
-                                        : e.kind === 'mimic'
-                                          ? 'A chest with teeth'
-                                          : 'Treasure'}
+                {e.player ? `${lastName(e.player)}${e.tier && !props.simple ? ` · ${tierLabel(e.tier)}` : ''}` : (ui?.cardLine?.(g, e, graveSet.length) ?? '')}
               </span>
-              <div className={`bar ${e.kind === 'chest' ? 'gate' : 'horde'}`}>
+              <div className={`bar ${ui?.objectBar?.(e) ? 'gate' : 'horde'}`}>
                 <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
               </div>
               <div className="meta num">
@@ -3221,7 +3158,7 @@ function Board(props: {
           );
         })}
       </div>
-      {OwnPanel && <OwnPanel game={g} field={field} stacks={stacks} stack={stack} projected={props.ram} />}
+      {OwnPanel && <OwnPanel game={g} field={field} stacks={stacks} stack={stack} projected={props.projected} />}
     </div>
   );
 }
@@ -3345,7 +3282,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
               <tr>
                 <td>{encounterUI(g.encounter)?.objectivesLabel ?? 'Objectives'}</td>
                 <td>{g.stats.party.objectives}</td>
-                <td>{g.stats.horde.gate}</td>
+                <td>{g.stats.horde.objective}</td>
               </tr>
               <tr>
                 <td>Points off turnovers</td>
@@ -3460,7 +3397,7 @@ function Halftime(props: {
     const pts = props.playbook.map((p) => g.stats.plays[p.id]?.pts ?? 0);
     return pts.indexOf(Math.min(...pts));
   })();
-  const arrivals = g.enemies.filter((e) => e.quarter === 3 && e.kind !== 'goblin' && !e.arrived);
+  const arrivals = g.enemies.filter((e) => e.quarter === 3 && e.kind !== 'minion' && !e.arrived);
   // Named Champions one by one; identical unnamed arrivals counted ("3 Wolf Riders").
   const arrivalNames: string[] = [];
   const unnamed = new Map<string, number>();
@@ -3545,7 +3482,7 @@ function Halftime(props: {
         <span className="eyebrow">Second half</span>
         <p className="small">
           {encounterUI(g.encounter)?.halftimeLead?.(g) ??
-            `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'goblin' && e.quarter === 3).length} more ${minionWord(g.encounter)}`].join(', ')}.`}
+            `Q3 brings ${[...arrivalNames, `${g.enemies.filter((e) => e.kind === 'minion' && e.quarter === 3).length} more ${minionWord(g.encounter)}`].join(', ')}.`}
           {ownHalf}
         </p>
       </div>
@@ -3729,7 +3666,11 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
     return out;
   });
   const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
-  const [vs, setVs] = useState<string>('chieftain');
+  const designEnc: Encounter = isEncounter(getWeek().encounter ?? '') ? (getWeek().encounter as Encounter) : DEFAULT_ENCOUNTER;
+  const designer = encounterUI(designEnc)?.designer;
+  // The enemies to preview against: the encounter's own list, or its boss, the five roles and its minions.
+  const vsKinds: EnemyKind[] = designer?.vs ?? [encounterHorde(designEnc).boss.kind, 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'minion'];
+  const [vs, setVs] = useState<string>(vsKinds[0]);
   const steps = slots.filter((x): x is PlayStep => !!x);
   const finisher = slots[3];
   const errors = !finisher ? ['Add a finisher.'] : steps.length < 2 ? ['Add at least one helper before the finisher.'] : validatePlay(steps);
@@ -3750,16 +3691,16 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
     });
   const finMove = finisher ? MOVE[finisher.move] : undefined;
 
-  // Preview against one enemy, with the whole horde on the floor (so the Troll's toll is in play).
+  // Preview against one enemy, with the whole horde on the floor (and the encounter's setup: the Raid's ram crew, so the Troll's toll is in play).
   const preview = useMemo(() => {
     if (errors.length) return null;
     const play: Play = { id: 'preview', name, steps, tags: [] };
     const base = newGame(props.tuning, props.difficulty);
     for (const e of base.enemies) {
       e.arrived = true;
-      e.onRam = false;
+      e.onObjective = false;
     }
-    base.enemies.filter((e) => e.kind === 'goblin').forEach((gb, i) => (gb.onRam = i < 4));
+    designer?.setup?.(base);
     const target = base.enemies.find((e) => e.kind === vs) ?? base.enemies[0];
     const open = project(base, play, target.id);
     return { target, open };
@@ -3849,9 +3790,9 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
         <div className="row">
           <span className="eyebrow">Preview vs</span>
           <select id="preview-vs" value={vs} onChange={(e) => setVs(e.target.value)} style={{ padding: 4, borderRadius: 6 }}>
-            {(['chieftain', 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'goblin'] as const).map((k) => (
+            {vsKinds.map((k) => (
               <option key={k} value={k}>
-                {enemyInfo(k).name}
+                {enemyInfo(k, designEnc).name}
               </option>
             ))}
           </select>
@@ -3865,10 +3806,10 @@ function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Pla
             <p className="small">
               {preview.open.open
                 ? '✓ The finisher gets through and scores a bucket.'
-                : preview.target.kind === 'goblin'
-                  ? 'Goblins make no bucket: only their takedowns score.'
+                : preview.target.kind === 'minion'
+                  ? `${minionWord(designEnc, 2, true)} make no bucket: only their takedowns score.`
                   : 'No bucket: the defenses stop the finisher (Armor, or the Sharpshooter’s Dodge).'}
-              {preview.target.kind === 'chieftain' || preview.target.kind === 'ogre' ? ' The Troll hits the finisher back (the toll).' : ''}
+              {designer?.note?.(preview.target.kind) ?? ''}
             </p>
           </>
         ) : (
@@ -3899,40 +3840,21 @@ function Menu(props: {
   setDetailed: (on: boolean) => void;
 }) {
   const [t, setT] = useState<Tuning>(props.tuning);
-  const fields: { k: keyof Tuning; label: string; step: number }[] = [
-    { k: 'gateHp', label: 'Gate HP', step: 5 },
-    { k: 'goblinHp', label: 'Goblin HP', step: 1 },
-    { k: 'skeletonHp', label: 'Skeleton HP (Crypt)', step: 1 },
+  // The shared settings, then each encounter's own (its ui.tsx's `tuning`).
+  const fields: TuningField[] = [
     { k: 'championHp', label: 'Champion HP ×', step: 0.05 },
     { k: 'hordeDamage', label: 'Horde damage ×', step: 0.05 },
     { k: 'shotPoints', label: 'Shot points', step: 1 },
     { k: 'championPoints', label: 'Champion takedown points', step: 1 },
-    { k: 'bossPoints', label: 'Chieftain takedown points', step: 1 },
-    { k: 'bountyPoints', label: 'Wight bounty points (Crypt)', step: 1 },
-    { k: 'sapperHp', label: 'Sapper HP', step: 1 },
-    { k: 'chargeGate', label: 'Charge gate damage', step: 1 },
-    { k: 'sapperReplant', label: 'Sapper replants every (turns)', step: 1 },
-    { k: 'boltGate', label: 'Earthquake gate damage', step: 1 },
-    { k: 'trollHp', label: 'Troll HP ×', step: 0.25 },
-    { k: 'tollMult', label: 'Troll toll × its hit', step: 0.1 },
-    { k: 'tollEnablers', label: 'Enablers pay the toll (1 = on)', step: 1 },
-    { k: 'rampageMult', label: 'Berserk Rampage × its hit', step: 0.1 },
-    { k: 'trollSure', label: 'Dodge can’t avoid the Troll (1 = on)', step: 1 },
-    { k: 'chiefAloof', label: 'Chieftain out of reach until called (1 = on)', step: 1 },
-    { k: 'brute', label: 'Bugbear Brute in Q2 (1 = on)', step: 1 },
-    { k: 'bruteEarly', label: 'Brute comes when the hitters fall (1 = on)', step: 1 },
-    { k: 'huntStar', label: 'Second half: hunt your top scorer (1 = on)', step: 1 },
-    { k: 'firebomber', label: 'Goblin Firebomber in Q2 (1 = on)', step: 1 },
-    { k: 'fbSplash', label: 'Firepot damage to every hero', step: 1 },
-    { k: 'huntBonus', label: 'Hit on the top scorer: extra points', step: 1 },
-    { k: 'breachBonus', label: 'Gate falls: points', step: 1 },
-    { k: 'wolfRiders', label: 'Wolf Riders at halftime', step: 1 },
+    { k: 'bossPoints', label: 'Boss takedown points', step: 1 },
+    { k: 'bountyPoints', label: 'Bounty points (the Shaman, the Crypt’s Wight)', step: 1 },
     { k: 'hordeHitPoints', label: 'Horde bucket points', step: 1 },
     { k: 'stopBase', label: 'Stop chance per defender', step: 0.01 },
     { k: 'stopCap', label: 'Stop chance cap', step: 0.05 },
     { k: 'armorStop', label: 'Stop chance per Armor on the horde’s target', step: 0.01 },
     { k: 'armorGuard', label: 'Provoke’s Armor goes to the horde’s target (1 = on)', step: 1 },
     { k: 'usagePerTouch', label: 'True usage per touch', step: 0.1 },
+    ...ENCOUNTERS.flatMap((id) => encounterUI(id)?.tuning ?? []),
   ];
   return (
     <ModalShell title="Menu" onClose={props.onClose}>
@@ -4086,6 +4008,10 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
     const head = box.querySelector('.modal-head')?.getBoundingClientRect().height ?? 0;
     box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - head - 12;
   }, [props.focus]);
+  // The shared entries' encounter pieces (each encounter's ui.tsx `rules`), in the encounters' order.
+  const encRules = (k: keyof NonNullable<EncounterUI['rules']>) => ENCOUNTERS.map((id) => encounterUI(id)?.rules?.[k]).filter((x): x is string => !!x);
+  const inParens = (xs: string[]) => (xs.length ? ` (${xs.join('; ')})` : '');
+  const capFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   const rows: [string, string][] = [
     [
       'Help',
@@ -4109,7 +4035,7 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
     ],
     [
       'Defenses',
-      'Armor: each hit deals less (the Chieftain has 2). Dodge: the first hit on it each possession misses (the Sharpshooter). The toll (the Troll): every finisher that damages the Chieftain or the Troll is hit back once (Dodge can’t avoid it); Disable the Troll to skip it, or Taunt it to send the hit to the Warrior. In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
+      `Armor: each hit deals less${inParens(encRules('armor'))}. Dodge: the first hit on it each possession misses${inParens(encRules('dodge'))}. ${encRules('defenses').join(' ')}`,
     ],
     [
       'Passes',
@@ -4123,11 +4049,11 @@ function Guide(props: { onClose: () => void; encounter?: Encounter; focus?: stri
     ['Touches', 'From each player’s true usage this week (shots, free throws, turnovers and assists). Out of touches, a hero can’t be in a play.'],
     [
       'Defense',
-      'Heroes not in the play defend. Each one off the ball adds about 12% to the chance of stopping the horde’s play (more with a better defensive night, up to 60%): a steal or a block. Horde calls shows the chance. Armor on the hero the horde’s play is aimed at adds 5% a point (Provoke puts its Armor +3 there; Screen, Bulwark and Sanctuary give everyone Armor). A stop scores them nothing and gives your next finisher Crit (a fast break). Shorter plays leave more heroes back; an Iso leaves four. The siege on the gate, the Troll’s toll and Rampage, the ritual, the Death Bolt and the Wail can’t be stopped.',
+      `Heroes not in the play defend. Each one off the ball adds about 12% to the chance of stopping the horde’s play (more with a better defensive night, up to 60%): a steal or a block. Horde calls shows the chance. Armor on the hero the horde’s play is aimed at adds 5% a point (Provoke puts its Armor +3 there; Screen, Bulwark and Sanctuary give everyone Armor). A stop scores them nothing and gives your next finisher Crit (a fast break). Shorter plays leave more heroes back; an Iso leaves four. ${capFirst(encRules('unstoppable').join(', '))} can’t be stopped.`,
     ],
     [
       'The horde',
-      'Its Champions run one called play each turn and score 2 for a finisher that damages a hero (3 on Hard) and 4 for a hero they take down; your defense can stop that play. Its objective can’t be stopped: the siege on the gate in the Goblin Raid, the ritual in the Crypt. If your finisher is evaded, that’s a turnover: the horde scores 2 on the fast break.',
+      `Its Champions run one called play each turn and score 2 for a finisher that damages a hero (3 on Hard) and 4 for a hero they take down; your defense can stop that play. Its objective can’t be stopped: ${encRules('objective').join(', ')}. If your finisher is evaded, that’s a turnover: the horde scores 2 on the fast break.`,
     ],
     [
       'Statuses',

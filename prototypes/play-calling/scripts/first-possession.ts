@@ -4,7 +4,7 @@
  * Defense is automatic. Identical game states reached by different paths are merged, and their paths counted.
  * Run: npx tsx prototypes/play-calling/scripts/first-possession.ts [normal|hard]
  */
-import { CLASS_INFO, MOVES, isFinisher, type Move } from '../src/content';
+import { CLASS_INFO, MOVES, isFinisher, short, type Move } from '../src/content';
 import { autoDefense, beginLive, finishLive, liveOptions, liveStepFast, maxPicks, newGame, onField, type Difficulty, type Live } from '../src/engine';
 
 const difficulty = (process.argv[2] ?? 'hard') as Difficulty;
@@ -42,10 +42,10 @@ function key(l: Live): string {
     .join(',');
   return JSON.stringify([
     // Goblins are interchangeable, so their order doesn't matter; Champions are listed by id.
-    g.enemies.filter((e) => e.kind !== 'goblin').map((e) => [e.id, e.hp, e.taunted, e.exposed, e.disabled, e.slowed, e.quickUsed]),
+    g.enemies.filter((e) => e.kind !== 'minion').map((e) => [e.id, e.hp, e.taunted, e.exposed, e.disabled, e.slowed, e.quickUsed]),
     g.enemies
-      .filter((e) => e.kind === 'goblin')
-      .map((e) => JSON.stringify([e.arrived, e.hp, e.onRam, e.exposed, e.slowed]))
+      .filter((e) => e.kind === 'minion')
+      .map((e) => JSON.stringify([e.arrived, e.hp, e.onObjective, e.exposed, e.slowed]))
       .sort(),
     Object.values(g.heroes).map((h) => [h.hp, h.touches, h.armor, h.untargetable, h.lastStand, h.usedSpecial]),
     l.ctx.carry,
@@ -111,7 +111,7 @@ const g0 = start.ctx.g;
 console.log(`Difficulty: ${difficulty}. Horde's call: ${g0.call?.name} (${g0.call?.text}).`);
 console.log(
   `On the floor: ${onField(g0)
-    .map((e) => e.name.replace('Goblin ', ''))
+    .map((e) => short(e.name))
     .join(', ')}.`,
 );
 const t = explore(start);

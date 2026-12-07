@@ -1,5 +1,5 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
-import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
+import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move, Plan } from '../content';
 import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
 import type { TagOf } from '../events';
 import type { PickWeights } from '../setup/picks';
@@ -43,6 +43,8 @@ export interface EncounterDef {
   champion?(e: Enemy, c: ChampionSource, t: Tuning, mult: number): void;
   /** Champions the encounter adds to the week's (the Goblin Raid's other Sappers, one a quarter). */
   moreChampions?(champs: Enemy[], t: Tuning, newId: () => string): void;
+  /** The Champion kinds there from tip-off, before the quarter script (all three encounters: the Shaman and the Hexer). */
+  openers?: EnemyKind[];
   /** When the Champions that aren't openers or the boss arrive (sets each one's quarter; default: all at tip-off). */
   quarters?(rest: Enemy[], t: Tuning): void;
   /** The boss's quarter (default 1; the Crypt's Lich: 99, it only comes from the Necromancer at halftime). */
@@ -68,9 +70,19 @@ export interface EncounterDef {
   stepActors?(g: Game, s: HordePlay['steps'][number]): EnemyKind[];
   /** A helper on an optional pass steps in when the play's attacker is missing (the Goblin Raid, the Dragon's Lair). */
   standIns?: boolean;
+  /** After the horde calls its play (the Goblin Raid: a Chieftain called as the finisher comes into reach). */
+  onHordeCall?(g: Game): void;
+  /** Out of the fight for now (the Dragon's Lair's sleeping dragon): in no horde play, and only hit on purpose. */
+  dormant?(e: Enemy): boolean;
   // ---- The party's play ----
   /** Words for Sanctuary's effect in this encounter (default: the objective is frozen). */
   sanctuaryText?(g: Game): string | undefined;
+  /** Out of reach: every hit on it misses, and Taunt doesn't touch it (the Goblin Raid's aloof Chieftain). */
+  outOfReach?(g: Game, e: Enemy): boolean;
+  /** Shrugs off Taunt and Disable: the reason, in a word (the Goblin Raid's berserk Troll: 'Berserk'). */
+  statusProof?(g: Game, e: Enemy): string | undefined;
+  /** Never a split's or a multi-target move's extra target (its objects, the warded Necromancer, the Chieftain out of reach). */
+  splitSkips?(g: Game, e: Enemy): boolean;
   /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
   locked?(g: Game, e: Enemy): boolean;
   /** Why a hit can't land on this enemy (the note), or undefined. */
@@ -98,10 +110,14 @@ export interface EncounterDef {
   afterStep?(g: Game, frames: Frame[], step: { by: Cls; fin: boolean; provoked: boolean }): void;
   /** The hero who finished the play. */
   onFinisher?(g: Game, cls: Cls): void;
+  /** A takedown the encounter turns into something else (the Crypt's bone piles): does it, and returns true to stop there. */
+  downInstead?(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean): boolean;
+  /** Its takedown provokes the horde's Hunt, like a crew takedown (the Goblin Raid's Sappers and charges). */
+  provokesHunt?(e: Enemy): boolean;
   /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */
   takedownOf?(g: Game, e: Enemy, by: Cls, pts: number): string | undefined;
   /** What any takedown also does in this encounter: returns words to add to the log line (or ''). */
-  /** After a takedown's own scoring, before the Raid's rout and bounty: the encounter's word on it (the Crypt's ritual, Wraith and phylactery). */
+  /** After a takedown's own scoring: the encounter's word on it (the Crypt's ritual, Wraith, phylactery and the Wight's bounty; the Raid's rout). */
   onTakedown?(g: Game, e: Enemy, by: Cls, k: TakedownNote): void;
   afterTakedown?(g: Game, e: Enemy, by: Cls): string;
   // ---- The enemy turn ----
@@ -125,8 +141,6 @@ export interface EncounterDef {
   commandHeld?(g: Game, actor: Enemy): boolean;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
-  /** Whose bounty runs out after Q1 (default the Shaman; the Crypt: the Wight). */
-  bountyName?: string;
   /** The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit). */
   endOfPossession?(g: Game, frames: Frame[]): void;
   /** Halftime, before the locker room (the Crypt: the ritual completes and the Lich rises; the graves sink). */
@@ -144,7 +158,17 @@ export interface EncounterDef {
 }
 
 /** An encounter's words and plays, apart from its rules: data only, so content.ts can read it without the engine. */
-export interface EncounterContent {
+/**
+ * An encounter's words and plays: the one entry its folder's content.ts exports. `content.ts` lists these (ENCOUNTER_LIST),
+ * and the encounter's id (the `Encounter` union), its bots' plans (PLANS) and their paths (BotPath) all come from it.
+ */
+export interface EncounterContent<Id extends string = string, Path extends string = string> {
+  /** Its id, as weeks, saves and the other registries (encounters/index.ts, encounters/ui.ts) name it. */
+  id: Id;
+  /** The bots' plans for it (the reference run and the simulators play them), each with its bot path. */
+  plans: Plan<Id, Path>[];
+  /** Its horde's Champions: the boss and the role Champions' scale (setup/horde.ts builds them from the week's games). */
+  horde: EncounterHorde;
   /** Its cast: every enemy kind it uses, named and described (a kind left out falls back to a neutral role, ENEMY_INFO). */
   info: Partial<Record<EnemyKind, EnemyInfo>>;
   /** The horde's plays, in priority order. */
@@ -159,7 +183,7 @@ export interface EncounterContent {
   guidedShort?: string;
   /** Added to the fire moves' action (in the Lair, dragonkin take half). */
   fireNote?: string;
-  /** Its words on screen and in the log. Its minions' word is its cast's 'goblin' (Goblin, Skeleton, Kobold). */
+  /** Its words on screen and in the log. Its minions' word is its cast's `minion` (Goblin, Skeleton, Kobold). */
   words: EncounterWords;
   /** A damage multiplier shown on move cards (the Crypt: holy damage from the Cleric and fire ×1.5 against the dead). */
   bonusDamage?: { v: string; cls: Cls; clsCap: string; moves: string[]; movesCap: string };
@@ -167,16 +191,36 @@ export interface EncounterContent {
   moveBadges?: Record<string, { v?: string; cap: string }>;
 }
 
+/**
+ * The Champions an encounter's week brings. The five role Champions are the same in every encounter (each hero's
+ * opponent, by the shared rules in src/rules/horde.json and monsters.json); the encounter scales them and names its boss.
+ */
+export interface EncounterHorde {
+  /**
+   * The boss: the best opposing performance this week, as this enemy kind. Its HP and damage by tier (cold, average,
+   * good, great, elite), at the tier that performance earns as any role Champion.
+   */
+  boss: { kind: EnemyKind; hp: TierStats; damage: TierStats };
+  /** The role Champions' HP and damage, times this (default 1). */
+  statScale?: { hp: number; damage: number };
+}
+/** A number for each tier: cold, average, good, great, elite. */
+export type TierStats = [number, number, number, number, number];
+
 export interface EncounterWords {
   /** Its name ("The Crypt"), and in a sentence ("the Crypt"). */
   name: string;
   nameIn: string;
+  /** The word its enemies' names start with, left off where a short name fits ("Goblin ": the Chieftain). */
+  namePrefix?: string;
   /** What its minions do, on the plan's minion card ("crew the ram"). */
   minionJob: string;
   /** The ? help's name for the minions' panel (default "Minions"). */
   minionsLabel?: string;
   /** Where arriving minions go, in the wave banner ("to the ram"), when they take up the objective there. */
   toObjective?: string;
+  /** A minion on the objective, in the screen reader's words for its button ("on the ram"). */
+  onObjective?: string;
   /** The log's words for the objective's points and the minions' own points (ram and pillage). */
   objective: string;
   minionScore: string;

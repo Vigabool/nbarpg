@@ -1,7 +1,7 @@
 /** The Crypt on screen: the ritual's board row and rows, the objectives, the ritual panel, the plan's objective tiles, the scouting report, the builder's notes and the rest. */
 import type { ReactNode } from 'react';
 import { DEFAULT_TUNING, onField, type Enemy, type Game, type Tuning } from '../../engine';
-import { enemyInfo } from '../../content';
+import { enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
 import { Rich } from '../../terms';
 import { DestroyLine } from '../../blocks';
@@ -20,7 +20,7 @@ function cryptNotes(g: Game, after: Game, primary: string | undefined, ctx: { fi
   const crumbled = piles(after).length - piles(g).length;
   const destroyed = after.enemies.filter((e) => e.undead !== undefined && e.down && !e.pile && !g.enemies.find((x) => x.id === e.id)?.down).length;
   if (destroyed > 0 && g.tuning.restless === 1) notes.push({ t: `Destroys ${destroyed} of the dead for good.`, ok: true });
-  const wounded = after.enemies.filter((e) => e.kind === 'goblin' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
+  const wounded = after.enemies.filter((e) => e.kind === 'minion' && e.arrived && e.hp > 0 && e.hp < e.maxHp).length;
   if (g.tuning.reknit && wounded > 0)
     notes.push({
       t: `${wounded} skeleton${wounded > 1 ? 's' : ''} wounded but standing: ${wounded > 1 ? 'they reknit' : 'it reknits'} to full at the end of the turn.`,
@@ -51,19 +51,25 @@ function CryptObjectives(props: { game: Game }) {
           aria-valuemax={6}
           aria-label="Ritual: possessions to halftime"
         >
-          <i style={{ width: `${g.ritual.phase === 'ritual' ? (Math.min(g.possession, 6) / 6) * 100 : 100}%` }} />
+          <i style={{ width: `${g.crypt!.ritual.phase === 'ritual' ? (Math.min(g.possession, 6) / 6) * 100 : 100}%` }} />
         </div>
         <span className="num small">
-          {g.ritual.phase === 'ritual' ? `${Math.max(0, 6 - g.possession)} to halftime` : g.ritual.phase === 'broken' ? 'broken ✓' : 'the Lich'}
+          {g.crypt!.ritual.phase === 'ritual' ? `${Math.max(0, 6 - g.possession)} to halftime` : g.crypt!.ritual.phase === 'broken' ? 'broken ✓' : 'the Lich'}
         </span>
       </div>
       <div className="objline">
         <span>
           🎯 Wight bounty:{' '}
-          {g.bounty === 'open' ? (g.possession <= 2 ? `open until Q1 ends (+${g.tuning.bountyPoints})` : 'open') : g.bounty === 'won' ? 'won ✓' : 'expired'}
+          {g.crypt?.bounty === 'open'
+            ? g.possession <= 2
+              ? `open until Q1 ends (+${g.tuning.bountyPoints})`
+              : 'open'
+            : g.crypt?.bounty === 'won'
+              ? 'won ✓'
+              : 'expired'}
         </span>
         <span>🪦 Graves: {open ? `${open} open` : 'all consecrated ✓'}</span>
-        {g.ritual.phase === 'ritual' && (
+        {g.crypt!.ritual.phase === 'ritual' && (
           <span>
             <Rich>{`🛡 Necromancer ${warded(g) ? `warded (${wardCount(g)} skeletons)` : 'open: no ward'}`}</Rich>
           </span>
@@ -79,8 +85,8 @@ function CryptObjectives(props: { game: Game }) {
 function ritualRow(g: Game, horde: Sim['horde'] | undefined, ramLines: HordeLine[]) {
   const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
   const detail: string[] = [];
-  if (g.ritual.phase !== 'ritual')
-    detail.push(g.ritual.phase === 'broken' ? 'The ritual is broken: it scores nothing more.' : 'The ritual is done: the Lich has risen.');
+  if (g.crypt!.ritual.phase !== 'ritual')
+    detail.push(g.crypt!.ritual.phase === 'broken' ? 'The ritual is broken: it scores nothing more.' : 'The ritual is done: the Lich has risen.');
   else {
     const scored = pts(ramLines.filter((x) => x.tag.ev === 'ritual'));
     detail.push(
@@ -93,7 +99,7 @@ function ritualRow(g: Game, horde: Sim['horde'] | undefined, ramLines: HordeLine
     );
     detail.push(`${Math.max(0, 6 - g.possession)} possession${6 - g.possession === 1 ? '' : 's'} to halftime, when a standing Necromancer becomes the Lich.`);
   }
-  return { label: '🕯 Ritual', detail, hidden: g.ritual.phase !== 'ritual' && !ramLines.length };
+  return { label: '🕯 Ritual', detail, hidden: g.crypt!.ritual.phase !== 'ritual' && !ramLines.length };
 }
 
 /** The board's rows after the called play: the Wight's Raise Dead, the Shambling Mass, the graves, the loose dead, the Death Bolt and the Wail. */
@@ -101,7 +107,7 @@ function cryptLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: 
   const rows: CallRow[] = [];
   const pts = (ls: HordeLine[]) => ls.reduce((s, x) => s + (x.pts ?? 0), 0);
   const val = (ls: HordeLine[]) => (horde ? `+${pts(ls)}` : undefined);
-  const name = (id?: string) => g.enemies.find((e) => e.id === id)?.name.replace('Goblin ', '') ?? 'The horde';
+  const name = (id?: string) => short(g.enemies.find((e) => e.id === id)?.name) ?? 'The horde';
   // The Crypt: the Wight's cast and the Lich's Death Bolt.
   const w = onField(g).find((e) => e.wight);
   if (w) {
@@ -195,11 +201,11 @@ function cryptLaterRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: 
 function cryptChips(g: Game, e: Enemy): { t: string; c: string }[] {
   const out: { t: string; c: string }[] = [];
   if (e.intangible) out.push(e.solid ? { t: 'Solid', c: 'ball' } : { t: '👻 Intangible', c: 'cont' });
-  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'goblin') out.push({ t: '💀 Restless', c: 'cont' });
+  if (g.tuning.restless === 1 && e.undead !== undefined && e.kind !== 'minion') out.push({ t: '💀 Restless', c: 'cont' });
   if (e.wight && !e.disabled) out.push({ t: '🧟 Unholy Vigor', c: 'cont' });
   if (e.absorbed !== undefined) out.push({ t: `🦴 ${e.absorbed} absorbed · hits ${e.damage}`, c: 'cont' });
   if (e.kind === 'grave' || e.kind === 'phylactery') out.push({ t: 'Holy only', c: 'cont' });
-  if (e.necro && g.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
+  if (e.necro && g.crypt!.ritual.phase === 'ritual') out.push(warded(g) ? { t: `🛡 Warded (${wardCount(g)})`, c: 'cont' } : { t: 'Open', c: 'ball' });
   if ((e.kind === 'lich' || (g.encounter === 'crypt' && e.kind === 'sharpshooter')) && phylactery(g)) out.push({ t: '⚱️ Half damage', c: 'cont' });
   if (e.kind === 'wraith' && phylactery(g)) out.push({ t: '⚱️ Re-forms', c: 'cont' });
   return out;
@@ -214,27 +220,27 @@ function RitualPanel(props: {
   projected?: { d: number; pts: number };
 }) {
   const { game: g, field, stacks, stack, projected } = props;
-  const ram = field.filter((e) => e.kind === 'goblin' && e.onRam);
+  const ram = field.filter((e) => e.kind === 'minion' && e.onObjective);
   return (
     <div className="panel goblins">
       <div className="gob-head">
         <strong>🕯 Ritual</strong>
         <span className="small muted">
           {(() => {
-            if (g.ritual.phase === 'broken') return 'broken';
-            if (g.ritual.phase === 'lich') return 'done: the Lich has risen';
+            if (g.crypt!.ritual.phase === 'broken') return 'broken';
+            if (g.crypt!.ritual.phase === 'lich') return 'done: the Lich has risen';
             if (g.sanctuary > 0) return 'frozen by Sanctuary';
             const pts = projected ? projected.pts : ritualPoints(g);
             return `+${pts} a turn · ${Math.max(0, 6 - g.possession)} to halftime`;
           })()}
         </span>
       </div>
-      {g.ritual.phase !== 'ritual' && g.tuning.deadLoose > 0 && (
+      {g.crypt!.ritual.phase !== 'ritual' && g.tuning.deadLoose > 0 && (
         <span className="small muted">
           {`💀 The dead are loose: ${wardCount(g)} standing. Each beyond the first ${g.tuning.deadLooseFree} scores 1 a turn, up to ${g.tuning.deadLoose}${deadPoints(g) ? ` (now +${deadPoints(g)})` : ''}.`}
         </span>
       )}
-      {g.ritual.phase === 'ritual' && (
+      {g.crypt!.ritual.phase === 'ritual' && (
         <span className="small muted">
           <Rich>
             {warded(g)
@@ -285,7 +291,11 @@ function CryptPlan(props: { game: Game; open: string | null; toggle: (id: string
           <span>🕯</span>
           <strong>Stop the ritual</strong>
           <span className="small muted">
-            {g.ritual.phase === 'ritual' ? `theirs · +${ritualPoints(g)} a turn to halftime` : g.ritual.phase === 'broken' ? 'broken' : 'the Lich has risen'}
+            {g.crypt!.ritual.phase === 'ritual'
+              ? `theirs · +${ritualPoints(g)} a turn to halftime`
+              : g.crypt!.ritual.phase === 'broken'
+                ? 'broken'
+                : 'the Lich has risen'}
           </span>
         </button>
         <button className={`mini ${open === 'bounty' ? 'on' : ''}`} aria-expanded={open === 'bounty'} onClick={() => toggle('bounty')}>
@@ -365,6 +375,7 @@ export const cryptUI: EncounterUI = {
     text: 'The second encounter. The Necromancer is turning himself into a Lich: his ritual scores every turn until halftime, and his skeletons ward him while 3 or more stand. Break the ward (Fireball, or a Spacing → Flurry, clears several skeletons at once), close the graves that keep raising skeletons, and take him down to break the ritual, though he rises again as a Wraith while his phylactery stands. Or fight his creations and face the Lich after halftime.',
   },
   pick: {
+    blurb: "A necromancer's tomb where the dead won't stay down. Fire and holy power end them for good.",
     boss: () => (
       <>
         Boss: {enemyInfo('lich', 'crypt').icon} <strong>the Necromancer</strong>, becoming a Lich · the ritual, {DEFAULT_TUNING.graves} open graves and a
@@ -407,14 +418,14 @@ export const cryptUI: EncounterUI = {
     {
       id: 'lich',
       title: '☠️ The Lich',
-      when: (g) => g.ritual.phase === 'lich',
+      when: (g) => g.crypt!.ritual.phase === 'lich',
       text: (g) =>
         `The Necromancer finished his ritual. The Lich casts a Death Bolt every turn (it ignores Armor, and defense can’t stop it), and is worth ${g.tuning.lichPoints} to take down.`,
     },
     {
       id: 'loose-dead',
       title: '💀 The dead are loose',
-      when: (g) => g.ritual.phase !== 'ritual' && wardCount(g) > g.tuning.deadLooseFree,
+      when: (g) => g.crypt!.ritual.phase !== 'ritual' && wardCount(g) > g.tuning.deadLooseFree,
       text: (g) => `With the ritual over, every skeleton beyond the first ${g.tuning.deadLooseFree} scores 1 for the horde each turn. Clear them as you go.`,
     },
   ],
@@ -452,7 +463,7 @@ export const cryptUI: EncounterUI = {
   boxRows: (g) => [['The loose dead', g.stats.horde.pillage]],
   halftime: (g) => (
     <>
-      {g.ritual.phase === 'ritual'
+      {g.crypt!.ritual.phase === 'ritual'
         ? ' The ritual completes: the Necromancer rises as the Lich (a Death Bolt every turn; half damage while the phylactery stands).'
         : ' The ritual is broken. His Wraith keeps re-forming while the phylactery stands.'}
       {g.tuning.graveSink > 0 && openGraveCount(g) > 0
@@ -462,4 +473,35 @@ export const cryptUI: EncounterUI = {
     </>
   ),
   headline: (_g, won) => (won ? 'The crypt is sealed.' : 'The dead walk free.'),
+  cardLine: (g, e, n) =>
+    e.kind === 'grave'
+      ? graveForecast(g)
+        ? n > 1
+          ? 'Each raises a skeleton every turn'
+          : 'Raises a skeleton every turn'
+        : 'Quiet now'
+      : e.kind === 'phylactery'
+        ? 'Holds his soul · holy only'
+        : undefined,
+  // Open graves are identical: one card with a count.
+  cardGroup: { kind: 'grave', name: (n) => `${n} open graves` },
+  untargetable: (g, e) => (e.necro && warded(g) ? `Warded: ${wardCount(g)} skeletons guard him` : undefined),
+  notChampions: ['grave', 'phylactery'],
+  noBucketNote: (_g, e) => (e.kind === 'grave' ? 'No bucket for a grave: consecrating it scores 3.' : undefined),
+  objectiveProjection: (horde) => {
+    const lines = horde.lines.filter((x) => x.target === 'gate');
+    return { d: 0, pts: lines.reduce((s, x) => s + (x.pts ?? 0), 0) };
+  },
+  koWords: (e) => ({
+    label: e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : undefined,
+    bonus: e.necro ? 'Ritual broken' : undefined,
+  }),
+  outsideCall: (x) => x.tag.ev === 'absorb' || isBolt(x.tag) || isWail(x.tag) || isHeld(x.tag, 'wail'),
+  tuning: [{ k: 'skeletonHp', label: 'Skeleton HP (Crypt)', step: 1 }],
+  rules: {
+    defenses: 'In the Crypt: Taunt (single-target hits must go to the taunter, unless Guided), the ward, and Intangible.',
+    unstoppable: 'the ritual, the Death Bolt and the Wail',
+    objective: 'the ritual in the Crypt',
+    hard: 'the Crypt’s ritual scores 1 more a turn',
+  },
 };

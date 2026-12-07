@@ -2,14 +2,14 @@
 import { onField, tm, type Enemy, type Game } from '../../engine';
 import type { EnemyKind } from '../../content';
 
-export const crew = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && e.onRam);
+export const crew = (g: Game) => onField(g).filter((e) => e.kind === 'minion' && e.onObjective);
 /** Goblins actually pushing the ram this turn. */
 export const pushing = (g: Game) => crew(g).filter((e) => !e.stripped);
 /** What the ram hits the gate for with this many goblins pushing: each of the first four pushes a quarter of the hit, each extra adds 1. */
 export function ramHit(g: Game, pushers: number, boost = 0): number {
   if (pushers <= 0) return 0;
   pushers = Math.min(pushers, g.tuning.ramCap);
-  const full = g.ramBase + boost + g.ramBonus;
+  const full = g.siege!.ramBase + boost + g.siege!.ramBonus;
   return Math.max(1, Math.round((full * Math.min(pushers, 4)) / 4)) + Math.max(0, pushers - 4);
 }
 /** The Goblin Raid's Troll, standing. */
@@ -30,13 +30,13 @@ export const gatePoints = (g: Game, d: number) => {
     Math.floor((gateOf(g).dmg + dd) / g.tuning.ramPer) - Math.floor(gateOf(g).dmg / g.tuning.ramPer) + (dd >= gateOf(g).hp && dd > 0 ? g.tuning.breachBonus : 0)
   );
 };
-export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'goblin' && !e.onRam);
+export const freeGoblins = (g: Game) => onField(g).filter((e) => e.kind === 'minion' && !e.onObjective);
 /** The Wolf Riders on the field and able to ride (not Disabled). */
 export const riders = (g: Game) => onField(g).filter((e) => e.kind === 'wolf' && !e.disabled);
 /** What the Wolf Riders do this enemy turn: torch the gate while it stands and the army holds, otherwise raid. */
 export const wolfRaiding = (g: Game) => gateOf(g).breached || !!g.siege?.routed;
 /** The Goblin Raid: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
-export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
+export const siegeRally = (g: Game) => !!g.siege && (g.siege.chieftainTurns + 1) % 2 === 0;
 
 /** The horde's strikers who come and fall before the out-of-reach Chieftain is called. */
 export const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];

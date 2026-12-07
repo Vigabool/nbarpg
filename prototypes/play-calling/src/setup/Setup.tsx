@@ -13,18 +13,18 @@ import { DRAFT_MODES } from '../../../../src/app/autoDraft';
 import { eligiblePlayers } from '../../../../src/engine/calibration';
 import { computeSalary, seasonTier } from '../../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../../src/engine/week';
-import { buildHorde, playerLine } from '../../../../src/engine/horde';
-import { encounterIds, encounterOf } from '../../../../src/engine/encounter';
+import { playerLine } from '../../../../src/engine/horde';
 import { teamName } from '../../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../../src/rules';
-import { CLASS_INFO, ENCOUNTERS, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
+import { CLASS_INFO, DEFAULT_ENCOUNTER, short, ENCOUNTERS, encounterWords, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
 import { encounterUI } from '../encounters/ui';
-import { ROLE_OF, type Difficulty } from '../engine';
+import type { Difficulty } from '../engine';
+import { weekHorde, type HordeChampion } from './horde';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
 import { minionsFrom, mostTouches, smartPicks, smartWhy, type PickReason } from './picks';
 import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft, suggestHeroes } from './auto';
-import { ENCOUNTER, SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
+import { SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
 export { CURRENT_SEASON, SAMPLE_SEASON };
 /** The seasons a roster can be built in, newest first: the live season, then replays. */
@@ -63,7 +63,7 @@ export const emptySetup = (season = CURRENT_SEASON, weekIndex = startWeek(season
   weekIndex,
   slots: {},
   reserves: [],
-  encounter: ENCOUNTER,
+  encounter: DEFAULT_ENCOUNTER,
   gamePicks: {},
 });
 /**
@@ -623,7 +623,6 @@ export function EncounterScreen(props: {
 }) {
   const { state } = props;
   const skip = skipsAssign(state);
-  const later = encounterIds().filter((id) => !PLAYABLE.includes(id));
   return (
     <div className="wrap setup">
       <Steps step="encounter" onGo={props.onGo} />
@@ -632,49 +631,45 @@ export function EncounterScreen(props: {
         <span className="tier">{props.difficulty === 'hard' ? 'Hard' : 'Normal'}</span>
       </div>
       <p className="small muted">Where the party plays this week. Your players’ opponents decide how strong each Champion is and how big the horde is.</p>
-      {encounterIds()
-        .filter((id) => PLAYABLE.includes(id))
-        .map((id) => {
-          const enc = encounterOf(id);
-          const e = id as Encounter;
-          const chosen = state.encounter === id;
-          const pick = encounterUI(e)!.pick;
-          return (
-            <div
-              key={id}
-              role="radio"
-              tabIndex={0}
-              aria-checked={chosen}
-              className={`panel enccard ${chosen ? 'on' : ''}`}
-              onClick={() => props.onChange({ ...state, encounter: id })}
-              onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), props.onChange({ ...state, encounter: id }))}
-            >
-              <span className="row" style={{ justifyContent: 'space-between' }}>
-                <h3>{enc.name}</h3>
-                {chosen && <span className="chip ball">Chosen</span>}
-              </span>
-              <span className="small muted">{pick.blurb ?? enc.tagline}</span>
-              <span className="small">{pick.boss()}</span>
-              <details className="more" onClick={(ev) => ev.stopPropagation()}>
-                <summary>Foes and rules</summary>
-                <div className="stack" style={{ gap: 6 }}>
-                  <span className="small">
-                    {HORDE_FOES.map((k) => (
-                      <span key={k} className="foe">
-                        {enemyInfo(k, e).icon} {enemyInfo(k, e).name.replace('Goblin ', '')}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="small muted">{pick.rules()}</span>
-                </div>
-              </details>
-            </div>
-          );
-        })}
-      {later.length > 0 && <p className="small muted">Coming later: {later.map((id) => encounterOf(id).name).join(', ')}.</p>}
+      {ENCOUNTERS.map((e) => {
+        const id: string = e;
+        const chosen = state.encounter === id;
+        const pick = encounterUI(e)!.pick;
+        return (
+          <div
+            key={id}
+            role="radio"
+            tabIndex={0}
+            aria-checked={chosen}
+            className={`panel enccard ${chosen ? 'on' : ''}`}
+            onClick={() => props.onChange({ ...state, encounter: id })}
+            onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), props.onChange({ ...state, encounter: id }))}
+          >
+            <span className="row" style={{ justifyContent: 'space-between' }}>
+              <h3>{encounterWords(e).name}</h3>
+              {chosen && <span className="chip ball">Chosen</span>}
+            </span>
+            <span className="small muted">{pick.blurb}</span>
+            <span className="small">{pick.boss()}</span>
+            <details className="more" onClick={(ev) => ev.stopPropagation()}>
+              <summary>Foes and rules</summary>
+              <div className="stack" style={{ gap: 6 }}>
+                <span className="small">
+                  {HORDE_FOES.map((k) => (
+                    <span key={k} className="foe">
+                      {enemyInfo(k, e).icon} {short(enemyInfo(k, e).name)}
+                    </span>
+                  ))}
+                </span>
+                <span className="small muted">{pick.rules()}</span>
+              </div>
+            </details>
+          </div>
+        );
+      })}
       <Footer
         back={{ label: 'Roster', onClick: props.onBack }}
-        status={`${encounterOf(state.encounter).name}${skip ? ' · heroes set from your roster ✓' : ''}`}
+        status={`${encounterWords(isEncounter(state.encounter) ? state.encounter : DEFAULT_ENCOUNTER).name}${skip ? ' · heroes set from your roster ✓' : ''}`}
         next={{
           label: skip ? 'Pick games' : 'Heroes',
           disabled: !PLAYABLE.includes(state.encounter),
@@ -846,14 +841,14 @@ export function GamesScreen(props: {
   const why = useMemo(() => smartWhy(full, state.weekIndex, state.slots, smart, state.encounter), [smart, full]);
   // The Champion a single game brings: its opponent, mirrored into the horde.
   const mirror = useMemo(() => {
-    const cache = new Map<string, ReturnType<typeof buildHorde>['champions'][number] | undefined>();
+    const cache = new Map<string, HordeChampion | undefined>();
     return (c: HeroClass, pid: number, gid: string) => {
       const k = `${c}:${pid}:${gid}`;
       if (!cache.has(k)) {
-        const h = buildHorde([{ heroClass: c, playerId: pid, gameId: gid }], full, rules, state.encounter);
+        const h = weekHorde([{ heroClass: c, playerId: pid, gameId: gid }], full, state.encounter);
         cache.set(
           k,
-          [...h.champions, h.warlord].find((m) => m.source?.mirrorOf === c),
+          [...h.champions, h.boss].find((m) => m.source?.mirrorOf === c),
         );
       }
       return cache.get(k);
@@ -862,8 +857,8 @@ export function GamesScreen(props: {
   const picks = playing.filter((c) => state.gamePicks[c]).map((c) => ({ heroClass: c, playerId: state.slots[c]!, gameId: state.gamePicks[c]! }));
   const enc = state.encounter as Encounter;
   // An encounter this game can't play yet reads as the Goblin Raid here.
-  const def = isEncounter(enc) ? enc : 'goblin-horde';
-  const minions = `${enemyInfo('goblin', def).name.toLowerCase()}s`;
+  const def = isEncounter(enc) ? enc : DEFAULT_ENCOUNTER;
+  const minions = `${enemyInfo('minion', def).name.toLowerCase()}s`;
   const minion = (pts: number, goblinsAt40: number) => minionsFrom(def, { pts, goblins: goblinsAt40 });
   const reasonText: Record<PickReason, string> = {
     touches: 'more touches',
@@ -874,7 +869,7 @@ export function GamesScreen(props: {
     boss: 'a weaker boss',
     minions: `fewer ${minions}`,
   };
-  const horde = picks.length ? buildHorde(picks, full, rules, state.encounter) : null;
+  const horde = picks.length ? weekHorde(picks, full, state.encounter) : null;
   const teams = picks.map((p) => teamOf(full, p.playerId, p.gameId));
   const goblins = teams.reduce((s, t) => s + minion(t.pts, t.goblins), 0);
   const fg = teams.length ? teams.reduce((s, t) => s + t.fgPct, 0) / teams.length : 0;
@@ -940,7 +935,7 @@ export function GamesScreen(props: {
               const h = heroFromGame(full, c, pid, gid);
               const m = mirror(c, pid, gid);
               const t = teamOf(full, pid, gid);
-              const kind = m ? ROLE_OF[m.kind] : undefined;
+              const kind = m?.enemy;
               const selected = state.gamePicks[c] === gid;
               return (
                 <button key={gid} className={`gamecard ${selected ? 'on' : ''}`} aria-pressed={selected} onClick={() => pick(c, gid)}>
@@ -970,8 +965,8 @@ export function GamesScreen(props: {
                   </span>
                   {m && kind && (
                     <span className="small brings">
-                      Brings {enemyInfo(kind, enc).icon} <strong>{enemyInfo(kind, enc).name.replace('Goblin ', '')}</strong> · {tierLabel(m.tier ?? 'average')}{' '}
-                      · {m.hp} HP · {minion(t.pts, t.goblins)} {minions}
+                      Brings {enemyInfo(kind, enc).icon} <strong>{short(enemyInfo(kind, enc).name)}</strong> · {tierLabel(m.tier ?? 'average')} · {m.hp} HP ·{' '}
+                      {minion(t.pts, t.goblins)} {minions}
                       {open[c] && (
                         <>
                           <br />
@@ -997,13 +992,12 @@ export function GamesScreen(props: {
         <section className="panel" id="horde-summary" style={{ scrollMarginTop: 48 }}>
           <span className="eyebrow">The horde these games bring</span>
           <span className="row small">
-            {[...horde.champions, horde.warlord].map((m) => {
-              const kind = ROLE_OF[m.kind];
-              if (!kind) return null;
+            {[...horde.champions, horde.boss].map((m) => {
+              const kind = m.enemy;
               return (
-                <span key={m.id} className={`chip ${m.isWarlord ? 'ball' : ''}`}>
-                  {enemyInfo(kind, enc).icon} {enemyInfo(kind, enc).name.replace('Goblin ', '')} · {tierLabel(m.tier ?? 'average')}
-                  {m.isWarlord ? ' · boss' : ''}
+                <span key={m.kind} className={`chip ${m.boss ? 'ball' : ''}`}>
+                  {enemyInfo(kind, enc).icon} {short(enemyInfo(kind, enc).name)} · {tierLabel(m.tier)}
+                  {m.boss ? ' · boss' : ''}
                 </span>
               );
             })}

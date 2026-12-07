@@ -1,17 +1,18 @@
 /**
  * Builds the week the game is played from out of the player's choices: each hero's player and game.
  * It follows scripts/pick-week.ts, which built the original fixed week, and uses the main game's own
- * rules for class ratings (computePool) and for the Champions each game brings (buildHorde).
+ * rules for class ratings (computePool); the Champions each game brings come from ./horde.ts.
  */
 import type { SeasonData, StatLine } from '../../../../src/data/types';
-import { buildHorde, opponentOf, playerLine, type HeroGamePick } from '../../../../src/engine/horde';
+import { opponentOf, playerLine, type HeroGamePick } from '../../../../src/engine/horde';
 import { computePool } from '../../../../src/engine/rating';
 import { rules, type HeroClass } from '../../../../src/rules';
 import { FIXED_WEEK, type WeekData, type WeekHero, type WeekLine } from '../week';
 import { DEFAULT_TUNING } from '../engine';
+import { DEFAULT_ENCOUNTER } from '../content';
+import { weekHorde } from './horde';
 
 export const SETUP_CLASSES: HeroClass[] = ['warrior', 'cleric', 'rogue', 'wizard', 'ranger'];
-export const ENCOUNTER = 'goblin-horde';
 
 /** Season-wide calibration (defense tiers, touches per usage), measured once when the fixed week was built. */
 const CAL = FIXED_WEEK.calibration;
@@ -77,7 +78,7 @@ export function buildWeek(
   weekIndex: number,
   assignments: Partial<Record<HeroClass, number>>,
   gamePicks: Partial<Record<HeroClass, string>>,
-  encounter: string = ENCOUNTER,
+  encounter: string = DEFAULT_ENCOUNTER,
 ): WeekData {
   const week = data.weeks.find((w) => w.index === weekIndex)!;
   const picks: HeroGamePick[] = SETUP_CLASSES.filter((c) => assignments[c] !== undefined && gamePicks[c]).map((c) => ({
@@ -85,7 +86,7 @@ export function buildWeek(
     playerId: assignments[c]!,
     gameId: gamePicks[c]!,
   }));
-  const horde = buildHorde(picks, data, rules, encounter);
+  const horde = weekHorde(picks, data, encounter);
   const heroes: WeekHero[] = SETUP_CLASSES.map((c) => {
     const pick = picks.find((p) => p.heroClass === c);
     if (pick) return heroFromGame(data, c, pick.playerId, pick.gameId);
@@ -110,21 +111,22 @@ export function buildWeek(
       out: true,
     };
   });
-  const champions = [...horde.champions, horde.warlord].map((m) => ({
+  // A role whose hero sits out comes in as an average stand-in with no player behind it (the game shows no player line).
+  const champions = [...horde.champions, horde.boss].map((m) => ({
     kind: m.kind,
-    player: data.players[m.source!.playerId]?.name ?? '?',
-    team: m.source!.team,
-    tier: m.tier ?? 'average',
+    player: m.source ? (data.players[m.source.playerId]?.name ?? '?') : '',
+    team: m.source?.team ?? '',
+    tier: m.tier,
     hp: m.hp,
     damage: m.damage,
-    mirrorOf: m.source!.mirrorOf ?? null,
-    boss: m.isWarlord,
-    line: lineOf(m.source!.line),
+    mirrorOf: m.source?.mirrorOf ?? null,
+    boss: m.boss,
+    line: m.source ? lineOf(m.source.line) : ZERO,
   }));
   const teams = picks.map((p) => teamOf(data, p.playerId, p.gameId));
   return {
     season: data.season,
-    ...(encounter !== ENCOUNTER ? { encounter } : {}),
+    ...(encounter !== DEFAULT_ENCOUNTER ? { encounter } : {}),
     week: { index: week.index, start: week.start, end: week.end },
     heroes,
     champions,
@@ -150,7 +152,7 @@ export function teamOf(data: SeasonData, playerId: number, gameId: string) {
  * encounter's horde. The Goblin Raid is the fixed week itself.
  */
 export function sampleWeek(data: SeasonData, encounter: string): WeekData {
-  if (encounter === ENCOUNTER) return FIXED_WEEK;
+  if (encounter === DEFAULT_ENCOUNTER) return FIXED_WEEK;
   const week = data.weeks.find((w) => w.index === FIXED_WEEK.week.index)!;
   const assignments: Partial<Record<HeroClass, number>> = {};
   const picks: Partial<Record<HeroClass, string>> = {};

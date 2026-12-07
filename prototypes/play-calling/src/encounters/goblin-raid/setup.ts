@@ -1,5 +1,5 @@
 // The Goblin Raid's setup: its Champions' sizes and traits, the extra Sappers, the quarter script and the late arrivals.
-import { goblin, type Enemy } from '../../engine';
+import { minion, type Enemy } from '../../engine';
 import { enemyInfo, tierIndex, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
 
@@ -13,6 +13,7 @@ export const raidChampion: EncounterDef['champion'] = (e, c, t, mult) => {
   if (e.kind === 'cutthroat' && !e.boss) e.points = t.sapperPoints;
   if (e.kind === 'sharpshooter') e.quick = true;
   if (e.kind === 'ogre') e.troll = true;
+  if (e.kind === 'chieftain') e.armor = 2;
   if (e.kind === 'cutthroat') {
     e.sapper = true;
     e.fuse = 1;
@@ -94,7 +95,7 @@ export const raidAddEnemies: EncounterDef['addEnemies'] = ({ enemies, champs, tu
   }
   // The Wolf Riders: outriders at halftime, Dodge.
   const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
-    ...goblin(newId(), tuning, quarter, enc),
+    ...minion(newId(), tuning, quarter, enc),
     kind,
     name: enemyInfo(kind, enc).name,
     maxHp: hp,

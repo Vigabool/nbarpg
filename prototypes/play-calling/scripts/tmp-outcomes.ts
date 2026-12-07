@@ -48,16 +48,16 @@ for (const [name, ids, path] of runs) {
         const before = g;
         g = (pl ? runPossession(g, pl, best!.targetId, autoDefense(g, new Set(pl.steps.map((s) => s.cls)))) : holdPossession(g, autoDefense(g, new Set())))
           .game;
-        if (before.ritual.phase === 'ritual' && !g.enemies.some((e) => e.kind === 'phylactery' && e.hp > 0) && g.ritual.phase === 'ritual')
+        if (before.crypt?.ritual.phase === 'ritual' && !g.enemies.some((e) => e.kind === 'phylactery' && e.hp > 0) && g.crypt?.ritual.phase === 'ritual')
           phylBeforeNecro = true;
-        if (before.ritual.phase === 'ritual' && g.ritual.phase === 'broken' && !before.enemies.some((e) => e.kind === 'phylactery' && e.hp > 0))
+        if (before.crypt?.ritual.phase === 'ritual' && g.crypt?.ritual.phase === 'broken' && !before.enemies.some((e) => e.kind === 'phylactery' && e.hp > 0))
           phylBeforeNecro = true;
-        if (!first && g.ritual.phase === 'ritual' && g.possession <= 6 && wardCount(g) < 3) first = g.possession;
+        if (!first && g.crypt?.ritual.phase === 'ritual' && g.possession <= 6 && wardCount(g) < 3) first = g.possession;
       }
       if (diff === 'normal') mN += g.score.party - g.score.horde;
       else mH += g.score.party - g.score.horde;
       if (diff === 'hard') {
-        const k = g.ritual.phase === 'lich' ? 'Lich' : phylBeforeNecro ? 'moon' : 'Wraith';
+        const k = g.crypt?.ritual.phase === 'lich' ? 'Lich' : phylBeforeNecro ? 'moon' : 'Wraith';
         c[k] = (c[k] ?? 0) + 1;
         if (first) {
           opened++;

@@ -4,6 +4,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLASS_INFO, CLASSES, MOVE, bonusDamage, buffShort, moveBadge, moveEnabler, type Cls, type Move, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
+import { encounterDef } from './encounters';
+import { tagWords } from './encounters/tags';
+import { encounterUI } from './encounters/ui';
+import { short } from './encounters/tagWords';
 import type { Tag } from './events';
 import { Rich } from './terms';
 
@@ -37,20 +41,19 @@ const isTollFrame = (f: Frame) => f.tag.ev === 'hit' && f.tag.how === 'toll';
 /** A hero Dodges the called play's strike: a stop. */
 const isDodgeStop = (f: Frame) => f.tag.ev === 'hit' && !!f.tag.dodged;
 const isHero = (id: unknown): id is Cls => typeof id === 'string' && (CLASSES as string[]).includes(id);
-const short = (name: string) => name.replace('Goblin ', '');
 
 /** The snapshot just before frame `k` (or the possession's start). */
 function snapBefore(r: SummaryReplay, k: number): Game {
   return k > 0 ? r.frames[k - 1].game : r.before;
 }
 
-/** Points for an enemy that went down: its takedown value, then any bonus on top. */
-function koBoxes(e: Enemy, pts: number): Box[] {
+/** Points for an enemy that went down: its takedown value, then any bonus on top (in the encounter's words, its `koWords`). */
+function koBoxes(g: Game, e: Enemy, pts: number): Box[] {
   const base = Math.min(pts, e.points);
   const extra = pts - base;
-  const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : 'Takedown';
-  const out: Box[] = [{ v: `+${base}`, cap: label, c: 'pts', n: base }];
-  if (extra > 0) out.push({ v: `+${extra}`, cap: e.necro ? 'Ritual broken' : 'Bounty', c: 'pts', n: extra });
+  const w = encounterUI(g.encounter)?.koWords?.(e);
+  const out: Box[] = [{ v: `+${base}`, cap: w?.label ?? 'Takedown', c: 'pts', n: base }];
+  if (extra > 0) out.push({ v: `+${extra}`, cap: w?.bonus ?? 'Bounty', c: 'pts', n: extra });
   return out;
 }
 
@@ -90,7 +93,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     const pts: Box[] = [];
     for (const k of idx) {
       const f = r.frames[k];
-      if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(e, f.pts));
+      if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(r.before, e, f.pts));
     }
     if (main?.target === e.id && main.pts) pts.unshift({ v: `+${main.pts}`, cap: step?.bucket !== undefined ? 'Bucket' : 'Points', c: 'pts', n: main.pts });
     if (!boxes.length && !pts.length) continue;
@@ -239,48 +242,10 @@ export function Offense(props: { r: SummaryReplay }) {
 /** A horde action that isn't a hit on a hero, as a row of boxes: "Ritual | +5", "Graves | +4 Skeletons". */
 export function hordeRow(tag: Tag, text: string, pts: number): Row {
   const P = (cap: string): Box[] => (pts ? [{ v: `+${pts}`, cap, c: 'pts' }] : []);
-  const falls: Box[] = tag.ev === 'gate' && tag.gateFalls ? [{ cap: 'Gate falls', c: 'fx' }] : [];
   const t = tag;
   switch (t.ev) {
     case 'turnover':
       return { name: 'Turnover', boxes: P('Fast break') };
-    case 'ritual':
-      return { name: 'Ritual', boxes: [...P('Ritual'), ...(t.vigor ? [{ v: `+${t.vigor}`, cap: 'Unholy Vigor', c: 'fx' as const }] : [])] };
-    case 'graves':
-      return { name: 'Graves', boxes: [{ v: `+${t.n}`, cap: 'Skeletons', c: 'fx' }] };
-    case 'absorb':
-      return {
-        name: short(t.who),
-        boxes: [
-          { v: '1', cap: 'Absorbed', c: 'fx' },
-          { v: `${t.hit}`, cap: 'Hit now', c: 'fx' },
-        ],
-      };
-    case 'loose-dead':
-      return { name: 'Loose dead', boxes: [{ v: `${t.skeletons}`, cap: 'Skeletons', c: 'fx' }, ...P('Loose dead')] };
-    case 'reknit':
-      return { name: 'Skeletons', boxes: [{ v: `${t.n}`, cap: 'Reknit', c: 'fx' }] };
-    case 'gate':
-      if (t.by === 'ram')
-        return t.gateFalls
-          ? { name: 'Ram', boxes: [...falls, ...P('Gate')] }
-          : { name: 'Ram', boxes: [{ v: `${t.dmg}`, cap: 'To the gate', c: 'fx' }, ...P('Ram')] };
-      return {
-        name: { charge: 'Charge', earthquake: 'Earthquake', wolves: 'Wolf Riders' }[t.by],
-        boxes: [{ v: `${t.dmg}`, cap: 'To the gate', c: 'fx' }, ...falls, ...P('Gate')],
-      };
-    case 'wolf-raid':
-      return { name: 'Wolf Riders', boxes: [{ v: `${t.riders}`, cap: 'Raiding', c: 'fx' }, ...P('Raid')] };
-    case 'plant':
-      return { name: 'Sapper', boxes: [{ cap: 'Plants a charge', c: 'fx' }] };
-    case 'quake-charge':
-      return { name: 'Shaman', boxes: [{ cap: 'Charging', c: 'fx' }] };
-    case 'summon':
-      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: 'Rally', c: 'fx' }] };
-    case 'ram-stalls':
-      return { name: 'Ram', boxes: [{ cap: 'Stalls', c: 'note' }] };
-    case 'pillage':
-      return { name: 'Pillage', boxes: [{ v: `${t.goblins}`, cap: 'Goblins', c: 'fx' }, ...P('Pillage')] };
     case 'disabled':
       if (t.what === 'vigor' || t.what === 'drops-out')
         return {
@@ -293,21 +258,15 @@ export function hordeRow(tag: Tag, text: string, pts: number): Row {
       if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll')
         return { name: '', boxes: [{ cap: `${short(t.who)} Disabled`, c: 'note', wide: true }, ...P('Points')] };
       break;
-    case 'raise-dead':
-      return { name: short(t.who), boxes: [{ v: `+${t.n}`, cap: 'Raise Dead', c: 'fx' }] };
     case 'switch':
       return { name: 'New call', boxes: [{ cap: t.call, c: 'note' }] };
     case 'command':
       return { name: short(t.who), boxes: [{ v: '+3', cap: `${t.dark ? 'Dark ' : ''}Command`, c: 'fx' }] };
     case 'held':
       return { name: 'Sanctuary', boxes: [{ cap: 'Holds', c: 'stop' }] };
-    case 'wraith':
-      return { name: 'Wraith', boxes: [{ v: `${t.hp}`, cap: t.first ? 'Rises · HP' : 'Re-forms · HP', c: 'fx' }] };
-    case 'returns':
-      return { name: short(t.who), boxes: [{ v: `${t.hp}`, cap: 'Returns · HP', c: 'fx' }] };
-    case 'piles-rise':
-      return { name: 'Bone piles', boxes: [{ v: `${t.n}`, cap: 'Rise', c: 'fx' }] };
   }
+  const own = tagWords(t)?.row?.(t, P);
+  if (own) return own;
   // Anything else shows its own words, without the points on the end (they're in a box).
   return { name: '', boxes: [{ cap: text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, ''), c: 'note', wide: true }, ...P('Points')] };
 }
@@ -476,53 +435,14 @@ export function Defense(props: { r: SummaryReplay }) {
 const wordsLabel = (text: string) => text.replace(/:\s*\+\d+\.?$/, '').replace(/\.$/, '');
 
 /**
- * An event in a few words for the compact summary, read from its tag ("Ritual", "Graves raise 4 skeletons"). A kind
- * with no label here shows the start of its words, as the Detailed pages do: give a new kind a case when it needs one.
+ * An event in a few words for the compact summary, read from its tag ("Turnover: fast break"; an encounter's own kinds
+ * are worded in its tags.ts). A kind with no label shows its words, as the Detailed pages do.
  */
 function tagLabel(f: Frame): string {
   const t = f.tag;
-  const s = (n: number) => (n === 1 ? '' : 's');
   switch (t.ev) {
     case 'turnover':
       return 'Turnover: fast break';
-    // The Goblin Raid.
-    case 'gate':
-      if (t.by === 'charge') return t.gateFalls ? 'Charge breaks the gate' : `Charge blows (${t.dmg})`;
-      if (t.by === 'earthquake') return t.gateFalls ? 'Earthquake breaks the gate' : `Earthquake (${t.dmg})`;
-      if (t.by === 'wolves') return t.gateFalls ? 'Wolf Riders break the gate' : `Wolf Riders torch the gate (${t.dmg})`;
-      return t.gateFalls ? 'Ram breaks the gate' : `Ram hits the gate (${t.dmg})`;
-    case 'ram-stalls':
-      return 'Ram stalls: no crew';
-    case 'wolf-raid':
-      return `Wolf Riders raid (${t.riders})`;
-    case 'plant':
-      return 'Sapper plants a charge';
-    case 'quake-charge':
-      return 'Shaman charges an Earthquake';
-    case 'pillage':
-      return `Pillage (${t.goblins} goblins)`;
-    case 'summon':
-      return `${short(t.who)}: Rally (+${t.n})`;
-    // The Crypt.
-    case 'ritual':
-      return t.vigor ? `Ritual (Unholy Vigor +${t.vigor})` : 'Ritual';
-    case 'graves':
-      return `Graves raise ${t.n} skeleton${s(t.n)}`;
-    case 'absorb':
-      return `${short(t.who)} absorbs a skeleton · hit ${t.hit}`;
-    case 'loose-dead':
-      return `Loose dead (${t.skeletons} skeletons)`;
-    case 'reknit':
-      return `Skeletons reknit (${t.n})`;
-    case 'raise-dead':
-      return `${short(t.who)}: Raise Dead (${t.n})`;
-    case 'wraith':
-      return t.first ? `Wraith rises (${t.hp} HP)` : `Wraith re-forms (${t.hp} HP)`;
-    case 'returns':
-      return `${short(t.who)} returns (${t.hp} HP)`;
-    case 'piles-rise':
-      return `Bone piles rise (${t.n})`;
-    // Any encounter.
     case 'disabled':
       if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll') return `${short(t.who)} Disabled`;
       if (t.what === 'vigor') return `${short(t.who)} Disabled: no cast`;
@@ -539,7 +459,7 @@ function tagLabel(f: Frame): string {
           ? 'Sanctuary: holds the dead'
           : 'Sanctuary: objective frozen';
   }
-  return wordsLabel(f.text);
+  return tagWords(t)?.label?.(t) ?? wordsLabel(f.text);
 }
 
 /** An event in a few words: `tagLabel`, or, for a long one, its first clause ("The Dragon snores"). */
@@ -616,7 +536,7 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
   const fx = (key: 'taunted' | 'disabled' | 'slowed', word: string) => {
     const hit = standing.filter((e) => e[key] && !was(e)?.[key]);
     if (!hit.length) return;
-    const reach = standing.filter((e) => !e.aloof && !OBJECTS.has(e.kind));
+    const reach = standing.filter((e) => !encounterDef(post.encounter).outOfReach?.(post, e) && !OBJECTS.has(e.kind));
     if (hit.length > 2 && reach.every((e) => e[key])) notes.push(`every enemy ${word}`);
     else notes.push(`${names(hit)} ${word}`);
   };

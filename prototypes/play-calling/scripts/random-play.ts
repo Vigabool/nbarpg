@@ -18,13 +18,14 @@
  * here) and runs there, so the commit being compared must have the same exports this script imports.
  */
 import { createHash } from 'node:crypto';
+import { canonical, legacyState, legacyTag } from './state-view';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MOVES, TEMPLATES, isFinisher, planPlay, suggestedPlaybook, type Cls, type Play, type PlayStep } from '../src/content';
+import { ENCOUNTERS, MOVES, TEMPLATES, isFinisher, planPlay, suggestedPlaybook, type Cls, type Play, type PlayStep } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -251,11 +252,11 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
     log.push(logEntry(before.possession + 1, res.call, 0, res.frames, g));
     for (const f of res.frames) seen.add(f.tag.ev);
     for (const f of res.frames)
-      h.update(JSON.stringify([f.phase, f.side, f.kind, f.pts, f.actor, f.target, f.step, f.text, f.result, f.stop, f.roles, f.call, f.tag]));
+      h.update(JSON.stringify([f.phase, f.side, f.kind, f.pts, f.actor, f.target, f.step, f.text, f.result, f.stop, f.roles, f.call, legacyTag(f.tag)]));
     for (const page of [Offense, Defense, Compact]) h.update(text(renderToStaticMarkup(createElement(page, { r: replay }))));
-    const state: Record<string, unknown> = { ...g };
+    const state = legacyState(g);
     delete state.tuning;
-    h.update(JSON.stringify(state));
+    h.update(canonical(state));
   }
   const m = { game: g, final: true, playbook: book.map((p) => p.name) };
   h.update(recapText(log, m));
@@ -267,7 +268,6 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
 
 const season = loadSeasonFile('2025-26');
 const { autoSetup } = await import('../src/setup/auto');
-const ENCOUNTERS = ['goblin-horde', 'crypt', 'dragon-lair'] as const;
 const MODES = ['balance', 'offense', 'defense', 'flexibility'] as const;
 const weeks = season.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8);
 

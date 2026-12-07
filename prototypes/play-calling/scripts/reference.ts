@@ -13,15 +13,16 @@
  *   numbers checked by name.
  * - Built rosters (8 weeks × 4 drafts) in each encounter on both difficulties: score and checksum per possession.
  *
- * The encounter-specific parts of the game state are read by `encDigest`. When a refactor moves them (step 2 of the
- * encounter refactor), update `encDigest` (and ENC_FIELDS) in a commit of its own so it reads the same values from
- * their new home: the reference must still match.
+ * The encounter-specific parts of the game state are read by `encDigest`, the rest by `coreDigest`, both through
+ * state-view.ts: when a refactor moves or renames a field, map it back there so they read the same values from their
+ * new home. The reference must still match.
  */
 import { createHash } from 'node:crypto';
+import { canonical, legacyState, legacyTuning } from './state-view';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MOVE, PLANS, type Cls, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
+import { ENCOUNTERS, MOVE, PLANS, type Cls, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -54,7 +55,6 @@ import { loadSeasonFile } from '../../../scripts/load-season';
 
 const FILE = new URL('./reference.json', import.meta.url);
 const UPDATE = process.argv.includes('--update');
-const ENCOUNTERS = ['goblin-horde', 'crypt', 'dragon-lair'] as const;
 const DIFFS: Difficulty[] = ['normal', 'hard'];
 const season = loadSeasonFile('2025-26');
 
@@ -68,12 +68,14 @@ const ENC_FIELDS = ['encounter', 'ramBase', 'ramBonus', 'bounty', 'gold', 'chief
  * moved into the Goblin Raid's siege (step 4d); before that every game had one, unused outside the Raid, so the other
  * encounters still record it at full HP.
  */
-function encDigest(g: Game): Record<string, unknown> {
+function encDigest(game: Game): Record<string, unknown> {
+  const g = legacyState(game);
+  const siege = game.siege ? (g.siege as Record<string, unknown>) : undefined;
   const out: Record<string, unknown> = {};
   for (const k of ENC_FIELDS) {
-    if (k === 'ramBase') out.gate = g.siege?.gate ?? { hp: g.tuning.gateHp, max: g.tuning.gateHp, breached: false, dmg: 0 };
-    if (k === 'siege' && g.siege) {
-      const { gate, ...rest } = g.siege;
+    if (k === 'ramBase') out.gate = game.siege?.gate ?? { hp: game.tuning.gateHp, max: game.tuning.gateHp, breached: false, dmg: 0 };
+    if (k === 'siege' && siege) {
+      const { gate, ...rest } = siege;
       void gate;
       out.siege = rest;
     } else if (g[k] !== undefined) out[k] = g[k];
@@ -96,7 +98,7 @@ function statsSplit(g: Game): Required<PointSplit> {
     objectives: p.objectives,
     hits: h.hits,
     heroTakedowns: h.takedowns,
-    gate: h.gate,
+    objective: h.objective,
     pillage: h.pillage,
     breath: h.breath ?? 0,
     traps: h.traps ?? 0,
@@ -119,12 +121,12 @@ function checkTags(id: string, frames: Frame[][], g: Game) {
 
 const sha = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 
-/** Everything else in the game state (minus tuning, checked once per game), as a checksum. */
+/** Everything else in the game state (minus tuning, checked once per game), as a checksum (see state-view.ts). */
 function coreDigest(g: Game): string {
-  const core: Record<string, unknown> = { ...g };
+  const core = legacyState(g);
   for (const k of ENC_FIELDS) delete core[k];
   delete core.tuning;
-  return sha(core);
+  return createHash('sha256').update(canonical(core)).digest('hex').slice(0, 16);
 }
 
 /** One line per frame: phase, side, kind, points, actor > target, step, then the text (and any stop, roles, call). */
@@ -214,7 +216,7 @@ function record(
 ): GameRecord {
   let g = g0;
   const allFrames: Frame[][] = [];
-  const rec: GameRecord = { final: '', tuning: sha(g0.tuning), possessions: [], recap: [], detail: [] };
+  const rec: GameRecord = { final: '', tuning: sha(legacyTuning(g0.tuning)), possessions: [], recap: [], detail: [] };
   const log: LogEntry[] = [];
   while (g.phase !== 'final') {
     if (g.phase === 'halftime') {

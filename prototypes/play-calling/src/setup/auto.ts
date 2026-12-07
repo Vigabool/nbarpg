@@ -12,7 +12,8 @@ import { rules, tierIndex } from '../../../../src/rules';
 import { playerGamesInWeek } from '../../../../src/engine/week';
 import type { HeroClass } from '../../../../src/rules';
 import type { WeekData } from '../week';
-import { ENCOUNTER, SETUP_CLASSES, buildWeek, touchesOf } from './buildWeek';
+import { SETUP_CLASSES, buildWeek, touchesOf } from './buildWeek';
+import { DEFAULT_ENCOUNTER } from '../content';
 import { smartPicks, type PickWeights } from './picks';
 
 export const DRAFT_MODE_IDS: DraftMode[] = ['balance', 'offense', 'defense', 'flexibility'];
@@ -120,7 +121,13 @@ export interface AutoSetup {
 }
 
 /** Auto-draft under the cap (on the week's form view), then the heroes, then Smart pick for the encounter. */
-export function autoSetup(full: SeasonData, weekIndex: number, mode: DraftMode, encounter: string = ENCOUNTER, opts: AutoSetupOptions = {}): AutoSetup | null {
+export function autoSetup(
+  full: SeasonData,
+  weekIndex: number,
+  mode: DraftMode,
+  encounter: string = DEFAULT_ENCOUNTER,
+  opts: AutoSetupOptions = {},
+): AutoSetup | null {
   const w = full.weeks.find((x) => x.index === weekIndex);
   if (!w) return null;
   const view = formView(full, weekIndex);
@@ -139,7 +146,7 @@ export function autoSetup(full: SeasonData, weekIndex: number, mode: DraftMode, 
  */
 export function builtRosters(
   full: SeasonData,
-  encounter: string = ENCOUNTER,
+  encounter: string = DEFAULT_ENCOUNTER,
   opts: AutoSetupOptions & { weeks?: number; modes?: DraftMode[] } = {},
 ): AutoSetup[] {
   const out: AutoSetup[] = [];

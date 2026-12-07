@@ -124,7 +124,7 @@ function summary(g: Game) {
     party: { stops: g.stats.party.stops, takedowns: g.stats.party.takedowns },
     horde: g.stats.horde as Record<string, number>,
     siege: g.siege ? { routed: !!g.siege.routed, breached: !!g.siege.gate.breached, routedOn: routAt.get(g) } : undefined,
-    broken: g.ritual?.phase === 'broken',
+    broken: g.crypt?.ritual.phase === 'broken',
     lair: lair
       ? { awake: lair.awake, wokeAt: lair.wokeAt, wokeBy: lair.wokeBy, slain: !!lair.slain, opened: lair.opened, kept: lair.kept, gorger: lair.gorger }
       : undefined,

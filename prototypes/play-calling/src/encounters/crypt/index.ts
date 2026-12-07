@@ -1,9 +1,10 @@
 // The Crypt: the Necromancer's ritual to halftime, then the Lich or the Wraith (see docs/play-calling-handoff.md).
 // Its helpers are in rules.ts and its enemy turn in turn.ts; the rest of its rules move here slice by slice.
-import { goblin, type Enemy } from '../../engine';
+import { minion, type Enemy } from '../../engine';
 import { enemyInfo, type EnemyKind } from '../../content';
 import type { EncounterDef } from '../types';
-import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf } from './play';
+import { cryptAfterStrike, cryptDamageTo, cryptGuarded, cryptOnTakedown, cryptStrikeMult, cryptTakedownOf, restlessDead } from './play';
+import { warded } from './rules';
 import { cryptAfterCall, cryptHalftime, cryptObjective, raiseDead, reknit } from './turn';
 import { cryptValue } from './bot';
 
@@ -11,6 +12,7 @@ export const crypt: EncounterDef = {
   id: 'crypt',
   seedSalt: 104729,
   // The Wight, the Necromancer, and the Shambling Mass (the rebounder's role), which starts small and grows by absorbing skeletons.
+  openers: ['shaman', 'hexer'],
   champion(e, c, t, mult) {
     if (e.kind === 'ogre') e.damage = Math.round(c.damage * mult * t.hordeDamage * t.massStart);
     if (e.kind === 'shaman') e.wight = true;
@@ -33,7 +35,7 @@ export const crypt: EncounterDef = {
   // The open graves (tuning.graves) raise a skeleton each enemy turn while the ritual lasts, until consecrated; the phylactery holds his soul.
   addEnemies({ enemies, tuning, enc, newId }) {
     const object = (kind: EnemyKind, quarter: number, hp: number, armor: number, points: number): Enemy => ({
-      ...goblin(newId(), tuning, quarter, enc),
+      ...minion(newId(), tuning, quarter, enc),
       kind,
       name: enemyInfo(kind, enc).name,
       maxHp: hp,
@@ -46,10 +48,13 @@ export const crypt: EncounterDef = {
     for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
     enemies.push(object('phylactery', 1, tuning.phylacteryHp, 0, tuning.phylacteryPoints));
   },
-  // The Necromancer's bounty is open until he falls or the ritual ends.
-  initialState: () => ({ bounty: 'open' }),
+  // The ritual, and the Wight's bounty, open to the end of Q1.
+  initialState: () => ({ crypt: { ritual: { phase: 'ritual', scored: 0 }, bounty: 'open' } }),
   holy: true,
   guarded: cryptGuarded,
+  // Graves and the phylactery are only hit on purpose, and the Necromancer not at all while warded.
+  splitSkips: (g, e) => e.kind === 'grave' || e.kind === 'phylactery' || (!!e.necro && warded(g)),
+  downInstead: restlessDead,
   strikeMult: cryptStrikeMult,
   damageTo: cryptDamageTo,
   afterStrike: cryptAfterStrike,
@@ -60,8 +65,15 @@ export const crypt: EncounterDef = {
   objective: cryptObjective,
   commandName: 'Dark Command',
   enervateName: 'Paralyzing Claws',
-  bountyName: 'Wight',
-  endOfPossession: reknit,
+  endOfPossession(g, frames) {
+    reknit(g, frames);
+    for (const e of g.enemies) if (e.intangible) e.solid = false;
+    // The Wight's bounty runs out at the end of Q1.
+    if (g.crypt!.bounty === 'open' && g.possession === 2) {
+      g.crypt!.bounty = 'lost';
+      g.log.push({ t: 'The Wight bounty expires.', side: 'info' });
+    }
+  },
   atHalftime: cryptHalftime,
   objectiveValue: cryptValue,
 };

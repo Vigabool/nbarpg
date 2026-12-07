@@ -1,9 +1,34 @@
 /** The prototype's content: class kits, the Goblin Raid's playbook, and suggested plays. Numbers are at Average tier. */
 
-import { CRYPT_CONTENT, CRYPT_PLANS } from './encounters/crypt/content';
-import { RAID_CONTENT, RAID_PLANS } from './encounters/goblin-raid/content';
-import { LAIR_CONTENT, LAIR_PLANS } from './encounters/dragon-lair/content';
+import { CRYPT_CONTENT } from './encounters/crypt/content';
+import { RAID_CONTENT } from './encounters/goblin-raid/content';
+import { LAIR_CONTENT } from './encounters/dragon-lair/content';
 import type { EncounterContent } from './encounters/types';
+
+/**
+ * The encounters this game can play, each by its folder's one content entry (encounters/<id>/content.ts), in the order
+ * the title screen, the Guide, setup and the checks list them. Adding an encounter: add its entry here, its rules to
+ * encounters/index.ts and its screens to encounters/ui.ts (the type-check fails until all three have it), and
+ * `prototypes/play-calling/tests/registry.test.ts` checks the rest.
+ */
+const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT] as const;
+/** The encounters this game can play, by id. */
+export type Encounter = (typeof ENCOUNTER_LIST)[number]['id'];
+/** Each encounter's own words and plays, kept with its definition in encounters/. */
+const ENCOUNTER_CONTENT = Object.fromEntries(ENCOUNTER_LIST.map((c) => [c.id, c])) as Record<Encounter, EncounterContent>;
+/** The encounters, in the order the title screen, the Guide and setup list them. */
+export const ENCOUNTERS: Encounter[] = ENCOUNTER_LIST.map((c) => c.id);
+/** The Goblin Raid: the sample week's own encounter, setup's first choice, and what a week that names none plays. */
+/** The prefixes the encounters' enemy names start with (the Goblin Raid's "Goblin "). */
+const NAME_PREFIXES = ENCOUNTER_LIST.flatMap((c): string[] => ('namePrefix' in c.words && c.words.namePrefix ? [c.words.namePrefix] : []));
+/** An enemy's short name, without its encounter's prefix ("Chieftain" for "Goblin Chieftain"); undefined stays undefined. */
+export function short<T extends string | undefined>(name: T): T {
+  return (name === undefined ? name : NAME_PREFIXES.reduce((n, p) => n.replace(p, ''), name as string)) as T;
+}
+
+export const DEFAULT_ENCOUNTER: Encounter = 'goblin-horde';
+/** The Champions its week brings: its boss and the role Champions' scale (setup/horde.ts). */
+export const encounterHorde = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].horde;
 
 export type Cls = 'warrior' | 'cleric' | 'rogue' | 'wizard' | 'ranger';
 export type Tier = 'cold' | 'average' | 'good' | 'great' | 'elite';
@@ -606,24 +631,18 @@ export const TEMPLATES: Play[] = [
  * heroes' touches (a book that leaves a hero out runs dry and falls back on Isos). Picked from a search of
  * every four-play book (scripts/books.ts) and tested with the simulator (STRATEGY=<id>); see docs/concept-play-calling.md.
  */
-/**
- * The bots' path in the Crypt: 'break' takes the Necromancer down before halftime and faces his Wraith (the guard and
- * graves matter); 'lich' lets him transform and prepares for the Lich (the phylactery matters, skeletons only for their
- * points); 'moon' breaks the phylactery first and then the Necromancer, so nothing rises; 'takedown' ignores the ritual and
- * plays for takedown points, taking out the horde's current hitter first.
- */
-export type BotPath = 'break' | 'lich' | 'moon' | 'takedown' | GoblinPath | LairPath;
-/**
- * The bots' path in the Goblin Raid: 'gate' holds the gate (defuse, interrupt, clear the crew; the Chieftain late);
- * 'behead' pays the Troll's toll early for the rout; 'troll' takes the Troll first, then the Chieftain (no berserker);
- * 'street' lets the gate fall and races for takedowns.
- */
-export type GoblinPath = 'gate' | 'behead' | 'troll' | 'street';
-/**
- * The bots' path in the Dragon's Lair: 'heist' plays quietly for chests and guards and lets the dragon sleep; 'grab'
- * plays loud for takedowns and lets it wake; 'slayer' ambushes the dragon and tries to slay it.
- */
-export type LairPath = 'heist' | 'grab' | 'slayer';
+/** A bot's path: how it plays an encounter's objective (each encounter's paths are in its content.ts). */
+export type BotPath = PathOf<(typeof ENCOUNTER_LIST)[number]>;
+type PathOf<C> = C extends EncounterContent<string, infer P> ? P : never;
+/** A plan the bots can commit to in an encounter: a playbook and the path they play it on. */
+export interface Plan<Id extends string = Encounter, Path extends string = BotPath> {
+  id: string;
+  encounter: Id;
+  name: string;
+  idea: string;
+  playbook: string[];
+  path?: Path;
+}
 /** Plays the simulator knows beyond the library: the user's own saved plays, for reference plans. */
 export const REFERENCE_PLAYS: Play[] = [
   {
@@ -639,11 +658,7 @@ export const REFERENCE_PLAYS: Play[] = [
 ];
 /** A play by id, from the library or the reference plays. */
 export const planPlay = (id: string): Play | undefined => TEMPLATES.find((t) => t.id === id) ?? REFERENCE_PLAYS.find((t) => t.id === id);
-export const PLANS: { id: string; encounter: Encounter; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
-  ...RAID_PLANS,
-  ...CRYPT_PLANS,
-  ...LAIR_PLANS,
-];
+export const PLANS: Plan[] = ENCOUNTER_LIST.flatMap((c): Plan[] => c.plans);
 /** The fire moves: in the Crypt they destroy the dead; in the Dragon's Lair, dragonkin take half from them (Dragonscale). */
 export const FIRE_MOVES = ['fireball', 'meteor'];
 /** A move's action as this encounter plays it (the Crypt adds holy and fire; the Lair's dragonkin shrug off fire). */
@@ -674,7 +689,7 @@ export const DEFAULT_PLAYBOOK = ['critical-taunt', 'kick-out', 'frost-bolt', 'sp
 export const suggestedPlaybook = (encounter?: string) => (ENCOUNTER_CONTENT[encounter as Encounter] ?? RAID_CONTENT).playbook;
 
 export type EnemyKind =
-  | 'goblin'
+  | 'minion'
   | 'shaman'
   | 'hexer'
   | 'sharpshooter'
@@ -695,12 +710,6 @@ export type EnemyKind =
   | 'trap'
   | 'vent'
   | 'gorger';
-/** Each encounter's own words and plays, kept with its definition in encounters/. */
-const ENCOUNTER_CONTENT: Record<Encounter, EncounterContent> = { 'goblin-horde': RAID_CONTENT, crypt: CRYPT_CONTENT, 'dragon-lair': LAIR_CONTENT };
-/** The encounters this prototype can play. */
-export type Encounter = 'goblin-horde' | 'crypt' | 'dragon-lair';
-/** The encounters, in the order the title screen, the Guide and setup list them. */
-export const ENCOUNTERS = Object.keys(ENCOUNTER_CONTENT) as Encounter[];
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: string };
 /**
@@ -708,7 +717,7 @@ export type EnemyInfo = { name: string; icon: string; mirrors?: string; job: str
  * words. Every encounter names the kinds it uses (the Goblin Raid's cast is in encounters/goblin-raid/content.ts).
  */
 export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
-  goblin: { name: 'Minion', icon: '👺', job: 'The horde’s minions.' },
+  minion: { name: 'Minion', icon: '👺', job: 'The horde’s minions.' },
   shaman: { name: 'Caster', icon: '🌋', mirrors: 'assists leader', job: 'A caster.' },
   hexer: { name: 'Hexer', icon: '🔮', mirrors: 'top scorer', job: 'Sets up the horde’s hits.' },
   sharpshooter: { name: 'Sharpshooter', icon: '🎯', mirrors: 'second scorer', job: 'The horde’s main hitter.' },
@@ -733,17 +742,17 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
 
 /** An enemy kind's name, icon and description in an encounter. */
 /** A hero's off-ball defense, in the words of the encounter (the Warrior and Rogue defend its objective). */
-export function defenseText(cls: Cls, encounter: Encounter = 'goblin-horde'): string {
+export function defenseText(cls: Cls, encounter: Encounter = DEFAULT_ENCOUNTER): string {
   void encounter;
   return CLASS_INFO[cls].defenseText;
 }
 
-export const enemyInfo = (kind: EnemyKind, encounter: Encounter = 'goblin-horde'): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
+export const enemyInfo = (kind: EnemyKind, encounter: Encounter = DEFAULT_ENCOUNTER): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
 /** The encounter's words on screen and in the log (its name, its minions' job, its objective's word). */
 export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;
 /** Its minions in a word, from its cast: "goblins" (or "goblin" for one; `cap`: "Goblins"). */
 export const minionWord = (encounter: Encounter, n = 2, cap = false) => {
-  const w = enemyInfo('goblin', encounter).name;
+  const w = enemyInfo('minion', encounter).name;
   return `${cap ? w : w.toLowerCase()}${n === 1 ? '' : 's'}`;
 };
 /** The move-card multiplier the encounter shows (the Crypt's holy and fire damage). */
@@ -765,4 +774,4 @@ export interface HordePlay {
   target: 'disruptor' | 'cleric' | 'wounded' | 'lowest';
   steps: HordeStep[];
 }
-export const hordePlays = (encounter: Encounter = 'goblin-horde') => ENCOUNTER_CONTENT[encounter].plays;
+export const hordePlays = (encounter: Encounter = DEFAULT_ENCOUNTER) => ENCOUNTER_CONTENT[encounter].plays;

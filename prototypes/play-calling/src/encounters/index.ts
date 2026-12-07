@@ -1,4 +1,5 @@
-// The encounters, by id. Each one's code lives in its folder; the engine calls its hooks (types.ts).
+// The encounters' rules, by id (one of the three registries: content.ts's ENCOUNTER_LIST gives the ids, and the
+// type-check fails if one is missing here). Each one's code lives in its folder; the engine calls its hooks (types.ts).
 // The map is built on first use: the encounters import the engine, which imports this file.
 import type { Encounter } from '../content';
 import { crypt } from './crypt';

@@ -120,9 +120,9 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
     changes: changes / Math.max(1, bestIds.length - 1),
     possessions: g.possession,
     stats: g.stats,
-    ritual: g.ritual,
+    ritual: g.crypt?.ritual ?? { phase: 'ritual', scored: 0 },
     lair: g.lair,
-    gold: g.gold,
+    gold: g.lair?.kept ?? 0,
   };
 }
 

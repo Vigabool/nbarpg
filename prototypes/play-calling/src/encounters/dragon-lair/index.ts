@@ -1,6 +1,6 @@
 // The Dragon's Lair: a heist on a sleeping dragon's hoard (see docs/play-calling-handoff.md).
 import { enemyInfo } from '../../content';
-import { goblin, type Enemy } from '../../engine';
+import { minion, type Enemy } from '../../engine';
 import type { EncounterDef } from '../types';
 import { lairValue } from './bot';
 import { afterHit, afterScoredStep, afterTakedown, damageTo, guarded, lairActors, mimicBite, onStruck, takedownOf } from './play';
@@ -12,9 +12,10 @@ export const dragonLair: EncounterDef = {
   seedSalt: 130363,
   // Smart pick (Dec 6, 2026): leaving the horde out of the game picks did best here (+1.4 / +1.6 over the shared weights,
   // smart bot, 64 built rosters × 2 seeds). The threat weights model the Goblin Raid's roles, not the Lair's.
-  pickWeights: { threat: { shaman: 0, hexer: 0, ogre: 0, cutthroat: 0, sharpshooter: 0, chieftain: 0, lich: 0, dragon: 0 }, boss: 0, goblin: 0 },
+  pickWeights: { threat: { shaman: 0, hexer: 0, ogre: 0, cutthroat: 0, sharpshooter: 0, chieftain: 0, lich: 0, dragon: 0 }, boss: 0, minion: 0 },
   minionHp: (t) => t.koboldHp,
   hexName: 'Scorch',
+  openers: ['shaman', 'hexer'],
   champion(e, c, t, mult) {
     // The dragon is big and worth the most; the Magma Drake wears Armor; the Wyrmling has Dodge.
     if (e.kind === 'dragon') e.maxHp = e.hp = Math.round(c.hp * t.dragonHp * mult * t.championHp);
@@ -33,7 +34,7 @@ export const dragonLair: EncounterDef = {
     const mimicAt = seed % Math.max(1, tuning.chests);
     const chests: Enemy[] = [];
     for (let i = 0; i < tuning.chests; i++) {
-      const c = goblin(newId(), tuning, i < 2 ? 1 : i === 2 ? 2 : 3, enc);
+      const c = minion(newId(), tuning, i < 2 ? 1 : i === 2 ? 2 : 3, enc);
       chests.push({
         ...c,
         kind: 'chest',
@@ -45,7 +46,7 @@ export const dragonLair: EncounterDef = {
         ...(i === mimicAt ? { mimic: true } : {}),
       });
     }
-    const kobolds = enemies.filter((e) => e.kind === 'goblin');
+    const kobolds = enemies.filter((e) => e.kind === 'minion');
     for (const q of [1, 2, 3]) {
       const cs = chests.filter((c) => c.quarter === q);
       if (!cs.length) continue;
@@ -59,7 +60,7 @@ export const dragonLair: EncounterDef = {
     // The fire vents: built into the lair, each erupting every ventEvery turns, staggered.
     for (let i = 0; i < tuning.vents; i++)
       enemies.push({
-        ...goblin(newId(), tuning, 1, enc),
+        ...minion(newId(), tuning, 1, enc),
         kind: 'vent',
         name: enemyInfo('vent', enc).name,
         maxHp: tuning.ventHp,
@@ -71,7 +72,7 @@ export const dragonLair: EncounterDef = {
       });
     // The Gorger: rises at halftime, sized by the first half's bodies (set when it arrives).
     enemies.push({
-      ...goblin(newId(), tuning, 3, enc),
+      ...minion(newId(), tuning, 3, enc),
       kind: 'gorger',
       name: enemyInfo('gorger', enc).name,
       maxHp: tuning.gorgerHp,
@@ -99,6 +100,9 @@ export const dragonLair: EncounterDef = {
       ? 'every hero has Armor +3 against Fire Breath and the horde’s play, this enemy turn and the next'
       : 'the sleeping breath is held back and every hero has Armor +3, this enemy turn and the next',
   locked: chestLocked,
+  // The sleeping dragon is only hit on purpose; a chest never by a split.
+  dormant: (e) => !!e.asleep,
+  splitSkips: (_g, e) => e.kind === 'chest',
   guarded,
   onStruck,
   damageTo,
