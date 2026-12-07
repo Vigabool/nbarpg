@@ -1,6 +1,14 @@
 /** The Crypt's own words and plays: its cast, the horde's plays, the suggested book, the bots' plans and its move wording. Data only. */
 import type { EncounterContent } from '../types';
-import type { BotPath, EnemyInfo, EnemyKind, HordePlay } from '../../content';
+import type { EnemyInfo, EnemyKind, HordePlay, Plan } from '../../content';
+
+/**
+ * The bots' path in the Crypt: 'break' takes the Necromancer down before halftime and faces his Wraith (the guard and
+ * graves matter); 'lich' lets him transform and prepares for the Lich (the phylactery matters, skeletons only for their
+ * points); 'moon' breaks the phylactery first and then the Necromancer, so nothing rises; 'takedown' ignores the ritual and
+ * plays for takedown points, taking out the horde's current hitter first.
+ */
+export type CryptPath = 'break' | 'lich' | 'moon' | 'takedown';
 
 /** The Crypt's cast: the same roles as the Goblin Raid's, with the dead's own rules. */
 export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
@@ -103,7 +111,7 @@ export const CRYPT_PLAYS: HordePlay[] = [
 export const CRYPT_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'twin-smite'];
 
 /** The bots' plans for the Crypt (the reference run and the simulators play them). */
-export const CRYPT_PLANS: { id: string; encounter: 'crypt'; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
+const CRYPT_PLANS: Plan<'crypt', CryptPath>[] = [
   {
     id: 'cr-lich',
     encounter: 'crypt',
@@ -154,7 +162,9 @@ export const CRYPT_PLANS: { id: string; encounter: 'crypt'; name: string; idea: 
   },
 ];
 
-export const CRYPT_CONTENT: EncounterContent = {
+export const CRYPT_CONTENT: EncounterContent<'crypt', CryptPath> = {
+  id: 'crypt',
+  plans: CRYPT_PLANS,
   info: CRYPT_INFO,
   plays: CRYPT_PLAYS,
   playbook: CRYPT_PLAYBOOK,

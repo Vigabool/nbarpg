@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MOVES, TEMPLATES, isFinisher, planPlay, suggestedPlaybook, type Cls, type Play, type PlayStep } from '../src/content';
+import { ENCOUNTERS, MOVES, TEMPLATES, isFinisher, planPlay, suggestedPlaybook, type Cls, type Play, type PlayStep } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -267,7 +267,6 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
 
 const season = loadSeasonFile('2025-26');
 const { autoSetup } = await import('../src/setup/auto');
-const ENCOUNTERS = ['goblin-horde', 'crypt', 'dragon-lair'] as const;
 const MODES = ['balance', 'offense', 'defense', 'flexibility'] as const;
 const weeks = season.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8);
 

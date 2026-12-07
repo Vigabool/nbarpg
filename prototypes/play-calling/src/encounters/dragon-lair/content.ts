@@ -1,6 +1,12 @@
 /** The Dragon's Lair's own words and plays: its cast, the horde's plays, the suggested book and the bots' plans. Data only. */
 import type { EncounterContent } from '../types';
-import type { BotPath, EnemyInfo, EnemyKind, HordePlay } from '../../content';
+import type { EnemyInfo, EnemyKind, HordePlay, Plan } from '../../content';
+
+/**
+ * The bots' path in the Dragon's Lair: 'heist' plays quietly for chests and guards and lets the dragon sleep; 'grab'
+ * plays loud for takedowns and lets it wake; 'slayer' ambushes the dragon and tries to slay it.
+ */
+export type LairPath = 'heist' | 'grab' | 'slayer';
 
 /** The Dragon's Lair's cast: the same roles, guarding a sleeping dragon's hoard. */
 export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
@@ -113,7 +119,7 @@ export const LAIR_PLAYS: HordePlay[] = [
 export const LAIR_PLAYBOOK = ['critical-taunt', 'kick-out', 'shut-it-down', 'split-crit-shot'];
 
 /** The bots' plans for the Lair (the reference run and the simulators play them). */
-export const LAIR_PLANS: { id: string; encounter: 'dragon-lair'; name: string; idea: string; playbook: string[]; path?: BotPath }[] = [
+const LAIR_PLANS: Plan<'dragon-lair', LairPath>[] = [
   {
     id: 'dl-heist',
     encounter: 'dragon-lair',
@@ -148,7 +154,9 @@ export const LAIR_PLANS: { id: string; encounter: 'dragon-lair'; name: string; i
   },
 ];
 
-export const LAIR_CONTENT: EncounterContent = {
+export const LAIR_CONTENT: EncounterContent<'dragon-lair', LairPath> = {
+  id: 'dragon-lair',
+  plans: LAIR_PLANS,
   info: LAIR_INFO,
   plays: LAIR_PLAYS,
   playbook: LAIR_PLAYBOOK,

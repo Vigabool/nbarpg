@@ -1,5 +1,5 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
-import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move } from '../content';
+import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move, Plan } from '../content';
 import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
 import type { TagOf } from '../events';
 import type { PickWeights } from '../setup/picks';
@@ -144,7 +144,15 @@ export interface EncounterDef {
 }
 
 /** An encounter's words and plays, apart from its rules: data only, so content.ts can read it without the engine. */
-export interface EncounterContent {
+/**
+ * An encounter's words and plays: the one entry its folder's content.ts exports. `content.ts` lists these (ENCOUNTER_LIST),
+ * and the encounter's id (the `Encounter` union), its bots' plans (PLANS) and their paths (BotPath) all come from it.
+ */
+export interface EncounterContent<Id extends string = string, Path extends string = string> {
+  /** Its id, as weeks, saves and the other registries (encounters/index.ts, encounters/ui.ts) name it. */
+  id: Id;
+  /** The bots' plans for it (the reference run and the simulators play them), each with its bot path. */
+  plans: Plan<Id, Path>[];
   /** Its cast: every enemy kind it uses, named and described (a kind left out falls back to a neutral role, ENEMY_INFO). */
   info: Partial<Record<EnemyKind, EnemyInfo>>;
   /** The horde's plays, in priority order. */

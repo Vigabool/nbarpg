@@ -21,7 +21,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MOVE, PLANS, type Cls, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
+import { ENCOUNTERS, MOVE, PLANS, type Cls, TEMPLATES, planPlay, suggestedPlaybook, type BotPath, type Play } from '../src/content';
 import {
   DEFAULT_TUNING,
   activeHeroes,
@@ -54,7 +54,6 @@ import { loadSeasonFile } from '../../../scripts/load-season';
 
 const FILE = new URL('./reference.json', import.meta.url);
 const UPDATE = process.argv.includes('--update');
-const ENCOUNTERS = ['goblin-horde', 'crypt', 'dragon-lair'] as const;
 const DIFFS: Difficulty[] = ['normal', 'hard'];
 const season = loadSeasonFile('2025-26');
 
