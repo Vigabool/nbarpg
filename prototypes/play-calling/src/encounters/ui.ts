@@ -119,5 +119,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Record<Encounter, EncounterUI> = { 'goblin-horde': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
+const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

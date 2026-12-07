@@ -118,10 +118,10 @@ const RAID_PLAYS: HordePlay[] = [
 const RAID_PLAYBOOK = ['critical-taunt', 'kick-out', 'split-crit-shot', 'lockdown'];
 
 /** The bots' plans for the Goblin Raid (their paths in goblin-raid/bot.ts). */
-const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
+const RAID_PLANS: Plan<'goblin-raid', RaidPath>[] = [
   {
     id: 'gh-gate',
-    encounter: 'goblin-horde',
+    encounter: 'goblin-raid',
     name: 'Hold the Gate',
     idea: 'Keep the gate standing: kill the Sappers or defuse their charges, break the Shaman’s Earthquake, Fireball the ram crew, and take the Chieftain late.',
     playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
@@ -129,7 +129,7 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   },
   {
     id: 'gh-behead',
-    encounter: 'goblin-horde',
+    encounter: 'goblin-raid',
     name: 'Behead the Horde',
     idea: 'Pay the Troll’s toll early and take the Chieftain for the rout: the goblins, the Sappers and the Shaman flee. Then beat the berserk Troll to end it.',
     playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
@@ -137,7 +137,7 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   },
   {
     id: 'gh-troll',
-    encounter: 'goblin-horde',
+    encounter: 'goblin-raid',
     name: 'Troll First',
     idea: 'Shoot the moon: take down the Troll, then the Chieftain, so there’s no toll and no berserker, while the gate takes the full siege.',
     playbook: ['critical-taunt', 'spread-the-floor', 'twin-smite', 'kick-out'],
@@ -145,7 +145,7 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   },
   {
     id: 'gh-street',
-    encounter: 'goblin-horde',
+    encounter: 'goblin-raid',
     name: 'Street Fight',
     idea: 'Ignore the siege’s fuses and race for takedowns: clear the crew and the Champions, and let the gate take what it takes.',
     playbook: ['critical-taunt', 'kick-out', 'shut-it-down', 'twin-smite'],
@@ -153,7 +153,7 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   },
   {
     id: 'gh-user',
-    encounter: 'goblin-horde',
+    encounter: 'goblin-raid',
     name: 'Your book (holding the gate)',
     idea: 'The user’s Crypt book in the Goblin Raid: Critical Taunt, Kick Out, Twin Smite, Double Trouble.',
     playbook: ['critical-taunt', 'kick-out', 'twin-smite', 'double-trouble'],
@@ -161,8 +161,8 @@ const RAID_PLANS: Plan<'goblin-horde', RaidPath>[] = [
   },
 ];
 
-export const RAID_CONTENT: EncounterContent<'goblin-horde', RaidPath> = {
-  id: 'goblin-horde',
+export const RAID_CONTENT: EncounterContent<'goblin-raid', RaidPath> = {
+  id: 'goblin-raid',
   plans: RAID_PLANS,
   horde: {
     boss: { kind: 'chieftain', hp: [36, 45, 54, 63, 72], damage: [10, 12, 14, 16, 19] },

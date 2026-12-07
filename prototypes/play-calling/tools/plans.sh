@@ -8,12 +8,12 @@ run() { # $1 label, $2 encounter, $3 strategy (may be empty)
   ENC=$2 STRATEGY=$3 npx tsx prototypes/play-calling/scripts/sim.ts 2>&1 | grep -E "^(normal|hard) (expert|smart)" | sed -E 's/ breach.*//; s/ \(every saved play and Iso, best defense\)//; s/^/  sample /'
   ROSTERS=8 MODES=balance,offense,defense,flexibility ENC=$2 STRATEGY=$3 npx tsx prototypes/play-calling/scripts/sim.ts 2>&1 | grep -E "wins" | sed 's/^/  built  /'
 }
-run "baseline (default playbook)" goblin-horde ""
-run "Hold the Gate" goblin-horde gh-gate
-run "Behead the Horde" goblin-horde gh-behead
-run "Troll First" goblin-horde gh-troll
-run "Street Fight" goblin-horde gh-street
-run "Your book, holding the gate" goblin-horde gh-user
+run "baseline (default playbook)" goblin-raid ""
+run "Hold the Gate" goblin-raid gh-gate
+run "Behead the Horde" goblin-raid gh-behead
+run "Troll First" goblin-raid gh-troll
+run "Street Fight" goblin-raid gh-street
+run "Your book, holding the gate" goblin-raid gh-user
 run "Face the Lich" crypt cr-lich
 run "Face a Wraith" crypt cr-wraith
 run "Stop the Ritual" crypt cr-moon

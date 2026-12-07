@@ -144,7 +144,7 @@ if (process.env.ROSTERS) {
   for (const d of ['normal', 'hard'] as Difficulty[]) bySeed[d] = [new Array<number>(SALTS).fill(0), new Array<number>(SALTS).fill(0)];
   type WeekData = import('../src/week').WeekData;
   // PICKW='{"touch":1.5}' tries other pick weights.
-  const pw = process.env.PICKW ? { ...pickWeightsFor(process.env.ENC ?? 'goblin-horde'), ...JSON.parse(process.env.PICKW) } : undefined;
+  const pw = process.env.PICKW ? { ...pickWeightsFor(process.env.ENC ?? 'goblin-raid'), ...JSON.parse(process.env.PICKW) } : undefined;
   // PICKS=main uses the main game's energy-based Suggest and Smart pick, for comparison.
   const mainPicks = process.env.PICKS === 'main';
   const modes = (process.env.MODES ?? 'balance').split(',') as ('offense' | 'defense' | 'balance' | 'flexibility')[];
@@ -155,7 +155,7 @@ if (process.env.ROSTERS) {
   const rows: string[] = [];
   const totals = { normal: [0, 0, 0], hard: [0, 0, 0] } as Record<Difficulty, number[]>;
   const touchTotals: number[] = [];
-  const enc = process.env.ENC ?? 'goblin-horde';
+  const enc = process.env.ENC ?? 'goblin-raid';
   const rosters: { w: number; mode: string; week: WeekData; touches: number }[] = [];
   for (const w of weeks)
     for (const mode of modes) {
@@ -223,7 +223,7 @@ if (process.env.ROSTERS) {
 }
 
 // ENC=crypt plays the sample week as that encounter (the same heroes and games, that encounter's horde).
-if (process.env.ENC && process.env.ENC !== 'goblin-horde') {
+if (process.env.ENC && process.env.ENC !== 'goblin-raid') {
   const { loadSeasonFile } = await import('../../../scripts/load-season');
   const { sampleWeek } = await import('../src/setup/buildWeek');
   const { setWeek } = await import('../src/week');

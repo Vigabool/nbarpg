@@ -26,7 +26,7 @@ export function short<T extends string | undefined>(name: T): T {
   return (name === undefined ? name : NAME_PREFIXES.reduce((n, p) => n.replace(p, ''), name as string)) as T;
 }
 
-export const DEFAULT_ENCOUNTER: Encounter = 'goblin-horde';
+export const DEFAULT_ENCOUNTER: Encounter = 'goblin-raid';
 /** The Champions its week brings: its boss and the role Champions' scale (setup/horde.ts). */
 export const encounterHorde = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].horde;
 

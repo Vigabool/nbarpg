@@ -21,6 +21,7 @@ export function legacyState(g: Game): Record<string, unknown> {
   out.gold = g.lair?.kept ?? 0;
   out.chieftainTurns = siege?.chieftainTurns ?? 0;
   out.ritual = crypt?.ritual ?? { phase: 'ritual', scored: 0 };
+  out.encounter = legacyEncounter(g.encounter);
   if (siege) {
     const { ramBase, ramBonus, chieftainTurns, ...s } = siege;
     void [ramBase, ramBonus, chieftainTurns];
@@ -33,6 +34,9 @@ export function legacyState(g: Game): Record<string, unknown> {
   out.stats = { ...g.stats, horde: renamed(g.stats.horde as unknown as Record<string, unknown>, SPLIT_KEYS) };
   return out;
 }
+
+/** An encounter id under its recorded name (renamed Dec 7: the Raid's 'goblin-horde' is 'goblin-raid'). */
+export const legacyEncounter = (id: string) => (id === 'goblin-raid' ? 'goblin-horde' : id);
 
 const ENEMY_KEYS: Record<string, string> = { onObjective: 'onRam' };
 const SPLIT_KEYS: Record<string, string> = { objective: 'gate' };

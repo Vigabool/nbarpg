@@ -70,7 +70,7 @@ const horde = buildHorde(
   best.picks.map((p) => ({ heroClass: p.cls, playerId: p.playerId, gameId: p.gameId })),
   data,
   rules,
-  'goblin-horde',
+  'goblin-raid',
 );
 const statLine = (l: StatLine) => ({
   min: l.min,

@@ -372,8 +372,8 @@ for (const enc of ENCOUNTERS) {
 
 // The Practice game.
 {
-  setWeek(sampleWeek(season, 'goblin-horde'));
-  const book = suggestedPlaybook('goblin-horde').map((id) => planPlay(id)!);
+  setWeek(sampleWeek(season, 'goblin-raid'));
+  const book = suggestedPlaybook('goblin-raid').map((id) => planPlay(id)!);
   const rec = record(newGame(tune(PRACTICE_TUNING), 'normal', PRACTICE_SALT), book, practice(book), { practice: true });
   games['practice'] = rec;
   // The walkthrough's numbers, as the coach's tips and the handoff describe them.

@@ -23,7 +23,7 @@ import { loadSeasonFile } from '../../../scripts/load-season';
 import { builtRosters } from '../src/setup/auto';
 import { setWeek } from '../src/week';
 
-const ENC = process.env.ENC ?? 'goblin-horde';
+const ENC = process.env.ENC ?? 'goblin-raid';
 const book = (process.env.BOOK?.split(',') ?? DEFAULT_PLAYBOOK).map((id) => TEMPLATES.find((t) => t.id === id)!);
 const tuning = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
 const full = loadSeasonFile('2025-26');

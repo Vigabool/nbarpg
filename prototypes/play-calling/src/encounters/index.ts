@@ -12,6 +12,6 @@ export type { EncounterDef, TurnCtx } from './types';
 let defs: Record<Encounter, EncounterDef> | undefined;
 
 export function encounterDef(id: Encounter): EncounterDef {
-  defs ??= { 'goblin-horde': goblinRaid, crypt, 'dragon-lair': dragonLair };
+  defs ??= { 'goblin-raid': goblinRaid, crypt, 'dragon-lair': dragonLair };
   return defs[id];
 }

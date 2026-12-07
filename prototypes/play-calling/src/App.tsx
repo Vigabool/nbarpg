@@ -858,7 +858,7 @@ export function App() {
           }}
           firstTime={played === 0}
           onPractice={() => {
-            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-horde'));
+            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-raid'));
             setCoachDone(false);
             startGame(true);
           }}

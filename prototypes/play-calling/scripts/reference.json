@@ -1,6 +1,6 @@
 {
   "games": {
-    "goblin-horde/normal/smart": {
+    "goblin-raid/normal/smart": {
       "final": "75-61",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -1229,7 +1229,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/normal/builder": {
+    "goblin-raid/normal/builder": {
       "final": "85-38",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -2485,7 +2485,7 @@
         "text": "The second half's goblins push harder: the ram hits for +1."
       }
     },
-    "goblin-horde/hard/smart": {
+    "goblin-raid/hard/smart": {
       "final": "74-69",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -3703,7 +3703,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/hard/builder": {
+    "goblin-raid/hard/builder": {
       "final": "79-33",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -4898,7 +4898,7 @@
         "text": "The second half's goblins push harder: the ram hits for +2."
       }
     },
-    "goblin-horde/normal/plan:gh-gate": {
+    "goblin-raid/normal/plan:gh-gate": {
       "final": "74-77",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -6065,7 +6065,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/hard/plan:gh-gate": {
+    "goblin-raid/hard/plan:gh-gate": {
       "final": "70-72",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -7210,7 +7210,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/normal/plan:gh-behead": {
+    "goblin-raid/normal/plan:gh-behead": {
       "final": "74-77",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -8378,7 +8378,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/hard/plan:gh-behead": {
+    "goblin-raid/hard/plan:gh-behead": {
       "final": "71-75",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -9528,7 +9528,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/normal/plan:gh-troll": {
+    "goblin-raid/normal/plan:gh-troll": {
       "final": "72-79",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -10701,7 +10701,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/hard/plan:gh-troll": {
+    "goblin-raid/hard/plan:gh-troll": {
       "final": "71-75",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -11851,7 +11851,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/normal/plan:gh-street": {
+    "goblin-raid/normal/plan:gh-street": {
       "final": "70-67",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -13095,7 +13095,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/hard/plan:gh-street": {
+    "goblin-raid/hard/plan:gh-street": {
       "final": "75-74",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -14233,7 +14233,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/normal/plan:gh-user": {
+    "goblin-raid/normal/plan:gh-user": {
       "final": "69-93",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -15445,7 +15445,7 @@
         "text": "Every Champion gains Armor +1 in the third quarter."
       }
     },
-    "goblin-horde/hard/plan:gh-user": {
+    "goblin-raid/hard/plan:gh-user": {
       "final": "67-69",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -16647,7 +16647,7 @@
         "text": "Every Champion gains Armor +1."
       }
     },
-    "goblin-horde/hard/smart/cold-wizard": {
+    "goblin-raid/hard/smart/cold-wizard": {
       "final": "73-73",
       "tuning": "421039a13c6925d0",
       "possessions": [
@@ -53767,7 +53767,7 @@
     }
   },
   "rosters": {
-    "goblin-horde/normal/w1-balance": [
+    "goblin-raid/normal/w1-balance": [
       "P1 5-1 73edf47d46548a69 f191398d20ac16ef",
       "P2 13-3 bd388b21a4fd0325 ff88adb974a76752",
       "P3 22-5 7743759dec9e5035 00dab3770e14fa40",
@@ -53782,7 +53782,7 @@
       "P12 72-51 58317c22506b45c0 ee3ab1561be51b3e",
       "final 72-51 106de360bad17f25"
     ],
-    "goblin-horde/hard/w1-balance": [
+    "goblin-raid/hard/w1-balance": [
       "P1 5-1 c8882d1c8deb310c 63db58cbd191cef1",
       "P2 13-1 8cf03f65efc938a0 7bad93d89f305c3f",
       "P3 22-4 e8287e17d34734e1 6cc3b185b89610a0",
@@ -53797,7 +53797,7 @@
       "P12 72-61 ae805c9645e69d97 af95228c24c0cf5b",
       "final 72-61 e3bec9d204111594"
     ],
-    "goblin-horde/normal/w1-offense": [
+    "goblin-raid/normal/w1-offense": [
       "P1 7-3 42373e2f9ffaf72b e2e0ad9778b0c2fe",
       "P2 14-9 52ca594cb3752dfa 99231007638d54a2",
       "P3 22-12 172dd041c6b6a860 20054862442ecced",
@@ -53812,7 +53812,7 @@
       "P12 80-49 0a83411a008528e3 0f2c1a860eed0e73",
       "final 80-49 be2fcba5659ff7cf"
     ],
-    "goblin-horde/hard/w1-offense": [
+    "goblin-raid/hard/w1-offense": [
       "P1 7-4 ffa855f7176ba32f bb5d2274299cb59d",
       "P2 14-4 e49405df5ca305cb f6c1b386d984fbb5",
       "P3 23-11 b907222ad725fe16 1c7df5403ef64ae1",
@@ -53827,7 +53827,7 @@
       "P12 78-52 0c35160533762635 730a3e9b2fec4f45",
       "final 78-52 97778d5c868bf3bd"
     ],
-    "goblin-horde/normal/w1-defense": [
+    "goblin-raid/normal/w1-defense": [
       "P1 5-1 d2b6ffd1be8ce3ca 2379b2851edbe2d5",
       "P2 12-4 c3e276808ba9649f d2fc5d073195de73",
       "P3 20-6 a6a717377a872287 8fe673c8b7264c98",
@@ -53842,7 +53842,7 @@
       "P12 71-49 825ab7b7d7d2b7c5 bb2af3d7243c1294",
       "final 71-49 2b1b9c55a024d356"
     ],
-    "goblin-horde/hard/w1-defense": [
+    "goblin-raid/hard/w1-defense": [
       "P1 5-1 7abf118fed99b202 6f083f08fe296923",
       "P2 12-2 58649270433b8356 a48bd2e855e7f31c",
       "P3 20-5 c87f6abdae34c0e4 92909412b7476896",
@@ -53857,7 +53857,7 @@
       "P12 67-62 a96e1cddab9b9194 b7ebbe299b71a048",
       "final 67-62 4375f8579376c6d6"
     ],
-    "goblin-horde/normal/w1-flexibility": [
+    "goblin-raid/normal/w1-flexibility": [
       "P1 5-3 bcbccec4464eea83 1b1412ea6697e064",
       "P2 12-6 3e064df28bca68c0 07f2c28cc0f89c52",
       "P3 20-6 c4ea19b35df6d970 a464ef6b578b2741",
@@ -53872,7 +53872,7 @@
       "P12 71-45 eac45608b69b7859 d0daf5d0334ab7c1",
       "final 71-45 5fd1e3dc5c9ea81e"
     ],
-    "goblin-horde/hard/w1-flexibility": [
+    "goblin-raid/hard/w1-flexibility": [
       "P1 5-4 20b2cc352c31fb7a 54d8f8ec7dac97ac",
       "P2 12-5 02dad25b76dad3b2 56edb9fe0b948732",
       "P3 20-8 6b9852b3086c122f f2f6f042a561574a",
@@ -53887,7 +53887,7 @@
       "P12 75-38 b8da03a92a30b1c9 d748b3eafa754b17",
       "final 75-38 ed6477dfce16df96"
     ],
-    "goblin-horde/normal/w2-balance": [
+    "goblin-raid/normal/w2-balance": [
       "P1 7-3 ff9cc2bea3fb49a2 7feb816eec63a582",
       "P2 12-8 08a31d8747e9cad2 44227d1bb9fb3d81",
       "P3 22-10 b67af19a400dc36c a21bcce3774ce438",
@@ -53902,7 +53902,7 @@
       "P12 69-45 74325661d49549e5 f7a41178f834d519",
       "final 69-45 e7435c9e7bcb304c"
     ],
-    "goblin-horde/hard/w2-balance": [
+    "goblin-raid/hard/w2-balance": [
       "P1 7-4 8ab982b68e67e98b 70bb19490eede60a",
       "P2 12-9 54ef9ef9e2c66c04 22d1d02992fbcb3a",
       "P3 22-9 8efd68e62cc8f023 8861dcc46195dc3b",
@@ -53917,7 +53917,7 @@
       "P12 75-39 8acd93e70bc73cf8 75d5caafef546d9a",
       "final 75-39 575cdb80ea147c36"
     ],
-    "goblin-horde/normal/w2-offense": [
+    "goblin-raid/normal/w2-offense": [
       "P1 7-3 f94b30e719fa99c8 167b0a051777eea3",
       "P2 12-8 6e1a0f17e7217cdc 3327b4dee0637e50",
       "P3 22-10 d9e92042015693ae c784f907e999f495",
@@ -53932,7 +53932,7 @@
       "P12 67-60 3d1bcad7764f2fc3 9f52a287a5ad9b5e",
       "final 67-60 996b49837ec4c3eb"
     ],
-    "goblin-horde/hard/w2-offense": [
+    "goblin-raid/hard/w2-offense": [
       "P1 7-4 5ad68df2b6b83bd2 bba03d9cd559bf79",
       "P2 12-9 1906b3c08da135bf b051f8e015d147fc",
       "P3 22-9 2b26e07fdb3b59ec 3c4b9144897fd778",
@@ -53947,7 +53947,7 @@
       "P12 75-55 7e1ba59a42fbb7b0 456c5eec8953eff3",
       "final 75-55 4c6f93a8fe1cdfb0"
     ],
-    "goblin-horde/normal/w2-defense": [
+    "goblin-raid/normal/w2-defense": [
       "P1 7-3 d0a4c5df9969232a 8309fefc621d8b8c",
       "P2 12-8 360a15baea14c6c5 3a7044a8ae6fa579",
       "P3 20-10 60cb89a1bb894e6d 1f46ae58b61904b1",
@@ -53962,7 +53962,7 @@
       "P12 67-60 16113530e4eaa20a 15d904166144cc0b",
       "final 67-60 da619d93a862784d"
     ],
-    "goblin-horde/hard/w2-defense": [
+    "goblin-raid/hard/w2-defense": [
       "P1 7-4 13d78d2ee34a67e3 afc45ffbf738c04d",
       "P2 12-9 00dee439ff85f09b e02a6504ce458694",
       "P3 20-9 2d864f0ecef5c49d 9166ce62ad81dcaa",
@@ -53977,7 +53977,7 @@
       "P12 67-48 1b10e9fddc8ed540 946a94ffaaadd48c",
       "final 67-48 44ec22cba7be3f2c"
     ],
-    "goblin-horde/normal/w2-flexibility": [
+    "goblin-raid/normal/w2-flexibility": [
       "P1 7-3 1b09e084052c2511 9117f96348d5e746",
       "P2 12-9 59bb57ef7c6215c6 f6795c30030fc3e4",
       "P3 22-11 25fac0071260444a eb2a67ae7aa10bd9",
@@ -53992,7 +53992,7 @@
       "P12 73-58 7b0f965af6c12762 f76ae9a836b9fdfe",
       "final 73-58 8459dd45c076f1f2"
     ],
-    "goblin-horde/hard/w2-flexibility": [
+    "goblin-raid/hard/w2-flexibility": [
       "P1 5-1 edbc483745856cb8 38c6e5dc63426c63",
       "P2 12-5 ed078b7ba1130987 1546edd9961998a5",
       "P3 22-5 550b327551e8ddfc 3f246a35384d649d",
@@ -54007,7 +54007,7 @@
       "P12 75-34 624780203f21bc07 1047da1c5c4758d2",
       "final 75-34 128c4c028cc96d1a"
     ],
-    "goblin-horde/normal/w3-balance": [
+    "goblin-raid/normal/w3-balance": [
       "P1 7-3 e9ae3fe56d4d2d1d a526a6d543783d7e",
       "P2 12-9 61acb3541fd75557 38d5153a74ff1ed8",
       "P3 20-11 25e352595f31ff9f c3bfb4b099a55e84",
@@ -54022,7 +54022,7 @@
       "P12 69-49 a05da012da7cfa5f f3bc7ddffcea6cf8",
       "final 69-49 5586b6bfb4fde5f9"
     ],
-    "goblin-horde/hard/w3-balance": [
+    "goblin-raid/hard/w3-balance": [
       "P1 5-1 1264b5e9c7e8e292 da3bf65b2c719a94",
       "P2 12-5 85e33aeb46b3ab39 907fcc5599453ccf",
       "P3 20-8 91bc19dc6f744c60 988eb66cc42a6a93",
@@ -54037,7 +54037,7 @@
       "P12 72-40 dbcdb61a67c93c53 f3553364bcb9551c",
       "final 72-40 fc2ec1d393cace41"
     ],
-    "goblin-horde/normal/w3-offense": [
+    "goblin-raid/normal/w3-offense": [
       "P1 7-3 c129983e6a42d002 94292195c7ced210",
       "P2 12-9 daf3c81a109e1c17 dc8951a1f8112da8",
       "P3 22-11 33ab777dcf3bbe8d 5c7f6c36b7a6b59f",
@@ -54052,7 +54052,7 @@
       "P12 73-54 ed4df4fd63bd65f6 aa5c474f33f7d2ac",
       "final 73-54 a0598125015ea8c2"
     ],
-    "goblin-horde/hard/w3-offense": [
+    "goblin-raid/hard/w3-offense": [
       "P1 5-1 b50b33163818b8c7 0ce16cfb8316dc1b",
       "P2 12-5 c1c86c777730c49d 2d0162eaa774dce2",
       "P3 22-8 b2527f1cbc251d54 554bd038fac52e9f",
@@ -54067,7 +54067,7 @@
       "P12 72-43 f50f16c371239b31 23e970ab29921856",
       "final 72-43 079326d0d23fe447"
     ],
-    "goblin-horde/normal/w3-defense": [
+    "goblin-raid/normal/w3-defense": [
       "P1 7-3 c129983e6a42d002 94292195c7ced210",
       "P2 12-9 daf3c81a109e1c17 dc8951a1f8112da8",
       "P3 22-11 33ab777dcf3bbe8d 5c7f6c36b7a6b59f",
@@ -54082,7 +54082,7 @@
       "P12 73-54 ed4df4fd63bd65f6 aa5c474f33f7d2ac",
       "final 73-54 a0598125015ea8c2"
     ],
-    "goblin-horde/hard/w3-defense": [
+    "goblin-raid/hard/w3-defense": [
       "P1 5-1 b50b33163818b8c7 0ce16cfb8316dc1b",
       "P2 12-5 c1c86c777730c49d 2d0162eaa774dce2",
       "P3 22-8 b2527f1cbc251d54 554bd038fac52e9f",
@@ -54097,7 +54097,7 @@
       "P12 72-43 f50f16c371239b31 23e970ab29921856",
       "final 72-43 079326d0d23fe447"
     ],
-    "goblin-horde/normal/w3-flexibility": [
+    "goblin-raid/normal/w3-flexibility": [
       "P1 7-3 d384d0ccc144e5f8 83d904c6e5e44cc4",
       "P2 12-9 e5062eb7bec7711c a9418f890ddb34d2",
       "P3 22-11 6645388816d035d0 735718de1ea01763",
@@ -54112,7 +54112,7 @@
       "P12 71-49 8bf9e68b6cd5bfb9 a56298bd73c42396",
       "final 71-49 3a3a5acabbaaa0d4"
     ],
-    "goblin-horde/hard/w3-flexibility": [
+    "goblin-raid/hard/w3-flexibility": [
       "P1 5-1 5c838e94c6e9dd15 8213a2652b779f5c",
       "P2 12-5 8771e3dbb9abe615 7f60d26eb0a35dcf",
       "P3 22-8 badc418f74040018 91e2b8b94ad2b288",
@@ -54127,7 +54127,7 @@
       "P12 70-49 de7d61da6b8805b6 1142003e5f24bc2c",
       "final 70-49 167f9341595a170a"
     ],
-    "goblin-horde/normal/w4-balance": [
+    "goblin-raid/normal/w4-balance": [
       "P1 7-3 c30882be38bfc898 b968e0235ce6eb26",
       "P2 12-10 439527d2a07db3ff ea73d8c6792c05d2",
       "P3 23-12 5dfd3cc6848ec436 e8d0a8dc90e15aa9",
@@ -54142,7 +54142,7 @@
       "P12 73-63 4635038bae33be00 7aafaac8568b4e2b",
       "final 73-63 7566bac71021eb52"
     ],
-    "goblin-horde/hard/w4-balance": [
+    "goblin-raid/hard/w4-balance": [
       "P1 7-4 c69984e14eb9e856 c85a2452d39fc4fe",
       "P2 12-11 7b4661bce7d2ab7f 7acafca0881a6043",
       "P3 23-14 c86c88cdf4772514 1266a12a928cf5f5",
@@ -54157,7 +54157,7 @@
       "P12 79-43 aa89f16d8beae03f dd746a852af93c19",
       "final 79-43 53489e1d22492c89"
     ],
-    "goblin-horde/normal/w4-offense": [
+    "goblin-raid/normal/w4-offense": [
       "P1 5-3 90d20627164934a2 b37e0f1a5751ca49",
       "P2 12-5 155bcf97fb911bdf ac3d95f40170ba0a",
       "P3 21-7 bcb10c5b5eafe664 fc3f7889e82aeed9",
@@ -54172,7 +54172,7 @@
       "P12 61-57 dedf91ad77097394 3ec22413f746ba70",
       "final 61-57 f144056b68e06ec5"
     ],
-    "goblin-horde/hard/w4-offense": [
+    "goblin-raid/hard/w4-offense": [
       "P1 6-5 6e977c2c9f0accec 6455ffeeeac6b392",
       "P2 11-11 858ac2bd63cb088d fb0f77963ecfc78e",
       "P3 16-15 c8c3a0c2af0474a9 fb8ff777b6d0b7d8",
@@ -54187,7 +54187,7 @@
       "P12 69-69 f68ea7b65fed194c 1573378aad116a46",
       "final 69-69 10d493d674f19d1d"
     ],
-    "goblin-horde/normal/w4-defense": [
+    "goblin-raid/normal/w4-defense": [
       "P1 7-3 838d505d7a3e1743 1b5eb16c843fdc76",
       "P2 12-8 9885cd21dc51ff35 e3db0be8dfb5ef0a",
       "P3 22-10 a3b9c7dd607deb98 4ca62c5105b5b605",
@@ -54202,7 +54202,7 @@
       "P12 76-56 801d0b5fbc720235 42ae04e03b9aedbf",
       "final 76-56 49d9f25fd54d3529"
     ],
-    "goblin-horde/hard/w4-defense": [
+    "goblin-raid/hard/w4-defense": [
       "P1 7-4 5f4ac3fa4585c1ef c95602acfad5e265",
       "P2 12-9 65b2cbb3a2b8063c b2d491a24ee2caac",
       "P3 22-12 7060f42a700f8ab1 8c4ba1c8c6a6ba0c",
@@ -54217,7 +54217,7 @@
       "P12 78-43 c51e44dbc15bcf47 430f0ff0f38801cb",
       "final 78-43 c01bfa02cce0fb47"
     ],
-    "goblin-horde/normal/w4-flexibility": [
+    "goblin-raid/normal/w4-flexibility": [
       "P1 7-3 0208ea5ef1c3f9ff 6481880842daffa8",
       "P2 12-10 ba1e8eedf88b2f2e eb0134ccdf48fa90",
       "P3 21-12 c03f9b083b34277c b9751c0d1b76a20b",
@@ -54232,7 +54232,7 @@
       "P12 69-86 6fc5da386e0273fb cf7c7fc72d45a81f",
       "final 69-86 79f90496a54ad00d"
     ],
-    "goblin-horde/hard/w4-flexibility": [
+    "goblin-raid/hard/w4-flexibility": [
       "P1 7-4 237838e18669fb58 b9abfc80ebecb3e4",
       "P2 12-11 b24a936c9e785374 b919f07af93430ca",
       "P3 21-14 9f6d862c059994f1 55b3de76937d9d71",
@@ -54247,7 +54247,7 @@
       "P12 69-94 4f9834dab23a0a41 b96b31c342077092",
       "final 69-94 279c225ed5fc0f58"
     ],
-    "goblin-horde/normal/w5-balance": [
+    "goblin-raid/normal/w5-balance": [
       "P1 7-3 e4b043b2c109f6fb b48a7add71f36b58",
       "P2 14-9 f4efd4f4b14ff99a c23181399d4902ff",
       "P3 23-15 c618a26f8ba0f2db c6c0e6ca8b2864b6",
@@ -54262,7 +54262,7 @@
       "P12 74-57 913e1e1b8a3e763a 8ae0b69984ffba71",
       "final 74-57 e44c45f5cab0bccf"
     ],
-    "goblin-horde/hard/w5-balance": [
+    "goblin-raid/hard/w5-balance": [
       "P1 7-4 9ce94129bdd11eb3 f1e0f109dce41749",
       "P2 14-10 e019fe99c3743225 e1f30cb83cfde460",
       "P3 23-17 72e5e58aa56bec58 4b170e7451809ef3",
@@ -54277,7 +54277,7 @@
       "P12 74-79 c37e86d2f2ca14b7 759f53a72710e791",
       "final 74-79 c1df26c905cfcb05"
     ],
-    "goblin-horde/normal/w5-offense": [
+    "goblin-raid/normal/w5-offense": [
       "P1 7-3 e1cb410b503a0b31 d25c2ae08cdee9af",
       "P2 14-9 14eadb8a328c54a1 5ada5fc9bb40acbd",
       "P3 21-11 539ab7241df63777 f3574b8916993422",
@@ -54292,7 +54292,7 @@
       "P12 75-43 ec61ca6616569bf2 40b3aa8dfe0c8aa1",
       "final 75-43 42419be44c22264f"
     ],
-    "goblin-horde/hard/w5-offense": [
+    "goblin-raid/hard/w5-offense": [
       "P1 7-4 28a4213ed509ff5f 4d0877238c5ef6bc",
       "P2 14-10 3e5934afb1202072 dd87d7b3abdd2b81",
       "P3 21-13 8b293745d68eefbd e4c5ebf57683c369",
@@ -54307,7 +54307,7 @@
       "P12 74-66 6b8c2650a9dc07a6 31c545bf74fb4bf7",
       "final 74-66 a4e26717b529ffe1"
     ],
-    "goblin-horde/normal/w5-defense": [
+    "goblin-raid/normal/w5-defense": [
       "P1 7-3 02c0c9d488cd5733 9850f903b272b751",
       "P2 12-10 44d8feaec40a6c59 b780b84eb0da886a",
       "P3 21-12 689c23d8c40a5a8b 80081966838cbeee",
@@ -54322,7 +54322,7 @@
       "P12 69-77 3990b286d389f8ee cc3fe74054c23756",
       "final 69-77 a37e2ae515f60de0"
     ],
-    "goblin-horde/hard/w5-defense": [
+    "goblin-raid/hard/w5-defense": [
       "P1 7-4 eaf3c8dd64ada621 d3b37b552b6c23d9",
       "P2 12-11 51f70ffb9dfcda1f 068d4c618db42d33",
       "P3 21-14 2c0a3e383ef1f337 6f6f4abcb135e126",
@@ -54337,7 +54337,7 @@
       "P12 57-117 8e3b64598f47d098 9ff3e58c63aa7492",
       "final 57-117 87b92da928e1ec1e"
     ],
-    "goblin-horde/normal/w5-flexibility": [
+    "goblin-raid/normal/w5-flexibility": [
       "P1 7-3 06eb9c17fcd0d9e4 b938a9ac73560ca2",
       "P2 14-9 c4e6905e0b23743b 0d44cfabd28b9b6f",
       "P3 21-15 9503472967267f5f d0a840995520375b",
@@ -54352,7 +54352,7 @@
       "P12 70-58 e0063c4f82499311 4ccc5c14214fc0a6",
       "final 70-58 87ab01007ec6c63e"
     ],
-    "goblin-horde/hard/w5-flexibility": [
+    "goblin-raid/hard/w5-flexibility": [
       "P1 7-4 cf3bd0882517edbf 6b774ed659f1cde3",
       "P2 14-10 72ab7d17558f65aa 847d6e3f35814be8",
       "P3 21-17 13c325732e375f0b 8a5bee472dd00c7f",
@@ -54367,7 +54367,7 @@
       "P12 68-88 1321b014353b8f73 d162a6650f208363",
       "final 68-88 68d5185c18863853"
     ],
-    "goblin-horde/normal/w6-balance": [
+    "goblin-raid/normal/w6-balance": [
       "P1 7-3 9dc8cade7a81ffa4 5fc6329012f82308",
       "P2 14-3 5a9577a7f65e7b8e 583cea5f61ef69c3",
       "P3 23-5 86a2cafda4d0c00c 9f94d0ffd5c33db9",
@@ -54382,7 +54382,7 @@
       "P12 79-32 974cc742a48f06d6 1f3329ce60cc3378",
       "final 79-32 ae2c006719cd3e76"
     ],
-    "goblin-horde/hard/w6-balance": [
+    "goblin-raid/hard/w6-balance": [
       "P1 7-4 63089dd3e6875ab2 23c5acff8300d423",
       "P2 14-11 cb089cce013a7036 d4720be92d51b773",
       "P3 22-15 8b3bb18c86ee7a54 b72b28bb9b23bf07",
@@ -54397,7 +54397,7 @@
       "P12 79-48 9aa449bd53d085d0 bc7755a43995f281",
       "final 79-48 d8be635a48d51457"
     ],
-    "goblin-horde/normal/w6-offense": [
+    "goblin-raid/normal/w6-offense": [
       "P1 7-3 9dc8cade7a81ffa4 5fc6329012f82308",
       "P2 14-3 5a9577a7f65e7b8e 583cea5f61ef69c3",
       "P3 23-5 86a2cafda4d0c00c 9f94d0ffd5c33db9",
@@ -54412,7 +54412,7 @@
       "P12 79-32 974cc742a48f06d6 1f3329ce60cc3378",
       "final 79-32 ae2c006719cd3e76"
     ],
-    "goblin-horde/hard/w6-offense": [
+    "goblin-raid/hard/w6-offense": [
       "P1 7-4 63089dd3e6875ab2 23c5acff8300d423",
       "P2 14-11 cb089cce013a7036 d4720be92d51b773",
       "P3 22-15 8b3bb18c86ee7a54 b72b28bb9b23bf07",
@@ -54427,7 +54427,7 @@
       "P12 79-48 9aa449bd53d085d0 bc7755a43995f281",
       "final 79-48 d8be635a48d51457"
     ],
-    "goblin-horde/normal/w6-defense": [
+    "goblin-raid/normal/w6-defense": [
       "P1 7-3 630453f52c0f25fd 0d9e5cd281f51840",
       "P2 12-9 7104a579a651c0ae b493f31e42f4526b",
       "P3 19-12 3a9691e59c5133a3 25e80fd3da66fd79",
@@ -54442,7 +54442,7 @@
       "P12 75-58 1de5d9dd3b7f4136 0f5c3e3c0cbbecae",
       "final 75-58 f55427e77ffd0d43"
     ],
-    "goblin-horde/hard/w6-defense": [
+    "goblin-raid/hard/w6-defense": [
       "P1 7-4 92e3f40b7403cffa 599905b23bd0be34",
       "P2 12-10 4edafdcea0e9e0e4 82f32aeb8280e3d7",
       "P3 19-14 c600309546963655 a203702a19285a58",
@@ -54457,7 +54457,7 @@
       "P12 71-74 7f3d80cfaaf93be8 7cf1ac13fa4d1508",
       "final 71-74 a2aa2d167b23728e"
     ],
-    "goblin-horde/normal/w6-flexibility": [
+    "goblin-raid/normal/w6-flexibility": [
       "P1 7-3 75cda7a9d007e31c f2507c841f4a2d2e",
       "P2 12-9 582e5f3cc7f3b180 a33d536615c716bf",
       "P3 21-12 08b131712d747c4c b72e4a7bada1b951",
@@ -54472,7 +54472,7 @@
       "P12 75-42 6e51722f4c0a2bb1 9ec8f11ea7d55887",
       "final 75-42 05203b53cbd217a8"
     ],
-    "goblin-horde/hard/w6-flexibility": [
+    "goblin-raid/hard/w6-flexibility": [
       "P1 7-4 68514a68f8daea91 e499173d0677765f",
       "P2 12-10 fbe2367c5fba434c 058f68c4c970bf50",
       "P3 21-14 818cadf995582923 192def0d4a3c39f4",
@@ -54487,7 +54487,7 @@
       "P12 75-55 4d3b50fde5dd7d26 9feb913b7c34d815",
       "final 75-55 0410341b2801a381"
     ],
-    "goblin-horde/normal/w7-balance": [
+    "goblin-raid/normal/w7-balance": [
       "P1 7-3 eac9cc06d345e8c0 a854f532ece20210",
       "P2 14-9 8859774309c459cc ef4d38678ff77397",
       "P3 20-12 0f4fe45e404318b5 a64f597b2e7b2341",
@@ -54502,7 +54502,7 @@
       "P12 80-35 15798603b608d3eb 845ef7c0034ddfef",
       "final 80-35 dd6e931931fbbeec"
     ],
-    "goblin-horde/hard/w7-balance": [
+    "goblin-raid/hard/w7-balance": [
       "P1 7-1 2de32a9446003712 877ebaaf1bc5e52d",
       "P2 14-4 cbbc04e35f0cdb60 1af4a2a7f96aa894",
       "P3 21-4 3c8a2f7f77c8d6ef becd7d3118709390",
@@ -54517,7 +54517,7 @@
       "P12 75-46 fcb079aeaed8d2c6 e28a727cda9754b4",
       "final 75-46 599aefa0240f6873"
     ],
-    "goblin-horde/normal/w7-offense": [
+    "goblin-raid/normal/w7-offense": [
       "P1 7-3 ffdb00d15aeabd38 f85efa3fbcc86c21",
       "P2 14-9 65ef6a6020cd958c 4d0b5d67e33d9bd7",
       "P3 22-12 ed28afdf4b70d666 b4bf165c0eccb308",
@@ -54532,7 +54532,7 @@
       "P12 83-39 f86f928ca4bc7bcf 43922db90ae42a0e",
       "final 83-39 a0804b71e414c439"
     ],
-    "goblin-horde/hard/w7-offense": [
+    "goblin-raid/hard/w7-offense": [
       "P1 7-1 fa637a3ca4863ef7 1234e81408f589bd",
       "P2 14-4 c0d82817b677497a 31c7ffc04aeb7c5a",
       "P3 23-4 e716c9cf5af080fe 533e8aae0bb1a4ce",
@@ -54547,7 +54547,7 @@
       "P12 83-31 3932f5a5af3dec2b 57bf3faf0c3941be",
       "final 83-31 f6418be8ad1a0a08"
     ],
-    "goblin-horde/normal/w7-defense": [
+    "goblin-raid/normal/w7-defense": [
       "P1 7-3 fc29b5a65d06ad10 1d51742a0ea5a83f",
       "P2 14-9 01570f818ee7122d fb64c07020fdb7be",
       "P3 20-12 c6835c8b398aec16 5b277715893ffc6e",
@@ -54562,7 +54562,7 @@
       "P12 79-41 614b646f3e04cfa5 9e5e6ffd450fd57d",
       "final 79-41 3b0ad86bb7725209"
     ],
-    "goblin-horde/hard/w7-defense": [
+    "goblin-raid/hard/w7-defense": [
       "P1 7-1 5834d1c474680ddf 74acaf3632ead381",
       "P2 14-4 bb716522e5d4772d 65972f276062d463",
       "P3 21-4 3732f121f696be17 d98f30aded5779a7",
@@ -54577,7 +54577,7 @@
       "P12 75-33 fa07f408ca500faa f6f2d8bd29503ea8",
       "final 75-33 cfcd27a94b25ae4b"
     ],
-    "goblin-horde/normal/w7-flexibility": [
+    "goblin-raid/normal/w7-flexibility": [
       "P1 7-3 cf3393116ad37806 a33e10451b1ed2c5",
       "P2 14-15 8ca3de8cc151f8e0 69716e30df4a07e7",
       "P3 22-17 c3f42752a2968909 4febf145f7dcf06c",
@@ -54592,7 +54592,7 @@
       "P12 83-45 4444ccf4e38a3f53 80cbc49c0b7c3af7",
       "final 83-45 5957e335d7cb972f"
     ],
-    "goblin-horde/hard/w7-flexibility": [
+    "goblin-raid/hard/w7-flexibility": [
       "P1 7-1 cf8d10a0db018fb5 78ea54713b2735a7",
       "P2 14-10 231a7d78d3bc8f19 aa567ca4c33463bc",
       "P3 23-10 7e77e13a552794a2 cb435919880ea8fd",
@@ -54607,7 +54607,7 @@
       "P12 83-36 bec972dcb4c1649e 49480dd05bcb401e",
       "final 83-36 cdffc0e117a79145"
     ],
-    "goblin-horde/normal/w8-balance": [
+    "goblin-raid/normal/w8-balance": [
       "P1 7-3 1ab56c5b0f96eba5 e5ec6129871ed11b",
       "P2 12-10 5b0a259d2baa48da f01507e3effd9c8a",
       "P3 23-10 04b2cd5cfa31aac8 4f577a627bb0734e",
@@ -54622,7 +54622,7 @@
       "P12 77-42 4469d5890765de14 4a1dde50af1a7957",
       "final 77-42 156748b71dd5a9c6"
     ],
-    "goblin-horde/hard/w8-balance": [
+    "goblin-raid/hard/w8-balance": [
       "P1 5-1 432d4b92e91e78de 9b68f1dde690b6e1",
       "P2 12-6 13ab633c60a4c5d4 4caf3a4d31cc8e17",
       "P3 23-9 249bc3c22f4b90a2 4ad0f96fd202d44c",
@@ -54637,7 +54637,7 @@
       "P12 80-51 9e610ddba3a6c289 758b973b104d98ed",
       "final 80-51 e13a4111e0cc3895"
     ],
-    "goblin-horde/normal/w8-offense": [
+    "goblin-raid/normal/w8-offense": [
       "P1 9-3 51a4c26b042bfcf7 e08e7f299caf773c",
       "P2 14-10 69cfd031baf1a95c 0ee6a03b1d800fe8",
       "P3 25-10 e1eb484421343599 533ea1756e1c9189",
@@ -54652,7 +54652,7 @@
       "P12 83-46 ddc2ce0c7833e2ae ba4b1f0fe54021d8",
       "final 83-46 c0ecf83eb342b764"
     ],
-    "goblin-horde/hard/w8-offense": [
+    "goblin-raid/hard/w8-offense": [
       "P1 9-4 1993fec297f10b15 7d4551f72a04d3a9",
       "P2 14-11 a1bd30417d7ce13f 00d0c48083a559dd",
       "P3 25-14 d5cd4dbf71e86da8 56cb1bc097ba29ae",
@@ -54667,7 +54667,7 @@
       "P12 82-65 0c2d323d92c47e9f 0856f5b0d6084f55",
       "final 82-65 17c31fa522ed31aa"
     ],
-    "goblin-horde/normal/w8-defense": [
+    "goblin-raid/normal/w8-defense": [
       "P1 8-3 810c59c3d0977700 4f5e1c944af891a0",
       "P2 13-10 271e7e4a77a52eb5 537c10eb18f51bdb",
       "P3 22-11 16c685305b94d90b 770ba03759b68d01",
@@ -54682,7 +54682,7 @@
       "P12 78-44 281d4058afd7af45 ece8604647433cac",
       "final 78-44 e1fd393310eec380"
     ],
-    "goblin-horde/hard/w8-defense": [
+    "goblin-raid/hard/w8-defense": [
       "P1 8-4 e7d98fb556614741 125da44dc3ae4a3a",
       "P2 13-14 38db01dce1fb7528 62cbd7915eff58d6",
       "P3 22-22 9cd96eb2cc4f41af 2836008ff3d96ad2",
@@ -54697,7 +54697,7 @@
       "P12 75-78 a80a80f56d578d1a 2c8ed3a73a12d266",
       "final 75-78 75e773480c818dbb"
     ],
-    "goblin-horde/normal/w8-flexibility": [
+    "goblin-raid/normal/w8-flexibility": [
       "P1 7-3 422f1a8d60f4a1a7 3445970d24a4f090",
       "P2 12-10 b1c3c91d767377b9 22b81a092d55366b",
       "P3 23-10 3ca0e99af96dfca6 15d4986d4dec9d5d",
@@ -54712,7 +54712,7 @@
       "P12 80-39 170378e0f05ab861 cebb28b0b8b5be5b",
       "final 80-39 8d30c677c2b1cc03"
     ],
-    "goblin-horde/hard/w8-flexibility": [
+    "goblin-raid/hard/w8-flexibility": [
       "P1 7-4 0275588930e233d8 82e96513ac0294ae",
       "P2 12-11 e0d190e2e30bd9a5 dcd7f8f49a8f26a4",
       "P3 23-14 914944a520c65462 6783cdc60918338d",

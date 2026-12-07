@@ -455,7 +455,7 @@ export const raidUI: EncounterUI = {
     blurb: 'A goblin army storms the town gate, held together by its Chieftain and guarded by his Troll.',
     boss: () => (
       <>
-        Boss: {enemyInfo('chieftain', 'goblin-horde').icon} <strong>{enemyInfo('chieftain', 'goblin-horde').name}</strong> · the gate, the ram, Sappers and the
+        Boss: {enemyInfo('chieftain', 'goblin-raid').icon} <strong>{enemyInfo('chieftain', 'goblin-raid').name}</strong> · the gate, the ram, Sappers and the
         Earthquake
       </>
     ),

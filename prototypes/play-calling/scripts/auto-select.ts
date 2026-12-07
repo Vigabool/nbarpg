@@ -70,7 +70,7 @@ function play(book: Play[], d: Difficulty, salt: number): Game {
 const full = loadSeasonFile(process.env.SEASON ?? '2025-26');
 const WEEKS = Number(process.env.WEEKS ?? 16);
 const MODES = (process.env.MODES?.split(',') ?? DRAFT_MODE_IDS) as typeof DRAFT_MODE_IDS;
-const ENCS = process.env.ENCS?.split(',') ?? ['goblin-horde', 'crypt', 'dragon-lair'];
+const ENCS = process.env.ENCS?.split(',') ?? ['goblin-raid', 'crypt', 'dragon-lair'];
 const DIFFS: Difficulty[] = ['normal', 'hard'];
 const json = (k: string) => (process.env[k] ? JSON.parse(process.env[k]!) : undefined);
 /**

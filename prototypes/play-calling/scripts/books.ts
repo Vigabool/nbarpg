@@ -31,7 +31,7 @@ import { loadSeasonFile } from '../../../scripts/load-season';
 import { sampleWeek } from '../src/setup/buildWeek';
 import { setWeek, FIXED_WEEK, type WeekData } from '../src/week';
 
-const ENC = process.env.ENC ?? 'goblin-horde';
+const ENC = process.env.ENC ?? 'goblin-raid';
 const sampleSeason = loadSeasonFile('2025-26');
 // The built rosters' season. The tuning targets were set on 2025-26; read other seasons' margins as a check, not a target.
 const full = process.env.SEASON ? loadSeasonFile(process.env.SEASON) : sampleSeason;
@@ -79,7 +79,7 @@ function combos<T>(xs: T[], k: number): T[][] {
 }
 
 const byId = (id: string) => planPlay(id)!;
-const sample = ENC === 'goblin-horde' ? FIXED_WEEK : sampleWeek(sampleSeason, ENC);
+const sample = ENC === 'goblin-raid' ? FIXED_WEEK : sampleWeek(sampleSeason, ENC);
 setWeek(sample);
 // EXCLUDE=critical-taunt leaves plays out; BENCH=warrior,rogue keeps those heroes off the ball (they only defend).
 const exclude = (process.env.EXCLUDE ?? '').split(',');

@@ -6,7 +6,7 @@ const dir = process.argv[2];
 const self = fs.readFileSync(new URL(import.meta.url), 'utf8');
 const plans = [
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-gate',
     'Hold the Gate',
     'Kill the Sappers or defuse their charges, break the Shaman’s Lightning Bolt, Fireball the ram crew, clear the hitters (Hexer, Sharpshooter, then the Q2 Bugbear Brute and its Firebomber) until the Chieftain has to come into reach, and the Wolf Riders before they torch the gate. Its book was the Goblin Raid’s suggested playbook until Dec 5. Below the +16 / +6 targets on purpose since Dec 1–3: the user asked for a harder siege and beats the bots by 15–25 on Hard.',
@@ -15,7 +15,7 @@ const plans = [
     'gate',
   ],
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-behead',
     'Behead the Horde',
     'Clear the three hitters until the Chieftain steps in (he’s out of reach until then), pay the Troll’s toll for the rout, then survive the berserk Troll and the Wolf Riders, who still ride in at halftime and raid.',
@@ -24,7 +24,7 @@ const plans = [
     'behead',
   ],
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-troll',
     'Troll First',
     'Shoot the moon: the Troll, then the hitters, then the Chieftain, so no toll and no berserker, while the gate takes the full siege. The bots never reach the rout on this path since the Chieftain went out of reach.',
@@ -33,7 +33,7 @@ const plans = [
     'troll',
   ],
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-street',
     'Street Fight',
     'Ignore the fuses and race for takedowns; the gate takes what it takes.',
@@ -42,7 +42,7 @@ const plans = [
     'street',
   ],
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-user',
     'Your book, holding the gate',
     'The user’s Crypt book in the siege. Double Trouble’s Quick no longer dodges the Troll (Dec 1).',
@@ -51,7 +51,7 @@ const plans = [
     'gate',
   ],
   [
-    'goblin-horde',
+    'goblin-raid',
     'gh-user-behead',
     'Your playtest book, beheading',
     'The user’s Behead line (56–37, 59–42 on Nov 30; 68–40, 80–72, 71–46 on Dec 3), with Spread the Floor standing in for their Quick Clear and Stab. Before the Troll change it was +24.5 / +13.2 and destroyed the horde around P9 in 81% of Hard games; with the Chieftain out of reach it routs around P10 and no longer ends early.',
@@ -125,12 +125,12 @@ for (const enc of ['gh', 'cr'])
         .split(' ')
         .map((x) => x.split(':')),
     );
-    smart[`${enc === 'gh' ? 'goblin-horde' : 'crypt'}|${book}`] = { normal: +m[1], wins: +m[2], hard: +m[3], h };
+    smart[`${enc === 'gh' ? 'goblin-raid' : 'crypt'}|${book}`] = { normal: +m[1], wins: +m[2], hard: +m[3], h };
   }
 const expert = {};
 let cur = null;
 for (const line of fs.readFileSync(`${dir}/plans2.txt`, 'utf8').split('\n')) {
-  const head = line.match(/^=== (.+) \((goblin-horde|crypt)\)/);
+  const head = line.match(/^=== (.+) \((goblin-raid|crypt)\)/);
   if (head) cur = `${head[2]}|${head[1].startsWith('baseline') ? 'Default playbook' : head[1]}`;
   const m = line.match(/built\s+(normal|hard): expert wins (\d+)\/32, average margin expert (-?[\d.]+)/);
   if (m && cur) (expert[cur] ??= {})[m[1]] = { wins: +m[2], margin: +m[3] };

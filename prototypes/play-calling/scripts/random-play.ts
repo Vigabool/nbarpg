@@ -271,6 +271,10 @@ const { autoSetup } = await import('../src/setup/auto');
 const MODES = ['balance', 'offense', 'defense', 'flexibility'] as const;
 const weeks = season.weeks.filter((x) => x.gameIds.length > 0).slice(0, 8);
 
+// The key names the Raid by its recorded id (renamed 'goblin-raid' on Dec 7). Kept here, not in state-view.ts:
+// --base copies this script into the base commit, whose state-view.ts may predate a mapping.
+const legacyEncounter = (id: string) => (id === 'goblin-raid' ? 'goblin-horde' : id);
+
 const seen = new Set<string>();
 const started = Date.now();
 const hashes: Record<string, string> = {};
@@ -286,7 +290,7 @@ for (let i = 0; i < GAMES; i++) {
   setWeek(set.week);
   const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
   const salt = Math.floor(r() * 0x100000000);
-  const key = `${i} ${enc}/${d}/w${w.index}-${mode}`;
+  const key = `${i} ${legacyEncounter(enc)}/${d}/w${w.index}-${mode}`;
   let out: string;
   try {
     const res = playGame(r, newGame(randomTuning(r), d, salt), book);
