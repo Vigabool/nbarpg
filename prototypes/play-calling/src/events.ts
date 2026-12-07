@@ -4,7 +4,7 @@
 import type { Cls, EnemyKind } from './content';
 import type { EncounterTag } from './encounters/tags';
 
-/** Where points went, as the game's stats count them (Stats in engine.ts). The recap's "scoring by source" sums these. */
+/** Where points went, as the game's stats count them (Stats in engine/state.ts). The recap's "scoring by source" sums these. */
 export interface PointSplit {
   /** The heroes: buckets, takedowns, objectives (and the destroy-the-horde or Dragonslayers bonus). */
   shots?: number;

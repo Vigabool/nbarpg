@@ -122,7 +122,7 @@ The title screen's encounter blurb, the Guide, the term pop-ups (noise, the slee
 
 ## As built (Dec 4, first pass)
 
-Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine.ts`.
+Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine/tuning.ts`.
 
 **The sleep meter.** 30 noise wakes the dragon (`sleepMax`). Noise: a chest opened 3, a kobold down 1, a guardian down 2, an area move 2 (Spacing, Chain Lightning, Volley, Meteor; they also pass a sleeping dragon by), the Priest's chant 4. Single-target plays are quiet. The meter doesn't drain.
 

@@ -1,4 +1,4 @@
-// The Goblin Raid's bots: the objective term of a play's projection (engine.ts `project`).
+// The Goblin Raid's bots: the objective term of a play's projection (engine/bot.ts `project`).
 import { BOT, onField, type Enemy, type Game } from '../../engine';
 import type { BotPath } from '../../content';
 import { boltDamage, chargeDamage, gateOf, pushing, ramHit, riders, siegeOn, troll, wolfRaiding } from './rules';
