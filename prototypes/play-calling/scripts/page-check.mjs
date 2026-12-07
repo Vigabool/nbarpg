@@ -81,6 +81,11 @@ async function visible(page, selector) {
     .catch(() => false);
 }
 
+/** Waits for Coach's Call to finish: its search runs after a short delay ("Thinking…"), so a capture could beat it. */
+async function settled(page) {
+  await page.waitForFunction(() => !document.body.innerText.includes('Thinking…'));
+}
+
 /** Closes whatever pop-up is open: its Close or Done button, else Escape. */
 async function closePopups(page) {
   await page.keyboard.press('Escape');
@@ -157,6 +162,7 @@ async function playPractice(browser, file, errors) {
     for (const s of ['button:has-text("Halftime ▸")', 'button:has-text("Run ▸")', 'button:has-text("Next ▸")', 'button:has-text("Coach’s Call")'])
       if (await visible(page, s)) {
         await page.locator(s).first().click();
+        await settled(page);
         await shot(s.replace(/^button:has-text\("|"\)$/g, ''));
         went = true;
         break;
@@ -239,6 +245,7 @@ async function playPage(file) {
           p++;
           await shot(`P${p} board`);
           await click('button:has-text("Coach’s Call")');
+          await settled(page);
           await shot(`P${p} called`);
           await click('button:has-text("Run ▸")');
           await shot(`P${p} summary`);
