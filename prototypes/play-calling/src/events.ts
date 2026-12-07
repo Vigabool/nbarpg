@@ -1,7 +1,8 @@
 // What each game event is, as data: the engine tags every frame it writes (Frame.tag), and the recap, the possession
-// summary and Horde calls read the tag, never the frame's words. So an event can be reworded freely, and a new
-// encounter's events show up in the recap and summary once they're tagged.
+// summary and Horde calls read the tag, never the frame's words. So an event can be reworded freely. An encounter's own
+// events are declared, with their words in the recap and summary, in its folder's tags.ts.
 import type { Cls, EnemyKind } from './content';
+import type { EncounterTag } from './encounters/tags';
 
 /** Where points went, as the game's stats count them (Stats in engine.ts). The recap's "scoring by source" sums these. */
 export interface PointSplit {
@@ -38,7 +39,8 @@ export type DisabledWhat =
 /** What Sanctuary holds back this turn. */
 export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snore' | 'digest';
 
-export type Tag =
+/** The shared events; each encounter's own are in its folder's tags.ts (encounters/tags.ts gathers them). */
+export type SharedTag =
   // ---- The party's play ----
   /** A hero's step. bucket: the finisher's bucket points; noBucket: a finisher with none; evaded: the ids of enemies whose Dodge it used. */
   | { ev: 'step'; fastBreak?: 'Crit' | 'Sure'; bucket?: number; noBucket?: boolean; evaded?: string[]; split?: PointSplit }
@@ -91,40 +93,11 @@ export type Tag =
   | { ev: 'enervate'; who: string; hero?: Cls; claws: boolean; drained: boolean; loseDodge: boolean }
   /** The Hexer's Hex (the Lair's Scorch). */
   | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch'; hero?: Cls; loseDodge: boolean }
-  /** The Chieftain's Rally. */
-  | { ev: 'summon'; who: string; n: number; rally: boolean }
   | { ev: 'held'; what: HeldWhat; hero?: Cls }
-  // ---- The Goblin Raid ----
-  /** Damage to the gate. by: what dealt it. */
-  | { ev: 'gate'; by: 'ram' | 'charge' | 'earthquake' | 'wolves'; dmg: number; gateFalls: boolean; riders?: number; split: PointSplit }
-  | { ev: 'ram-stalls' }
-  | { ev: 'plant'; who: string }
-  | { ev: 'quake-charge'; who: string }
-  | { ev: 'pillage'; goblins: number; split: PointSplit }
-  | { ev: 'wolf-raid'; riders: number; split: PointSplit }
-  // ---- The Crypt ----
-  | { ev: 'ritual'; vigor?: number; split: PointSplit }
-  | { ev: 'graves'; n: number }
-  | { ev: 'raise-dead'; who: string; n: number }
-  | { ev: 'absorb'; who: string; hit: number }
-  | { ev: 'loose-dead'; skeletons: number; split: PointSplit }
-  | { ev: 'reknit'; n: number }
-  | { ev: 'wraith'; hp: number; first: boolean }
-  | { ev: 'returns'; who: string; hp: number }
-  | { ev: 'piles-rise'; n: number }
-  // ---- The Dragon's Lair ----
-  | { ev: 'noise'; total: number; parts: string; meter: number; max: number }
-  | { ev: 'chant'; who: string; step: 'begins' | 'heals' | 'stirs' }
-  | { ev: 'wake'; ambush: boolean }
-  | { ev: 'dragon-joins' }
-  | { ev: 'snare-set'; who: string }
-  | { ev: 'kobold-guard'; relock: boolean }
-  | { ev: 'hoard'; who: string; gold: number }
-  | { ev: 'snatch'; who: string; gold: number }
-  | { ev: 'snore'; split: PointSplit }
-  | { ev: 'gorger'; step: 'digests' | 'swallows' | 'rears'; hero: Cls; heroDown?: boolean; split?: PointSplit }
   // ---- The end of the possession ----
   | { ev: 'end'; phase: 'possession' | 'halftime' | 'final'; bonus?: 'destroyed' | 'slain'; split?: PointSplit };
+
+export type Tag = SharedTag | EncounterTag;
 
 export type Ev = Tag['ev'];
 

@@ -7,6 +7,7 @@ import { ENCOUNTERS, PLANS, encounterHorde, encounterWords, enemyInfo, hordePlay
 import { encounterDef } from '../src/encounters';
 import { DEFAULT_TUNING } from '../src/engine';
 import { encounterUI } from '../src/encounters/ui';
+import { ENCOUNTER_TAG_WORDS } from '../src/encounters/tags';
 
 describe('the encounter registry', () => {
   it('lists each encounter once', () => {
@@ -70,6 +71,11 @@ describe('the encounter registry', () => {
     const keys = ENCOUNTERS.flatMap((id) => (encounterUI(id)?.tuning ?? []).map((f) => f.k));
     for (const k of keys) expect(DEFAULT_TUNING, `${k} is a setting`).toHaveProperty(k);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('gives each encounter its own event kinds (each tags.ts), none shared with another', () => {
+    const kinds = ENCOUNTER_TAG_WORDS.flatMap((w) => Object.keys(w));
+    expect(new Set(kinds).size).toBe(kinds.length);
   });
 
   it('gives every bot plan its own id', () => {

@@ -586,7 +586,7 @@ export const raidUI: EncounterUI = {
   },
   // Once the gate is down, a Rally's goblins go to the pillage.
   objectiveLine: (x) => x.tag.ev === 'summon' && !!x.tag.rally && !!x.game.siege?.gate.breached,
-  outsideCall: (x) => (x.tag.ev === 'hit' && x.tag.how === 'Rampage') || isEvDisabled(x.tag, 'rampage'),
+  outsideCall: (x) => x.tag.ev === 'summon' || (x.tag.ev === 'hit' && x.tag.how === 'Rampage') || isEvDisabled(x.tag, 'rampage'),
   noPlayNote: (g) =>
     g.enemies.some((e) => e.aloof && e.hp > 0)
       ? ' The Chieftain won’t strike from out of reach: next turn the horde calls him as its finisher, and he comes into reach.'

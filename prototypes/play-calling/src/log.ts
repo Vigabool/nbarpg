@@ -1,6 +1,7 @@
 // The play log: one entry per possession, written two ways.
 // The recap is for people (one line for your play, one for the horde's turn, the score by quarter);
 // the detail is every beat, for tuning.
+import { tagWords } from './encounters/tags';
 import { encounterUI } from './encounters/ui';
 import { CLASS_INFO, encounterWords } from './content';
 import type { Frame, Game } from './engine';
@@ -128,29 +129,14 @@ function hordeLabel(b: LogBeat): string {
         t.how === 'strike' ? `${t.who} hits the ${hero(t.hero)}` : t.how === 'toll' ? `Troll’s toll on the ${hero(t.hero)}` : `${t.how} on the ${hero(t.hero)}`;
       return t.heroDown ? `${what}, ${hero(t.hero)} down` : what;
     }
-    case 'ritual':
-      return 'ritual';
-    case 'gate':
-      return { ram: 'ram', charge: 'charge', earthquake: 'lightning', wolves: 'wolf riders on the gate' }[t.by];
-    case 'wolf-raid':
-      return 'wolf rider raid';
-    case 'loose-dead':
-      return `loose dead (${t.skeletons} standing)`;
-    case 'pillage':
-      return 'pillage';
-    case 'gorger':
-      if (t.step === 'digests') return t.heroDown ? `Gorger digests the ${hero(t.hero)}, ${hero(t.hero)} down` : `Gorger digests the ${hero(t.hero)}`;
-      break;
     case 'turnover':
       return 'turnover fast break';
     case 'firepot':
       return `${t.who} · Firepot`;
     case 'breath':
       return `${t.who} · Fire Breath`;
-    case 'snore':
-      return 'The Dragon snores';
   }
-  return b.text.split(':')[0];
+  return tagWords(t)?.recap?.(t) ?? b.text.split(':')[0];
 }
 
 /** "skeleton ×3 +3 · bucket +2", grouping repeats in order. */
@@ -173,15 +159,12 @@ function hordeNotes(beats: LogBeat[]): string[] {
   for (const { tag: t } of beats) {
     if (t.ev === 'disabled' && t.what === 'drops-out') out.push(`${t.who} drops out (Disabled)`);
     else if (t.ev === 'disabled' && t.what === 'gorger') out.push('the Gorger is Disabled');
-    else if (t.ev === 'wraith') out.push(t.first ? 'the Necromancer rises as a Wraith' : 'the Wraith re-forms');
     else if (t.ev === 'held') out.push('Sanctuary holds');
-    else if (t.ev === 'noise') out.push(`noise +${t.total} (${t.parts}) → ${t.meter}/${t.max}`);
-    else if (t.ev === 'wake') out.push(t.ambush ? 'the ambush wakes the dragon' : 'the noise wakes the dragon');
-    else if (t.ev === 'dragon-joins') out.push('the Dragon joins the play');
-    else if (t.ev === 'gorger' && t.step === 'rears') out.push(`the Gorger rears at the ${hero(t.hero)}`);
-    else if (t.ev === 'gorger' && t.step === 'swallows') out.push(`the Gorger swallows the ${hero(t.hero)}`);
-    else if (t.ev === 'reknit') out.push(`${t.n} skeleton${t.n === 1 ? '' : 's'} reknit`);
     else if (t.ev === 'enervate' && t.claws && t.drained && t.hero) out.push(`${t.who} takes a touch from the ${hero(t.hero)}`);
+    else {
+      const note = tagWords(t)?.note?.(t);
+      if (note) out.push(note);
+    }
   }
   return [...new Set(out)];
 }

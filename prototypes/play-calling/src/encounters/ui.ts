@@ -75,7 +75,7 @@ export interface EncounterUI {
   objectiveProjection?: (horde: NonNullable<Sim['horde']>) => { d: number; pts: number };
   /** Horde-call lines that go in the objective's row besides those aimed at the objective and pillage (the Raid's Rally once the gate is down). */
   objectiveLine?: (x: HordeLine) => boolean;
-  /** A called-play actor's lines that belong to the encounter's own rows, not the called play's (the Troll's Rampage, the Crypt's Death Bolt…). */
+  /** A called-play actor's lines that belong to the encounter's own rows, not the called play's (the Chieftain's Rally, the Troll's Rampage, the Crypt's Death Bolt…). */
   outsideCall?: (x: HordeLine) => boolean;
   /** Added when your play leaves no one to run the horde's play (the Raid: the Chieftain won't strike from out of reach). */
   noPlayNote?: (g: Game) => string | undefined;

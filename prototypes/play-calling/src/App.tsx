@@ -2806,8 +2806,8 @@ export function callRows(g: Game, horde: Sim['horde'] | undefined): CallRow[] {
   let callRow: CallRow | null = null;
   if (g.call) {
     const actors = new Set((call?.actors ?? []).filter((a): a is string => !!a));
-    // An actor's summons, and what the encounter shows in its own rows (the Troll's Rampage, the Death Bolt…), aren't the called play.
-    const ls = take((x) => !!x.actor && actors.has(x.actor) && !(x.tag.ev === 'summon' || !!ui?.outsideCall?.(x)));
+    // What the encounter shows in its own rows (the Chieftain's Rally, the Troll's Rampage, the Death Bolt…) isn't the called play.
+    const ls = take((x) => !!x.actor && actors.has(x.actor) && !ui?.outsideCall?.(x));
     const stop = horde?.stop ?? 0;
     const who = horde?.defenders ?? [];
     callRow = {
