@@ -21,7 +21,6 @@ import {
 } from '../src/engine';
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { builtRosters } from '../src/setup/auto';
-import { setWeek } from '../src/week';
 
 const ENC = process.env.ENC ?? 'goblin-raid';
 const book = (process.env.BOOK?.split(',') ?? DEFAULT_PLAYBOOK).map((id) => TEMPLATES.find((t) => t.id === id)!);
@@ -36,9 +35,8 @@ const add = (k: string, stop: boolean) => {
 let games = 0;
 let margin = 0;
 for (const set of builtRosters(full, ENC)) {
-  setWeek(set.week);
   for (const diff of ['normal', 'hard'] as Difficulty[]) {
-    let g = newGame(tuning, diff);
+    let g = newGame(set.week, tuning, diff);
     games++;
     while (g.phase !== 'final') {
       if (g.phase === 'halftime') {

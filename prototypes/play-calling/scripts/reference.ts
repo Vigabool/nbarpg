@@ -40,7 +40,7 @@ import {
 import { detailText, logEntry, recapText, type LogEntry } from '../src/log';
 import { PRACTICE_SALT, PRACTICE_TUNING } from '../src/practice';
 import { Defense, Offense, type SummaryReplay } from '../src/summary';
-import { setWeek, type WeekData } from '../src/week';
+import type { WeekData } from '../src/week';
 import { splitOf, type Ev, type PointSplit } from '../src/events';
 import { sampleWeek } from '../src/setup/buildWeek';
 import { presetSlots, simulateBuild, type BuildStep } from '../src/build';
@@ -347,25 +347,22 @@ function coldWizard(w: WeekData): WeekData {
 const started = Date.now();
 for (const enc of ENCOUNTERS) {
   const week = sampleWeek(season, enc);
-  setWeek(week);
   const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
   for (const d of DIFFS) {
-    games[`${enc}/${d}/smart`] = record(newGame(tune(), d), book, smart(book));
-    games[`${enc}/${d}/builder`] = record(newGame(tune(), d), book, builder());
+    games[`${enc}/${d}/smart`] = record(newGame(week, tune(), d), book, smart(book));
+    games[`${enc}/${d}/builder`] = record(newGame(week, tune(), d), book, builder());
   }
   for (const plan of PLANS.filter((p) => p.encounter === enc)) {
     const pb = plan.playbook.map((id) => planPlay(id)!);
-    for (const d of DIFFS) games[`${enc}/${d}/plan:${plan.id}`] = record(newGame(tune(), d), pb, smart(pb, plan.path));
+    for (const d of DIFFS) games[`${enc}/${d}/plan:${plan.id}`] = record(newGame(week, tune(), d), pb, smart(pb, plan.path));
   }
-  setWeek(coldWizard(week));
-  games[`${enc}/hard/smart/cold-wizard`] = record(newGame(tune(), 'hard'), book, smart(book));
+  games[`${enc}/hard/smart/cold-wizard`] = record(newGame(coldWizard(week), tune(), 'hard'), book, smart(book));
 }
 
 // The Practice game.
 {
-  setWeek(sampleWeek(season, 'goblin-raid'));
   const book = suggestedPlaybook('goblin-raid').map((id) => planPlay(id)!);
-  const rec = record(newGame(tune(PRACTICE_TUNING), 'normal', PRACTICE_SALT), book, practice(book), { practice: true });
+  const rec = record(newGame(sampleWeek(season, 'goblin-raid'), tune(PRACTICE_TUNING), 'normal', PRACTICE_SALT), book, practice(book), { practice: true });
   games['practice'] = rec;
   // The walkthrough's numbers, as the coach's tips and the handoff describe them.
   const P = (n: number) => rec.possessions[n - 1];
@@ -388,9 +385,8 @@ for (const enc of ENCOUNTERS) {
   for (const enc of ENCOUNTERS) {
     const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
     for (const set of builtRosters(season, enc)) {
-      setWeek(set.week);
       for (const d of DIFFS) {
-        const rec = record(newGame(tune(), d), book, smart(book));
+        const rec = record(newGame(set.week, tune(), d), book, smart(book));
         rosters[`${enc}/${d}/w${set.weekIndex}-${set.mode}`] = rec.possessions
           .map((p) => `P${p.n} ${p.score} ${p.state} ${sha(p)}`)
           .concat(`final ${rec.final} ${sha(rec.recap)}`);

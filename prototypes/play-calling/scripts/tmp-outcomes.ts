@@ -14,7 +14,7 @@ import {
 } from '../src/engine';
 import { wardCount } from '../src/encounters/crypt/rules';
 import { loadSeasonFile } from '../../../scripts/load-season';
-import { setWeek, type WeekData } from '../src/week';
+import type { WeekData } from '../src/week';
 const full = loadSeasonFile('2025-26');
 const { builtRosters } = await import('../src/setup/auto');
 const weeks: WeekData[] = builtRosters(full, 'crypt').map((s) => s.week);
@@ -29,8 +29,7 @@ for (const [name, ids, path] of runs) {
     opened = 0;
   for (const diff of ['normal', 'hard'] as const)
     for (const w of weeks) {
-      setWeek(w);
-      let g = newGame(tune, diff);
+      let g = newGame(w, tune, diff);
       let phylBeforeNecro = false;
       let first = 0;
       while (g.phase !== 'final') {

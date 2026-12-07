@@ -17,15 +17,15 @@ import { playGame } from './bots';
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { builtRosters, DRAFT_MODE_IDS, DRAFT_WEIGHTS, type AutoSetupOptions } from '../src/setup/auto';
 import { pickWeightsFor } from '../src/setup/picks';
-import { setWeek } from '../src/week';
+import type { WeekData } from '../src/week';
 
 process.env.SALTS ??= '2';
 const { SALTS, saltOf, runSeeds } = await import('./seeds');
 
 const BOT = process.env.BOT === 'builder' ? 'builder' : 'smart';
 /** A game by the smart bot (or the builder), as bots.ts plays it, on the default tuning. */
-function play(book: Play[], d: Difficulty, salt: number): Game {
-  return playGame({ kind: BOT, book }, d, salt, DEFAULT_TUNING).game;
+function play(week: WeekData, book: Play[], d: Difficulty, salt: number): Game {
+  return playGame({ kind: BOT, book }, week, d, salt, DEFAULT_TUNING).game;
 }
 
 const full = loadSeasonFile(process.env.SEASON ?? '2025-26');
@@ -58,10 +58,9 @@ const rosters = sides.flatMap((s) =>
 
 const records = await runSeeds((seed) =>
   rosters.flatMap(({ side, enc, mode, r }, i) => {
-    setWeek(r.week);
     const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
     return DIFFS.map((d) => {
-      const g = play(book, d, saltOf(seed));
+      const g = play(r.week, book, d, saltOf(seed));
       return { i, side, enc, mode, wi: r.weekIndex, seed, d, margin: g.score.party - g.score.horde, touches: r.week.heroes.reduce((t, h) => t + h.touches, 0) };
     });
   }),

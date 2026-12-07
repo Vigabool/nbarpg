@@ -25,7 +25,7 @@ import { BOT, type Game } from '../src/engine';
 Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { sampleWeek } from '../src/setup/buildWeek';
-import { setWeek, type WeekData } from '../src/week';
+import type { WeekData } from '../src/week';
 import { botKindFromEnv, playGame, type BotSpec } from './bots';
 import { encounterFromEnv, offNight, pairedDiff, runCached, spawnSelf, summarize, type BookResult, type Results } from './results';
 
@@ -53,7 +53,7 @@ const { SALTS, saltOf, runSeeds } = await import('./seeds');
 
 const results: Results = await runCached('books', async () => {
   const sample = sampleWeek(sampleSeason, ENC);
-  setWeek(offNight(sample));
+  const sampleNight = offNight(sample);
   // EXCLUDE=critical-taunt leaves plays out; BENCH=warrior,rogue keeps those heroes off the ball (they only defend).
   const exclude = (process.env.EXCLUDE ?? '').split(',');
   const bench = (process.env.BENCH ?? '').split(',');
@@ -66,8 +66,8 @@ const results: Results = await runCached('books', async () => {
   // A seed shard (seeds.ts runSeeds) gets the parent's finalists in TOPBOOKS and skips the sample-week screening.
   const childTop = process.env.TOPBOOKS ? (JSON.parse(process.env.TOPBOOKS) as { ids: string[]; sample: number }[]) : null;
   const scored = (childTop ? [] : books).map((b) => {
-    const n = playGame(spec(b), 'normal').game;
-    const h = playGame(spec(b), 'hard').game;
+    const n = playGame(spec(b), sampleNight, 'normal').game;
+    const h = playGame(spec(b), sampleNight, 'hard').game;
     return { b, sample: n.score.party - n.score.horde + h.score.party - h.score.horde };
   });
   scored.sort((a, b) => b.sample - a.sample);
@@ -86,13 +86,12 @@ const results: Results = await runCached('books', async () => {
   const records = await runSeeds(
     (seed) =>
       weeks.flatMap((w, wi) => {
-        setWeek(w);
         return top.map((t, bi) => ({
           bi,
           wi,
           seed,
-          gn: brief(playGame(spec(t.b), 'normal', saltOf(seed))),
-          gh: brief(playGame(spec(t.b), 'hard', saltOf(seed))),
+          gn: brief(playGame(spec(t.b), w, 'normal', saltOf(seed))),
+          gh: brief(playGame(spec(t.b), w, 'hard', saltOf(seed))),
         }));
       }),
     { TOPBOOKS: JSON.stringify(top.map((t) => ({ ids: t.b.map((p) => p.id), sample: t.sample }))) },

@@ -7,15 +7,15 @@ import { PLANS, planPlay, suggestedPlaybook, type BotPath, type Play } from '../
 import { DEFAULT_TUNING, newGame, onField } from '../src/engine';
 import { smartCall } from './bots';
 import { playOut } from './play';
-import { setWeek } from '../src/week';
+import { FIXED_WEEK } from '../src/week';
 import { sampleWeek } from '../src/setup/buildWeek';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
-if (process.env.ENC) setWeek(sampleWeek(loadSeasonFile('2025-26'), process.env.ENC));
+const week = process.env.ENC ? sampleWeek(loadSeasonFile('2025-26'), process.env.ENC) : FIXED_WEEK;
 const plan = process.env.STRATEGY ? PLANS.find((p) => p.id === process.env.STRATEGY) : undefined;
 const book: Play[] = (plan?.playbook ?? suggestedPlaybook(process.env.ENC)).map((id) => planPlay(id)!);
 const path = (process.env.BOTPATH as BotPath | undefined) ?? plan?.path;
-const g0 = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, process.env.HARD ? 'hard' : 'normal');
+const g0 = newGame(week, { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, process.env.HARD ? 'hard' : 'normal');
 playOut(g0, book, (g) => smartCall(g, book, path), {
   possession: (r, before) => {
     const g = r.game;

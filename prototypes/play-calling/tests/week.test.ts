@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS, TIERS, encounterHorde, type Tier } from '../src/content';
 import { newGame } from '../src/engine';
 import { buildWeek } from '../src/setup/buildWeek';
-import { setWeek } from '../src/week';
 import { boxLine, season } from '../../../tests/helpers';
 
 // One game: the party's Warrior (player 1) on AAA against BBB, whose five players become the horde.
@@ -41,8 +40,7 @@ describe.each(ENCOUNTERS)('a week in %s', (encounter) => {
   });
 
   it('starts a game', () => {
-    setWeek(week);
-    const g = newGame();
+    const g = newGame(week);
     expect(g.encounter).toBe(encounter);
     expect(g.enemies.filter((e) => e.champ).length).toBeGreaterThanOrEqual(6);
   });

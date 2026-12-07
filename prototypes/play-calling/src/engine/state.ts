@@ -161,6 +161,8 @@ export interface Game extends EncounterGame {
   /** An Elite Protect has blocked a hit this enemy turn. */
   blocked: boolean;
   encounter: Encounter;
+  /** The week's opponents' field-goal percentage (a plain average of their teams'): the Goblin Raid's ram hits harder against good shooters. */
+  oppFg: number;
   /** Seeds the defense rolls: one roll per possession, the same on a replay or after a timeout. */
   seed: number;
   /** Sanctuary: enemy turns left with the horde's objective frozen and every hero at Armor +3. */

@@ -19,7 +19,7 @@ import { encounterUI } from './encounters/ui';
 import { Coach, HelpLayer } from './coach';
 import { PossessionSummary } from './summary';
 import { logEntry, takeBack, type LogEntry } from './log';
-import { setWeek } from './week';
+import { FIXED_WEEK, type WeekData } from './week';
 import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, SAMPLE_SEASON, seasonData } from './setup/Setup';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
 import { PRACTICE_SALT, PRACTICE_TUNING } from './practice';
@@ -76,7 +76,9 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('intro');
   /** The possession whose wave banner the player closed. */
   const [waveClosed, setWaveClosed] = useState(-1);
-  const [game, setGame] = useState<Game>(() => newGame(tuning, difficulty, freshSalt()));
+  /** The week the game is played from: the fixed week until the player picks the sample week or sets one up. */
+  const [week, setWeek] = useState<WeekData>(FIXED_WEEK);
+  const [game, setGame] = useState<Game>(() => newGame(FIXED_WEEK, tuning, difficulty, freshSalt()));
   const [history, setHistory] = useState<Game[]>([]);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [lastReplay, setLastReplay] = useState<Replay | null>(null);
@@ -126,14 +128,15 @@ export function App() {
     }
   }
 
-  /** Starts a game of the week set up; `asPractice` makes it the Practice game (Normal, the simpler siege). */
-  function startGame(asPractice = practice) {
+  /** Starts a game of `w` (the week set up); `asPractice` makes it the Practice game (Normal, the simpler siege). */
+  function startGame(asPractice = practice, w = week) {
+    setWeek(w);
     setPractice(asPractice);
     setCoachAck([]);
     setHelpOpen(false);
     // The coach points at the play bar, so it starts in view.
     if (asPractice) setPlanTucked(false);
-    const g = asPractice ? newGame({ ...tuning, ...PRACTICE_TUNING }, 'normal', PRACTICE_SALT) : newGame(tuning, difficulty, freshSalt());
+    const g = asPractice ? newGame(w, { ...tuning, ...PRACTICE_TUNING }, 'normal', PRACTICE_SALT) : newGame(w, tuning, difficulty, freshSalt());
     setGame(g);
     // The Practice game always starts on the suggested book (the coach's first call is in it).
     setActive(asPractice ? suggestedPlaybook(g.encounter) : bookFor(g.encounter));
@@ -213,14 +216,12 @@ export function App() {
           sampleEncounter={sampleEncounter}
           setSampleEncounter={setSampleEncounter}
           onSample={() => {
-            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter));
-            startGame(false);
+            startGame(false, sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter));
           }}
           firstTime={played === 0}
           onPractice={() => {
-            setWeek(sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-raid'));
             setCoachDone(false);
-            startGame(true);
+            startGame(true, sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-raid'));
           }}
           onGuide={() => setModal({ kind: 'guide' })}
         />
@@ -248,14 +249,14 @@ export function App() {
           onGo={setScreen}
           onBack={() => setScreen('assign')}
           onNext={() => {
-            setWeek(buildWeek(seasonData(setup.season), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
-            startGame(false);
+            startGame(false, buildWeek(seasonData(setup.season), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
           }}
         />
       )}
       {screen === 'plan' && (
         <PlanScreen
           game={game}
+          week={week}
           live={false}
           practice={practice}
           playbook={playbook}
@@ -342,6 +343,7 @@ export function App() {
 
       {modal?.kind === 'designer' && (
         <Designer
+          week={week}
           tuning={tuning}
           difficulty={difficulty}
           initial={modal.play}
@@ -378,7 +380,7 @@ export function App() {
           onApplyTuning={(t) => {
             setTuning(t);
             setModal(null);
-            const g = newGame(t, difficulty, freshSalt());
+            const g = newGame(week, t, difficulty, freshSalt());
             setGame(g);
             setHistory([]);
             setLog([]);

@@ -3,6 +3,7 @@ import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move, Pl
 import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
 import type { TagOf } from '../events';
 import type { PickWeights } from '../setup/picks';
+import type { WeekData } from '../week';
 
 /** The enemy turn as an encounter's objective sees it. */
 export interface TurnCtx {
@@ -62,7 +63,7 @@ export interface EncounterDef {
   /** The encounter's own pieces on the floor (objects, traps, late arrivals), after the minions. */
   addEnemies?(ctx: { enemies: Enemy[]; champs: Enemy[]; seed: number; tuning: Tuning; enc: Encounter; newId: () => string }): void;
   /** The encounter's own state on the Game (the Dragon's Lair: `lair`). */
-  initialState?(t: Tuning): Partial<Game>;
+  initialState?(t: Tuning, week: WeekData): Partial<Game>;
   /** An enemy takes the floor (each quarter's arrivals). */
   onArrive?(g: Game, e: Enemy): void;
   // ---- The horde's call ----

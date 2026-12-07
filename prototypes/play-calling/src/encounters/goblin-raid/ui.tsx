@@ -1,6 +1,6 @@
 /** The Goblin Raid on screen: the gate's objectives, the board's siege rows, the scouting report, the ? help and "How the horde scores". */
 import type { ReactNode } from 'react';
-import { huntStarOf, onField, opponentsFg, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { huntStarOf, onField, ramDamageFromFg, taunter, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
 import { freeGoblins } from './rules';
 import { CLASS_INFO, enemyInfo, short } from '../../content';
 import { onKind } from '../../firsts';
@@ -370,7 +370,7 @@ function RaidPlan(props: { game: Game; open: string | null; toggle: (id: string)
         <div className="panel detail small">
           <span>
             <Rich>
-              {`The goblins attack the ${gateOf(g).max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.siege?.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(opponentsFg() * 100).toFixed(1)}% this week).`}
+              {`The goblins attack the ${gateOf(g).max}-HP gate three ways: the ram, the Sappers’ charges and the Shaman’s Earthquake${g.tuning.wolfRiders ? `, and from halftime ${g.tuning.wolfRiders} Wolf Riders torch it too (${g.tuning.wolfGate} each a turn)` : ''}. The horde scores 1 per ${g.tuning.ramPer} gate damage and +${g.tuning.breachBonus} when it falls; after that, every goblin on the field pillages for 1 a turn. Each goblin pushing the ram adds a quarter of its hit: with 4 pushing it hits for ${g.siege?.ramBase} each enemy turn, +1 per extra goblin (the ram holds ${g.tuning.ramCap} crew; the opponents shot ${(g.oppFg * 100).toFixed(1)}% this week).`}
             </Rich>
           </span>
         </div>

@@ -19,12 +19,12 @@ export const goblinRaid: EncounterDef = {
   quarters: raidQuarters,
   addEnemies: raidAddEnemies,
   // The siege: the gate, the rout and the tolls paid.
-  initialState: (t) => ({
+  initialState: (t, week) => ({
     siege: {
       routed: false,
       tolled: [],
       gate: { hp: t.gateHp, max: t.gateHp, breached: false, dmg: 0 },
-      ramBase: ramDamageFromFg(opponentsFg()),
+      ramBase: ramDamageFromFg(opponentsFg(week)),
       ramBonus: 0,
       chieftainTurns: 0,
     },

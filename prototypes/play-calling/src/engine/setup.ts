@@ -14,7 +14,7 @@ import {
   type Play,
   type Tier,
 } from '../content';
-import { getWeek } from '../week';
+import type { WeekData } from '../week';
 import { encounterDef } from '../encounters';
 import { DEFAULT_TUNING, type Tuning } from './tuning';
 import { clone, quarterOf, type Adjustment, type Difficulty, type Enemy, type Game, type Hero, type Stats } from './state';
@@ -43,18 +43,18 @@ export function ramDamageFromFg(pct: number): number {
   if (pct < 0.52) return 7;
   return 8;
 }
-export const opponentsFg = () => {
-  const t = getWeek().teams;
+/** The week's opponents' field-goal percentage. */
+export const opponentsFg = (week: WeekData) => {
+  const t = week.teams;
   // Weighted by goblins would hide low-scoring teams; a plain average of team FG% is easier to explain.
   return t.reduce((s, x) => s + x.fgPct, 0) / t.length;
 };
 
 /**
- * A new game. `salt` makes this game's defense rolls its own (the app picks one at tip-off); the game keeps its seed,
+ * A new game of `week` (the fixed week, the sample week or one built in setup). `salt` makes this game's defense rolls its own (the app picks one at tip-off); the game keeps its seed,
  * so a timeout replays the same roll. The simulator leaves it out, so its numbers stay comparable run to run.
  */
-export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
-  const week = getWeek();
+export function newGame(week: WeekData, tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty = 'normal', salt = 0): Game {
   const enc: Encounter = week.encounter && isEncounter(week.encounter) ? week.encounter : DEFAULT_ENCOUNTER;
   const def = encounterDef(enc);
   const seed = ((week.week.index * 7919 + (def.seedSalt ?? 0) + (difficulty === 'hard' ? 31 : 0)) ^ salt) >>> 0;
@@ -170,9 +170,10 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     log: [],
     blocked: false,
     encounter: enc,
+    oppFg: opponentsFg(week),
     seed,
     sanctuary: 0,
-    ...def.initialState?.(tuning),
+    ...def.initialState?.(tuning, week),
   };
   arrive(g);
   callHorde(g);

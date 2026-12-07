@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_INFO, MOVE, MOVES, REFERENCE_PLAYS, TEMPLATES, type Cls, type Move, type Play } from '../src/content';
 import { emptyCarry, maxPicks, newGame, playAvailable, validatePlay, type Game } from '../src/engine';
+import { FIXED_WEEK } from '../src/week';
 
 const enablerOf = (c: Cls) => MOVES.find((m) => m.cls === c && m.kind === 'enabler')!;
 const finisherOf = (c: Cls) => MOVES.find((m) => m.cls === c && m.kind === 'finisher')!;
@@ -52,7 +53,7 @@ describe('validatePlay', () => {
 describe('playAvailable', () => {
   /** A fresh game with every hero ready: in the game, with touches and both specials earned. */
   function ready(): Game {
-    const g = newGame();
+    const g = newGame(FIXED_WEEK);
     for (const cls of CLASSES)
       Object.assign(g.heroes[cls], { benched: 0, hp: Math.max(1, g.heroes[cls].hp), touches: 5, swallowed: false, dd: true, td: true, usedSpecial: [] });
     return g;

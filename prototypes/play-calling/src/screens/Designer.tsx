@@ -19,7 +19,7 @@ import { newGame, passHelps, project, validatePlay, type Difficulty, type Tuning
 import { Rich } from '../terms';
 import { ModalShell } from '../modal';
 import { encounterUI } from '../encounters/ui';
-import { getWeek } from '../week';
+import type { WeekData } from '../week';
 import { chainText } from './shared';
 import { MovePicker, type PickerHeroes, PlayStrip } from './Builder';
 
@@ -75,7 +75,7 @@ export function Library(props: {
   );
 }
 
-export function Designer(props: { tuning: Tuning; difficulty: Difficulty; initial?: Play; onSave: (p: Play) => void; onClose: () => void }) {
+export function Designer(props: { week: WeekData; tuning: Tuning; difficulty: Difficulty; initial?: Play; onSave: (p: Play) => void; onClose: () => void }) {
   const isCustom = props.initial && !TEMPLATES.some((t) => t.id === props.initial!.id);
   const [name, setName] = useState(props.initial ? (isCustom ? props.initial.name : `${props.initial.name} (mine)`) : 'New play');
   // The same layout as the possession builder: enablers in run order (slots 0–2), then the finisher (slot 3).
@@ -89,7 +89,8 @@ export function Designer(props: { tuning: Tuning; difficulty: Difficulty; initia
     return out;
   });
   const [stage, setStage] = useState<'enablers' | 'finisher'>('enablers');
-  const designEnc: Encounter = isEncounter(getWeek().encounter ?? '') ? (getWeek().encounter as Encounter) : DEFAULT_ENCOUNTER;
+  const week = props.week;
+  const designEnc: Encounter = isEncounter(week.encounter ?? '') ? (week.encounter as Encounter) : DEFAULT_ENCOUNTER;
   const designer = encounterUI(designEnc)?.designer;
   // The enemies to preview against: the encounter's own list, or its boss, the five roles and its minions.
   const vsKinds: EnemyKind[] = designer?.vs ?? [encounterHorde(designEnc).boss.kind, 'ogre', 'hexer', 'sharpshooter', 'cutthroat', 'shaman', 'minion'];
@@ -97,10 +98,10 @@ export function Designer(props: { tuning: Tuning; difficulty: Difficulty; initia
   const steps = slots.filter((x): x is PlayStep => !!x);
   const finisher = slots[3];
   const errors = !finisher ? ['Add a finisher.'] : steps.length < 2 ? ['Add at least one helper before the finisher.'] : validatePlay(steps);
-  const heroLines = Object.fromEntries(getWeek().heroes.map((h) => [h.cls, h]));
+  const heroLines = Object.fromEntries(week.heroes.map((h) => [h.cls, h]));
   // Before a game every hero can play; specials follow the week's lines.
   const designHeroes: PickerHeroes = {
-    encounter: getWeek().encounter,
+    encounter: week.encounter,
     out: () => '',
     unlocked: (c, m) =>
       (m.kind !== 'signature' || !!heroLines[c]?.doubleDouble || !!heroLines[c]?.tripleDouble) && (m.kind !== 'legendary' || !!heroLines[c]?.tripleDouble),
@@ -118,7 +119,7 @@ export function Designer(props: { tuning: Tuning; difficulty: Difficulty; initia
   const preview = useMemo(() => {
     if (errors.length) return null;
     const play: Play = { id: 'preview', name, steps, tags: [] };
-    const base = newGame(props.tuning, props.difficulty);
+    const base = newGame(week, props.tuning, props.difficulty);
     for (const e of base.enemies) {
       e.arrived = true;
       e.onObjective = false;
@@ -191,7 +192,7 @@ export function Designer(props: { tuning: Tuning; difficulty: Difficulty; initia
             const helps = passHelps(m, finMove);
             return (
               <span key={i} className="small">
-                {CLASS_INFO[st.cls].icon} {m.name}: <Rich>{moveEnabler(m, getWeek().encounter) ?? 'no buff'}</Rich>{' '}
+                {CLASS_INFO[st.cls].icon} {m.name}: <Rich>{moveEnabler(m, week.encounter) ?? 'no buff'}</Rich>{' '}
                 {!finMove ? (
                   <span className="muted">(add a finisher)</span>
                 ) : helps ? (

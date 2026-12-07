@@ -26,12 +26,12 @@ import { join, resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ENCOUNTERS, planPlay, suggestedPlaybook, type Play } from '../src/content';
-import { newGame, type Difficulty, type Game } from '../src/engine';
+import { newGame, type Difficulty, type Game, type Tuning } from '../src/engine';
 import { pick, randomCall, randomTuning, rng, type Rand } from './random-calls';
 import { playOut } from './play';
 import { detailText, logEntry, recapText, type LogEntry } from '../src/log';
 import { Compact, Defense, Offense, type SummaryReplay } from '../src/summary';
-import { setWeek } from '../src/week';
+import * as weekModule from '../src/week';
 import { loadSeasonFile } from '../../../scripts/load-season';
 
 const args = process.argv.slice(2);
@@ -142,6 +142,17 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
 
 // ---------- The run ----------
 
+/**
+ * A new game of `week`. --base may run this script on a commit from before `newGame` took the week (Dec 7, 2026),
+ * where the week was module state set with `setWeek`.
+ */
+function startGame(week: weekModule.WeekData, tuning: Tuning, d: Difficulty, salt: number): Game {
+  const setWeek = (weekModule as { setWeek?: (w: weekModule.WeekData) => void }).setWeek;
+  if (!setWeek) return newGame(week, tuning, d, salt);
+  setWeek(week);
+  return (newGame as unknown as (t: Tuning, d: Difficulty, s: number) => Game)(tuning, d, salt);
+}
+
 const season = loadSeasonFile('2025-26');
 const { autoSetup } = await import('../src/setup/auto');
 const MODES = ['balance', 'offense', 'defense', 'flexibility'] as const;
@@ -163,13 +174,12 @@ for (let i = 0; i < GAMES; i++) {
   const mode = pick(r, [...MODES]);
   const set = autoSetup(season, w.index, mode, enc);
   if (!set) continue;
-  setWeek(set.week);
   const book = suggestedPlaybook(enc).map((id) => planPlay(id)!);
   const salt = Math.floor(r() * 0x100000000);
   const key = `${i} ${legacyEncounter(enc)}/${d}/w${w.index}-${mode}`;
   let out: string;
   try {
-    const res = playGame(r, newGame(randomTuning(r), d, salt), book);
+    const res = playGame(r, startGame(set.week, randomTuning(r), d, salt), book);
     out = `${res.hash} ${res.final} (${res.possessions})`;
   } catch (e) {
     // A crash is part of the result: the base must crash the same way.

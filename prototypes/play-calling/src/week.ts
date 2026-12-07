@@ -72,11 +72,5 @@ export interface WeekData {
   calibration: { defThresholds: { average: number; good: number; great: number; elite: number }; usagePerTouch: number };
 }
 
+/** The fixed week: the Practice game's and the first game's before any setup. A game's week is passed to `newGame`. */
 export const FIXED_WEEK = fixed as WeekData;
-let current: WeekData = FIXED_WEEK;
-
-/** The week the next game is built from. */
-export const getWeek = (): WeekData => current;
-export function setWeek(w: WeekData) {
-  current = w;
-}

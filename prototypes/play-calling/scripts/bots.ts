@@ -30,6 +30,7 @@ import {
   type Tuning,
 } from '../src/engine';
 import { playOut, type Possession } from './play';
+import type { WeekData } from '../src/week';
 
 export type BotKind = 'smart' | 'builder' | 'player';
 
@@ -126,8 +127,8 @@ export function builderCall(g: Game, seeds: Play[], path?: BotPath, style?: Buil
   return b ? run(g, b.play, b.targetId) : hold(g);
 }
 
-/** One game, start to final, by the bot `spec`. `salt` picks the dice (0: the game's own, as the reference run). */
-export function playGame(spec: BotSpec, difficulty: Difficulty, salt = 0, tuning: Tuning = tuningFromEnv()): Played {
+/** One game of `week`, start to final, by the bot `spec`. `salt` picks the dice (0: the game's own, as the reference run). */
+export function playGame(spec: BotSpec, week: WeekData, difficulty: Difficulty, salt = 0, tuning: Tuning = tuningFromEnv()): Played {
   return quietly(() => {
     let routedOn = 0;
     const random = rng(salt ^ (difficulty === 'hard' ? 0x5bd1e995 : 0x27d4eb2f));
@@ -141,7 +142,7 @@ export function playGame(spec: BotSpec, difficulty: Difficulty, salt = 0, tuning
       build >= 1 || (build > 0 && random() < build)
         ? builderCall(g, spec.seedWithBook ? spec.book : TEMPLATES, spec.path, style)
         : smartCall(g, spec.book, spec.path);
-    const game = playOut(newGame(tuning, difficulty, salt), spec.book, call, { halftime: (_, g) => routed(g), possession: (r) => routed(r.game) });
+    const game = playOut(newGame(week, tuning, difficulty, salt), spec.book, call, { halftime: (_, g) => routed(g), possession: (r) => routed(r.game) });
     return { game, routedOn };
   });
 }

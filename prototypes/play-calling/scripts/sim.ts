@@ -30,6 +30,7 @@ import {
 Object.assign(BOT, JSON.parse(process.env.BOT ?? '{}'));
 import { CLASSES } from '../src/content';
 import { builderCall } from './bots';
+import { FIXED_WEEK, type WeekData } from '../src/week';
 import { playOut, type Possession } from './play';
 
 const isoOrHold = { iso: 0, hold: 0 };
@@ -50,6 +51,9 @@ function bestDefense(g: Game, play: Play, target: string): Defense {
   return autoDefense(g, new Set(play.steps.map((s) => s.cls)));
 }
 
+/** The week the games `play` starts are played from (the fixed week; ROSTERS and ENC set others). */
+let simWeek: WeekData = FIXED_WEEK;
+
 /** The dice salt for the games `play` starts (the built rosters play several; the sample week plays 0). */
 let salt = 0;
 
@@ -59,7 +63,7 @@ function play(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'build
 }
 
 function playLoud(difficulty: Difficulty, bot: 'smart' | 'naive' | 'expert' | 'builder', seed: number) {
-  const g0: Game = newGame({ ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
+  const g0: Game = newGame(simWeek, { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') }, difficulty, salt);
   let rnd = seed;
   const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
   const gaps: number[] = [];
@@ -144,7 +148,6 @@ if (process.env.ROSTERS) {
   // PICKS=main uses the main game's energy-based Suggest and Smart pick, for comparison.
   const mainPicks = process.env.PICKS === 'main';
   const modes = (process.env.MODES ?? 'balance').split(',') as ('offense' | 'defense' | 'balance' | 'flexibility')[];
-  const { setWeek } = await import('../src/week');
   const season = process.env.SEASON ?? '2025-26';
   const full = loadSeasonFile(season);
   const weeks = full.weeks.filter((w) => w.gameIds.length > 0).slice(0, Number(process.env.ROSTERS) || 6);
@@ -181,7 +184,7 @@ if (process.env.ROSTERS) {
   // The seeds run in parallel (JOBS processes, one per core by default; see seeds.ts).
   const records = await runSeeds((seed) =>
     rosters.flatMap((r, ri) => {
-      setWeek(r.week);
+      simWeek = r.week;
       return DIFFS.map((difficulty) => {
         salt = saltOf(seed);
         return { ri, seed, difficulty, e: brief(play(difficulty, 'expert', 1)), sm: brief(play(difficulty, 'smart', 1)) };
@@ -222,13 +225,11 @@ if (process.env.ROSTERS) {
 if (process.env.ENC && process.env.ENC !== 'goblin-raid') {
   const { loadSeasonFile } = await import('../../../scripts/load-season');
   const { sampleWeek } = await import('../src/setup/buildWeek');
-  const { setWeek } = await import('../src/week');
-  setWeek(sampleWeek(loadSeasonFile('2025-26'), process.env.ENC));
+  simWeek = sampleWeek(loadSeasonFile('2025-26'), process.env.ENC);
 }
 // OFFNIGHT=wizard (or any class): that hero has a cold night: Cold tier, 60% of the usage (fewer touches), no special.
 if (process.env.OFFNIGHT) {
-  const { getWeek, setWeek } = await import('../src/week');
-  const w = structuredClone(getWeek());
+  const w = structuredClone(simWeek);
   for (const h of w.heroes)
     if (h.cls === process.env.OFFNIGHT) {
       h.tier = 'cold';
@@ -236,7 +237,7 @@ if (process.env.OFFNIGHT) {
       h.doubleDouble = false;
       h.tripleDouble = false;
     }
-  setWeek(w);
+  simWeek = w;
 }
 
 for (const difficulty of ['normal', 'hard'] as Difficulty[]) {

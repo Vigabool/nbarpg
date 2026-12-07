@@ -6,9 +6,10 @@
  */
 import { CLASS_INFO, MOVES, isFinisher, short, type Move } from '../src/content';
 import { autoDefense, beginLive, finishLive, liveOptions, liveStepFast, maxPicks, newGame, onField, type Difficulty, type Live } from '../src/engine';
+import { FIXED_WEEK } from '../src/week';
 
 const difficulty = (process.argv[2] ?? 'hard') as Difficulty;
-const start = beginLive(newGame(undefined, difficulty));
+const start = beginLive(newGame(FIXED_WEEK, undefined, difficulty));
 
 /** Every way to aim a move: one target, or each set (or ordered list, when order changes the result) of picks. */
 function aims(l: Live, m: Move): (string[] | undefined)[] {

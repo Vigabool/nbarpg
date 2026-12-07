@@ -17,7 +17,6 @@ import { ENCOUNTERS, suggestedPlaybook, planPlay } from '../src/content';
 import type { BuildStyle } from '../src/engine';
 import { loadSeasonFile } from '../../../scripts/load-season';
 import { sampleWeek } from '../src/setup/buildWeek';
-import { setWeek } from '../src/week';
 import { playGame, type BotKind } from './bots';
 import { saltOf } from './seeds';
 
@@ -32,10 +31,10 @@ const GAMES = Number(process.env.GAMES ?? 16);
 
 /** One task: GAMES Hard games of the sample week; their margins. */
 function runTask(t: Task): number[] {
-  setWeek(sampleWeek(loadSeasonFile('2025-26'), t.enc));
+  const week = sampleWeek(loadSeasonFile('2025-26'), t.enc);
   const book = suggestedPlaybook(t.enc).map((id) => planPlay(id)!);
   return Array.from({ length: GAMES }, (_, i) => {
-    const g = playGame({ kind: t.kind, book, style: t.style }, 'hard', saltOf(i)).game;
+    const g = playGame({ kind: t.kind, book, style: t.style }, week, 'hard', saltOf(i)).game;
     return g.score.party - g.score.horde;
   });
 }

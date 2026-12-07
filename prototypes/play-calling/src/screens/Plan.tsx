@@ -22,13 +22,13 @@ import { minionHp, passHelps, type Game } from '../engine';
 import { Rich } from '../terms';
 import { tierLabel } from '../board';
 import { encounterUI } from '../encounters/ui';
-import { getWeek } from '../week';
+import type { WeekData } from '../week';
 import { isSpecial, lastName } from './shared';
 
 // The plan screen before tip-off: the playbook's slots and the scouting report.
 
-function playForm(p: Play): string {
-  const tiers = p.steps.map((s) => getWeek().heroes.find((h) => h.cls === s.cls)!.tier as Tier);
+function playForm(p: Play, week: WeekData): string {
+  const tiers = p.steps.map((s) => week.heroes.find((h) => h.cls === s.cls)!.tier as Tier);
   if (tiers.some((t) => t === 'cold')) return '❄️ a cold hero';
   if (tiers.every((t) => tierIndex(t) >= tierIndex('great'))) return '🔥 every hero Great or better';
   return '';
@@ -36,6 +36,8 @@ function playForm(p: Play): string {
 
 export function PlanScreen(props: {
   game: Game;
+  /** The week the game is played from (the heroes' form, the opposing teams' points). */
+  week: WeekData;
   live: boolean;
   /** The Practice game: a simpler Goblin Raid. */
   practice?: boolean;
@@ -162,9 +164,7 @@ export function PlanScreen(props: {
                   </strong>
                   <span className="small muted">
                     {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} (
-                    {getWeek()
-                      .teams.map((t) => `${t.team} ${t.pts}`)
-                      .join(', ')}
+                    {props.week.teams.map((t) => `${t.team} ${t.pts}`).join(', ')}
                     ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
@@ -286,6 +286,7 @@ export function PlanScreen(props: {
                 {props.playbook.map((p, i) => (
                   <PlaySlot
                     key={i}
+                    week={props.week}
                     play={p}
                     open={open === `slot-${i}`}
                     onToggle={() => toggle(`slot-${i}`)}
@@ -344,9 +345,9 @@ export function ScoutingReport(props: { game: Game; practice?: boolean }) {
   );
 }
 
-function PlaySlot(props: { play: Play; open: boolean; onToggle: () => void; onChange: () => void; onEdit: () => void }) {
+function PlaySlot(props: { week: WeekData; play: Play; open: boolean; onToggle: () => void; onChange: () => void; onEdit: () => void }) {
   const p = props.play;
-  const form = playForm(p);
+  const form = playForm(p, props.week);
   const [step, setStep] = useState<number | null>(null);
   useEffect(() => {
     if (!props.open) setStep(null);
@@ -355,7 +356,7 @@ function PlaySlot(props: { play: Play; open: boolean; onToggle: () => void; onCh
   const m = s ? MOVE[s.move] : null;
   const next = step !== null && step < p.steps.length - 1 ? p.steps[step + 1] : null;
   const nextMove = next ? MOVE[next.move] : undefined;
-  const hero = s ? getWeek().heroes.find((h) => h.cls === s.cls)! : null;
+  const hero = s ? props.week.heroes.find((h) => h.cls === s.cls)! : null;
   return (
     <div className="panel slotcard">
       <button className="slothead" aria-expanded={props.open} onClick={props.onToggle}>
@@ -391,7 +392,7 @@ function PlaySlot(props: { play: Play; open: boolean; onToggle: () => void; onCh
                 Step {step! + 1} · {CLASS_INFO[s.cls].name} ({lastName(hero.player)}) · {m.name}
               </strong>
               <span>
-                <b>Action:</b> <Rich>{moveAction(m, getWeek().encounter)}</Rich>.
+                <b>Action:</b> <Rich>{moveAction(m, props.week.encounter)}</Rich>.
               </span>
               {isFinisher(m) ? (
                 <span>
@@ -399,7 +400,7 @@ function PlaySlot(props: { play: Play; open: boolean; onToggle: () => void; onCh
                 </span>
               ) : (
                 <span>
-                  <b>Pass to the {CLASS_INFO[next!.cls].name}:</b> <Rich>{moveEnabler(m, getWeek().encounter)}</Rich>.{' '}
+                  <b>Pass to the {CLASS_INFO[next!.cls].name}:</b> <Rich>{moveEnabler(m, props.week.encounter)}</Rich>.{' '}
                   {passHelps(m, nextMove) ? <span className="ok">✓ boosts {nextMove?.name}</span> : <span className="err">– wasted on {nextMove?.name}</span>}
                 </span>
               )}

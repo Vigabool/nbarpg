@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS, planPlay, suggestedPlaybook, type Play } from '../src/content';
 import { autoDefense, newGame, onField, playAvailable, runPossession, type Difficulty, type Frame, type Game } from '../src/engine';
 import { buildWeek } from '../src/setup/buildWeek';
-import { setWeek } from '../src/week';
 import { playOut } from '../scripts/play';
 import { pick, randomCall, randomTuning, rng, type Rand } from '../scripts/random-calls';
 import { CLASSES } from '../../../src/rules';
@@ -58,7 +57,7 @@ interface Check {
  */
 function play(encounter: string, difficulty: Difficulty, seed: number): Check {
   const r = rng(seed);
-  setWeek(randomWeek(r, encounter));
+  const week = randomWeek(r, encounter);
   const book: Play[] = suggestedPlaybook(encounter).map((id) => planPlay(id)!);
   const problems: string[] = [];
   const frames: Frame[][] = [];
@@ -83,7 +82,7 @@ function play(encounter: string, difficulty: Difficulty, seed: number): Check {
     if (JSON.stringify(g) !== before) problems.push(`P${g.possession + 1}: the call changed the game it started from`);
     return res;
   };
-  const game = playOut(newGame(randomTuning(r), difficulty, Math.floor(r() * 0x100000000)), book, call, {
+  const game = playOut(newGame(week, randomTuning(r), difficulty, Math.floor(r() * 0x100000000)), book, call, {
     halftime: (_, g) => look(g, 'halftime'),
     possession: (res, before) => {
       frames.push(res.frames);
