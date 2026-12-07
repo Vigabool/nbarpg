@@ -1,5 +1,5 @@
 /** The Crypt's enemy turn: the Wight's Raise Dead, the Death Bolt and the Wail, the Shambling Mass, the ritual, the graves and the loose dead. */
-import { activeHeroes, clone, disabledTag, minion, hordeHit, onField, quarterOf, sanctuaryHolds, type Defense, type Frame, type Game } from '../../engine';
+import { activeHeroes, disabledTag, minion, hordeHit, onField, quarterOf, sanctuaryHolds, type Defense, type Frame, type Game, snapshot } from '../../engine';
 import type { Cls } from '../../content';
 import type { TurnCtx } from '../types';
 import { deadPoints, massMeal, piles, ritualPoints, wardCount, wight } from './rules';
@@ -10,7 +10,7 @@ export function raiseDead(g: Game, frames: Frame[]) {
   const w = onField(g).find((e) => e.wight);
   if (w && w.disabled)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${w.name} is Disabled: no cast and no Unholy Vigor this turn.`,
       side: 'party',
       actor: w.id,
@@ -29,7 +29,7 @@ export function raiseDead(g: Game, frames: Frame[]) {
         e.summonedThisTurn = true;
       }
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${w.name} · Raise Dead: ${ps.length} bone pile${ps.length > 1 ? 's rise' : ' rises'} at full strength.`,
         side: 'horde',
         actor: w.id,
@@ -47,7 +47,7 @@ export function cryptAfterCall(g: Game, t: TurnCtx) {
   const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
   if (hallowed && unholy)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `Sanctuary holds: the ${unholy.kind === 'lich' ? 'Lich’s Death Bolt' : 'Wraith’s Wail'} can’t reach the heroes this turn.`,
       side: 'party',
       actor: unholy.id,
@@ -84,7 +84,7 @@ function massTurn(g: Game, frames: Frame[]) {
   mass.absorbed = (mass.absorbed ?? 0) + 1;
   mass.damage += g.tuning.massGrowth;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.crypt!.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
     side: 'horde',
     actor: mass.id,
@@ -98,7 +98,7 @@ function deadTurn(g: Game, frames: Frame[]) {
   g.score.horde += pts;
   g.stats.horde.pillage += pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `The dead are loose: ${wardCount(g)} skeletons claw at the heroes: +${pts}.`,
     side: 'horde',
     pts,
@@ -115,7 +115,7 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
   g.score.horde += pts;
   g.stats.horde.objective += pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `The ritual: the Necromancer chants${wight(g) ? `, Unholy Vigor +${g.tuning.vigor}` : ''}: +${pts}.`,
     side: 'horde',
     target: 'gate',
@@ -133,7 +133,7 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
   }
   if (graves.length)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `The open grave${graves.length > 1 ? 's raise' : ' raises'} ${graves.length} skeleton${graves.length > 1 ? 's' : ''}.`,
       side: 'horde',
       target: 'gate',
@@ -149,7 +149,7 @@ export function cryptObjective(g: Game, t: TurnCtx) {
     ritualTurn(g, off, defense, frames);
     deadTurn(g, frames);
   } else if (deadPoints(g) > 0)
-    frames.push({ game: clone(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party', tag: { ev: 'held', what: 'dead' } });
+    frames.push({ game: snapshot(g), text: 'Sanctuary holds: the loose dead are held back this turn.', side: 'party', tag: { ev: 'held', what: 'dead' } });
 }
 
 /** Wounded skeletons reknit to full at the end of every possession, so a skeleton has to fall in one. */
@@ -159,7 +159,7 @@ export function reknit(g: Game, frames: Frame[]) {
     for (const e of hurt) e.hp = e.maxHp;
     if (hurt.length)
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `The skeletons reknit: ${hurt.length} wounded ${hurt.length === 1 ? 'one is' : 'are'} back to full.`,
         side: 'horde',
         tag: { ev: 'reknit', n: hurt.length },

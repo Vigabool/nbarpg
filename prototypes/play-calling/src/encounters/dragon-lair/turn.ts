@@ -16,6 +16,7 @@ import {
   type Enemy,
   type Frame,
   type Game,
+  snapshot,
 } from '../../engine';
 import { breathDamage, chestLocked, dragon, furyNow, gorgerOf, guardsOf, makeNoise, snorePoints, traps, trapTarget } from './rules';
 
@@ -24,7 +25,7 @@ export function chantTurn(g: Game, frames: Frame[]) {
   const p = onField(g).find((e) => e.kind === 'shaman' && e.fuse !== undefined);
   if (!p || !g.lair) return;
   if (p.disabled) {
-    frames.push({ game: clone(g), text: `${p.name} is Disabled: no chant this turn.`, side: 'party', actor: p.id, tag: disabledTag(p, 'chant') });
+    frames.push({ game: snapshot(g), text: `${p.name} is Disabled: no chant this turn.`, side: 'party', actor: p.id, tag: disabledTag(p, 'chant') });
     return;
   }
   const d = dragon(g);
@@ -32,7 +33,7 @@ export function chantTurn(g: Game, frames: Frame[]) {
   if ((p.fuse ?? 1) > 1) {
     p.fuse = (p.fuse ?? 1) - 1;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: g.lair.awake
         ? `${p.name} begins a chant: it heals the Dragon next turn unless a hit breaks it.`
         : `${p.name} begins a chant: it stirs the Dragon next turn (noise +${g.tuning.chantNoise}) unless a hit breaks it.`,
@@ -47,7 +48,7 @@ export function chantTurn(g: Game, frames: Frame[]) {
     const heal = Math.min(d.maxHp - d.hp, Math.round(g.tuning.chantHeal * tm(p.tier ?? 'average')));
     d.hp += heal;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${p.name}’s chant heals the Dragon ${heal}.`,
       side: 'horde',
       actor: p.id,
@@ -58,7 +59,7 @@ export function chantTurn(g: Game, frames: Frame[]) {
   }
   makeNoise(g, g.tuning.chantNoise, 'chant');
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${p.name}’s chant stirs the Dragon: noise +${g.tuning.chantNoise} (${g.lair.meter}/${g.lair.max}).`,
     side: 'horde',
     actor: p.id,
@@ -81,7 +82,7 @@ export function wake(g: Game, frames: Frame[]) {
   const why = ambush ? 'The ambush wakes the Dragon' : 'The noise wakes the Dragon';
   g.lair.ambushed = false;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${why}!${g.lair.fury ? ` It smells its stolen gold: Fire Breath +${g.lair.fury}.` : ''}`,
     side: 'horde',
     actor: d.id,
@@ -92,7 +93,7 @@ export function wake(g: Game, frames: Frame[]) {
   if (fresh && fresh.actors.includes(d.id)) {
     g.call = fresh;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `The Dragon joins the horde’s play: ${fresh.name}.`,
       side: 'horde',
       actor: d.id,
@@ -121,7 +122,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
     const was = w.rearAt;
     w.rearAt = undefined;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `The Gorger is Disabled: ${w.inside ? 'no digestion this turn' : was ? `its lunge at the ${CLASS_INFO[was].name} breaks` : 'it lies still this turn'}.`,
       side: 'party',
       actor: w.id,
@@ -133,7 +134,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
     const h = g.heroes[w.inside];
     if (g.sanctuary > 0) {
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `Sanctuary holds: the ${CLASS_INFO[h.cls].name} isn’t digested this turn.`,
         side: 'party',
         actor: w.id,
@@ -164,7 +165,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
     }
     g.score.horde += pts;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `The Gorger digests the ${CLASS_INFO[h.cls].name}: ${dmg}${w.slowed ? ' (Slowed: half)' : ''}: +${pts}.${end}`,
       side: 'horde',
       actor: w.id,
@@ -182,7 +183,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
       w.inside = h.cls;
       w.cut = 0;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `The Gorger swallows the ${CLASS_INFO[h.cls].name}: out of the game until ${g.tuning.cutOut} damage on the Gorger cuts them out.`,
         side: 'horde',
         actor: w.id,
@@ -195,7 +196,7 @@ function gorgerTurn(g: Game, frames: Frame[]) {
   if (!t) return;
   w.rearAt = t;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `The Gorger rears at the ${CLASS_INFO[t].name}${w.taunted ? ' (Taunted)' : ', the biggest meal'}: it swallows them next turn unless a hit of ${g.tuning.gorgerBreak} or more lands on it, or it’s Disabled.`,
     side: 'horde',
     actor: w.id,
@@ -235,7 +236,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
   // The Kobold Trapper sets a snare every snareEvery turns.
   for (const tr of onField(g).filter((e) => e.kind === 'sharpshooter' && e.fuse !== undefined)) {
     if (tr.disabled) {
-      frames.push({ game: clone(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id, tag: disabledTag(tr, 'snare') });
+      frames.push({ game: snapshot(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id, tag: disabledTag(tr, 'snare') });
       continue;
     }
     if ((tr.fuse ?? 1) > 1) {
@@ -257,7 +258,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
       trapDmg: dmg,
     });
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${tr.name} sets a snare: it springs next turn on the hero who finishes your play (${dmg}) unless a hit disarms it.`,
       side: 'horde',
       actor: tr.id,
@@ -281,7 +282,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
       loose.guardOf = c.id;
       moves += 1;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `A loose kobold moves to guard a chest${wasOpen ? ': it’s locked again' : ''}.`,
         side: 'horde',
         actor: loose.id,
@@ -295,7 +296,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
     if (w.carrying) {
       lair.stolen += w.carrying;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${w.name} drops ${w.carrying} gold on the hoard: it’s gone.`,
         side: 'horde',
         actor: w.id,
@@ -304,13 +305,13 @@ export function lairTurn(g: Game, frames: Frame[]) {
       w.carrying = 0;
     } else if (w.disabled) {
       if (lair.loot > 0)
-        frames.push({ game: clone(g), text: `${w.name} is Disabled: it can’t steal this turn.`, side: 'party', actor: w.id, tag: disabledTag(w, 'steal') });
+        frames.push({ game: snapshot(g), text: `${w.name} is Disabled: it can’t steal this turn.`, side: 'party', actor: w.id, tag: disabledTag(w, 'steal') });
     } else if (lair.loot > 0) {
       const take = Math.min(lair.loot, g.tuning.stealGold);
       lair.loot -= take;
       w.carrying = take;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${w.name} snatches ${take} gold and runs for the hoard: hit it before the next enemy turn to get it back.`,
         side: 'horde',
         actor: w.id,
@@ -323,7 +324,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
   if (!lair.awake) {
     if (g.sanctuary > 0) {
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: 'Sanctuary holds: the sleeping breath is held back this turn.',
         side: 'party',
         target: 'gate',
@@ -335,7 +336,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
     g.score.horde += pts;
     g.stats.horde.objective += pts;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `The Dragon snores: its sleeping breath scorches the floor: +${pts} (noise ${lair.meter}/${lair.max}).`,
       side: 'horde',
       target: 'gate',
@@ -379,7 +380,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
         : ` (Armor: ${[...through][0]} gets through to every hero)`
       : ` (Armor: ${shielded.join(', ')})`;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${d.name} · Fire Breath: ${splash} to every hero${armorNote}${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}: +${pts}.`,
     side: 'horde',
     actor: d.id,

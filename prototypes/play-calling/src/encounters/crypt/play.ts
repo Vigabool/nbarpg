@@ -1,6 +1,6 @@
 /** The Crypt in the party's play: its objects' takedowns, and what a takedown does to the ritual and the dead. */
 import { enemyInfo, type Cls, type Move } from '../../content';
-import { clone, minion, onField, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
+import { minion, onField, shortName as short, type Enemy, type Frame, type Game, snapshot } from '../../engine';
 import type { TakedownNote } from '../types';
 import { isDead, phylWarded, phylactery, wardCount, warded } from './rules';
 
@@ -36,7 +36,7 @@ export function restlessDead(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: b
   e.maxHp = Math.max(2, Math.floor(e.maxHp / 2));
   e.onObjective = false;
   const text = `${e.name} crumbles into a bone pile (rises next possession with ${e.maxHp} HP)`;
-  if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
+  if (rec) frames.push({ game: snapshot(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
   return true;
 }
 

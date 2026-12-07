@@ -1,6 +1,6 @@
 // The Dragon's Lair's rules: the dragon and its sleep meter, the chests and their guards, the traps, the Gorger.
 import { type Cls } from '../../content';
-import { activeHeroes, clone, onField, type Enemy, type Frame, type Game, type Tuning } from '../../engine';
+import { activeHeroes, onField, type Enemy, type Frame, type Game, type Tuning, snapshot } from '../../engine';
 
 export const gorgerSize = (t: Tuning, meals: number) => Math.min(t.gorgerCap, t.gorgerHp + t.gorgerPerMeal * meals);
 export const gorgerOf = (g: Game) => onField(g).find((e) => e.kind === 'gorger');
@@ -77,7 +77,7 @@ export function noiseFrame(g: Game, frames: Frame[]) {
   if (!g.lair || !t || !Object.keys(t).length) return;
   const total = Object.values(t).reduce((a, v) => a + v.pts, 0);
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `Noise +${total} (${noiseParts(t).join(', ')}): the sleep meter is at ${g.lair.meter}/${g.lair.max}${g.lair.meter >= g.lair.max ? ', and the Dragon wakes' : ''}.`,
     side: 'info',
     target: 'gate',

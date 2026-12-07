@@ -3,7 +3,6 @@ import { enemyInfo } from '../../content';
 import {
   activeHeroes,
   addSplit,
-  clone,
   hordeHit,
   disabledTag,
   minion,
@@ -13,6 +12,7 @@ import {
   type Enemy,
   type Frame,
   type Game,
+  snapshot,
 } from '../../engine';
 import type { TurnCtx } from '../types';
 import { boltDamage, chargeDamage, charges, crew, gateOf, gatePoints, pushing, ramHit, riders, wolfRaiding } from './rules';
@@ -27,7 +27,7 @@ function wolfTurn(g: Game, frames: Frame[]) {
   const n = rs.length;
   const who = n === 1 ? 'A Wolf Rider' : `${n} Wolf Riders`;
   if (g.sanctuary > 0) {
-    frames.push({ game: clone(g), text: `Sanctuary holds: the Wolf Riders are held back this turn.`, side: 'party', tag: { ev: 'held', what: 'wolves' } });
+    frames.push({ game: snapshot(g), text: `Sanctuary holds: the Wolf Riders are held back this turn.`, side: 'party', tag: { ev: 'held', what: 'wolves' } });
     return;
   }
   if (!wolfRaiding(g)) {
@@ -43,7 +43,7 @@ function wolfTurn(g: Game, frames: Frame[]) {
   g.stats.horde.pillage += pts;
   g.stats.horde.wolves = (g.stats.horde.wolves ?? 0) + pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `🐺 ${who} ${n === 1 ? 'raids' : 'raid'} the town: +${pts}.`,
     side: 'horde',
     pts,
@@ -81,7 +81,7 @@ function hitGate(
   g.stats.horde.objective += pts;
   if (fuse) g.stats.horde.fuses = (g.stats.horde.fuses ?? 0) + pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${t}${pts ? `: +${pts}` : ''}.`,
     side: 'horde',
     target: 'gate',
@@ -105,7 +105,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   for (const sp of onField(g).filter((e) => e.sapper)) {
     if (gateOf(g).breached) break;
     if (sp.disabled) {
-      frames.push({ game: clone(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id, tag: disabledTag(sp, 'charge') });
+      frames.push({ game: snapshot(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id, tag: disabledTag(sp, 'charge') });
       continue;
     }
     if ((sp.fuse ?? 1) > 1) {
@@ -127,7 +127,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     };
     g.enemies.push(c);
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${sp.name} plants a charge at the gate: it blows next turn for ${c.gateDmg} damage unless a hit defuses it.`,
       side: 'horde',
       actor: sp.id,
@@ -139,7 +139,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
   if (shaman && !gateOf(g).breached) {
     if (shaman.disabled)
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${shaman.name} is Disabled: the Earthquake doesn’t charge.`,
         side: 'party',
         actor: shaman.id,
@@ -148,7 +148,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     else if ((shaman.fuse ?? 1) > 1) {
       shaman.fuse = (shaman.fuse ?? 1) - 1;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${shaman.name} charges an Earthquake: it strikes the gate next turn unless a hit breaks the spell.`,
         side: 'horde',
         actor: shaman.id,
@@ -166,7 +166,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
     const d = ramHit(g, p.length, ramBoost);
     hitGate(g, d, frames, `The ram hits the gate for {d}${p.length < 4 ? ` (${p.length} of 4 crew pushing)` : ''}`, g.tuning.pushPoints);
   } else if (crew(g).length > 0)
-    frames.push({ game: clone(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate', tag: { ev: 'ram-stalls' } });
+    frames.push({ game: snapshot(g), text: 'The ram stalls: no crew pushing.', side: 'info', target: 'gate', tag: { ev: 'ram-stalls' } });
 }
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram) or the pillage, then the Wolf Riders. */
 export function raidObjective(g: Game, t: TurnCtx) {
@@ -181,7 +181,7 @@ export function raidObjective(g: Game, t: TurnCtx) {
       g.score.horde += pts;
       g.stats.horde.pillage += pts;
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${pillagers.length} goblins pillage the city: +${pts}${pts < pillagers.length ? ` (at most ${pts} a turn)` : ''}.`,
         side: 'horde',
         pts,
@@ -204,7 +204,7 @@ export function summon(g: Game, n: number, frames: Frame[], by: Enemy) {
   }
   const rally = by.kind === 'chieftain';
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${who} · Rally: ${n === 1 ? 'a goblin joins' : `${n} goblins join`} ${gateOf(g).breached ? 'the pillage' : 'the ram'}.`,
     side: 'horde',
     actor: by.id,
@@ -233,7 +233,7 @@ export function raidAfterCall(g: Game, t: TurnCtx) {
       });
   } else if (berserk?.disabled)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${berserk.name} is Disabled: no Rampage this turn.`,
       side: 'party',
       actor: berserk.id,

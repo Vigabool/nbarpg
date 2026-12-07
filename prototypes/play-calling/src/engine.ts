@@ -673,6 +673,24 @@ export interface Frame {
 
 export const clone = <T>(x: T): T => structuredClone(x);
 
+/** Inside `quietly`: nobody reads the frames, so they hold the live game rather than a copy (see `snapshot`). */
+let quiet = 0;
+/**
+ * A frame's picture of the game: a copy, or the live game itself inside `quietly`. Copying the whole game at every beat
+ * was three quarters of the bots' time (Dec 7, 2026), and the bots' look-ahead (`project`) and the simulators throw
+ * the frames away. Use it only for a frame's `game`, never for a copy the rules go on to change.
+ */
+export const snapshot = (g: Game): Game => (quiet ? g : clone(g));
+/** Runs `fn` without copying the game into frames: for the bots' look-ahead and simulators that never read the frames. */
+export function quietly<T>(fn: () => T): T {
+  quiet++;
+  try {
+    return fn();
+  } finally {
+    quiet--;
+  }
+}
+
 /** The game's scoring stats as a point split (see PointSplit in events.ts). */
 export function statSnap(g: Game): Required<PointSplit> {
   const p = g.stats.party;
@@ -1165,7 +1183,7 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   award(g, by, pts, playId);
   if (rec)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text,
       side: 'party',
       actor: by,
@@ -1209,7 +1227,7 @@ function turnover(g: Game, frames: Frame[], rec: boolean, why: string) {
   g.score.horde += pts;
   g.stats.horde.turnovers += pts;
   frames.push({
-    game: rec ? clone(g) : g,
+    game: rec ? snapshot(g) : g,
     text: `Turnover (${why}): the horde runs the fast break: +${pts}.`,
     side: 'horde',
     pts,
@@ -1221,7 +1239,7 @@ function turnover(g: Game, frames: Frame[], rec: boolean, why: string) {
 /** `picks`: the targets the player chose, in order (live moves). Without picks, the move fills its own targets. */
 function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, picks?: string[]) {
   const { g, frames, rec, scouted } = ctx;
-  const snap = () => (rec ? clone(g) : g);
+  const snap = () => (rec ? snapshot(g) : g);
   const carry = ctx.carry;
   const firstFrame = frames.length;
   const from = statSnap(g);
@@ -1556,7 +1574,7 @@ export function runPossession(g0: Game, play: Play, primaryId: string, defense: 
   g.last = { crewDowns: {}, clericHealed: 0 };
   if (scouted)
     frames.push({
-      game: rec ? clone(g) : g,
+      game: rec ? snapshot(g) : g,
       text: `${play.name} was just run: the defense has it scouted, so its passes count for half.`,
       side: 'info',
       tag: { ev: 'scouted' },
@@ -1666,7 +1684,7 @@ export function finishLive(l: Live, defense: Defense, opts: { preview?: boolean 
   const frames = [...l.ctx.frames];
   const last = l.steps[l.steps.length - 1];
   if (!last || !isFinisher(MOVE[last.move]))
-    frames.push({ game: clone(g), text: 'Shot-clock violation: the possession ends without a shot.', side: 'info', tag: { ev: 'shot-clock' } });
+    frames.push({ game: snapshot(g), text: 'Shot-clock violation: the possession ends without a shot.', side: 'info', tag: { ev: 'shot-clock' } });
   g.log.push({ t: `Live possession: +${g.score.party - l.startScore}`, side: 'party', pts: g.score.party - l.startScore });
   g.lastPlayId = null;
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
@@ -1692,7 +1710,7 @@ export function isoPlay(cls: Cls): Play {
 /** No one can touch the ball: the horde gets its turn with every hero on defense. */
 export function holdPossession(g0: Game, defense: Defense): { game: Game; frames: Frame[] } {
   const g = clone(g0);
-  const frames: Frame[] = [{ game: clone(g), text: 'Nobody has touches left: the party holds the ball and defends.', side: 'info', tag: { ev: 'hold' } }];
+  const frames: Frame[] = [{ game: snapshot(g), text: 'Nobody has touches left: the party holds the ball and defends.', side: 'info', tag: { ev: 'hold' } }];
   g.last = { crewDowns: {}, clericHealed: 0 };
   for (const e of g.enemies) e.exposed = Math.max(0, e.exposed - 1);
   enemyTurn(g, new Set(), defense, frames);
@@ -1789,7 +1807,7 @@ export function hordeHit(
     h.quick = false;
     recordStop(g, []);
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${actor.name} · ${label}: the ${CLASS_INFO[cls].name} Dodges it: a stop`,
       side: 'party',
       actor: actor.id,
@@ -1841,7 +1859,7 @@ export function hordeHit(
   }
   g.score.horde += pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${actor.name} · ${label}: ${d} to the ${CLASS_INFO[cls].name}${notes.length ? ` (${notes.join(', ')})` : ''}${pts ? `: +${pts}` : ''}`,
     side: 'horde',
     actor: actor.id,
@@ -1886,7 +1904,7 @@ function firepot(g: Game, actor: Enemy, frames: Frame[]) {
   }
   g.score.horde += pts;
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `${actor.name} · Firepot: ${g.tuning.fbSplash} to every hero${downs.length ? ` (${downs.map((c) => `the ${CLASS_INFO[c].name}`).join(' and ')} ${downs.length > 1 ? 'go' : 'goes'} down)` : ''}${pts ? `: +${pts}` : ''}`,
     side: 'horde',
     actor: actor.id,
@@ -1914,7 +1932,13 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (!call || call.actors.some((a) => a !== null && !alive(a))) {
     const fresh = chooseCall(g, true);
     if (fresh && call)
-      frames.push({ game: clone(g), text: `The horde switches to ${fresh.name}.`, side: 'horde', call: clone(fresh), tag: { ev: 'switch', call: fresh.name } });
+      frames.push({
+        game: snapshot(g),
+        text: `The horde switches to ${fresh.name}.`,
+        side: 'horde',
+        call: clone(fresh),
+        tag: { ev: 'switch', call: fresh.name },
+      });
     call = fresh;
   }
   let ramBoost = 0;
@@ -1930,7 +1954,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       g.stats.heroes[by].stops += 1;
       recordStop(g, []);
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${CLASS_INFO[by].name} · ${steal ? 'Steal' : 'Block'}: the horde’s ${call.name} is stopped, a stop (${off.size} on defense, ${Math.round(chance * 100)}%).`,
         side: 'party',
         actor: by,
@@ -1939,7 +1963,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       });
     } else if (roll)
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `The defense contests (${off.size} on defense, ${Math.round(chance * 100)}%), but the horde runs ${call.name}.`,
         side: 'info',
         stop: { stopped: false, chance, onDefense: off.size, call: call.name },
@@ -1954,7 +1978,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
       if (!actor || actor.hp <= 0) return;
       if (actor.disabled) {
         frames.push({
-          game: clone(g),
+          game: snapshot(g),
           text: `${actor.name} is Disabled and drops out of ${call!.name}.`,
           side: 'party',
           actor: actor.id,
@@ -1974,7 +1998,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           if (!enc.commandHitOnly) ramBoost += 3;
           bonus = 3;
           frames.push({
-            game: clone(g),
+            game: snapshot(g),
             text: `${actor.name} · ${enc.commandName ? `${enc.commandName}: the next hit` : enc.commandHitOnly ? 'Command: the next hit' : 'Command: the ram and the next hit'} +3.`,
             side: 'horde',
             actor: actor.id,
@@ -1989,7 +2013,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           if (unquick) t!.quick = false;
           bonus = 2;
           frames.push({
-            game: clone(g),
+            game: snapshot(g),
             text: `${actor.name} · ${enc.enervateName ?? 'Enervate'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} ${drained ? 'loses a touch' : 'has no touch to lose'}${unquick ? ' and loses Dodge' : ''}, and the next hit +2.`,
             side: 'horde',
             actor: actor.id,
@@ -2009,7 +2033,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
           if (unquick) t!.quick = false;
           bonus = 3;
           frames.push({
-            game: clone(g),
+            game: snapshot(g),
             text: `${actor.name} · ${encounterDef(g.encounter).hexName ?? 'Hex'}: the ${t ? CLASS_INFO[t.cls].name : 'party'} is Exposed${unquick ? ' and loses Dodge' : ''}.`,
             side: 'horde',
             actor: actor.id,
@@ -2041,7 +2065,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   if (g.stopsThisTurn) {
     g.fastBreak = true;
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `Fast break: ${g.stopsThisTurn > 1 ? `${g.stopsThisTurn} stops` : 'a stop'}, so your next finisher gets Crit.`,
       side: 'party',
       tag: { ev: 'fast-break' },
@@ -2052,7 +2076,7 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
 /** Sanctuary freezes the horde's objective this turn (`what`: 'the ram is', 'the Ritual is'…). */
 export function sanctuaryHolds(g: Game, frames: Frame[], what: string) {
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: `Sanctuary holds: ${what} frozen this turn.`,
     side: 'party',
     target: 'gate',
@@ -2095,7 +2119,7 @@ function endPossession(g: Game, frames: Frame[]) {
         }
         e.hp = e.maxHp;
         frames.push({
-          game: clone(g),
+          game: snapshot(g),
           text: first ? `The Necromancer rises as a Wraith (${e.hp} HP).` : `The Wraith re-forms with ${e.hp} HP.`,
           side: 'horde',
           actor: e.id,
@@ -2106,7 +2130,7 @@ function endPossession(g: Game, frames: Frame[]) {
       e.returned = true;
       e.hp = Math.ceil(e.maxHp / 2);
       frames.push({
-        game: clone(g),
+        game: snapshot(g),
         text: `${e.name} checks back in with ${e.hp} HP.`,
         side: 'horde',
         actor: e.id,
@@ -2115,7 +2139,7 @@ function endPossession(g: Game, frames: Frame[]) {
     }
   if (rising.length)
     frames.push({
-      game: clone(g),
+      game: snapshot(g),
       text: `${rising.length} bone pile${rising.length > 1 ? 's reassemble' : ' reassembles'}.`,
       side: 'info',
       tag: { ev: 'piles-rise', n: rising.length },
@@ -2165,7 +2189,7 @@ function endPossession(g: Game, frames: Frame[]) {
   }
   if (g.phase === 'final') encounterDef(g.encounter).final?.(g);
   frames.push({
-    game: clone(g),
+    game: snapshot(g),
     text: slain
       ? `${won}: +${g.clearBonus}. Final.`
       : mercy
@@ -2303,8 +2327,11 @@ export function project(g: Game, play: Play, targetId: string, path?: BotPath): 
   if (BOT.seeHorde) {
     game = clone(partyGame);
     const inPlay = new Set(play.steps.map((s) => s.cls));
-    enemyTurn(game, inPlay, autoDefense(partyGame, inPlay), [], false);
-    endPossession(game, []);
+    const after = game;
+    quietly(() => {
+      enemyTurn(after, inPlay, autoDefense(partyGame, inPlay), [], false);
+      endPossession(after, []);
+    });
   }
   const before = new Map(g.enemies.map((e) => [e.id, e.hp]));
   let damage = 0;
@@ -2362,8 +2389,21 @@ export function bestCall(g: Game, playbook: Play[], path?: BotPath): Projection 
  * building on the fly does. A beam search: every finisher (and every seed play, such as the library) on every target,
  * then one enabler at a time added at any place before the finisher, keeping the best `BOT.builderBeam` at each length.
  * Each step costs touches (`touchCost`), so it saves a scarce hero for later possessions.
+ *
+ * `style` makes it play like a person rather than the best line (the simulators' player bot, scripts/bots.ts): a
+ * narrower `beam` sees fewer combinations, and with a `temperature` it picks among the `choices` best plays at random,
+ * weighted by exp(score ÷ temperature), so a play a point or two worse is often called. Coach's Call passes none.
  */
-export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath): (Projection & { play: Play }) | null {
+export interface BuildStyle {
+  beam?: number;
+  temperature?: number;
+  choices?: number;
+  /** A number in [0, 1): the player bot's own seeded dice, apart from the game's. */
+  random?: () => number;
+}
+
+export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath, style: BuildStyle = {}): (Projection & { play: Play }) | null {
+  const beamWidth = style.beam ?? BOT.builderBeam;
   const left = Math.max(1, 12 - g.possession);
   const ready = (c: Cls) => {
     const h = g.heroes[c];
@@ -2382,12 +2422,14 @@ export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath): (Project
   type Cand = { play: Play; target: string; score: number; pr: Projection };
   const seen = new Set<string>();
   let best: Cand | null = null;
+  const all: Cand[] = [];
   const evaluate = (play: Play, target: string): Cand | null => {
     const key = `${play.id}@${target}`;
     if (seen.has(key)) return null;
     seen.add(key);
     const pr = project(g, play, target, path);
     const c = { play, target, score: pr.value - touchCost(play), pr };
+    all.push(c);
     if (!best || c.score > best.score) best = c;
     return c;
   };
@@ -2395,7 +2437,7 @@ export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath): (Project
     cs
       .filter((c): c is Cand => !!c)
       .sort((a, b) => b.score - a.score)
-      .slice(0, BOT.builderBeam);
+      .slice(0, beamWidth);
   const field = onField(g);
   // Seeds (the library) on every target.
   for (const p of seeds) if (playAvailable(g, p).ok) for (const e of field) evaluate(p, e.id);
@@ -2421,7 +2463,21 @@ export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath): (Project
     beam = top(next);
   }
   if (!best) return null;
-  const b: Cand = best;
+  let b: Cand = best;
+  if (style.temperature && style.temperature > 0) {
+    // The player bot: one of the best few distinct plays, weighted by how much better each looks.
+    const byPlay = new Map<string, Cand>();
+    for (const c of all) if (!byPlay.has(c.play.id) || byPlay.get(c.play.id)!.score < c.score) byPlay.set(c.play.id, c);
+    const pool = [...byPlay.values()].sort((x, y) => y.score - x.score).slice(0, Math.max(1, style.choices ?? 6));
+    const w = pool.map((c) => Math.exp((c.score - pool[0].score) / style.temperature!));
+    let r = (style.random ?? Math.random)() * w.reduce((s2, x) => s2 + x, 0);
+    b = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++)
+      if ((r -= w[i]) <= 0) {
+        b = pool[i];
+        break;
+      }
+  }
   // The chosen play on its best target.
   let pick = b;
   for (const e of field) {

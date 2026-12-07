@@ -1,6 +1,6 @@
 // The Goblin Raid's part in the party's play: the Shaman's spell broken, the Troll's toll, the charges defused and the rout.
 import type { Cls } from '../../content';
-import { clone, hordeHit, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
+import { hordeHit, shortName as short, type Enemy, type Frame, type Game, snapshot } from '../../engine';
 import type { TakedownNote } from '../types';
 import { gateOf, siegeOn, troll } from './rules';
 
@@ -92,7 +92,7 @@ function payToll(g: Game, cls: Cls, frames: Frame[]) {
   if (h.benched > 0 || h.hp <= 0) return;
   g.siege.tolled.push(cls);
   if (t.disabled) {
-    frames.push({ game: clone(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id, tag: { ev: 'disabled', who: t.name, what: 'toll' } });
+    frames.push({ game: snapshot(g), text: `${t.name} is Disabled: no toll.`, side: 'party', actor: t.id, tag: { ev: 'disabled', who: t.name, what: 'toll' } });
     return;
   }
   const before = g.score.horde;
