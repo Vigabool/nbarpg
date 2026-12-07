@@ -110,16 +110,17 @@ export function buildWeek(
       out: true,
     };
   });
+  // A role whose hero sits out comes in as an average stand-in with no player behind it (the game shows no player line).
   const champions = [...horde.champions, horde.warlord].map((m) => ({
     kind: m.kind,
-    player: data.players[m.source!.playerId]?.name ?? '?',
-    team: m.source!.team,
+    player: m.source ? (data.players[m.source.playerId]?.name ?? '?') : '',
+    team: m.source?.team ?? '',
     tier: m.tier ?? 'average',
     hp: m.hp,
     damage: m.damage,
-    mirrorOf: m.source!.mirrorOf ?? null,
+    mirrorOf: m.source?.mirrorOf ?? null,
     boss: m.isWarlord,
-    line: lineOf(m.source!.line),
+    line: m.source ? lineOf(m.source.line) : ZERO,
   }));
   const teams = picks.map((p) => teamOf(data, p.playerId, p.gameId));
   return {
