@@ -43,7 +43,7 @@ export function raiseDead(g: Game, frames: Frame[]) {
 export function cryptAfterCall(g: Game, t: TurnCtx) {
   const { off, defense, frames } = t;
   // Sanctuary in the Crypt after the ritual: the holy ground keeps the Death Bolt and the Wail from the heroes.
-  const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.ritual.phase !== 'ritual';
+  const hallowed = g.encounter === 'crypt' && g.sanctuary > 0 && g.crypt!.ritual.phase !== 'ritual';
   const unholy = onField(g).find((e) => (e.kind === 'lich' || e.kind === 'wraith') && !e.disabled);
   if (hallowed && unholy)
     frames.push({
@@ -85,7 +85,7 @@ function massTurn(g: Game, frames: Frame[]) {
   mass.damage += g.tuning.massGrowth;
   frames.push({
     game: clone(g),
-    text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
+    text: `${mass.name} absorbs a skeleton: its hit grows to ${mass.damage} (${mass.absorbed} absorbed)${g.crypt!.ritual.phase === 'ritual' ? `, and ${wardCount(g)} skeletons guard the Necromancer` : ''}.`,
     side: 'horde',
     actor: mass.id,
     tag: { ev: 'absorb', who: mass.name, hit: mass.damage },
@@ -109,9 +109,9 @@ function deadTurn(g: Game, frames: Frame[]) {
 function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
   void off;
   void defense;
-  if (g.ritual.phase !== 'ritual') return;
+  if (g.crypt!.ritual.phase !== 'ritual') return;
   const pts = ritualPoints(g);
-  g.ritual.scored += pts;
+  g.crypt!.ritual.scored += pts;
   g.score.horde += pts;
   g.stats.horde.gate += pts;
   frames.push({
@@ -144,7 +144,7 @@ function ritualTurn(g: Game, off: Set<Cls>, defense: Defense, frames: Frame[]) {
 /** The Crypt's objective turn: the ritual and the open graves, then the loose dead; Sanctuary freezes them. */
 export function cryptObjective(g: Game, t: TurnCtx) {
   const { off, defense, frames } = t;
-  if (g.sanctuary > 0 && g.ritual.phase === 'ritual') sanctuaryHolds(g, frames, 'the Ritual is');
+  if (g.sanctuary > 0 && g.crypt!.ritual.phase === 'ritual') sanctuaryHolds(g, frames, 'the Ritual is');
   else if (g.sanctuary <= 0) {
     ritualTurn(g, off, defense, frames);
     deadTurn(g, frames);
@@ -170,7 +170,7 @@ export function reknit(g: Game, frames: Frame[]) {
 /** Halftime: the ritual completes, and a Necromancer still standing becomes the Lich; the open graves sink. */
 export function cryptHalftime(g: Game) {
   // The Crypt: the ritual completes at halftime. A Necromancer still standing becomes the Lich.
-  if (g.ritual.phase === 'ritual') {
+  if (g.crypt!.ritual.phase === 'ritual') {
     const necro = g.enemies.find((e) => e.necro && e.hp > 0);
     const lich = g.enemies.find((e) => e.kind === 'lich');
     if (necro && lich) {
@@ -183,7 +183,7 @@ export function cryptHalftime(g: Game) {
       lich.maxHp = Math.round(lich.maxHp * g.tuning.lichHp);
       lich.hp = lich.maxHp;
       lich.player = necro.player ?? lich.player;
-      g.ritual.phase = 'lich';
+      g.crypt!.ritual.phase = 'lich';
       g.log.push({ t: 'The ritual completes: the Necromancer rises as the Lich.', side: 'horde' });
     }
   }

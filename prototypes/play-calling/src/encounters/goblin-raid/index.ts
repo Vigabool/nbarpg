@@ -5,7 +5,7 @@ import { raidAddEnemies, raidChampion, raidMoreChampions, raidQuarters } from '.
 import { raidAfterHit, raidAfterStep, raidOnTakedown, raidTakedownOf } from './play';
 import { raidValue } from './bot';
 import { crew, gateOf, HITTERS, siegeRally } from './rules';
-import { onField } from '../../engine';
+import { onField, opponentsFg, ramDamageFromFg } from '../../engine';
 import type { EncounterDef } from '../types';
 
 export const goblinRaid: EncounterDef = {
@@ -18,7 +18,16 @@ export const goblinRaid: EncounterDef = {
   quarters: raidQuarters,
   addEnemies: raidAddEnemies,
   // The siege: the gate, the rout and the tolls paid.
-  initialState: (t) => ({ siege: { routed: false, tolled: [], gate: { hp: t.gateHp, max: t.gateHp, breached: false, dmg: 0 } } }),
+  initialState: (t) => ({
+    siege: {
+      routed: false,
+      tolled: [],
+      gate: { hp: t.gateHp, max: t.gateHp, breached: false, dmg: 0 },
+      ramBase: ramDamageFromFg(opponentsFg()),
+      ramBonus: 0,
+      chieftainTurns: 0,
+    },
+  }),
   // A helper on an optional pass stands in for a missing attacker (the Chieftain strikes himself).
   standIns: true,
   // Who can't strike: the Chieftain with chiefStrikes off (a tuning switch for comparisons); out of reach, in a mid-turn
@@ -58,6 +67,6 @@ export const goblinRaid: EncounterDef = {
       ? { id: 'allHands', name: 'All hands on the ram', text: `The second half's goblins push harder: the ram hits for +${mild ? 1 : 2}.` }
       : undefined,
   atHalftime: (g) => {
-    if (g.adjustment?.id === 'allHands') g.ramBonus = g.difficulty === 'normal' ? 1 : 2;
+    if (g.adjustment?.id === 'allHands') g.siege!.ramBonus = g.difficulty === 'normal' ? 1 : 2;
   },
 };

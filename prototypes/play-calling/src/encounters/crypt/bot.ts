@@ -27,32 +27,33 @@ export function cryptValue(g: Game, game: Game, path?: BotPath): number {
     }
     // When open graves feed the ritual, closing one saves its points for the rest of the first half; when the dead
     // get loose after the ritual, each open grave is another skeleton a turn waiting for halftime.
-    if (g.ritual.phase === 'ritual') objective += (openGraves(g) - openGraves(game)) * left * (g.tuning.graveRitual + (g.tuning.deadLoose > 0 ? 0.6 : 0));
+    if (g.crypt!.ritual.phase === 'ritual')
+      objective += (openGraves(g) - openGraves(game)) * left * (g.tuning.graveRitual + (g.tuning.deadLoose > 0 ? 0.6 : 0));
   } else if (path === 'takedown') {
     // The takedown race: the ritual and graves don't matter; the phylactery only once the Lich needs it gone.
-    if (g.ritual.phase !== 'ritual' && phylactery(g) && !phylactery(game)) objective += 6;
+    if (g.crypt!.ritual.phase !== 'ritual' && phylactery(g) && !phylactery(game)) objective += 6;
   } else {
-    if (g.ritual.phase === 'ritual') {
+    if (g.crypt!.ritual.phase === 'ritual') {
       const clock = g.tuning.ritualClock + g.tuning.vigor * 0.5;
       objective += (standing(g) - standing(game)) * 0.6 + (openGraves(g) - openGraves(game)) * left * (0.6 + g.tuning.graveRitual);
       // Shooting the moon only pays once the phylactery is gone: taking him with it standing leaves a Wraith.
-      if (game.ritual.phase === 'broken') objective += path === 'moon' && phylactery(game) ? 0 : clock * left;
+      if (game.crypt!.ritual.phase === 'broken') objective += path === 'moon' && phylactery(game) ? 0 : clock * left;
       if (path === 'moon') {
         const ph = g.enemies.find((e) => e.kind === 'phylactery' && e.hp > 0);
         if (ph) objective += (ph.hp - Math.max(0, game.enemies.find((e) => e.id === ph.id)?.hp ?? 0)) * (8 / ph.maxHp);
       }
     }
-    if (phylactery(g) && !phylactery(game) && !(path === 'moon' && g.ritual.phase === 'ritual')) objective += g.ritual.phase === 'ritual' ? 2 : 6;
+    if (phylactery(g) && !phylactery(game) && !(path === 'moon' && g.crypt!.ritual.phase === 'ritual')) objective += g.crypt!.ritual.phase === 'ritual' ? 2 : 6;
   }
   // The loose dead: each skeleton cleared (beyond the free ones, up to the cap) saves a point every turn once the
   // ritual is over; before then it's a skeleton that won't be there to score after halftime.
   if (g.tuning.deadLoose > 0) {
     const swarm = (x: Game) => Math.min(g.tuning.deadLoose, Math.max(0, standing(x) - g.tuning.deadLooseFree));
-    const turns = g.ritual.phase === 'ritual' ? 6 * 0.4 : Math.max(1, 12 - g.possession) * 0.8;
+    const turns = g.crypt!.ritual.phase === 'ritual' ? 6 * 0.4 : Math.max(1, 12 - g.possession) * 0.8;
     objective += (swarm(g) - swarm(game)) * turns;
   }
   // The Shambling Mass eats a standing skeleton every enemy turn until halftime: taking it down early gives that up.
-  if (BOT.massCredit && g.ritual.phase === 'ritual') {
+  if (BOT.massCredit && g.crypt!.ritual.phase === 'ritual') {
     const mass = g.enemies.find((e) => e.kind === 'ogre' && e.hp > 0 && e.arrived);
     if (mass && (game.enemies.find((e) => e.id === mass.id)?.hp ?? 0) <= 0) objective -= Math.min(left, standing(game)) * 0.6;
   }

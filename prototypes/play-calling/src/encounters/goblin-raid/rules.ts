@@ -9,7 +9,7 @@ export const pushing = (g: Game) => crew(g).filter((e) => !e.stripped);
 export function ramHit(g: Game, pushers: number, boost = 0): number {
   if (pushers <= 0) return 0;
   pushers = Math.min(pushers, g.tuning.ramCap);
-  const full = g.ramBase + boost + g.ramBonus;
+  const full = g.siege!.ramBase + boost + g.siege!.ramBonus;
   return Math.max(1, Math.round((full * Math.min(pushers, 4)) / 4)) + Math.max(0, pushers - 4);
 }
 /** The Goblin Raid's Troll, standing. */
@@ -36,7 +36,7 @@ export const riders = (g: Game) => onField(g).filter((e) => e.kind === 'wolf' &&
 /** What the Wolf Riders do this enemy turn: torch the gate while it stands and the army holds, otherwise raid. */
 export const wolfRaiding = (g: Game) => gateOf(g).breached || !!g.siege?.routed;
 /** The Goblin Raid: whether the Chieftain Rallies this enemy turn (every other turn); on the others he Commands. */
-export const siegeRally = (g: Game) => !!g.siege && (g.chieftainTurns + 1) % 2 === 0;
+export const siegeRally = (g: Game) => !!g.siege && (g.siege.chieftainTurns + 1) % 2 === 0;
 
 /** The horde's strikers who come and fall before the out-of-reach Chieftain is called. */
 export const HITTERS: EnemyKind[] = ['sharpshooter', 'hexer', 'brute'];

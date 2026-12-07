@@ -101,7 +101,7 @@ export interface EncounterDef {
   /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */
   takedownOf?(g: Game, e: Enemy, by: Cls, pts: number): string | undefined;
   /** What any takedown also does in this encounter: returns words to add to the log line (or ''). */
-  /** After a takedown's own scoring, before the Raid's rout and bounty: the encounter's word on it (the Crypt's ritual, Wraith and phylactery). */
+  /** After a takedown's own scoring: the encounter's word on it (the Crypt's ritual, Wraith, phylactery and the Wight's bounty; the Raid's rout). */
   onTakedown?(g: Game, e: Enemy, by: Cls, k: TakedownNote): void;
   afterTakedown?(g: Game, e: Enemy, by: Cls): string;
   // ---- The enemy turn ----
@@ -125,8 +125,6 @@ export interface EncounterDef {
   commandHeld?(g: Game, actor: Enemy): boolean;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
-  /** Whose bounty runs out after Q1 (default the Shaman; the Crypt: the Wight). */
-  bountyName?: string;
   /** The end of every possession, before statuses clear (the Crypt: wounded skeletons reknit). */
   endOfPossession?(g: Game, frames: Frame[]): void;
   /** Halftime, before the locker room (the Crypt: the ritual completes and the Lich rises; the graves sink). */

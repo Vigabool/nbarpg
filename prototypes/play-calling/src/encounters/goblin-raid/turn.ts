@@ -218,8 +218,8 @@ export function raidAfterCall(g: Game, t: TurnCtx) {
   // The Chieftain calls two goblins every other enemy turn.
   const chief = onField(g).find((e) => e.kind === 'chieftain');
   if (chief) {
-    g.chieftainTurns += 1;
-    if (g.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, g.tuning.rallyGoblins, frames, chief);
+    g.siege!.chieftainTurns += 1;
+    if (g.siege!.chieftainTurns % 2 === 0 && !chief.disabled) summon(g, g.tuning.rallyGoblins, frames, chief);
   }
   // The berserk Troll: a Rampage every enemy turn, on the hero who took the Chieftain down (then whoever hit it last).
   const berserk = onField(g).find((e) => e.berserk);

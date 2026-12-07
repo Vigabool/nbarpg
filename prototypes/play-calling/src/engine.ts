@@ -96,7 +96,9 @@ import {
 } from './encounters/goblin-raid/rules';
 export { crew, pushing, ramHit, troll, charges, siegeOn, chargeDamage, boltDamage, gatePoints, freeGoblins, riders, wolfRaiding, siegeRally };
 import type { LairState } from './encounters/dragon-lair/state';
-export type { LairState };
+import type { Gate, SiegeState } from './encounters/goblin-raid/state';
+import type { CryptState } from './encounters/crypt/state';
+export type { LairState, Gate, SiegeState, CryptState };
 export type { TurnCtx } from './encounters';
 
 export interface Tuning {
@@ -648,14 +650,6 @@ export interface Wave {
   others: string[];
 }
 
-/** The Goblin Raid's city gate. */
-export interface Gate {
-  hp: number;
-  max: number;
-  breached: boolean;
-  dmg: number;
-}
-
 export interface Game {
   /** Arrivals that just landed this possession (Q2 and Q3 waves). */
   wave?: Wave | null;
@@ -666,10 +660,6 @@ export interface Game {
   score: { party: number; horde: number };
   heroes: Record<Cls, Hero>;
   enemies: Enemy[];
-  ramBase: number;
-  ramBonus: number;
-  bounty: 'open' | 'won' | 'lost';
-  gold: number;
   call: HordeCall | null;
   lastPlayId: string | null;
   adjustment: Adjustment | null;
@@ -678,15 +668,9 @@ export interface Game {
   last: { crewDowns: Partial<Record<Cls, number>>; clericHealed: number };
   stats: Stats;
   log: LogLine[];
-  chieftainTurns: number;
   /** An Elite Protect has blocked a hit this enemy turn. */
   blocked: boolean;
   encounter: Encounter;
-  /**
-   * The Crypt's ritual: 'ritual' while the Necromancer works it (to halftime), 'broken' once he falls before halftime,
-   * 'lich' once he has transformed. scored = the horde's points from it.
-   */
-  ritual: { phase: 'ritual' | 'broken' | 'lich'; scored: number };
   /** Seeds the defense rolls: one roll per possession, the same on a replay or after a timeout. */
   seed: number;
   /** Sanctuary: enemy turns left with the horde's objective frozen and every hero at Armor +3. */
@@ -699,12 +683,10 @@ export interface Game {
   clearBonus?: number;
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
-  /**
-   * The Goblin Raid: routed once the Chieftain falls (the goblins, Sappers and Shaman flee before a breach, no more waves);
-   * avenger: the hero who took him down (the berserk Troll's first target); tolled: heroes the Troll hit back this possession.
-   */
-  /** The Goblin Raid's siege: the gate, the rout and the tolls paid. */
-  siege?: { routed: boolean; avenger?: Cls; tolled: Cls[]; gate: Gate };
+  /** The Goblin Raid's siege: the gate, the ram, the rout and the tolls paid (see SiegeState). */
+  siege?: SiegeState;
+  /** The Crypt: the ritual and the Wight's bounty (see CryptState). */
+  crypt?: CryptState;
   /** The Dragon's Lair: the heist (see LairState). */
   lair?: LairState;
 }
@@ -915,10 +897,6 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     score: { party: 0, horde: 0 },
     heroes,
     enemies,
-    ramBase: ramDamageFromFg(opponentsFg()),
-    ramBonus: 0,
-    bounty: 'lost',
-    gold: 0,
     call: null,
     lastPlayId: null,
     adjustment: null,
@@ -927,10 +905,8 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
     last: { crewDowns: {}, clericHealed: 0 },
     stats,
     log: [],
-    chieftainTurns: 0,
     blocked: false,
     encounter: enc,
-    ritual: { phase: 'ritual', scored: 0 },
     seed,
     sanctuary: 0,
     ...def.initialState?.(tuning),
@@ -1237,13 +1213,6 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   encounterDef(g.encounter).onTakedown?.(g, e, by, k);
   pts = k.pts;
   text = k.text;
-  if (e.kind === 'shaman' && g.bounty === 'open') {
-    g.bounty = 'won';
-    pts += g.tuning.bountyPoints;
-    g.stats.party.objectives += g.tuning.bountyPoints;
-    text += `, and the ${e.name.replace('Goblin ', '')} bounty: +${g.tuning.bountyPoints}`;
-    ko.bounty = e.name.replace('Goblin ', '');
-  }
   // Champions come back (tuning): once, at half HP, a few possessions later.
   if (g.tuning.champReturn && e.champ && !e.boss && !e.returned && e.kind !== 'wraith') {
     e.returnAt = g.possession + g.tuning.champReturn;
@@ -2219,11 +2188,6 @@ function endPossession(g: Game, frames: Frame[]) {
     h.exposed = false;
     h.untargetable = false;
     h.quick = false;
-  }
-  // The Shaman bounty runs out at the end of Q1.
-  if (g.bounty === 'open' && g.possession === 2) {
-    g.bounty = 'lost';
-    g.log.push({ t: `The ${encounterDef(g.encounter).bountyName ?? 'Shaman'} bounty expires.`, side: 'info' });
   }
   g.possession += 1;
   // Benched heroes count down; they return at half HP.

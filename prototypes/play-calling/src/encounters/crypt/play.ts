@@ -16,9 +16,9 @@ export function cryptTakedownOf(g: Game, e: Enemy, by: Cls, pts: number): string
     const wr = g.enemies.find((x) => x.kind === 'wraith');
     if (wr && wr.returnAt !== undefined) wr.returnAt = undefined;
     return `The phylactery shatters: +${pts}. ${
-      g.ritual.phase === 'lich'
+      g.crypt!.ritual.phase === 'lich'
         ? 'The Lich takes full damage now'
-        : g.ritual.phase === 'broken'
+        : g.crypt!.ritual.phase === 'broken'
           ? 'The Necromancer’s soul has nowhere left to go: the Wraith won’t re-form'
           : 'His soul has nowhere to flee: if the Necromancer falls now, he stays down'
     }`;
@@ -34,8 +34,8 @@ export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
     k.ko.forGood = true;
   }
   // The Necromancer before halftime: the ritual breaks, and he rises as a Wraith while the phylactery holds his soul.
-  if (e.necro && g.ritual.phase === 'ritual') {
-    g.ritual.phase = 'broken';
+  if (e.necro && g.crypt!.ritual.phase === 'ritual') {
+    g.crypt!.ritual.phase = 'broken';
     k.pts += g.tuning.necroBounty;
     g.stats.party.objectives += g.tuning.necroBounty;
     k.text += `, and the ritual breaks: +${g.tuning.necroBounty}`;
@@ -79,6 +79,14 @@ export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
       ph.down = true;
       k.text += '; its phylactery crumbles';
     }
+  }
+  // The Wight's bounty, before the end of Q1.
+  if (e.kind === 'shaman' && g.crypt!.bounty === 'open') {
+    g.crypt!.bounty = 'won';
+    k.pts += g.tuning.bountyPoints;
+    g.stats.party.objectives += g.tuning.bountyPoints;
+    k.text += `, and the ${e.name.replace('Goblin ', '')} bounty: +${g.tuning.bountyPoints}`;
+    k.ko.bounty = e.name.replace('Goblin ', '');
   }
 }
 

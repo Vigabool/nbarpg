@@ -394,5 +394,4 @@ export function settleLoot(g: Game) {
   const won = g.lair.slain || g.score.party > g.score.horde;
   const back = onField(g).reduce((s, e) => s + (e.carrying ?? 0), 0);
   g.lair.kept = won ? g.lair.loot + back + (g.lair.slain ? g.tuning.hoardGold : 0) : 0;
-  g.gold = g.lair.kept;
 }

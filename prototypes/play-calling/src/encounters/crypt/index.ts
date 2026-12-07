@@ -46,8 +46,8 @@ export const crypt: EncounterDef = {
     for (let i = 0; i < tuning.graves; i++) enemies.push(object('grave', 1, 6, 0, 3));
     enemies.push(object('phylactery', 1, tuning.phylacteryHp, 0, tuning.phylacteryPoints));
   },
-  // The Necromancer's bounty is open until he falls or the ritual ends.
-  initialState: () => ({ bounty: 'open' }),
+  // The ritual, and the Wight's bounty, open to the end of Q1.
+  initialState: () => ({ crypt: { ritual: { phase: 'ritual', scored: 0 }, bounty: 'open' } }),
   holy: true,
   guarded: cryptGuarded,
   strikeMult: cryptStrikeMult,
@@ -60,8 +60,14 @@ export const crypt: EncounterDef = {
   objective: cryptObjective,
   commandName: 'Dark Command',
   enervateName: 'Paralyzing Claws',
-  bountyName: 'Wight',
-  endOfPossession: reknit,
+  endOfPossession(g, frames) {
+    reknit(g, frames);
+    // The Wight's bounty runs out at the end of Q1.
+    if (g.crypt!.bounty === 'open' && g.possession === 2) {
+      g.crypt!.bounty = 'lost';
+      g.log.push({ t: 'The Wight bounty expires.', side: 'info' });
+    }
+  },
   atHalftime: cryptHalftime,
   objectiveValue: cryptValue,
 };

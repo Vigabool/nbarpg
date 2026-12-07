@@ -69,12 +69,13 @@ const ENC_FIELDS = ['encounter', 'ramBase', 'ramBonus', 'bounty', 'gold', 'chief
  * encounters still record it at full HP.
  */
 function encDigest(game: Game): Record<string, unknown> {
-  const g = legacyState(game) as unknown as Game;
+  const g = legacyState(game);
+  const siege = game.siege ? (g.siege as Record<string, unknown>) : undefined;
   const out: Record<string, unknown> = {};
   for (const k of ENC_FIELDS) {
-    if (k === 'ramBase') out.gate = g.siege?.gate ?? { hp: g.tuning.gateHp, max: g.tuning.gateHp, breached: false, dmg: 0 };
-    if (k === 'siege' && g.siege) {
-      const { gate, ...rest } = g.siege;
+    if (k === 'ramBase') out.gate = game.siege?.gate ?? { hp: game.tuning.gateHp, max: game.tuning.gateHp, breached: false, dmg: 0 };
+    if (k === 'siege' && siege) {
+      const { gate, ...rest } = siege;
       void gate;
       out.siege = rest;
     } else if (g[k] !== undefined) out[k] = g[k];
