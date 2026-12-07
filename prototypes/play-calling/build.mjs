@@ -14,7 +14,7 @@ const css = readFileSync(`${dir}/dist/index.css`, 'utf8');
 const html = readFileSync(`${dir}/index.html`, 'utf8');
 const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
 // Keep the title, the claude meta and the font links; tags may span several lines.
-const keep = (head.match(/<title>[\s\S]*?<\/title>|<(meta name="claude|link)[\s\S]*?>/g) ?? []).map((t) => t.replace(/\s+/g, ' ')).join('\n');
+const keep = (head.match(/<title>[\s\S]*?<\/title>|<(meta\s+name="claude|link)[\s\S]*?>/g) ?? []).map((t) => t.replace(/\s+/g, ' ')).join('\n');
 const page = `${keep}\n<style>${css}</style>\n<div id="root"></div>\n<script type="module">${js.replace(/<\/script/g, '<\\/script')}</script>\n`;
 writeFileSync(`${dir}/dist/page.html`, page);
 console.log(`Wrote ${dir}/dist/page.html (${Math.round(page.length / 1024)} KB)`);
