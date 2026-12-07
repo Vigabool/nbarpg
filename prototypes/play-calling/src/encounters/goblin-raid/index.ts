@@ -14,6 +14,7 @@ export const goblinRaid: EncounterDef = {
   // smart bot, 64 built rosters × 2 seeds); the Crypt and the Lair gained nothing from it.
   pickWeights: { tier: 3 },
   champion: raidChampion,
+  openers: ['shaman', 'hexer'],
   moreChampions: raidMoreChampions,
   quarters: raidQuarters,
   addEnemies: raidAddEnemies,
@@ -30,6 +31,16 @@ export const goblinRaid: EncounterDef = {
   }),
   // A helper on an optional pass stands in for a missing attacker (the Chieftain strikes himself).
   standIns: true,
+  // A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes).
+  onHordeCall(g) {
+    const fin = [...(g.call?.actors ?? [])].reverse().find((a): a is string => !!a);
+    const chief = g.enemies.find((e) => e.id === fin && e.aloof);
+    if (chief) chief.aloof = false;
+  },
+  outOfReach: (_g, e) => !!e.aloof,
+  statusProof: (g, e) => (e.berserk && g.tuning.berserkImmune ? 'Berserk' : undefined),
+  splitSkips: (_g, e) => !!e.aloof,
+  provokesHunt: (e) => !!e.sapper || e.kind === 'charge',
   // Who can't strike: the Chieftain with chiefStrikes off (a tuning switch for comparisons); out of reach, in a mid-turn
   // switch or while a hitter is still to arrive (the Bugbear Brute in Q2): every hitter has to come and fall before he's called.
   holdsBack(g, midTurn) {

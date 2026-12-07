@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CLASS_INFO, CLASSES, MOVE, bonusDamage, buffShort, moveBadge, moveEnabler, type Cls, type Move, type Play } from './content';
 import type { Enemy, Frame, Game } from './engine';
+import { encounterDef } from './encounters';
 import { tagWords } from './encounters/tags';
+import { encounterUI } from './encounters/ui';
 import { short } from './encounters/tagWords';
 import type { Tag } from './events';
 import { Rich } from './terms';
@@ -45,13 +47,13 @@ function snapBefore(r: SummaryReplay, k: number): Game {
   return k > 0 ? r.frames[k - 1].game : r.before;
 }
 
-/** Points for an enemy that went down: its takedown value, then any bonus on top. */
-function koBoxes(e: Enemy, pts: number): Box[] {
+/** Points for an enemy that went down: its takedown value, then any bonus on top (in the encounter's words, its `koWords`). */
+function koBoxes(g: Game, e: Enemy, pts: number): Box[] {
   const base = Math.min(pts, e.points);
   const extra = pts - base;
-  const label = e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : 'Takedown';
-  const out: Box[] = [{ v: `+${base}`, cap: label, c: 'pts', n: base }];
-  if (extra > 0) out.push({ v: `+${extra}`, cap: e.necro ? 'Ritual broken' : 'Bounty', c: 'pts', n: extra });
+  const w = encounterUI(g.encounter)?.koWords?.(e);
+  const out: Box[] = [{ v: `+${base}`, cap: w?.label ?? 'Takedown', c: 'pts', n: base }];
+  if (extra > 0) out.push({ v: `+${extra}`, cap: w?.bonus ?? 'Bounty', c: 'pts', n: extra });
   return out;
 }
 
@@ -91,7 +93,7 @@ function stepSummary(r: SummaryReplay, si: number): StepSum | null {
     const pts: Box[] = [];
     for (const k of idx) {
       const f = r.frames[k];
-      if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(e, f.pts));
+      if (f.kind === 'ko' && f.target === e.id && f.side === 'party' && f.pts) pts.push(...koBoxes(r.before, e, f.pts));
     }
     if (main?.target === e.id && main.pts) pts.unshift({ v: `+${main.pts}`, cap: step?.bucket !== undefined ? 'Bucket' : 'Points', c: 'pts', n: main.pts });
     if (!boxes.length && !pts.length) continue;
@@ -534,7 +536,7 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
   const fx = (key: 'taunted' | 'disabled' | 'slowed', word: string) => {
     const hit = standing.filter((e) => e[key] && !was(e)?.[key]);
     if (!hit.length) return;
-    const reach = standing.filter((e) => !e.aloof && !OBJECTS.has(e.kind));
+    const reach = standing.filter((e) => !encounterDef(post.encounter).outOfReach?.(post, e) && !OBJECTS.has(e.kind));
     if (hit.length > 2 && reach.every((e) => e[key])) notes.push(`every enemy ${word}`);
     else notes.push(`${names(hit)} ${word}`);
   };

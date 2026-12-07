@@ -171,7 +171,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram) or the pillage, then the Wolf Riders. */
 export function raidObjective(g: Game, t: TurnCtx) {
   const { ramBoost, frames } = t;
-  if (g.sanctuary > 0) sanctuaryHolds(g, frames);
+  if (g.sanctuary > 0) sanctuaryHolds(g, frames, gateOf(g).breached ? 'the pillage is' : 'the ram is');
   // The siege: charges, Sappers, the Shaman's Earthquake and the ram on the gate; once it falls, the pillage.
   else if (!gateOf(g).breached) siegeTurn(g, ramBoost, frames);
   else {

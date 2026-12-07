@@ -43,6 +43,8 @@ export interface EncounterDef {
   champion?(e: Enemy, c: ChampionSource, t: Tuning, mult: number): void;
   /** Champions the encounter adds to the week's (the Goblin Raid's other Sappers, one a quarter). */
   moreChampions?(champs: Enemy[], t: Tuning, newId: () => string): void;
+  /** The Champion kinds there from tip-off, before the quarter script (all three encounters: the Shaman and the Hexer). */
+  openers?: EnemyKind[];
   /** When the Champions that aren't openers or the boss arrive (sets each one's quarter; default: all at tip-off). */
   quarters?(rest: Enemy[], t: Tuning): void;
   /** The boss's quarter (default 1; the Crypt's Lich: 99, it only comes from the Necromancer at halftime). */
@@ -68,9 +70,19 @@ export interface EncounterDef {
   stepActors?(g: Game, s: HordePlay['steps'][number]): EnemyKind[];
   /** A helper on an optional pass steps in when the play's attacker is missing (the Goblin Raid, the Dragon's Lair). */
   standIns?: boolean;
+  /** After the horde calls its play (the Goblin Raid: a Chieftain called as the finisher comes into reach). */
+  onHordeCall?(g: Game): void;
+  /** Out of the fight for now (the Dragon's Lair's sleeping dragon): in no horde play, and only hit on purpose. */
+  dormant?(e: Enemy): boolean;
   // ---- The party's play ----
   /** Words for Sanctuary's effect in this encounter (default: the objective is frozen). */
   sanctuaryText?(g: Game): string | undefined;
+  /** Out of reach: every hit on it misses, and Taunt doesn't touch it (the Goblin Raid's aloof Chieftain). */
+  outOfReach?(g: Game, e: Enemy): boolean;
+  /** Shrugs off Taunt and Disable: the reason, in a word (the Goblin Raid's berserk Troll: 'Berserk'). */
+  statusProof?(g: Game, e: Enemy): string | undefined;
+  /** Never a split's or a multi-target move's extra target (its objects, the warded Necromancer, the Chieftain out of reach). */
+  splitSkips?(g: Game, e: Enemy): boolean;
   /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
   locked?(g: Game, e: Enemy): boolean;
   /** Why a hit can't land on this enemy (the note), or undefined. */
@@ -98,6 +110,10 @@ export interface EncounterDef {
   afterStep?(g: Game, frames: Frame[], step: { by: Cls; fin: boolean; provoked: boolean }): void;
   /** The hero who finished the play. */
   onFinisher?(g: Game, cls: Cls): void;
+  /** A takedown the encounter turns into something else (the Crypt's bone piles): does it, and returns true to stop there. */
+  downInstead?(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean): boolean;
+  /** Its takedown provokes the horde's Hunt, like a crew takedown (the Goblin Raid's Sappers and charges). */
+  provokesHunt?(e: Enemy): boolean;
   /** The encounter's own takedown (objects, a boss): do its stats, return the log's words; undefined if it isn't one. */
   takedownOf?(g: Game, e: Enemy, by: Cls, pts: number): string | undefined;
   /** What any takedown also does in this encounter: returns words to add to the log line (or ''). */

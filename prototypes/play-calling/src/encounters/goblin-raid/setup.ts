@@ -13,6 +13,7 @@ export const raidChampion: EncounterDef['champion'] = (e, c, t, mult) => {
   if (e.kind === 'cutthroat' && !e.boss) e.points = t.sapperPoints;
   if (e.kind === 'sharpshooter') e.quick = true;
   if (e.kind === 'ogre') e.troll = true;
+  if (e.kind === 'chieftain') e.armor = 2;
   if (e.kind === 'cutthroat') {
     e.sapper = true;
     e.fuse = 1;

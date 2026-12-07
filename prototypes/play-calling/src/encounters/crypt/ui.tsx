@@ -492,6 +492,10 @@ export const cryptUI: EncounterUI = {
     const lines = horde.lines.filter((x) => x.target === 'gate');
     return { d: 0, pts: lines.reduce((s, x) => s + (x.pts ?? 0), 0) };
   },
+  koWords: (e) => ({
+    label: e.kind === 'grave' ? 'Closed' : e.kind === 'phylactery' ? 'Shattered' : undefined,
+    bonus: e.necro ? 'Ritual broken' : undefined,
+  }),
   outsideCall: (x) => x.tag.ev === 'absorb' || isBolt(x.tag) || isWail(x.tag) || isHeld(x.tag, 'wail'),
   tuning: [{ k: 'skeletonHp', label: 'Skeleton HP (Crypt)', step: 1 }],
   rules: {

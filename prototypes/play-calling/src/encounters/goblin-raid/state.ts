@@ -1,5 +1,20 @@
-/** The Goblin Raid's own state on the Game (`siege`). */
+/** The Goblin Raid's own state on the Game (`siege`) and on its enemies. */
 import type { Cls } from '../../content';
+
+/** The Goblin Raid's own fields on an enemy. */
+export interface RaidEnemy {
+  /** A Sapper (it plants charges at the gate). */
+  sapper?: boolean;
+  /** The Troll: guards the Chieftain with its toll; berserk once he falls. */
+  troll?: boolean;
+  berserk?: boolean;
+  /** The Chieftain, leading from behind the lines: out of reach until he's called as the finisher. */
+  aloof?: boolean;
+  /** A charge's damage to the gate. */
+  gateDmg?: number;
+  /** The last hero who damaged it (the berserk Troll goes after them). */
+  lastHitBy?: Cls;
+}
 
 /** The city gate. */
 export interface Gate {

@@ -54,6 +54,8 @@ export interface EncounterUI {
   callNotes?: (g: Game, call: HordeCall) => string[];
   /** The builder's notes on the play's outcome, after the turnover note (`prior`: the notes so far). */
   outcomeNotes?: (g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) => { t: string; ok: boolean }[];
+  /** The possession summary's words on a takedown's points: the takedown box (default Takedown) and any bonus on top (default Bounty). */
+  koWords?: (e: Enemy) => { label?: string; bonus?: string };
   /** Status chips on an enemy's card. */
   chips?: (g: Game, e: Enemy) => { t: string; c: string }[];
   /**

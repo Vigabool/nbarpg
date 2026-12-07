@@ -1,6 +1,6 @@
 /** The Crypt in the party's play: its objects' takedowns, and what a takedown does to the ritual and the dead. */
 import { enemyInfo, type Cls, type Move } from '../../content';
-import { goblin, onField, shortName as short, type Enemy, type Game } from '../../engine';
+import { clone, goblin, onField, shortName as short, type Enemy, type Frame, type Game } from '../../engine';
 import type { TakedownNote } from '../types';
 import { isDead, phylWarded, phylactery, wardCount, warded } from './rules';
 
@@ -27,6 +27,19 @@ export function cryptTakedownOf(g: Game, e: Enemy, by: Cls, pts: number): string
 }
 
 /** The Restless Dead destroyed for good; the Necromancer before halftime (the ritual breaks, his Wraith); the Wraith re-forming; the Lich's phylactery. */
+/** The Restless Dead: a weapon kill leaves a bone pile that rises next possession with half the HP. No points. */
+export function restlessDead(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean): boolean {
+  if (!(g.tuning.restless === 1 && e.undead && !e.pureHit && e.maxHp > 2)) return false;
+  e.pile = true;
+  e.undead -= 1;
+  e.prevMax = e.maxHp;
+  e.maxHp = Math.max(2, Math.floor(e.maxHp / 2));
+  e.onRam = false;
+  const text = `${e.name} crumbles into a bone pile (rises next possession with ${e.maxHp} HP)`;
+  if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
+  return true;
+}
+
 export function cryptOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
   void by;
   if (e.undead !== undefined && g.tuning.restless === 1) {

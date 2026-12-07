@@ -1,5 +1,24 @@
 import type { Cls } from '../../content';
 
+/** The Dragon's Lair's own fields on an enemy. */
+export interface LairEnemy {
+  /** The chest this kobold guards. */
+  guardOf?: string;
+  /** A chest that's really a Mimic (it looks like any other chest until it's hit). */
+  mimic?: boolean;
+  /** The dragon, asleep on its hoard. */
+  asleep?: boolean;
+  /** The Wyrmling's stolen gold, on its way to the hoard. */
+  carrying?: number;
+  /** A snare's or a fire vent's hit. */
+  trapDmg?: number;
+  /** The Gorger: the hero it's rearing at (it swallows them next enemy turn). */
+  rearAt?: Cls;
+  /** The Gorger: the hero inside it, and the damage dealt toward cutting them out. */
+  inside?: Cls;
+  cut?: number;
+}
+
 /**
  * The Dragon's Lair's heist. meter: the noise so far (the dragon wakes at sleepMax). loot: gold the party holds (kept
  * only by winning or slaying the dragon); stolen: gold the Wyrmling got back to the hoard; fury: Fire Breath's bonus

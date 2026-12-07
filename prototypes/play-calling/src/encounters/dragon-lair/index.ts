@@ -15,6 +15,7 @@ export const dragonLair: EncounterDef = {
   pickWeights: { threat: { shaman: 0, hexer: 0, ogre: 0, cutthroat: 0, sharpshooter: 0, chieftain: 0, lich: 0, dragon: 0 }, boss: 0, goblin: 0 },
   minionHp: (t) => t.koboldHp,
   hexName: 'Scorch',
+  openers: ['shaman', 'hexer'],
   champion(e, c, t, mult) {
     // The dragon is big and worth the most; the Magma Drake wears Armor; the Wyrmling has Dodge.
     if (e.kind === 'dragon') e.maxHp = e.hp = Math.round(c.hp * t.dragonHp * mult * t.championHp);
@@ -99,6 +100,9 @@ export const dragonLair: EncounterDef = {
       ? 'every hero has Armor +3 against Fire Breath and the horde’s play, this enemy turn and the next'
       : 'the sleeping breath is held back and every hero has Armor +3, this enemy turn and the next',
   locked: chestLocked,
+  // The sleeping dragon is only hit on purpose; a chest never by a split.
+  dormant: (e) => !!e.asleep,
+  splitSkips: (_g, e) => e.kind === 'chest',
   guarded,
   onStruck,
   damageTo,

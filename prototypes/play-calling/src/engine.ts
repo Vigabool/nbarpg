@@ -98,6 +98,7 @@ export { crew, pushing, ramHit, troll, charges, siegeOn, chargeDamage, boltDamag
 import type { LairState } from './encounters/dragon-lair/state';
 import type { Gate, SiegeState } from './encounters/goblin-raid/state';
 import type { CryptState } from './encounters/crypt/state';
+import type { EncounterEnemy, EncounterGame } from './encounters/state';
 export type { LairState, Gate, SiegeState, CryptState };
 export type { TurnCtx } from './encounters';
 
@@ -508,7 +509,8 @@ export interface Hero {
   lastStand: boolean;
 }
 
-export interface Enemy {
+/** An enemy on the floor. Each encounter adds its own fields (EncounterEnemy, encounters/state.ts). */
+export interface Enemy extends EncounterEnemy {
   id: string;
   kind: EnemyKind;
   name: string;
@@ -543,56 +545,13 @@ export interface Enemy {
   summonedThisTurn: boolean;
   /** Taken down and already scored. */
   down: boolean;
-  /** The Crypt's Restless Dead: how many more times a weapon kill leaves a bone pile instead of ending it. */
-  undead?: number;
-  /** A bone pile: crumbled by a weapon kill, it rises next possession with this enemy's (halved) max HP. */
+  /** A bone pile (the Crypt's Restless Dead): crumbled by a weapon kill, it rises next possession with its (halved) max HP. */
   pile?: boolean;
-  /** Its max HP before it last crumbled (Raise Dead brings it back at this). */
-  prevMax?: number;
-  /** The last hit on it was fire or holy (so a kill destroys the dead for good). */
-  pureHit?: boolean;
-  /** The Wraith: only spells and holy hits touch it, and the first one makes it solid for the possession. */
-  intangible?: boolean;
-  solid?: boolean;
-  /** The Necromancer: works the ritual, warded while skeletons stand. */
-  necro?: boolean;
-  /** The Shambling Mass: how many skeletons it has absorbed (each one grows its hit). */
-  absorbed?: number;
-  /** The Wight: Unholy Vigor feeds the ritual; it casts Raise Dead. */
-  wight?: boolean;
-  /** The Lich after the Ritual raised it: Death Bolt every enemy turn. */
-  enraged?: boolean;
   /**
-   * The Goblin Raid's countdowns, in enemy turns: a Sapper plants when it reaches 1 (then waits sapperReplant); the
-   * Shaman's Earthquake strikes when it reaches 1 (then charges again). A charge blows on the next enemy turn.
+   * A countdown in enemy turns (the Goblin Raid: a Sapper plants when it reaches 1, the Shaman's Earthquake strikes; the
+   * Dragon's Lair: the Priest's chant, a vent's flare).
    */
   fuse?: number;
-  /** A Sapper (it plants charges at the gate). */
-  sapper?: boolean;
-  /** The Troll: guards the Chieftain with its toll; berserk once he falls. */
-  troll?: boolean;
-  berserk?: boolean;
-  /** The Goblin Raid's Chieftain, leading from behind the lines: out of reach until he's called as the finisher. */
-  aloof?: boolean;
-  /** A charge's damage to the gate. */
-  gateDmg?: number;
-  /** The last hero who damaged it (the berserk Troll goes after them). */
-  lastHitBy?: Cls;
-  /** The Dragon's Lair: the chest this kobold guards. */
-  guardOf?: string;
-  /** A chest that's really a Mimic (it looks like any other chest until it's hit). */
-  mimic?: boolean;
-  /** The dragon, asleep on its hoard. */
-  asleep?: boolean;
-  /** The Wyrmling's stolen gold, on its way to the hoard. */
-  carrying?: number;
-  /** A snare's or a fire vent's hit. */
-  trapDmg?: number;
-  /** The Gorger: the hero it's rearing at (it swallows them next enemy turn). */
-  rearAt?: Cls;
-  /** The Gorger: the hero inside it, and the damage dealt toward cutting them out. */
-  inside?: Cls;
-  cut?: number;
 }
 
 export interface HordeCall {
@@ -650,7 +609,8 @@ export interface Wave {
   others: string[];
 }
 
-export interface Game {
+/** The game. Each encounter keeps its own state in its own field (EncounterGame, encounters/state.ts). */
+export interface Game extends EncounterGame {
   /** Arrivals that just landed this possession (Q2 and Q3 waves). */
   wave?: Wave | null;
   tuning: Tuning;
@@ -683,12 +643,6 @@ export interface Game {
   clearBonus?: number;
   /** Stops in the enemy turn being played (sets fastBreak at its end). */
   stopsThisTurn?: number;
-  /** The Goblin Raid's siege: the gate, the ram, the rout and the tolls paid (see SiegeState). */
-  siege?: SiegeState;
-  /** The Crypt: the ritual and the Wight's bounty (see CryptState). */
-  crypt?: CryptState;
-  /** The Dragon's Lair: the heist (see LairState). */
-  lair?: LairState;
 }
 
 export interface Frame {
@@ -840,7 +794,7 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
       maxHp: Math.round(c.hp * mult * tuning.championHp),
       hp: Math.round(c.hp * mult * tuning.championHp),
       damage: Math.round(c.damage * mult * tuning.hordeDamage),
-      armor: kind === 'chieftain' ? 2 : 0,
+      armor: 0,
       points: c.boss ? tuning.bossPoints : tuning.championPoints + (elite ? 2 : 0),
       boss: c.boss,
       champ: true,
@@ -863,9 +817,9 @@ export function newGame(tuning: Tuning = DEFAULT_TUNING, difficulty: Difficulty 
   if (def.champion) champs.forEach((e, i) => def.champion!(e, week.champions[i], tuning, mult));
   // The encounter's extra Champions (the Goblin Raid's other Sappers).
   def.moreChampions?.(champs, tuning, () => `e${id++}`);
-  // Quarter script: Shaman and Hexer open; the two weaker of the rest arrive in Q2; the strongest and the Chieftain in Q3.
+  // Quarter script: the encounter's openers are there from tip-off; it places the rest (its `quarters`).
   const tierStrength = (e: Enemy) => tierIndex(e.tier ?? 'cold') * 1000 + e.maxHp;
-  for (const e of champs) if (e.kind === 'shaman' || e.kind === 'hexer') e.quarter = 1;
+  for (const e of champs) if (def.openers?.includes(e.kind)) e.quarter = 1;
   const rest = champs.filter((e) => !e.quarter && !e.boss).sort((a, b) => tierStrength(a) - tierStrength(b));
   // The encounter's own quarter script (the Crypt's, the Dragon's Lair's, the Goblin Raid's); by default they all open.
   if (def.quarters) def.quarters(rest, tuning);
@@ -1089,12 +1043,10 @@ function triggered(g: Game, p: HordePlay): boolean {
 
 /** The horde's hitters: the Champions who strike in its plays before the Chieftain has to. */
 
-/** The horde calls its next play. A Chieftain called as the finisher comes into reach (Horde calls shows it before he strikes). */
+/** The horde calls its next play, and the encounter reacts (the Goblin Raid: a Chieftain called as the finisher comes into reach). */
 function callHorde(g: Game) {
   g.call = chooseCall(g);
-  const fin = [...(g.call?.actors ?? [])].reverse().find((a): a is string => !!a);
-  const chief = g.enemies.find((e) => e.id === fin && e.aloof);
-  if (chief) chief.aloof = false;
+  encounterDef(g.encounter).onHordeCall?.(g);
 }
 
 /**
@@ -1111,8 +1063,8 @@ export function chooseCall(g: Game, midTurn = false): HordeCall | null {
     // Each step takes the first actor on the floor who isn't already in the play.
     const taken = new Set<string>();
     const actors = p.steps.map((s) => {
-      // A sleeping enemy (the Dragon's Lair's dragon) isn't in any play.
-      const a = actorFor(g, enc.stepActors?.(g, s) ?? s.actors, taken, s.kind === 'hit' && benched ? benched : (e) => !!e.asleep);
+      // A dormant enemy (the Dragon's Lair's sleeping dragon) isn't in any play.
+      const a = actorFor(g, enc.stepActors?.(g, s) ?? s.actors, taken, s.kind === 'hit' && benched ? benched : (e) => !!enc.dormant?.(e));
       if (a) taken.add(a.id);
       return a ?? null;
     });
@@ -1166,16 +1118,10 @@ function addBuff(c0: Carry, e: Enabler | undefined, mult: number, from: Cls): Ca
 }
 
 function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
+  const enc = encounterDef(g.encounter);
+  // A dormant enemy is only hit on purpose, and the encounter's own skips (objects, the ward, the Chieftain out of reach) never.
   const others = onField(g)
-    .filter(
-      (e) =>
-        e.id !== primary.id &&
-        !['grave', 'phylactery', 'chest'].includes(e.kind) &&
-        !(e.necro && warded(g)) &&
-        !e.aloof &&
-        // The Dragon's Lair: a sleeping dragon is only hit on purpose.
-        !e.asleep,
-    )
+    .filter((e) => e.id !== primary.id && !enc.dormant?.(e) && !enc.splitSkips?.(g, e))
     .sort((a, b) => Number(b.onRam) - Number(a.onRam) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
@@ -1185,17 +1131,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
   const from = statSnap(g);
   e.hp = 0;
   e.down = true;
-  // Restless Dead: a weapon kill leaves a bone pile that rises next possession with half the HP. No points.
-  if (g.tuning.restless === 1 && e.undead && !e.pureHit && e.maxHp > 2) {
-    e.pile = true;
-    e.undead -= 1;
-    e.prevMax = e.maxHp;
-    e.maxHp = Math.max(2, Math.floor(e.maxHp / 2));
-    e.onRam = false;
-    const text = `${e.name} crumbles into a bone pile (rises next possession with ${e.maxHp} HP)`;
-    if (rec) frames.push({ game: clone(g), text, side: 'info', actor: by, target: e.id, kind: 'ko', tag: { ev: 'bone-pile', who: e.name } });
-    return;
-  }
+  // A takedown the encounter turns into something else (the Crypt's Restless Dead: a bone pile, no points).
+  if (encounterDef(g.encounter).downInstead?.(g, e, by, frames, rec)) return;
   const wasCrew = e.kind === 'goblin' && e.onRam;
   e.onRam = false;
   let pts = e.points;
@@ -1218,8 +1155,8 @@ function takedown(g: Game, e: Enemy, by: Cls, frames: Frame[], rec: boolean, pla
     e.returnAt = g.possession + g.tuning.champReturn;
     text += ` (back in ${g.tuning.champReturn} possession${g.tuning.champReturn > 1 ? 's' : ''})`;
   }
-  // Crew takedowns (and Sappers and charges in the Goblin Raid) provoke the horde's Hunt.
-  if (wasCrew || e.sapper || e.kind === 'charge') g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
+  // Crew takedowns (and the encounter's own: the Goblin Raid's Sappers and charges) provoke the horde's Hunt.
+  if (wasCrew || encounterDef(g.encounter).provokesHunt?.(e)) g.last.crewDowns[by] = (g.last.crewDowns[by] ?? 0) + 1;
   // The encounter's own consequences of any takedown (the Dragon's Lair: noise, the Gorger's meals, dropped gold).
   text += encounterDef(g.encounter).afterTakedown?.(g, e, by) ?? '';
   award(g, by, pts, playId);
@@ -1396,7 +1333,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     let targets: Enemy[] = [];
     const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
     const n = maxPicks(m, buff);
-    if (m.targets === 'all') targets = onField(g).filter((e) => !e.asleep && !encounterDef(g.encounter).locked?.(g, e));
+    if (m.targets === 'all') targets = onField(g).filter((e) => !enc.dormant?.(e) && !enc.locked?.(g, e));
     else if (picked.length && n > 1) {
       // The player's own picks; a Taunting big must be one of them.
       targets = picked.slice(0, n);
@@ -1422,7 +1359,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
     /** One hit. Returns the damage dealt, or -1 if it was cancelled or evaded. */
     const hit = (e: Enemy, base: number): number => {
       if (e.hp <= 0) return 0;
-      if (e.aloof) {
+      if (enc.outOfReach?.(g, e)) {
         note(`the ${short(e)} is out of reach`);
         return -1;
       }
@@ -1485,7 +1422,7 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
         if (m.spread) e = targets[idx % Math.max(1, targets.length)];
         else e = targets[Math.min(k, targets.length - 1)];
         // Leftover hits find another foe, but never a sleeping dragon (it's only hit on purpose) or a locked chest.
-        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => !x.asleep && !encounterDef(g.encounter).locked?.(g, x));
+        if (!e || e.hp <= 0) e = alive[0] ?? onField(g).find((x) => !enc.dormant?.(x) && !enc.locked?.(g, x));
         if (!e) break;
         const r = hit(e, m.damage!);
         if (r >= 0) {
@@ -1519,11 +1456,11 @@ function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: string, pick
 
     // Statuses on the enemy.
     if (m.effect === 'tauntAll') {
-      // An aloof Chieftain is out of reach: Anchor's Taunt doesn't touch him either.
-      for (const e of onField(g)) if (!(e.berserk && g.tuning.berserkImmune) && !e.aloof) e.taunted = true;
+      // An enemy out of reach (the aloof Chieftain) or that shrugs off statuses (the berserk Troll) isn't Taunted.
+      for (const e of onField(g)) if (!enc.statusProof?.(g, e) && !enc.outOfReach?.(g, e)) e.taunted = true;
       parts.push('every enemy Taunted');
-    } else if (connected && primary.hp > 0 && primary.berserk && g.tuning.berserkImmune && (m.effect === 'taunt' || m.effect === 'strip')) {
-      parts.push(`Berserk: it can’t be ${m.effect === 'taunt' ? 'Taunted' : 'Disabled'}`);
+    } else if (connected && primary.hp > 0 && (m.effect === 'taunt' || m.effect === 'strip') && enc.statusProof?.(g, primary)) {
+      parts.push(`${enc.statusProof!(g, primary)}: it can’t be ${m.effect === 'taunt' ? 'Taunted' : 'Disabled'}`);
     } else if (connected && primary.hp > 0) {
       switch (m.effect) {
         case 'taunt':
@@ -2109,8 +2046,8 @@ function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: Frame[],
   }
 }
 
-/** Sanctuary freezes the horde's objective this turn: no ram, no pillage, no Ritual. */
-export function sanctuaryHolds(g: Game, frames: Frame[], what = g.siege?.gate.breached ? 'the pillage is' : 'the ram is') {
+/** Sanctuary freezes the horde's objective this turn (`what`: 'the ram is', 'the Ritual is'…). */
+export function sanctuaryHolds(g: Game, frames: Frame[], what: string) {
   frames.push({
     game: clone(g),
     text: `Sanctuary holds: ${what} frozen this turn.`,
@@ -2130,7 +2067,6 @@ function endPossession(g: Game, frames: Frame[]) {
     e.slowed = false;
     e.quickUsed = false;
     e.summonedThisTurn = false;
-    if (e.intangible) e.solid = false;
   }
   // Restless Dead: bone piles rise at their halved HP.
   const rising = piles(g);
