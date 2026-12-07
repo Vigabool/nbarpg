@@ -18,6 +18,7 @@
  * here) and runs there, so the commit being compared must have the same exports this script imports.
  */
 import { createHash } from 'node:crypto';
+import { canonical, legacyState, legacyTag } from './state-view';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -251,11 +252,11 @@ function playGame(r: Rand, g0: Game, book: Play[]): { hash: string; final: strin
     log.push(logEntry(before.possession + 1, res.call, 0, res.frames, g));
     for (const f of res.frames) seen.add(f.tag.ev);
     for (const f of res.frames)
-      h.update(JSON.stringify([f.phase, f.side, f.kind, f.pts, f.actor, f.target, f.step, f.text, f.result, f.stop, f.roles, f.call, f.tag]));
+      h.update(JSON.stringify([f.phase, f.side, f.kind, f.pts, f.actor, f.target, f.step, f.text, f.result, f.stop, f.roles, f.call, legacyTag(f.tag)]));
     for (const page of [Offense, Defense, Compact]) h.update(text(renderToStaticMarkup(createElement(page, { r: replay }))));
-    const state: Record<string, unknown> = { ...g };
+    const state = legacyState(g);
     delete state.tuning;
-    h.update(JSON.stringify(state));
+    h.update(canonical(state));
   }
   const m = { game: g, final: true, playbook: book.map((p) => p.name) };
   h.update(recapText(log, m));

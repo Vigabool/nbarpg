@@ -18,6 +18,7 @@
  * their new home: the reference must still match.
  */
 import { createHash } from 'node:crypto';
+import { canonical, legacyState } from './state-view';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -67,7 +68,8 @@ const ENC_FIELDS = ['encounter', 'ramBase', 'ramBonus', 'bounty', 'gold', 'chief
  * moved into the Goblin Raid's siege (step 4d); before that every game had one, unused outside the Raid, so the other
  * encounters still record it at full HP.
  */
-function encDigest(g: Game): Record<string, unknown> {
+function encDigest(game: Game): Record<string, unknown> {
+  const g = legacyState(game) as unknown as Game;
   const out: Record<string, unknown> = {};
   for (const k of ENC_FIELDS) {
     if (k === 'ramBase') out.gate = g.siege?.gate ?? { hp: g.tuning.gateHp, max: g.tuning.gateHp, breached: false, dmg: 0 };
@@ -118,12 +120,12 @@ function checkTags(id: string, frames: Frame[][], g: Game) {
 
 const sha = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
 
-/** Everything else in the game state (minus tuning, checked once per game), as a checksum. */
+/** Everything else in the game state (minus tuning, checked once per game), as a checksum (see state-view.ts). */
 function coreDigest(g: Game): string {
-  const core: Record<string, unknown> = { ...g };
+  const core = legacyState(g);
   for (const k of ENC_FIELDS) delete core[k];
   delete core.tuning;
-  return sha(core);
+  return createHash('sha256').update(canonical(core)).digest('hex').slice(0, 16);
 }
 
 /** One line per frame: phase, side, kind, points, actor > target, step, then the text (and any stop, roles, call). */
