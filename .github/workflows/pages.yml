@@ -1,6 +1,6 @@
 name: Playtest site
 
-# Publishes the game (prototypes/play-calling) to GitHub Pages for friends to play. Only the `playtest` branch deploys, so
+# Publishes the game (box-score-heroes) to GitHub Pages for friends to play. Only the `playtest` branch deploys, so
 # day-to-day work on other branches never changes what testers see. To ship a build:
 #   git push origin HEAD:playtest
 on:
@@ -29,18 +29,18 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Type-check the game
-        run: npx tsc -p prototypes/play-calling/tsconfig.json
-      # Builds the season data, then the game into prototypes/play-calling/dist (index.html, app.js, index.css).
+        run: npx tsc -p box-score-heroes/tsconfig.json
+      # Builds the season data, then the game into box-score-heroes/dist (index.html, app.js, index.css).
       - name: Build the game
-        run: node prototypes/play-calling/build.mjs
+        run: node box-score-heroes/build.mjs
         env:
           # Hides the Tuning panel and the possession timer from friends (see PLAYTEST in App.tsx).
           VITE_PLAYTEST: '1'
       - name: Keep only the site files
-        run: rm prototypes/play-calling/dist/page.html
+        run: rm box-score-heroes/dist/page.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: prototypes/play-calling/dist
+          path: box-score-heroes/dist
 
   deploy:
     needs: build

@@ -40,8 +40,8 @@ jobs:
       - name: Check the data and the game build
         run: |
           npm run data:build
-          npx tsc -p prototypes/play-calling/tsconfig.json
-          node prototypes/play-calling/build.mjs
+          npx tsc -p box-score-heroes/tsconfig.json
+          node box-score-heroes/build.mjs
       - name: Commit
         run: |
           git add data/raw

@@ -1,6 +1,6 @@
 # The Standing Stones: hold the circle
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** It builds the **Hold** objective type from [`concept-play-calling.md`](concept-play-calling.md) (decided early, never built): a spot both sides fight over with **a shared control meter**. The user singled the control meter out as the idea they like. All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** It builds the **Hold** objective type from [`concept-play-calling.md`](concept-play-calling.md) (decided early, never built): a spot both sides fight over with **a shared control meter**. The user singled the control meter out as the idea they like. All numbers are placeholders for the simulator to tune.
 
 ## The story
 

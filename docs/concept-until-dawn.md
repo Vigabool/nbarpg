@@ -1,6 +1,6 @@
 # Until Dawn: the Vampire's Keep
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** Its twist is that **the clock runs the party's way**: dawn comes at the final buzzer, and the night gets worse until it does. All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** Its twist is that **the clock runs the party's way**: dawn comes at the final buzzer, and the night gets worse until it does. All numbers are placeholders for the simulator to tune.
 
 ## The story
 

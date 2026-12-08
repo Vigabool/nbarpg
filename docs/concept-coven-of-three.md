@@ -1,6 +1,6 @@
 # The Coven of Three: break up the trio
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** The basketball tie is **breaking up a Big Three**: three stars who are much stronger together than apart. All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** The basketball tie is **breaking up a Big Three**: three stars who are much stronger together than apart. All numbers are placeholders for the simulator to tune.
 
 ## The story
 

@@ -17,7 +17,7 @@ jobs:
       - name: Type-check
         run: npm run typecheck
       - name: Type-check the game
-        run: npx tsc -p prototypes/play-calling/tsconfig.json
+        run: npx tsc -p box-score-heroes/tsconfig.json
       - name: Formatting
         run: npm run format:check
       - name: Tests
@@ -25,7 +25,7 @@ jobs:
       - name: Build season data
         run: npm run data:build
       - name: Build the game
-        run: node prototypes/play-calling/build.mjs
+        run: node box-score-heroes/build.mjs
       - name: The game's reference run (play unchanged)
         run: npm run check:game
       - name: The game's random play (no crash or endless game on calls the bots never make)

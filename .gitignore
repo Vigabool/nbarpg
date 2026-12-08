@@ -7,5 +7,5 @@ public/data/
 data/synthetic/
 __pycache__/
 .venv/
-prototypes/play-calling/scripts/.page-check/
-prototypes/play-calling/.sim-cache/
+box-score-heroes/scripts/.page-check/
+box-score-heroes/.sim-cache/

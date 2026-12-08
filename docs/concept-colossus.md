@@ -1,6 +1,6 @@
 # The Colossus: take it apart
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** The user's direction: **target different areas of the Colossus, and tie each area to a way it scores**, so breaking a part cuts that part's scoring for good. All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** The user's direction: **target different areas of the Colossus, and tie each area to a way it scores**, so breaking a part cuts that part's scoring for good. All numbers are placeholders for the simulator to tune.
 
 ## The story
 
