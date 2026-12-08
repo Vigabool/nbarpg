@@ -25,10 +25,9 @@ export const caravanRun: EncounterDef = {
     if (e.kind === 'shaman') e.fuse = t.wagonTorchEvery;
     if (e.kind === 'hexer') e.fuse = t.wagonWhistle || undefined;
   },
-  // The road's legs: the Captain from tip-off, the Bruiser and the Cutpurse on the Ridge, the Firebrand at the Ford,
+  // The road's legs: the Captain and the Axe Thrower from tip-off, the Bruiser on the Ridge, the Firebrand at the Ford,
   // the Crossbowman at the City Gates. The Ogre steps onto the bridge at halftime.
-  quarters: (rest, t) =>
-    rest.forEach((e) => (e.quarter = e.quarter || { ogre: 2, cutthroat: t.wagonCutpurseQ, shaman: 3, sharpshooter: 4 }[e.kind as string] || 1)),
+  quarters: (rest, t) => rest.forEach((e) => (e.quarter = e.quarter || { ogre: 2, cutthroat: t.wagonAxeQ, shaman: 3, sharpshooter: 4 }[e.kind as string] || 1)),
   bossQuarter: 3,
   initialState: (t) => ({ wagon: { miles: 0, city: t.wagonCity, inCity: false, rolls: 0, torches: 0, stallPts: 0, fordPts: 0, torchPts: 0 } }),
   // A helper on an optional pass stands in for a missing attacker (the Captain strikes himself).

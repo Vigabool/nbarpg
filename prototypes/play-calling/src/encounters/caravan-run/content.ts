@@ -22,10 +22,10 @@ export const CARAVAN_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'Leads the ambush: Command (+3 to the strike after it), and he strikes when no one else can. Every other enemy turn he whistles up another raider. His fall routs nobody, but the whistling stops.',
   },
   cutthroat: {
-    name: 'Cutpurse',
-    icon: '👛',
+    name: 'Axe Thrower',
+    icon: '🪓',
     mirrors: 'steals leader',
-    job: 'Arrives on the Ridge (Q2): a striker in the horde’s ambush.',
+    job: 'A skirmisher from the treeline, there from tip-off: the second striker in the horde’s ambush, so the Captain’s fall doesn’t end it.',
   },
   ogre: {
     name: 'Bruiser',
@@ -49,7 +49,7 @@ export const CARAVAN_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Ogre at the Ford',
     icon: '👹',
     mirrors: 'best opposing performance',
-    job: 'The boss. Steps onto the bridge at halftime and commands nobody: while he stands, the wagon can’t roll and he scores 2 every enemy turn for holding the bridge (your defense can’t stop it). He leads the horde’s ambush with his Club. Take him down and the road opens; everyone else keeps coming.',
+    job: 'The boss. Steps onto the bridge at halftime and commands nobody: while he stands, the wagon can’t roll and he scores every enemy turn for holding the bridge (your defense can’t stop it). He leads the horde’s ambush with his Club. Take him down and the road opens; everyone else keeps coming.',
     recapDown: 'the Ogre down, the road opens',
   },
 };

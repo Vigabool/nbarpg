@@ -251,7 +251,7 @@ export const caravanUI: EncounterUI = {
   tile: { icon: '🛒', name: 'The Caravan Run', line: 'Get the wagon to the city' },
   guide: {
     name: 'The Caravan Run',
-    text: 'The first encounter after Practice: an escort. The merchant’s wagon has a road to travel, and it rolls a mile after each of your plays (+2) if no raider stands in the road; reaching the city scores more. More raiders step into the road every enemy turn, and each in the road scores 1 a turn. The road has four legs: the Open Road (the Bandit Captain whistles up raiders), the Ridge (the Bruiser Taunts, and the Cutpurse strikes), the Ford (the Firebrand throws torches at the wagon, and the Ogre blocks the bridge until he falls) and the City Gates (the Crossbowman has Dodge).',
+    text: 'The first encounter after Practice: an escort. The merchant’s wagon has a road to travel, and it rolls a mile after each of your plays (+2) if no raider stands in the road; reaching the city scores more. More raiders step into the road every enemy turn, and each in the road scores 1 a turn. The road has four legs: the Open Road (the Bandit Captain whistles up raiders, and his Axe Thrower strikes), the Ridge (the Bruiser Taunts), the Ford (the Firebrand throws torches at the wagon, and the Ogre blocks the bridge until he falls) and the City Gates (the Crossbowman has Dodge).',
   },
   pick: {
     blurb: 'An escort: clear the raiders out of the road and roll the merchant’s wagon to the city.',

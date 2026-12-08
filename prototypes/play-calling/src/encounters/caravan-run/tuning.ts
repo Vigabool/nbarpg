@@ -25,8 +25,8 @@ export interface CaravanTuning {
   wagonRaiderHp: number;
   /** What a raider's takedown scores (the wagon's roll is the payoff for clearing them). */
   wagonRaiderPoints: number;
-  /** The Cutpurse's quarter (the steals leader). */
-  wagonCutpurseQ: number;
+  /** The Axe Thrower's quarter (the steals leader): the Captain's second striker. */
+  wagonAxeQ: number;
   /** The most raiders the road holds: no more step in (or answer the whistle) while it's full. */
   wagonRoadCap: number;
   /** The Bandit Captain whistles up a raider every this many enemy turns (0 = never). */
@@ -46,16 +46,16 @@ export const CARAVAN_TUNING: CaravanTuning = {
   wagonArrival: 6,
   wagonStall: 1,
   wagonHardStall: 3,
-  wagonFord: 4,
-  wagonHardFord: 5,
+  wagonFord: 5,
+  wagonHardFord: 6,
   wagonStart: 3,
-  wagonStepQ1: 1,
+  wagonStepQ1: 2,
   wagonStepQ2: 2,
   wagonStepQ3: 2,
   wagonStepQ4: 2,
   wagonRaiderHp: 9,
   wagonRaiderPoints: 1,
-  wagonCutpurseQ: 2,
+  wagonAxeQ: 1,
   wagonRoadCap: 4,
   wagonWhistle: 2,
   wagonBruiserArmor: 1,
