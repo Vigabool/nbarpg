@@ -159,11 +159,17 @@ async function playPractice(browser, file, errors) {
       break;
     }
     let went = false;
-    for (const s of ['button:has-text("Halftime ▸")', 'button:has-text("Run ▸")', 'button:has-text("Next ▸")', 'button:has-text("Coach’s Call")'])
+    // :enabled, so a greyed-out Run ▸ (nothing called yet) falls through to Coach's Call instead of a 30 s timeout.
+    for (const s of [
+      'button:enabled:has-text("Halftime ▸")',
+      'button:enabled:has-text("Run ▸")',
+      'button:enabled:has-text("Next ▸")',
+      'button:enabled:has-text("Coach’s Call")',
+    ])
       if (await visible(page, s)) {
         await page.locator(s).first().click();
         await settled(page);
-        await shot(s.replace(/^button:has-text\("|"\)$/g, ''));
+        await shot(s.replace(/^button:enabled:has-text\("|"\)$/g, ''));
         went = true;
         break;
       }
