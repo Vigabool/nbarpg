@@ -56,6 +56,8 @@ export interface EncounterDef {
   minionsAtTipOff?: boolean;
   /** Fields every minion gets (the Crypt's skeletons are undead). */
   minionFields?: Partial<Enemy>;
+  /** What a minion's takedown scores (default 1). */
+  minionPoints?(t: Tuning): number;
   /** Whether a minion takes up the objective as it arrives (the Goblin Raid's ram, while it has room; the Crypt's skeletons all stand guard). */
   minionOnObjective?(g: Game, e: Enemy): boolean;
   /** Before each quarter's arrivals (`q`: the quarter): the encounter may call an enemy early. */
@@ -75,6 +77,8 @@ export interface EncounterDef {
   onHordeCall?(g: Game): void;
   /** Out of the fight for now (the Dragon's Lair's sleeping dragon): in no horde play, and only hit on purpose. */
   dormant?(e: Enemy): boolean;
+  /** Words for the destroy-the-horde ending: what happened, and why the game ends (default: "the horde is destroyed", "no one left and no one coming"). */
+  destroyedText?: { what: string; why: string };
   // ---- The party's play ----
   /** Words for Sanctuary's effect in this encounter (default: the objective is frozen). */
   sanctuaryText?(g: Game): string | undefined;

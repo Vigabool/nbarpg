@@ -1,6 +1,7 @@
 // The Dragon's Lair's enemy turn: the chant and the dragon waking before the horde's play, then the lair's own turn.
 import { CLASS_INFO, enemyInfo, type Cls } from '../../content';
 import {
+  countdown,
   activeHeroes,
   addSplit,
   chooseCall,
@@ -30,8 +31,7 @@ export function chantTurn(g: Game, frames: Frame[]) {
   }
   const d = dragon(g);
   if (!d) return;
-  if ((p.fuse ?? 1) > 1) {
-    p.fuse = (p.fuse ?? 1) - 1;
+  if (!countdown(p, g.tuning.chantCharge)) {
     frames.push({
       game: snapshot(g),
       text: g.lair.awake
@@ -43,7 +43,6 @@ export function chantTurn(g: Game, frames: Frame[]) {
     });
     return;
   }
-  p.fuse = g.tuning.chantCharge;
   if (g.lair.awake) {
     const heal = Math.min(d.maxHp - d.hp, Math.round(g.tuning.chantHeal * tm(p.tier ?? 'average')));
     d.hp += heal;
@@ -213,15 +212,12 @@ export function lairTurn(g: Game, frames: Frame[]) {
   const lair = g.lair!;
   // Snares spring; vents count down and erupt.
   for (const t of traps(g)) {
-    if (t.kind === 'vent' && (t.fuse ?? 1) > 1) {
-      t.fuse = (t.fuse ?? 1) - 1;
-      continue;
-    }
+    if (t.kind === 'vent' && !countdown(t, g.tuning.ventEvery)) continue;
     const who = trapTarget(g);
     if (t.kind === 'trap') {
       t.hp = 0;
       t.down = true;
-    } else t.fuse = g.tuning.ventEvery;
+    }
     if (!who) continue;
     const before = g.score.horde;
     hordeHit(g, { ...t, damage: t.trapDmg ?? 0, taunted: false, slowed: false }, who, 0, {}, new Set(), frames, t.kind === 'trap' ? 'springs' : 'erupts', {
@@ -239,11 +235,7 @@ export function lairTurn(g: Game, frames: Frame[]) {
       frames.push({ game: snapshot(g), text: `${tr.name} is Disabled: no snare this turn.`, side: 'party', actor: tr.id, tag: disabledTag(tr, 'snare') });
       continue;
     }
-    if ((tr.fuse ?? 1) > 1) {
-      tr.fuse = (tr.fuse ?? 1) - 1;
-      continue;
-    }
-    tr.fuse = g.tuning.snareEvery;
+    if (!countdown(tr, g.tuning.snareEvery)) continue;
     const dmg = Math.round(g.tuning.snareDamage * tm(tr.tier ?? 'average'));
     g.enemies.push({
       ...minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter),

@@ -138,11 +138,13 @@ export function newGame(week: WeekData, tuning: Tuning = DEFAULT_TUNING, difficu
 
   // Goblins: 1 per 40 opposing points, unless the encounter counts its own (the Crypt raises fewer, tougher dead).
   const goblins = def.minionCount?.(week.teams, tuning) ?? week.teams.reduce((s, t) => s + t.goblins, 0);
-  const q1 = Math.round(goblins * 0.3);
-  const q2 = Math.round(goblins * 0.35);
   const enemies: Enemy[] = [...champs];
-  // They come in three waves, unless the encounter has them all from tip-off (the Crypt's skeletons stand guard).
-  for (let i = 0; i < goblins; i++) enemies.push(minion(`e${id++}`, tuning, def.minionsAtTipOff ? 1 : i < q1 ? 1 : i < q1 + q2 ? 2 : 3, enc));
+  // They come in three waves, one count a quarter, unless the encounter has them all from tip-off (the Crypt's skeletons
+  // stand guard; the Caravan Run's raiders, with more stepping in every turn).
+  const waves = def.minionsAtTipOff ? [goblins] : defaultWaves(goblins);
+  waves.forEach((n, q) => {
+    for (let i = 0; i < n; i++) enemies.push(minion(`e${id++}`, tuning, q + 1, enc));
+  });
   // The encounter's own pieces (the Dragon's Lair: chests, fire vents, the Gorger; the Crypt: the open graves and the phylactery).
   def.addEnemies?.({ enemies, champs, seed, tuning, enc, newId: () => `e${id++}` });
 
@@ -179,6 +181,13 @@ export function newGame(week: WeekData, tuning: Tuning = DEFAULT_TUNING, difficu
   return g;
 }
 
+/** The default minion waves: 30% at tip-off, 35% in Q2, the rest in Q3. */
+export function defaultWaves(n: number): number[] {
+  const q1 = Math.round(n * 0.3);
+  const q2 = Math.round(n * 0.35);
+  return [q1, q2, n - q1 - q2];
+}
+
 /** Each minion type's HP: goblins in the Goblin Raid, skeletons in the Crypt, kobolds in the Lair (its definition's minionHp). */
 export const minionHp = (t: Tuning, enc: Encounter) => encounterDef(enc).minionHp?.(t) ?? t.minionHp;
 
@@ -193,7 +202,7 @@ export function minion(id: string, tuning: Tuning, quarter: number, enc: Encount
     hp: minionHp(tuning, enc),
     damage: 3,
     armor: 0,
-    points: 1,
+    points: encounterDef(enc).minionPoints?.(tuning) ?? 1,
     boss: false,
     onObjective: false,
     quarter,

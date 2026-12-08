@@ -5,8 +5,9 @@
 import type { CryptEnemy, CryptState } from './crypt/state';
 import type { LairEnemy, LairState } from './dragon-lair/state';
 import type { RaidEnemy, SiegeState } from './goblin-raid/state';
+import type { CaravanEnemy, WagonState } from './caravan-run/state';
 
-export interface EncounterEnemy extends RaidEnemy, CryptEnemy, LairEnemy {}
+export interface EncounterEnemy extends RaidEnemy, CryptEnemy, LairEnemy, CaravanEnemy {}
 
 export interface EncounterGame {
   /** The Goblin Raid's siege: the gate, the ram, the rout and the tolls paid. */
@@ -15,4 +16,6 @@ export interface EncounterGame {
   crypt?: CryptState;
   /** The Dragon's Lair: the heist. */
   lair?: LairState;
+  /** The Caravan Run: the wagon on the road. */
+  wagon?: WagonState;
 }

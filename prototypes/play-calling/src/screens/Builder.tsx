@@ -62,6 +62,8 @@ export function BuilderSheet(props: {
   onRemove: (i: number) => void;
   onAim: (i: number) => void;
   onAimDone: () => void;
+  /** Leave aiming and put the targets back as they were. */
+  onAimCancel: () => void;
   onPreset: (p: Play) => void;
   chipProj: Map<string, Projection>;
   onSuggest: () => void;
@@ -113,9 +115,16 @@ export function BuilderSheet(props: {
             <span>
               🎯 <strong>{m?.name}</strong>: {multi ? `tap up to ${props.aimMax} targets (${n} picked)` : 'tap a target on the board'}
             </span>
-            <button className="btn primary aimdone" disabled={multi && n === 0} onClick={props.onAimDone}>
-              {multi ? 'Done' : 'Cancel'}
-            </button>
+            <span className="row">
+              <button className="btn quiet aimdone" onClick={props.onAimCancel}>
+                Cancel
+              </button>
+              {multi && (
+                <button className="btn primary aimdone" disabled={n === 0} onClick={props.onAimDone}>
+                  Done
+                </button>
+              )}
+            </span>
           </div>
           {props.aimPrompt && <span className="small ok">✂️ {props.aimPrompt}</span>}
         </div>

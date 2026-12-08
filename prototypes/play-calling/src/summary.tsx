@@ -268,7 +268,7 @@ export function hordeRow(tag: Tag, text: string, pts: number): Row {
             { cap: t.what === 'drops-out' ? 'Drops out' : 'No cast', c: 'note' },
           ],
         };
-      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll')
+      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll' || t.what === 'torch')
         return { name: '', boxes: [{ cap: `${short(t.who)} Disabled`, c: 'note', wide: true }, ...P('Points')] };
       break;
     case 'switch':
@@ -457,7 +457,7 @@ function tagLabel(f: Frame): string {
     case 'turnover':
       return 'Turnover: fast break';
     case 'disabled':
-      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll') return `${short(t.who)} Disabled`;
+      if (t.what === 'charge' || t.what === 'earthquake' || t.what === 'rampage' || t.what === 'toll' || t.what === 'torch') return `${short(t.who)} Disabled`;
       if (t.what === 'vigor') return `${short(t.who)} Disabled: no cast`;
       if (t.what === 'drops-out') return `${short(t.who)} Disabled: drops out`;
       break;
@@ -509,7 +509,8 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
   const downs = new Map<string, { e: Enemy; count: number; pts: number }>();
   let bonusLine: Line | null = null;
   r.frames.forEach((f, k) => {
-    if (f.side !== 'party' || !f.pts || f.phase === 'horde') return;
+    // Your points that land in the horde's turn are your play's too (the Caravan Run's wagon rolls as it starts).
+    if (f.side !== 'party' || !f.pts) return;
     if (f.phase === 'end') {
       bonusLine = { label: '💥 Destroy the horde', pts: f.pts };
       return;
@@ -623,6 +624,8 @@ function compactDefense(r: SummaryReplay): { stop: { yes: boolean; text: string 
       }
       continue;
     }
+    // Your own points in the horde's turn (the Caravan Run's wagon) are in your play's lines.
+    if (f.side === 'party' && f.pts) continue;
     const label = shortLabel(f);
     if (pts) lines.push({ label, pts });
     else if (f.tag.ev !== 'switch') notes.push(label);

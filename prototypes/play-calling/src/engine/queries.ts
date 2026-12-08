@@ -19,6 +19,20 @@ export const hasQuick = (e: Enemy) => e.quick && !e.quickUsed && !e.slowed && !e
 /** Everything that reduces a hit on this enemy. */
 export const armorOf = (g: Game, e: Enemy) => e.armor + (adjusting(g, 'lead') && isChampion(e) ? 1 : 0);
 
+/**
+ * A countdown on an enemy (its `fuse`): a timed threat the horde shows a turn ahead (the Raid's Sapper charges and
+ * Earthquake, the Lair's chant, snares and vents, the Caravan Run's Torch). Each enemy turn it ticks down; at 1 it goes
+ * off and starts again at `every`. Returns true on the turn it goes off.
+ */
+export function countdown(e: Enemy, every: number): boolean {
+  if ((e.fuse ?? 1) > 1) {
+    e.fuse = (e.fuse ?? 1) - 1;
+    return false;
+  }
+  e.fuse = every;
+  return true;
+}
+
 /** The objects on the field (graves, the phylactery, chests, traps, charges): not enemies when destroying the horde. */
 export function isObject(e: Enemy) {
   return ['grave', 'phylactery', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);

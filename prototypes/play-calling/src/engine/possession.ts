@@ -3,7 +3,7 @@
  * (statuses fade, the bench counts down, the game may end).
  */
 import { CLASSES, CLASS_INFO, MOVE, isFinisher, type Cls, type Play, type PlayStep } from '../content';
-import { encounterDef } from '../encounters';
+import { destroyedText, encounterDef } from '../encounters';
 import { clone, snapshot, type Defense, type Frame, type Game } from './state';
 import { arrive } from './setup';
 import { activeHeroes, isObject, onField } from './queries';
@@ -221,7 +221,7 @@ export function endPossession(g: Game, frames: Frame[]) {
     text: slain
       ? `${won}: +${g.clearBonus}. Final.`
       : mercy
-        ? `The horde is destroyed: no one left and no one coming: +${g.clearBonus}. Final.`
+        ? `${cap(destroyedText(g.encounter).what)}: ${destroyedText(g.encounter).why}: +${g.clearBonus}. Final.`
         : g.phase === 'halftime'
           ? 'Halftime.'
           : g.phase === 'final'
@@ -265,3 +265,5 @@ export function boardClear(g: Game): boolean {
   // still counts (the Lich comes only from a standing Necromancer).
   return enemiesLeft(g) === 0;
 }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

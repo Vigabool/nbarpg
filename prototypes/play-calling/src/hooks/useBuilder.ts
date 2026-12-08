@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MOVE, type Cls, type Play } from '../content';
 import { activeHeroes, autoDefense, buildCall, maxPicks, onField, playAvailable, project, taunter, type Defense, type Game, type Projection } from '../engine';
 import { heroHit, isBolt, isWail } from '../board';
@@ -22,6 +22,12 @@ export function useBuilder(args: {
   /** The possession being built: Start, Support, Support, Finish. */
   const [slots, setSlots] = useState<(BuildStep | null)[]>([null, null, null, null]);
   const [aimSlot, setAimSlot] = useState<number | null>(null);
+  /** The play as it stood when aiming began, for Cancel. */
+  const aimStart = useRef<(BuildStep | null)[] | null>(null);
+  useEffect(() => {
+    if (aimSlot === null) aimStart.current = null;
+    else if (!aimStart.current) aimStart.current = slots;
+  }, [aimSlot, slots]);
   const [presetName, setPresetName] = useState<string | null>(null);
   /** Suggest is searching for a play. */
   const [suggesting, setSuggesting] = useState(false);
@@ -219,6 +225,11 @@ export function useBuilder(args: {
     setAimSlot(null);
     setAimPrompt(null);
   }
+  /** Cancel aiming: the targets go back to what they were when it began. */
+  function aimCancel() {
+    if (aimStart.current) setSlots(aimStart.current);
+    aimDone();
+  }
 
   return {
     slots,
@@ -251,5 +262,6 @@ export function useBuilder(args: {
     choose,
     remove,
     aimDone,
+    aimCancel,
   };
 }

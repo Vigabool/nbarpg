@@ -3,6 +3,7 @@
 import { CRYPT_CONTENT } from './encounters/crypt/content';
 import { RAID_CONTENT } from './encounters/goblin-raid/content';
 import { LAIR_CONTENT } from './encounters/dragon-lair/content';
+import { CARAVAN_CONTENT } from './encounters/caravan-run/content';
 import type { EncounterContent } from './encounters/types';
 
 /**
@@ -11,7 +12,7 @@ import type { EncounterContent } from './encounters/types';
  * encounters/index.ts and its screens to encounters/ui.ts (the type-check fails until all three have it), and
  * `prototypes/play-calling/tests/registry.test.ts` checks the rest.
  */
-const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT] as const;
+const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT, CARAVAN_CONTENT] as const;
 /** The encounters this game can play, by id. */
 export type Encounter = (typeof ENCOUNTER_LIST)[number]['id'];
 /** Each encounter's own words and plays, kept with its definition in encounters/. */
@@ -709,7 +710,8 @@ export type EnemyKind =
   | 'mimic'
   | 'trap'
   | 'vent'
-  | 'gorger';
+  | 'gorger'
+  | 'fordOgre';
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = {
   name: string;
@@ -747,6 +749,7 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   trap: { name: 'Snare', icon: '🪤', job: 'A Kobold Trapper’s snare.' },
   vent: { name: 'Fire vent', icon: '♨️', job: 'A trap built into the lair.' },
   gorger: { name: 'Gorger', icon: '🪱', job: 'A cave worm that swallows heroes.' },
+  fordOgre: { name: 'Ogre', icon: '👹', mirrors: 'best opposing performance', job: 'The Caravan Run’s boss.' },
 };
 
 /** An enemy kind's name, icon and description in an encounter. */

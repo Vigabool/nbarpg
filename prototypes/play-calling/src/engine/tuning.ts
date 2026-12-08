@@ -1,7 +1,9 @@
 /**
  * The game's tuning: every number the rules read (HP, damage, points, chances), and the defaults the game ships with.
  */
-export interface Tuning {
+import { ENCOUNTER_TUNING, type EncounterTuning } from '../encounters/tuning';
+
+export interface Tuning extends EncounterTuning {
   gateHp: number;
   /** The minions' HP, where the encounter doesn't set its own (the Goblin Raid's goblins). */
   minionHp: number;
@@ -377,4 +379,6 @@ export const DEFAULT_TUNING: Tuning = {
   gorgerNoise: 5,
   gorgerFeed: 10,
   hoardGold: 50,
+  // The newer encounters' own groups (encounters/tuning.ts).
+  ...ENCOUNTER_TUNING,
 };
