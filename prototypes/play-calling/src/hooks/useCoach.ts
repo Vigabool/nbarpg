@@ -126,7 +126,7 @@ export function useCoach(args: {
         const want = ['cutthroat', 'shaman'];
         const cards = want.map((k) => `.ecard[data-kind="${k}"]`).join(', ');
         return want.every((k) => picks.some((id) => kindOf(id) === k))
-          ? { id: 'build-aim', sel: '.aimdone', ...tip('build-aim-done') }
+          ? { id: 'build-aim', sel: '.aimdone.primary', ...tip('build-aim-done') }
           : { id: 'build-aim', sel: cards, allow: cards, ...tip('build-aim') };
       }
       if (planOpen && aimSlot === null && sim.ready) {
