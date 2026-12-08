@@ -1,6 +1,6 @@
 # The Dragon's Lair: a heist
 
-A design for bringing the legacy app's Dragon's Lair into the game (`prototypes/play-calling/`), rebuilt around one story the way the Goblin Siege (the siege) and the Crypt (the Lich's transformation) were. Agreed with the user on Dec 4, 2026, and **built the same day** on branch `claude/tender-turing-od928j`: see "As built" at the end, which wins where the design sections below differ.
+A design for bringing the legacy app's Dragon's Lair into the game (`box-score-heroes/`), rebuilt around one story the way the Goblin Siege (the siege) and the Crypt (the Lich's transformation) were. Agreed with the user on Dec 4, 2026, and **built the same day** on branch `claude/tender-turing-od928j`: see "As built" at the end, which wins where the design sections below differ.
 
 ## The story
 
@@ -122,7 +122,7 @@ The title screen's encounter blurb, the Guide, the term pop-ups (noise, the slee
 
 ## As built (Dec 4, first pass)
 
-Numbers are `DEFAULT_TUNING` in `prototypes/play-calling/src/engine/tuning.ts`.
+Numbers are `DEFAULT_TUNING` in `box-score-heroes/src/engine/tuning.ts`.
 
 **The sleep meter.** 30 noise wakes the dragon (`sleepMax`). Noise: a chest opened 3, a kobold down 1, a guardian down 2, an area move 2 (Spacing, Chain Lightning, Volley, Meteor; they also pass a sleeping dragon by), the Priest's chant 4. Single-target plays are quiet. The meter doesn't drain.
 

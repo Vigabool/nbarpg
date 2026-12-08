@@ -7,4 +7,4 @@ src/rules/*.json
 tests/fixtures
 scripts/golden.json
 *.md
-prototypes/play-calling/scripts/reference.json
+box-score-heroes/scripts/reference.json

@@ -1,6 +1,6 @@
 # The Tavern Brawl: grab a chair
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** A light, funny encounter: every campaign starts in a tavern, and every pickup game is a brawl. It's a second **entry-level** encounter beside the Caravan Run, with one new rule: **loose items** on the floor (the parked **Loose ball** type). All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** A light, funny encounter: every campaign starts in a tavern, and every pickup game is a brawl. It's a second **entry-level** encounter beside the Caravan Run, with one new rule: **loose items** on the floor (the parked **Loose ball** type). All numbers are placeholders for the simulator to tune.
 
 ## The story
 

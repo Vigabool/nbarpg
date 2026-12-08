@@ -2,7 +2,7 @@ import { rules } from '../src/rules';
 
 /**
  * Tests assert exact pool, tier and combat math, so they run against fixed tier
- * thresholds (the design doc's originals) rather than whatever calibration
+ * thresholds (the original design's) rather than whatever calibration
  * last wrote to src/rules/tiers.json. Tuning the live thresholds should never
  * break the engine tests.
  */

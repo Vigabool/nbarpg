@@ -1,6 +1,6 @@
 # The Goblin Siege: reworking the Goblin Horde
 
-A design for rebuilding the Goblin Horde encounter (`prototypes/play-calling/`) almost from scratch, the way the Crypt was rebuilt around the Necromancer's transformation. Agreed with the user on Nov 30, 2026, and **built the same day** (see "As built" at the end, which wins where it differs from the design above it). The encounter keeps its `goblin-horde` id and its "Goblin Horde" name on screen.
+A design for rebuilding the Goblin Horde encounter (`box-score-heroes/`) almost from scratch, the way the Crypt was rebuilt around the Necromancer's transformation. Agreed with the user on Nov 30, 2026, and **built the same day** (see "As built" at the end, which wins where it differs from the design above it). The encounter keeps its `goblin-horde` id and its "Goblin Horde" name on screen.
 
 ## The story
 

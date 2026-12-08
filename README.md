@@ -1,21 +1,24 @@
-# NBA Fantasy RPG
+# Box Score Heroes
 
-A single-player tactical fantasy RPG where each of five heroes is powered by a real NBA player. A player's box score fills that hero's resource pool for one battle; the real opponents' performances build the monster horde. Design: [docs/design-doc.md](docs/design-doc.md).
+A fantasy basketball RPG. You sign five real NBA players under a salary cap and each one powers a hero (Warrior, Ranger, Cleric, Rogue, Wizard). Their box scores from a real week of games set how the heroes play, and each battle is a basketball game against a monster horde: a scoreboard, possessions and a playbook of set plays you call.
 
-This branch covers milestones 1–3: the data layer and calibration, the combat engine, and the playable loop (salary-cap roster → weekly hero assignment → game selection → battle → rewards).
+The game is in [`box-score-heroes/`](box-score-heroes/). For how it works and how it's tuned, start with [docs/play-calling-handoff.md](docs/play-calling-handoff.md); the design history is [docs/concept-play-calling.md](docs/concept-play-calling.md).
 
 ## Getting started
 
 ```bash
 npm install
+npm run data:build   # every data/raw/<season>.json → public/data/
+npm run dev          # the game at http://localhost:5173
+npm run build        # data:build, then the game → box-score-heroes/dist/ (page.html is the single-file artifact page)
 ```
 
-### 1. Get the season data
+## Season data
 
-**The live season** comes from the NBA's public CDN. The **Refresh season data** workflow fetches it every Monday and commits `data/raw/<season>.json`; to fetch by hand:
+**The live season** comes from the NBA's public CDN. The **Refresh season data** workflow fetches it every Monday, commits `data/raw/<season>.json` to `main` and builds the game to check it. To fetch by hand:
 
 ```bash
-npx tsx scripts/fetch-cdn.ts            # the current season's finished games → data/raw/2026-27.json
+npx tsx scripts/fetch-cdn.ts   # the current season's finished games → data/raw/2026-27.json
 ```
 
 **A finished season** comes from stats.nba.com, which blocks most cloud servers, so it's downloaded on your own computer and committed:
@@ -24,55 +27,35 @@ npx tsx scripts/fetch-cdn.ts            # the current season's finished games �
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r scripts/requirements.txt
 python3 scripts/fetch_gamelogs.py --season 2025-26
-git add data/raw/2025-26.json && git commit -m "Add 2025-26 game logs"
 ```
 
-### 2. Build, calibrate, play
+`npm run data:calibrate` sets the tier thresholds from a season (`-- --apply` writes `src/rules/tiers.json`). No real data? `npm run data:synthetic && npm run data:build -- --raw data/synthetic/2025-26.json` builds an obviously fake season.
+
+## Checks
 
 ```bash
-npm run data:build        # every data/raw/<season>.json → public/data/ (what the app loads), plus seasons.json
-npm run data:calibrate    # writes docs/calibration-2025-26.md; add -- --apply to update tier thresholds
-npm run data:simulate     # auto-plays battles and reports win rate, battle length, pool sizes
-npm run dev               # http://localhost:5173
+npx tsc -b && npx tsc -p box-score-heroes/tsconfig.json   # type-check the shared code and the game
+npm test                                                  # the shared tests and the game's (vitest)
+npm run check:game                                        # the reference run: play must not change unless meant to
+npm run check:random                                      # random play: no crash or endless game
+npm run format:check
 ```
 
-No real data yet? `npm run data:synthetic && npm run data:build -- --raw data/synthetic/2025-26.json` builds an obviously fake season so you can click around. The app shows a banner whenever it's running on synthetic data, and calibration refuses to `--apply` from it.
-
-### Publishing a test build
-
-`npm run build:artifact` builds `dist-artifact/` (fixed file names, page body only) for publishing as a private claude.ai artifact. It runs on whatever `public/data/` holds, so run `npm run data:build` first.
-
-### Tests
-
-```bash
-npm test          # engine tests (vitest)
-npm run build     # type-check + production build
-```
+CI runs them all on every push.
 
 ## Project layout
 
 | Path | What's there |
 | --- | --- |
-| `src/rules/*.json` | **All tunable rules**: tiers and pools, classes and abilities, monsters, horde and mirrors, salaries, PP values, calibration settings. Tuning is a data edit. |
-| `src/rules/index.ts` | Types for the rule files. |
-| `src/data/` | Season data types, raw-log ingestion, and the compact file format. |
-| `src/engine/` | Pure game logic: `rating` (Rating → tier → pool, salaries, gear), `horde` (mirrors, Warlord, goblins, waves), `combat` (deterministic battle state machine), `rewards`, `calibration`, `autoplay` (baseline bot). |
-| `src/engine/encounters/` | Each encounter's rules as mechanics that plug into combat's hooks (see [Adding an encounter](docs/adding-an-encounter.md)). |
-| `src/app/` | Save-game state and the storage boundary (localStorage now, accounts later). |
-| `src/ui/` | React screens. |
-| `scripts/` | Data fetch (Python), build, calibration and simulation. |
-| `tests/` | Engine tests and the synthetic season fixture. |
-
-Ability effects are composed from a small set of primitives (`damage`, `poison`, `heal`, `taunt`, `summon`, …) declared in `classes.json`, so new abilities and talent tweaks mostly need no code.
+| `box-score-heroes/` | The game: `src/` (engine, encounters, screens, setup), its scripts and simulators, tests and build. |
+| `src/rules/*.json` | Shared rules data: tiers and pools, salaries, classes, monsters, horde, traits, encounters. |
+| `src/data/` | Season data types, raw-log ingestion, the compact file format and the form view. |
+| `src/engine/` | Ratings and salaries, the horde, calibration. |
+| `src/app/autoDraft.ts` | Auto Draft on the Roster screen. |
+| `scripts/` | Season data: fetching, building, calibration. |
+| `tests/` | Tests for the shared code and the synthetic season fixture. |
+| `docs/` | The handoff, the design history and the encounter concepts. |
 
 ## Playtest site
 
-Friends play the build on the `playtest` branch at https://vigabool.github.io/nbarpg/. Pushing to that branch deploys it (`.github/workflows/pages.yml`); other branches never change what testers see:
-
-```bash
-git push origin HEAD:playtest
-```
-
-The title screen shows the build (commit and date), so reports can name it.
-
-Before and after a refactor, `npm run check:golden` replays a fixed set of battles and seasons and fails if any result changes.
+Friends play the build on the `playtest` branch at https://vigabool.github.io/nbarpg/ (`.github/workflows/pages.yml`). `CLAUDE.md` has the steps to ship to it.

@@ -1,6 +1,6 @@
 # The Shadow Party: guarded by yourselves
 
-A proposed encounter for the game (`prototypes/play-calling/`), from the Dec 6, 2026 brainstorm. **Not built.** It's the most basketball-native idea on the list: **man-to-man defense**, with each hero guarded by their own shadow. All numbers are placeholders for the simulator to tune.
+A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** It's the most basketball-native idea on the list: **man-to-man defense**, with each hero guarded by their own shadow. All numbers are placeholders for the simulator to tune.
 
 ## The story
 
