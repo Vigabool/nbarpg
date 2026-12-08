@@ -1,5 +1,5 @@
 /**
- * The game's reference run: a refactor safety net, like the legacy app's check:golden.
+ * The game's reference run: a refactor safety net.
  *   npm run check:game               compare with scripts/reference.json (exits 1 on the first difference)
  *   npm run check:game -- --update   record a new reference (only after a change that is meant to change play)
  *

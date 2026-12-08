@@ -259,7 +259,7 @@ export function halftimeAdjustment(g: Game, playbook: Play[]): Adjustment {
   // The encounter's own adjustment (the Goblin Raid: all hands on the ram).
   const own = encounterDef(g.encounter).adjustment?.(g, mild);
   if (own) return own;
-  // Otherwise they dig in. (Halftime adjustments are an open question: see the backlog.)
+  // Otherwise they dig in. (Halftime adjustments are an open question: see the Action Items doc.)
   void playbook;
   return { id: 'lead', name: 'Dig in', text: `Every Champion gains Armor +1${mild ? ' in the third quarter' : ''}.` };
 }

@@ -4,7 +4,7 @@
  * and monsters.json, the same in every encounter); the boss and the roles' scale are the encounter's (its content's
  * `horde`). The minions and the objective come from the encounter's own rules in the game, not from here.
  *
- * It follows the legacy app's buildHorde (src/engine/horde.ts) for the Champions and the boss, so the weeks it builds
+ * It follows the shared buildHorde (src/engine/horde.ts) for the Champions and the boss, so the weeks it builds
  * are the same.
  */
 import type { BoxLine, SeasonData } from '../../../src/data/types';

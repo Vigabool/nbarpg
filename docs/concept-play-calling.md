@@ -2,7 +2,7 @@
 
 Nov 7, 2026 · @Nick
 
-**Status: exploration only.** This is a possible pivot for the battle system, written down so it can be judged and prototyped. Nothing here is built, and nothing in [design-doc.md](design-doc.md) changes because of it. If it goes ahead, it gets prototyped on paper and in a standalone simulator first (see How to test it).
+**Status: exploration only.** This is a possible pivot for the battle system, written down so it can be judged and prototyped. Nothing here is built, and nothing in the turn-based app's design doc (removed with that app on Dec 8, 2026) changes because of it. If it goes ahead, it gets prototyped on paper and in a standalone simulator first (see How to test it).
 
 ## Why
 

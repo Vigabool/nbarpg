@@ -42,7 +42,7 @@ interface Candidate {
 export interface AutoDraftOptions {
   /**
    * Extra value for a player in a class slot, on the slot score's scale (an Elite fit is 6, ×3 for the mode's classes).
-   * The play-calling game adds touches here; the legacy app passes nothing.
+   * The game adds touches here (gameDraft in box-score-heroes/src/setup/auto.ts).
    */
   value?: (cls: HeroClass, player: PlayerSummary, mode: DraftMode) => number;
   /** How much more the Offense and Defense modes weigh a fit in their own classes (default 3). */

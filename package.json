@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "dev": "vite --config box-score-heroes/vite.config.ts",
+    "build": "node box-score-heroes/build.mjs",
     "test": "vitest run",
     "typecheck": "tsc -b",
     "data:build": "tsx scripts/build-data.ts",

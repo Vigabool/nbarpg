@@ -395,10 +395,6 @@ const ideas = [
 ].map(([idea, detail, plan, status]) => ({ idea, detail, plan, status }));
 fs.writeFileSync(
   `${dir}/tracker/ideas.json`,
-  JSON.stringify(
-    { rows: ideas, meta: [{ label: 'Source', value: 'docs/backlog.md, “Play-calling prototype: ideas to come back to”, and the plan search' }] },
-    null,
-    1,
-  ),
+  JSON.stringify({ rows: ideas, meta: [{ label: 'Source', value: 'The ideas list (now the Action Items doc) and the plan search' }] }, null, 1),
 );
 console.log(JSON.stringify(rows.map((r) => [r.plan, r.smart_normal, r.smart_hard, r.expert_normal, r.top_scorer])));
