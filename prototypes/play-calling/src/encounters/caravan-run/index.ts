@@ -8,6 +8,7 @@ export const caravanRun: EncounterDef = {
   id: 'caravan-run',
   seedSalt: 270431,
   minionHp: (t) => t.wagonRaiderHp,
+  minionPoints: (t) => t.wagonRaiderPoints,
   // A fixed band in the road at tip-off (not the week's goblins); more step in every enemy turn (turn.ts).
   minionCount: (_teams, t) => t.wagonStart,
   minionsAtTipOff: true,
@@ -26,7 +27,8 @@ export const caravanRun: EncounterDef = {
   },
   // The road's legs: the Captain from tip-off, the Bruiser and the Cutpurse on the Ridge, the Firebrand at the Ford,
   // the Crossbowman at the City Gates. The Ogre steps onto the bridge at halftime.
-  quarters: (rest) => rest.forEach((e) => (e.quarter = e.quarter || { ogre: 2, cutthroat: 2, shaman: 3, sharpshooter: 4 }[e.kind as string] || 1)),
+  quarters: (rest, t) =>
+    rest.forEach((e) => (e.quarter = e.quarter || { ogre: 2, cutthroat: t.wagonCutpurseQ, shaman: 3, sharpshooter: 4 }[e.kind as string] || 1)),
   bossQuarter: 3,
   initialState: (t) => ({ wagon: { miles: 0, city: t.wagonCity, inCity: false, rolls: 0, torches: 0, stallPts: 0, fordPts: 0, torchPts: 0 } }),
   // A helper on an optional pass stands in for a missing attacker (the Captain strikes himself).

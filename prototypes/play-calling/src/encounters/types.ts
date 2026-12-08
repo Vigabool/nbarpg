@@ -56,6 +56,8 @@ export interface EncounterDef {
   minionsAtTipOff?: boolean;
   /** Fields every minion gets (the Crypt's skeletons are undead). */
   minionFields?: Partial<Enemy>;
+  /** What a minion's takedown scores (default 1). */
+  minionPoints?(t: Tuning): number;
   /** Whether a minion takes up the objective as it arrives (the Goblin Raid's ram, while it has room; the Crypt's skeletons all stand guard). */
   minionOnObjective?(g: Game, e: Enemy): boolean;
   /** Before each quarter's arrivals (`q`: the quarter): the encounter may call an enemy early. */

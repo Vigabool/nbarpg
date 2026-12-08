@@ -202,7 +202,7 @@ export function minion(id: string, tuning: Tuning, quarter: number, enc: Encount
     hp: minionHp(tuning, enc),
     damage: 3,
     armor: 0,
-    points: 1,
+    points: encounterDef(enc).minionPoints?.(tuning) ?? 1,
     boss: false,
     onObjective: false,
     quarter,
