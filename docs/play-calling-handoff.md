@@ -208,7 +208,7 @@ The rest of the brainstorm's top ten, written up the same day at the user's ask:
 - [`concept-stolen-relic.md`](concept-stolen-relic.md): the **Carry** type, a second ball. Deliveries score, steals knock it loose, and holding it stops the horde's clock.
 - [`concept-gladiator-pit.md`](concept-gladiator-pit.md): a crowd needle that starts on the horde's side (the road game); highlights swing it, and it pays whoever it favors. The Emperor's decree at halftime.
 - [`concept-until-dawn.md`](concept-until-dawn.md): vampires. Bites fill thrall pips and charm heroes; the Count hides in a masquerade; dawn at the buzzer Exposes everything.
-- [`concept-tavern-brawl.md`](concept-tavern-brawl.md): a second entry-level encounter. Loose items (the **Loose ball** type) both sides race to grab; nobody dies.
+- [`concept-tavern-brawl.md`](concept-tavern-brawl.md): a second entry-level encounter, **refined Dec 8** to follow the Caravan Run (recommended order: Practice → Caravan → Brawl → the full encounters). Items on the floor are free buffs, and **each is one of the game's own keywords** (🪑 Crit, 🍺 heal, 🔩 Pierce, 🛡️ Armor, 🍾 Disabled, 🧶 Exposed), one new item a quarter paired with the enemy it answers; Brick eyes one a possession ahead (+4 if he gets it). Grog the Bouncer's halftime Throw Out sits a hero out unless it's stopped: the encounter that makes defense a choice.
 
 Giant's Hall, already designed in `concept-play-calling.md`, wasn't written up again.
 
