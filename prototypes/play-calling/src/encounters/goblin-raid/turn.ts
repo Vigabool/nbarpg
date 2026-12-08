@@ -1,6 +1,7 @@
 /** The Goblin Raid's objective turn: the siege on the gate (charges, Sappers, the Earthquake, the ram), the pillage, and the Wolf Riders. */
 import { enemyInfo } from '../../content';
 import {
+  countdown,
   activeHeroes,
   addSplit,
   hordeHit,
@@ -108,11 +109,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
       frames.push({ game: snapshot(g), text: `${sp.name} is Disabled: no charge this turn.`, side: 'party', actor: sp.id, tag: disabledTag(sp, 'charge') });
       continue;
     }
-    if ((sp.fuse ?? 1) > 1) {
-      sp.fuse = (sp.fuse ?? 1) - 1;
-      continue;
-    }
-    sp.fuse = g.tuning.sapperReplant;
+    if (!countdown(sp, g.tuning.sapperReplant)) continue;
     const c: Enemy = {
       ...minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession)),
       kind: 'charge',
@@ -145,8 +142,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
         actor: shaman.id,
         tag: disabledTag(shaman, 'earthquake'),
       });
-    else if ((shaman.fuse ?? 1) > 1) {
-      shaman.fuse = (shaman.fuse ?? 1) - 1;
+    else if (!countdown(shaman, g.tuning.boltCharge))
       frames.push({
         game: snapshot(g),
         text: `${shaman.name} charges an Earthquake: it strikes the gate next turn unless a hit breaks the spell.`,
@@ -155,10 +151,7 @@ function siegeTurn(g: Game, ramBoost: number, frames: Frame[]) {
         target: 'gate',
         tag: { ev: 'quake-charge', who: shaman.name },
       });
-    } else {
-      shaman.fuse = g.tuning.boltCharge;
-      hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true, { by: 'earthquake' });
-    }
+    else hitGate(g, boltDamage(g, shaman), frames, `🌋 ${shaman.name} · Earthquake strikes the gate for {d}`, 0, true, { by: 'earthquake' });
   }
   if (gateOf(g).breached) return;
   const p = pushing(g);
