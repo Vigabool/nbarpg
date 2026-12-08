@@ -105,9 +105,9 @@ export function Scoreboard(props: {
 /** Advertised once the horde is down to its last couple of enemies: clear them all for the bonus. */
 
 /** The objectives panel above the court: the encounter's own (the Goblin Raid's gate, the Crypt's ritual, the Lair's dragon). */
-export function Objectives(props: { game: Game }) {
+export function Objectives(props: { game: Game; setGame?: (g: Game) => void }) {
   const Own = encounterUI(props.game.encounter)?.Objectives;
-  return Own ? <Own game={props.game} /> : null;
+  return Own ? <Own game={props.game} setGame={props.setGame} /> : null;
 }
 
 /** A scoring row that isn't the called play: your defense can't stop it (the objective, the toll, the Wail…). */

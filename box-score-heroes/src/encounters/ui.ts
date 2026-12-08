@@ -6,6 +6,7 @@ import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { Sim } from '../build';
 import type { CallRow, HordeLine } from '../board';
 import { caravanUI } from './caravan-run/ui';
+import { brawlUI } from './tavern-brawl/ui';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
@@ -39,7 +40,7 @@ export interface EncounterUI {
   /** The plan screen's objectives (the tiles that open a paragraph each). */
   Plan?: (props: { game: Game; open: string | null; toggle: (id: string) => void }) => ReactNode;
   /** The objectives panel above the court. */
-  Objectives?: (props: { game: Game }) => ReactNode;
+  Objectives?: (props: { game: Game; setGame?: (g: Game) => void }) => ReactNode;
   /** The builder's notes on what a play does here (`after` is the game once it has run). */
   builderNotes?: (g: Game, after: Game, primary: string | undefined, ctx: { fin: boolean; guided: boolean }) => { t: string; ok: boolean }[];
   /** The board's rows for the encounter's own actions, taken from the projected horde turn before the shared rows. */
@@ -124,5 +125,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI, 'caravan-run': caravanUI };
+const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI, 'caravan-run': caravanUI, 'tavern-brawl': brawlUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

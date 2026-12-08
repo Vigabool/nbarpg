@@ -6,6 +6,7 @@ import { crypt } from './crypt';
 import { dragonLair } from './dragon-lair';
 import { goblinRaid } from './goblin-raid';
 import { caravanRun } from './caravan-run';
+import { tavernBrawl } from './tavern-brawl';
 import type { EncounterDef } from './types';
 
 export type { EncounterDef, TurnCtx } from './types';
@@ -13,7 +14,7 @@ export type { EncounterDef, TurnCtx } from './types';
 let defs: Record<Encounter, EncounterDef> | undefined;
 
 export function encounterDef(id: Encounter): EncounterDef {
-  defs ??= { 'goblin-raid': goblinRaid, crypt, 'dragon-lair': dragonLair, 'caravan-run': caravanRun };
+  defs ??= { 'goblin-raid': goblinRaid, crypt, 'dragon-lair': dragonLair, 'caravan-run': caravanRun, 'tavern-brawl': tavernBrawl };
   return defs[id];
 }
 

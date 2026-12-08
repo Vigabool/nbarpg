@@ -11,6 +11,7 @@ export function playAvailable(g: Game, play: Play): { ok: boolean; why?: string 
     const h = g.heroes[c];
     if (h.benched > 0 || h.hp <= 0) return { ok: false, why: `${CLASS_INFO[c].name} is on the bench` };
     if (h.swallowed) return { ok: false, why: `${CLASS_INFO[c].name} is inside the Gorger` };
+    if (h.outside) return { ok: false, why: `${CLASS_INFO[c].name} was thrown out: back next possession` };
     if (h.touches < n) return { ok: false, why: `${CLASS_INFO[c].name} is out of touches` };
   }
   for (const s of play.steps) {

@@ -306,6 +306,7 @@ export function App() {
           finishPlayback={finishPlayback}
           runBuild={runBuild}
           hold={hold}
+          setGame={setGame}
         />
       )}
       {screen === 'halftime' && adjustment && (

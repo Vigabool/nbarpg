@@ -5,7 +5,8 @@
  * encounter adds its tuning.ts here, once in each.
  */
 import { CARAVAN_TUNING, type CaravanTuning } from './caravan-run/tuning';
+import { BRAWL_TUNING, type BrawlTuning } from './tavern-brawl/tuning';
 
-export type EncounterTuning = CaravanTuning;
+export interface EncounterTuning extends CaravanTuning, BrawlTuning {}
 
-export const ENCOUNTER_TUNING: EncounterTuning = { ...CARAVAN_TUNING };
+export const ENCOUNTER_TUNING: EncounterTuning = { ...CARAVAN_TUNING, ...BRAWL_TUNING };

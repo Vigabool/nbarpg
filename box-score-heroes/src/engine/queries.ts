@@ -7,7 +7,7 @@ import { quarterOf, type Adjustment, type Enemy, type Game } from './state';
 /** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
 export const shortName = (e: Enemy) => short(e.name);
 export const onField = (g: Game) => g.enemies.filter((e) => e.arrived && e.hp > 0);
-export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed);
+export const activeHeroes = (g: Game) => CLASSES.map((c) => g.heroes[c]).filter((h) => h.benched === 0 && h.hp > 0 && !h.swallowed && !h.outside);
 export const isChampion = (e: Enemy) => e.kind !== 'minion' && !isObject(e);
 
 const adjusting = (g: Game, id: Adjustment['id']) => g.adjustment?.id === id && (g.difficulty === 'hard' || quarterOf(g.possession) === 3);

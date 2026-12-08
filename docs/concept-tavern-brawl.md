@@ -143,6 +143,22 @@ The first draft had six item effects each with a horde version, a horde grab eve
 - **More difficulty must leave an average night recoverable.** Items help a cold night most (a free Crit on a cold Ranger), which is the point: check that a cold Wizard wins on Normal.
 - **Don't let the floor become the whole game.** If the bots win by item use alone, cut `itemDrop` or the floor's size, not the effects: the effects are the lesson.
 
+## As built (Dec 8, on `claude/modest-thompson-s2wuqz`)
+
+Built from this doc in `box-score-heroes/src/encounters/tavern-brawl/` (rules, turn, bot, content, tags, tuning, ui), with its settings in their own group (`brawl…`). Where the build differs from the design above, and why:
+
+- **Brick eyes the item for whoever swings in the horde's call**, not always Brick: Brick was down on P1 in most games, so the race never happened. The eyer is the first hitter of the called play; he eyes the Chair if it's on the floor, else the newest item, and grabs it next turn (+4 to his hit) if you leave it.
+- **Haymaker aims at your most hurt hero**, not your last finisher: Spacing gives the finisher Dodge, so a Haymaker on him always missed.
+- **Throw Out is Sure** (it ignores Dodge) and scores 4 (Hard 5); a stop still cancels it, and Armor on the hero it aims at adds to the stop chance as usual. The thrown hero sits out the next possession and walks back in.
+- **Knives arrives in Q2**, and **rivals come back once**: a rival taken down is out cold for 2 possessions, then gets back up at half HP and worth half its points. Without that, P3–P6 had no horde striker at all.
+- **Brawlers cap at 5** (the doc said 4); brawlers step in 3 at tip-off, then 2 a turn.
+- **The floor is a row of buttons** on the board's objectives panel: tap one to choose what your finisher grabs (tap it again for none). By default the finisher takes the lid when Throw Out is called, the eyed item while its eyer stands, the Mug when a hero is under half HP, otherwise the Chair (or Poker against Armor).
+- Taking Grog down stops new brawlers stepping in; taking every enemy down is "closing time" (the destroy-the-horde ending).
+
+**Numbers** (smart bot, 32 built rosters, Normal / Hard): +24.2 / +9.4, close 31% (the Caravan Run: +25.6 / +10.6, 21%). Cold star +16.0 / +0.7 (Caravan +14.6 / −0.7); player bot +36.0 / +26.2 (Caravan +43.6 / +30.4). So it's a touch harder than the Caravan, as meant for the second game. The tuning path: first build +32.8 / +24.3 (19 of 32 boards cleared, 2% close); comebacks at half points +27.6 / +14.0; then brawlers to 5 and Throw Out to 4 / 5. `scripts/brawl-stats.ts` prints where the horde's points come from (damages, the Ballad, Throw Out, hits), throws, grabs, Grog's fall and items used.
+
+**To watch in playtests:** the rivals almost never grab an item in the bots' games (Coach's Call takes the eyed one), so whether a player lets one go is the open question; Grog falls around P10 in most games.
+
 ## Simulator and bots
 
 - **The bots value items in `project`:** an item is a free buff on the play being projected, plus Brick's +4 denied when it's the eyed one. Coach's Call picks the item the same way and the builder's preview says why.

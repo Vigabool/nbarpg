@@ -47,6 +47,8 @@ export function GameScreen(props: {
   finishPlayback: () => void;
   runBuild: () => void;
   hold: () => void;
+  /** A choice on the board before the play (the Tavern Brawl's item): the game with it made. */
+  setGame: (g: Game) => void;
 }) {
   const {
     game,
@@ -157,7 +159,7 @@ export function GameScreen(props: {
             </div>
           </div>
         )}
-        <Objectives game={shown} />
+        <Objectives game={shown} setGame={!replay && game.phase === 'party' ? props.setGame : undefined} />
         <CallBanner
           key={game.possession}
           game={shown}

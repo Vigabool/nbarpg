@@ -49,6 +49,9 @@ function heroTarget(g: Game, rule: HordePlay['target']): Cls | null {
     return d ? d[0] : lowest;
   }
   if (rule === 'wounded') return lowest;
+  // The encounter's own target rules (the Tavern Brawl: the hero who finished your last play).
+  const own = encounterDef(g.encounter).heroTarget?.(g, rule, hs);
+  if (own) return own;
   // The Goblin Raid, second half: Storm the Walls goes after the hero who has scored the most.
   const star = huntStarOf(g);
   if (rule === 'lowest' && star) return star;
@@ -161,7 +164,7 @@ export function defenseRoll(g: Game): number {
 // ---------- The enemy turn ----------
 
 /** A horde hit held to nothing: counts the stop, credits its defenders, and sets up a fast break. */
-function recordStop(g: Game, by: Cls[]) {
+export function recordStop(g: Game, by: Cls[]) {
   g.stats.party.stops += 1;
   for (const c of by) g.stats.heroes[c].stops += 1;
   g.stopsThisTurn = (g.stopsThisTurn ?? 0) + 1;
@@ -434,6 +437,11 @@ export function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: F
           });
           break;
         }
+        case 'throw':
+          // The encounter's own step (the Tavern Brawl's Throw Out).
+          enc.hordeStep?.(g, s.kind, actor, call!, frames);
+          bonus = 0;
+          break;
         case 'hit': {
           let extra = 0;
           const target = call!.target ?? heroTarget(g, 'lowest');

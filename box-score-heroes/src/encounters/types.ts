@@ -1,6 +1,6 @@
 // What an encounter is, for the engine: the hooks it calls at fixed points of the game.
 import type { BotPath, Cls, Encounter, EnemyInfo, EnemyKind, HordePlay, Move, Plan } from '../content';
-import type { Adjustment, Defense, Enemy, Frame, Game, Tuning } from '../engine';
+import type { Adjustment, Defense, Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { TagOf } from '../events';
 import type { PickWeights } from '../setup/picks';
 import type { WeekData } from '../week';
@@ -113,6 +113,8 @@ export interface EncounterDef {
   afterScoredStep?(g: Game, m: Move, deals: boolean): void;
   /** After a scoring step's takedowns. `provoked`: a hit's afterHit returned true (the Goblin Raid's toll). */
   afterStep?(g: Game, frames: Frame[], step: { by: Cls; fin: boolean; provoked: boolean }): void;
+  /** The finisher shoots (in previews too): a buff the encounter adds to it, and its words (the Tavern Brawl's items). */
+  onShot?(g: Game, cls: Cls, parts: string[], shot: { crit: boolean; pierce: boolean }): Partial<{ crit: boolean; pierce: boolean; sure: boolean }> | void;
   /** The hero who finished the play. */
   onFinisher?(g: Game, cls: Cls): void;
   /** A takedown the encounter turns into something else (the Crypt's bone piles): does it, and returns true to stop there. */
@@ -144,6 +146,10 @@ export interface EncounterDef {
   commandHitOnly?: boolean;
   /** A Command the encounter holds back (the Goblin Raid: the Chieftain on the turns he Rallies). */
   commandHeld?(g: Game, actor: Enemy): boolean;
+  /** A horde play's target by a rule of the encounter's own ('finisher'), among the heroes it can aim at; undefined: the default. */
+  heroTarget?(g: Game, rule: HordePlay['target'], heroes: { cls: Cls }[]): Cls | undefined;
+  /** A step kind of the encounter's own in the horde's play (the Tavern Brawl's Throw Out). */
+  hordeStep?(g: Game, kind: HordePlay['steps'][number]['kind'], actor: Enemy, call: HordeCall, frames: Frame[]): void;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
   /**
