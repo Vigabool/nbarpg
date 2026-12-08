@@ -126,7 +126,7 @@ export function PlanScreen(props: {
                     <strong>{short(e.name)}</strong>
                     <span className="small muted">
                       {e.player ? `${lastName(e.player)} · ` : ''}
-                      {e.quarter > 4 ? 'Halftime' : `Q${e.quarter}`}
+                      {encounterUI(g.encounter)?.arrives?.(g, e) ?? (e.quarter > 4 ? 'Halftime' : `Q${e.quarter}`)}
                     </span>
                   </button>
                 ))}
@@ -147,7 +147,9 @@ export function PlanScreen(props: {
                   </strong>
                   <span className="small muted">
                     {openChamp.player ? `${openChamp.player} (${openChamp.team}) · mirrors your ${enemyInfo(openChamp.kind, g.encounter).mirrors} · ` : ''}
-                    arrives in Q{openChamp.quarter}
+                    {encounterUI(g.encounter)?.arrives?.(g, openChamp)
+                      ? `arrives on ${encounterUI(g.encounter)?.arrives?.(g, openChamp)}`
+                      : `arrives in Q${openChamp.quarter}`}
                   </span>
                   <span className="small num">
                     {openChamp.maxHp} HP · hits for {openChamp.damage} · worth {openChamp.points} pts

@@ -34,6 +34,8 @@ export interface EncounterUI {
   firsts?: First[];
   /** The plan screen's scouting report: three lines on how they score, how you stop it, and what to watch for. */
   scouting?: (g: Game, practice?: boolean) => [string, string][];
+  /** When a champion arrives, if not at the start of its quarter (the Caravan Run's Axe Thrower: "P2"). */
+  arrives?: (g: Game, e: Enemy) => string | undefined;
   /** The plan screen's objectives (the tiles that open a paragraph each). */
   Plan?: (props: { game: Game; open: string | null; toggle: (id: string) => void }) => ReactNode;
   /** The objectives panel above the court. */

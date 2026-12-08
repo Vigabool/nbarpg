@@ -25,7 +25,7 @@ export const CARAVAN_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Axe Thrower',
     icon: '🪓',
     mirrors: 'steals leader',
-    job: 'A skirmisher from the treeline, there from tip-off: the second striker in the horde’s ambush, so the Captain’s fall doesn’t end it.',
+    job: 'A skirmisher from the treeline who joins on the second possession: the second striker in the horde’s ambush, so the Captain’s fall doesn’t end it.',
   },
   ogre: {
     name: 'Bruiser',
@@ -37,7 +37,7 @@ export const CARAVAN_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Firebrand',
     icon: '🔥',
     mirrors: 'assists leader',
-    job: 'Arrives at the Ford (Q3). Torch: he lights a torch, and on the next enemy turn throws it at the wagon, rolling it back a mile and scoring 3, unless any damage hits him first. Then he lights another. Disabled, he doesn’t light one.',
+    job: 'Arrives at the Ford (Q3) with his torch lit. Torch: a lit torch is thrown at the wagon on the enemy turn, rolling it back a mile and scoring 3, unless a solid hit (4 or more) lands on him first; a light splash doesn’t knock it away. Then he lights another. Disabled, he doesn’t throw or light one.',
   },
   sharpshooter: {
     name: 'Crossbowman',

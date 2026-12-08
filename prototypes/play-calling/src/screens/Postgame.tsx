@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { CLASS_INFO, CLASSES, minionWord, type Cls, type Play } from '../content';
 import { type Adjustment, type Game } from '../engine';
 import { encounterUI } from '../encounters/ui';
+import { destroyedText } from '../encounters';
 import { detailText, recapText, type LogEntry, type LogMeta } from '../log';
 import { chainText, lastName } from './shared';
 import { PLAYTEST } from '../save';
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Halftime and the final screen, with the box score and the game's log.
 
@@ -322,7 +325,7 @@ export function Final(props: {
   return (
     <div className="wrap">
       <span className="eyebrow">
-        {g.mercy ? `Final · the horde is destroyed after ${g.possession} of 12` : (encounterUI(g.encounter)?.finalEyebrow?.(g) ?? 'Final')}
+        {g.mercy ? `Final · ${destroyedText(g.encounter).what} after ${g.possession} of 12` : (encounterUI(g.encounter)?.finalEyebrow?.(g) ?? 'Final')}
       </span>
       <div className="final-score">
         {g.score.party}–{g.score.horde}
@@ -334,8 +337,8 @@ export function Final(props: {
       </h2>
       {g.mercy && (
         <p>
-          The horde is destroyed: no one left and no one coming. +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, at least one), and the
-          game ends there.
+          {cap(destroyedText(g.encounter).what)}: {destroyedText(g.encounter).why}. +{g.clearBonus ?? 0} ({g.tuning.clearBonus} for each possession left, at
+          least one), and the game ends there.
         </p>
       )}
       {OwnEnd && <OwnEnd game={g} />}

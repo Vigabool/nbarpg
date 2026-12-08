@@ -25,8 +25,8 @@ export interface CaravanTuning {
   wagonRaiderHp: number;
   /** What a raider's takedown scores (the wagon's roll is the payoff for clearing them). */
   wagonRaiderPoints: number;
-  /** The Axe Thrower's quarter (the steals leader): the Captain's second striker. */
-  wagonAxeQ: number;
+  /** The possession the Axe Thrower (the steals leader, the Captain's second striker) arrives on (1: tip-off; at most 4). */
+  wagonAxeP: number;
   /** The most raiders the road holds: no more step in (or answer the whistle) while it's full. */
   wagonRoadCap: number;
   /** The Bandit Captain whistles up a raider every this many enemy turns (0 = never). */
@@ -37,6 +37,10 @@ export interface CaravanTuning {
   wagonTorchEvery: number;
   wagonTorchBack: number;
   wagonTorchPoints: number;
+  /** The Firebrand arrives with his torch lit (1) or lights it on his first turn (0). */
+  wagonTorchLit: number;
+  /** The least damage in one hit that knocks a lit torch away (1: any hit, a splash too). */
+  wagonTorchKnock: number;
 }
 
 export const CARAVAN_TUNING: CaravanTuning = {
@@ -55,11 +59,13 @@ export const CARAVAN_TUNING: CaravanTuning = {
   wagonStepQ4: 2,
   wagonRaiderHp: 9,
   wagonRaiderPoints: 1,
-  wagonAxeQ: 1,
+  wagonAxeP: 2,
   wagonRoadCap: 4,
   wagonWhistle: 2,
   wagonBruiserArmor: 1,
   wagonTorchEvery: 2,
   wagonTorchBack: 1,
   wagonTorchPoints: 3,
+  wagonTorchLit: 1,
+  wagonTorchKnock: 4,
 };

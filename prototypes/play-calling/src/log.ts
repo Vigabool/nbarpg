@@ -3,6 +3,7 @@
 // the detail is every beat, for tuning.
 import { tagWords } from './encounters/tags';
 import { encounterUI } from './encounters/ui';
+import { destroyedText } from './encounters';
 import { CLASS_INFO, encounterWords, enemyInfo, type Encounter } from './content';
 import type { Frame, Game } from './engine';
 import { splitOf, type PointSplit, type Tag } from './events';
@@ -65,7 +66,7 @@ const avgSecs = (log: LogEntry[]) => {
 const status = (m: LogMeta) =>
   m.final
     ? m.game.mercy
-      ? `final (the horde is destroyed after ${m.game.possession} of 12)`
+      ? `final (${destroyedText(m.game.encounter).what} after ${m.game.possession} of 12)`
       : (encounterUI(m.game.encounter)?.finalStatus?.(m.game) ?? 'final')
     : `after ${m.game.possession} of 12`;
 
@@ -266,7 +267,7 @@ export function recapText(log: LogEntry[], m: LogMeta): string {
   const [p, h] = sources(splitOfLog(log), g);
   out.push(
     '',
-    `${m.final ? 'FINAL' : 'SO FAR'}  Heroes ${g.score.party}, Horde ${g.score.horde}${g.mercy ? ` (the horde is destroyed: +${g.clearBonus ?? 0})` : ''}`,
+    `${m.final ? 'FINAL' : 'SO FAR'}  Heroes ${g.score.party}, Horde ${g.score.horde}${g.mercy ? ` (${destroyedText(g.encounter).what}: +${g.clearBonus ?? 0})` : ''}`,
     `  Heroes: ${p}`,
     `  Horde: ${h}`,
     `  Stops: ${calls.filter((c) => c.stopped).length} of ${calls.length} called plays (${calls.reduce((s, c) => s + c.chance, 0).toFixed(1)} expected)`,

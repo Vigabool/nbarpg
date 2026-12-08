@@ -57,7 +57,10 @@ function caravanNotes(g: Game, after: Game): { t: string; ok: boolean }[] {
   const f2 = f && after.enemies.find((x) => x.id === f.id);
   if (f && torchLit(f) && f2 && (f2.hp <= 0 || f2.fuse !== 1)) notes.push({ t: 'Knocks the Firebrand’s torch away: the wagon doesn’t burn.', ok: true });
   else if (f && torchLit(f))
-    notes.push({ t: `The Firebrand’s torch is lit: it hits the wagon (+${g.tuning.wagonTorchPoints}) unless any hit lands on him.`, ok: false });
+    notes.push({
+      t: `The Firebrand’s torch is lit: it hits the wagon (+${g.tuning.wagonTorchPoints}) unless a hit of ${g.tuning.wagonTorchKnock}+ lands on him.`,
+      ok: false,
+    });
   const c = captain(g);
   if (c && gone(c)) notes.push({ t: 'Takes down the Bandit Captain: no more whistling up raiders.', ok: true });
   return notes;
@@ -77,7 +80,7 @@ function CaravanPlan(props: { game: Game; open: string | null; toggle: (id: stri
   const text: Record<string, string> = {
     wagon: `The merchant’s wagon has ${t.wagonCity} miles to go to the city. After each of your plays, if no raider stands in the road and the Ogre isn’t on the bridge, it rolls ${t.wagonSpeed} mile: +${t.wagonMilePoints}. Reaching the city scores +${t.wagonArrival} more, and from then on the raiders can’t stall it. The road has four legs, one a quarter: the Open Road, the Ridge, the Ford and the City Gates.`,
     raiders: `${t.wagonStart} raiders stand in the road at tip-off, and more step in every enemy turn: ${t.wagonStepQ1}, ${t.wagonStepQ2}, ${t.wagonStepQ3} and ${t.wagonStepQ4} a turn on the four legs, up to ${t.wagonRoadCap} in the road at once, ${t.wagonRaiderHp} HP each. Each one in the road at the end of the horde’s turn scores ${t.wagonStall}${g.difficulty === 'hard' ? ` (+1 for every ${t.wagonHardStall} on Hard)` : ''}. The Bandit Captain whistles up one more every ${t.wagonWhistle} turns: take him down to stop it. On the Ridge the Bruiser Taunts: single-target hits must go to him.`,
-    torch: `The Firebrand arrives at the Ford (Q3). He lights a torch on one turn and throws it at the wagon the next: +${t.wagonTorchPoints}, and the wagon rolls back ${t.wagonTorchBack} mile. Any hit on him while it’s lit knocks it away, and he has to light another.`,
+    torch: `The Firebrand arrives at the Ford (Q3) with his torch ${t.wagonTorchLit ? 'already lit' : 'unlit'}. A lit torch is thrown at the wagon on the enemy turn: +${t.wagonTorchPoints}, and the wagon rolls back ${t.wagonTorchBack} mile; then he lights another, to throw the turn after. A hit of ${t.wagonTorchKnock} or more on him while it’s lit knocks it away (a light splash doesn’t), and he has to light another.`,
     ogre: `At halftime the Ogre steps onto the bridge at the Ford. While he stands, the wagon can’t roll however clear the road is, and he scores ${g.difficulty === 'hard' ? t.wagonHardFord : t.wagonFord} a turn for holding it. He also hits hard in the bandits’ play. Take him down and the road opens.`,
   };
   return (
@@ -128,7 +131,11 @@ function CaravanObjectives(props: { game: Game }) {
         </span>
         {!w.inCity && <span>📍 {legOf(g)[0].toUpperCase() + legOf(g).slice(1)}</span>}
         {f && !w.inCity && !f.disabled && (
-          <span>{torchLit(f) ? `🔥 The torch is lit: any hit on the Firebrand knocks it away` : '🔥 The Firebrand lights a torch this turn'}</span>
+          <span>
+            {torchLit(f)
+              ? `🔥 The torch is lit: a hit of ${g.tuning.wagonTorchKnock}+ on the Firebrand knocks it away`
+              : '🔥 The Firebrand lights a torch this turn'}
+          </span>
         )}
       </div>
     </div>
@@ -217,7 +224,7 @@ function caravanRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Hor
       effect: !thrown,
       detail: [
         ...torch.map((x) => x.t),
-        `The Firebrand lights a torch one turn and throws it at the wagon the next: +${g.tuning.wagonTorchPoints}, and the wagon rolls back ${g.tuning.wagonTorchBack} mile. Any hit on him while it’s lit knocks it away (a splash counts).`,
+        `The Firebrand lights a torch one turn and throws it at the wagon the next: +${g.tuning.wagonTorchPoints}, and the wagon rolls back ${g.tuning.wagonTorchBack} mile. A hit of ${g.tuning.wagonTorchKnock} or more on him while it’s lit knocks it away (a light splash doesn’t).`,
       ],
     });
   }
@@ -243,7 +250,7 @@ const caravanScoring = (t: Tuning): [string, string][] => [
   [`+${t.wagonFord} a turn while the Ogre holds the bridge`, 'From halftime the Ogre blocks the Ford: the wagon can’t roll until he falls.'],
   [
     `+${t.wagonTorchPoints} for the Torch`,
-    `The Firebrand lights a torch, then throws it the next turn: the wagon rolls back ${t.wagonTorchBack} mile. A hit on him knocks it away.`,
+    `The Firebrand lights a torch, then throws it the next turn: the wagon rolls back ${t.wagonTorchBack} mile. A hit of ${t.wagonTorchKnock}+ on him knocks it away.`,
   ],
 ];
 
@@ -291,7 +298,8 @@ export const caravanUI: EncounterUI = {
       id: 'torch',
       title: '🔥 A lit torch',
       when: (g) => !!firebrand(g) && torchLit(firebrand(g)),
-      text: (g) => `The Firebrand throws it at the wagon this enemy turn (+${g.tuning.wagonTorchPoints}, and it rolls back) unless any hit lands on him first.`,
+      text: (g) =>
+        `The Firebrand throws it at the wagon this enemy turn (+${g.tuning.wagonTorchPoints}, and it rolls back) unless a hit of ${g.tuning.wagonTorchKnock} or more lands on him first.`,
     },
     {
       id: 'ford',
@@ -302,6 +310,7 @@ export const caravanUI: EncounterUI = {
   ],
   scouting: caravanScouting,
   Plan: CaravanPlan,
+  arrives: (g, e) => (e.kind === 'cutthroat' && g.tuning.wagonAxeP > 1 && g.possession < g.tuning.wagonAxeP - 1 ? `P${g.tuning.wagonAxeP}` : undefined),
   Objectives: CaravanObjectives,
   builderNotes: caravanNotes,
   callRows: caravanRows,
@@ -351,6 +360,8 @@ export const caravanUI: EncounterUI = {
     { k: 'wagonRoadCap', label: 'Raiders the road holds', step: 1 },
     { k: 'wagonTorchPoints', label: 'Torch points', step: 1 },
     { k: 'wagonWhistle', label: 'Whistle every', step: 1 },
+    { k: 'wagonAxeP', label: 'Axe Thrower arrives on P', step: 1 },
+    { k: 'wagonTorchKnock', label: 'Hit that knocks the torch away', step: 1 },
   ],
   rules: {
     armor: 'the Bruiser has 1',
@@ -358,6 +369,6 @@ export const caravanUI: EncounterUI = {
     defenses: 'On the Caravan Run: the Bruiser’s Taunt (single-target hits must go to him, unless Guided).',
     unstoppable: 'the raiders’ stall, the Ogre’s hold on the bridge and the Torch',
     objective: 'the stall on the Caravan Run',
-    hard: 'on the Caravan Run, every 3 raiders in the road score 1 more, and the Ogre’s hold scores 5',
+    hard: 'on the Caravan Run, every 3 raiders in the road score 1 more, and the Ogre’s hold scores 6 a turn instead of 5',
   },
 };

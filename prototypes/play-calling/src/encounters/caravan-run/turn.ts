@@ -98,7 +98,7 @@ export function caravanTurn(g: Game, frames: Frame[]) {
     if (!countdown(f, g.tuning.wagonTorchEvery))
       frames.push({
         game: snapshot(g),
-        text: `${f.name} lights a torch: he throws it at the wagon next turn unless any hit knocks it away.`,
+        text: `${f.name} lights a torch: he throws it at the wagon next turn unless a hit of ${g.tuning.wagonTorchKnock} or more knocks it away.`,
         side: 'horde',
         actor: f.id,
         target: 'gate',
