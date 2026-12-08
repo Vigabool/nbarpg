@@ -1,6 +1,6 @@
 # The Caravan Run: get the wagon to the city
 
-A proposed encounter for the game (`prototypes/play-calling/`). **Not built.** It's **the first encounter a new player meets after Practice** (the Goblin Skirmish): few rules, one clear objective that pays the party, and one new idea a quarter. First written Dec 6, 2026; rewritten Dec 8 around the user's picks: **the rolling wagon** (a progress track the party fills) and **the Ogre at the Ford** (a halftime boss who blocks the road instead of commanding the horde). All numbers are placeholders for the simulator to tune.
+An encounter in the game (`prototypes/play-calling/`). **Built Dec 8, 2026 and on `main`** (see "As built"). It's **the first encounter a new player meets after Practice** (the Goblin Skirmish): few rules, one clear objective that pays the party, and one new idea a quarter. First written Dec 6, 2026; rewritten Dec 8 around the user's picks: **the rolling wagon** (a progress track the party fills) and **the Ogre at the Ford** (a halftime boss who blocks the road instead of commanding the horde). All numbers are placeholders for the simulator to tune.
 
 ## The story
 
@@ -121,9 +121,9 @@ From the Action Items doc's first two sections, which wait on the next new encou
 | **Step 4e: its own tuning group and enemy types** | `tuning.caravan.*`, and its own kinds (raider, captain, bruiser, ogre, firebrand, crossbowman) rather than renamed goblins. Avoid "toll" in its words: the Raid's Troll already has one. |
 | **`isObject` is a list of kinds** (`engine/queries.ts`) | Not needed as designed: the wagon is a panel, not an enemy card. Do it first if a variant adds a barricade or any other object on the board. |
 
-## As built (first draft, Dec 8, branch `claude/epic-galileo-c43aee`)
+## As built (Dec 8, merged to `main`)
 
-The draft is in `prototypes/play-calling/src/encounters/caravan-run/`. Its preview build is https://claude.ai/artifact/6P98FSmFKmHcraC3Q58fyx (a separate artifact; the game's isn't republished from the branch). Where it differs from the design above:
+The draft is in `prototypes/play-calling/src/encounters/caravan-run/`. It was built on branch `claude/epic-galileo-c43aee` and played from a preview build (https://claude.ai/artifact/6P98FSmFKmHcraC3Q58fyx) before it merged; it's in the game now. Where it differs from the design above:
 
 - **Raiders step in every turn instead of coming in waves.** With waves at the quarter starts, one Fireball cleared each wave before it ever scored: the first run ended 85–12 (+66 Normal on the built rosters). Now 3 stand in the road at tip-off, and every enemy turn **2, 2, 2, 2** more step in on the four legs (`wagonStepQ1`–`Q4`), plus one at the Captain's whistle every other turn. They step in **before** the stall, so they score at once; to roll the wagon you clear them on your next play.
 - **The road holds at most 4 raiders** (`wagonRoadCap`). Without the cap, raiders a hero couldn't clear piled up and the stall grew every turn, so a cold Wizard was 42 points worse (−12 Normal, −34 Hard). The cap is the Goblin Raid's ram-crew cap in another form.
