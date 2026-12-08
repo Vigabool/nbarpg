@@ -24,6 +24,13 @@ playOut(g0, book, (g) => smartCall(g, book, path), {
       if (process.env.FRAMES) for (const f of r.frames) if (new RegExp(process.env.FRAMES).test(f.text)) console.log(`     · ${f.text}`);
       console.log(`P${before.possession + 1} ${r.play.id} → ${t?.name ?? r.targetId} | ${g.score.party}–${g.score.horde}`);
     }
+    const w = g.wagon;
+    if (w)
+      console.log(
+        `   mile ${w.miles}/${w.city}${w.inCity ? ' CITY' : ''} stall ${w.stallPts} ford ${w.fordPts} torch ${w.torchPts} | ${onField(g)
+          .map((e) => `${e.name}${e.fuse !== undefined ? `{${e.fuse}}` : ''} ${e.hp}`)
+          .join(', ')}`,
+      );
     const l = g.lair;
     if (l)
       console.log(

@@ -139,9 +139,9 @@ export function newGame(week: WeekData, tuning: Tuning = DEFAULT_TUNING, difficu
   // Goblins: 1 per 40 opposing points, unless the encounter counts its own (the Crypt raises fewer, tougher dead).
   const goblins = def.minionCount?.(week.teams, tuning) ?? week.teams.reduce((s, t) => s + t.goblins, 0);
   const enemies: Enemy[] = [...champs];
-  // They come in waves, one count a quarter (the encounter's `minionWaves`, or the default three), unless the encounter
-  // has them all from tip-off (the Crypt's skeletons stand guard).
-  const waves = def.minionsAtTipOff ? [goblins] : (def.minionWaves?.(goblins, tuning) ?? defaultWaves(goblins));
+  // They come in three waves, one count a quarter, unless the encounter has them all from tip-off (the Crypt's skeletons
+  // stand guard; the Caravan Run's raiders, with more stepping in every turn).
+  const waves = def.minionsAtTipOff ? [goblins] : defaultWaves(goblins);
   waves.forEach((n, q) => {
     for (let i = 0; i < n; i++) enemies.push(minion(`e${id++}`, tuning, q + 1, enc));
   });

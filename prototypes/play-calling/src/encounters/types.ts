@@ -52,8 +52,6 @@ export interface EncounterDef {
   bossQuarter?: number;
   /** How many minions the week brings (default: the teams' goblins, 1 per 40 opposing points). */
   minionCount?(teams: { pts: number; goblins: number }[], t: Tuning): number;
-  /** How many of the minions arrive each quarter, from Q1 (default: 30% at tip-off, 35% in Q2, the rest in Q3). */
-  minionWaves?(count: number, t: Tuning): number[];
   /** All the minions are there from tip-off (the Crypt's skeletons), instead of three waves. */
   minionsAtTipOff?: boolean;
   /** Fields every minion gets (the Crypt's skeletons are undead). */

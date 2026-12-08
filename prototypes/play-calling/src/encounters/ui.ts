@@ -5,6 +5,7 @@ import type { First } from '../firsts';
 import type { Enemy, Frame, Game, HordeCall, Tuning } from '../engine';
 import type { Sim } from '../build';
 import type { CallRow, HordeLine } from '../board';
+import { caravanUI } from './caravan-run/ui';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
@@ -52,6 +53,8 @@ export interface EncounterUI {
   scoringRules?: (t: Tuning) => [string, string][];
   /** Lines in the called play's row (the Goblin Raid: the Chieftain steps in himself). */
   callNotes?: (g: Game, call: HordeCall) => string[];
+  /** Your points that land at the start of the horde's turn but come from your play (the Caravan Run: the wagon rolls), for its projection. */
+  playPoints?: (frames: Frame[]) => number;
   /** The builder's notes on the play's outcome, after the turnover note (`prior`: the notes so far). */
   outcomeNotes?: (g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) => { t: string; ok: boolean }[];
   /** The possession summary's words on a takedown's points: the takedown box (default Takedown) and any bonus on top (default Bounty). */
@@ -119,5 +122,5 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI };
+const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI, 'caravan-run': caravanUI };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

@@ -195,6 +195,8 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       bonus = res.game.clearBonus;
       notes.push({ t: encounterUI(res.game.encounter)!.wonNote!(res.game)!, ok: true });
     }
+    // Your points that land as the horde's turn starts (the Caravan Run's wagon) are your play's.
+    bonus += encounterUI(g.encounter)?.playPoints?.(res.frames) ?? 0;
     const lines = res.frames
       .filter((f) => (f.phase === 'horde' || f.tag.ev === 'turnover' || isToll(f.tag)) && f.tag.ev !== 'end')
       .map((f) => ({ t: f.text, tag: f.tag, pts: f.side === 'horde' ? f.pts : undefined, side: f.side, actor: f.actor, target: f.target, game: f.game }));

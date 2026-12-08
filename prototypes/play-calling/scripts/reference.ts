@@ -409,6 +409,11 @@ if (tagProblems.length) facts.push('FAIL tags');
   const ALL: Record<Ev, true> = {
     step: true,
     takedown: true,
+    'wagon-rolls': true,
+    stalled: true,
+    'ford-hold': true,
+    torch: true,
+    'step-in': true,
     'bone-pile': true,
     scouted: true,
     'shot-clock': true,
