@@ -3,15 +3,12 @@ import tiersJson from './tiers.json';
 import poolJson from './pool.json';
 import salaryJson from './salary.json';
 import calibrationJson from './calibration.json';
-import progressionJson from './progression.json';
 import combatJson from './combat.json';
 import traitsJson from './traits.json';
 import classesJson from './classes.json';
-import summonsJson from './summons.json';
 import monstersJson from './monsters.json';
 import hordeJson from './horde.json';
 import encountersJson from './encounters.json';
-import difficultyJson from './difficulty.json';
 
 /**
  * All game rules live in the JSON files next to this one, so tuning is a data
@@ -91,7 +88,7 @@ export interface ActionDef {
   unlock?: 'signature' | 'legendary';
   /** Spells can touch intangible foes; fire (like holy) destroys restless dead for good. */
   tags?: ('spell' | 'fire')[];
-  /** Only available once the hero has bought this feat (see progression.json). */
+  /** Only available once the hero has bought this feat (the old app's Armory, now removed; the game has no feats). */
   feat?: string;
   /** Usable once per battle. */
   oncePerBattle?: boolean;
@@ -120,13 +117,6 @@ export interface ClassDef {
 }
 
 export type SummonKind = 'wolf' | 'bear';
-export interface SummonDef {
-  name: string;
-  hp: number;
-  damage: number;
-  tauntsPerRound: number;
-}
-
 export interface MonsterDef {
   name: string;
   behavior: Behavior;
@@ -158,20 +148,6 @@ export interface HordeConfig {
   /** Champions that always join a specific wave (1-based), e.g. the Shaman in wave 1. */
   championWave?: Partial<Record<ChampionKind, number>>;
   turnoversPerFumble: number;
-}
-
-export type Difficulty = 'normal' | 'hard';
-export const DIFFICULTIES: Difficulty[] = ['normal', 'hard'];
-/** HP and damage multipliers for part of the horde. */
-export interface StatScale {
-  hp: number;
-  damage: number;
-}
-/** A difficulty level: per-encounter scaling of the horde (Champions and bosses, and optionally minions). */
-export interface DifficultyDef {
-  name: string;
-  description: string;
-  encounters: Record<string, { champions?: StatScale; minions?: StatScale }>;
 }
 
 /** An encounter re-skins the monster roles and supplies its boss and twist. */
@@ -251,58 +227,6 @@ export interface TraitDef {
   max?: number;
 }
 
-/** A one-time gear purchase from the Armory. */
-export interface GearDef {
-  heroClass: HeroClass;
-  name: string;
-  icon: string;
-  cost: number;
-  description: string;
-  armorPerRound?: number;
-  startingEnergy?: number;
-  healBonus?: number;
-  costReduction?: { action: string; amount: number };
-  poisonRounds?: number;
-  spellDamage?: number;
-}
-
-/** A feat: a new capability bought in the Armory. */
-export interface FeatDef {
-  heroClass: HeroClass;
-  name: string;
-  icon: string;
-  cost: number;
-  description: string;
-}
-
-export interface ProgressionConfig {
-  earn: {
-    perWaveCleared: number;
-    winStanding: number;
-    winFallen: number;
-    eliteDefeated: number;
-    eliteNight: number;
-    doubleDouble: number;
-    tripleDouble: number;
-  };
-  weapon: { costs: number[]; damagePerLevel: number };
-  shield: { costs: number[]; armorPerLevel: number };
-  /** Champions and bosses gain this much HP and damage per chapter after the first. */
-  chapterScaling: number;
-  gear: Record<string, GearDef>;
-  feats: Record<string, FeatDef>;
-}
-
-/** What a hero has bought in the Armory. Progress belongs to the hero, not the player. */
-export interface HeroProgress {
-  weapon: number;
-  shield: number;
-  gear: string[];
-  feats: string[];
-}
-
-export const emptyProgress = (): HeroProgress => ({ weapon: 0, shield: 0, gear: [], feats: [] });
-
 export interface Rules {
   tiers: TiersConfig;
   pool: {
@@ -319,15 +243,12 @@ export interface Rules {
     percentiles: Record<Exclude<Tier, 'cold'>, number>;
     comparisonPools: Record<HeroClass, { description: string; seasonMin: Partial<Record<StatKey, number>> }>;
   };
-  progression: ProgressionConfig;
   traits: Record<TraitId, TraitDef>;
   combat: typeof combatJson & { shaman: { healByTier: Record<Tier, number>; shieldArmor: number } };
   classes: Record<HeroClass, ClassDef>;
-  summons: Record<SummonKind, SummonDef>;
   monsters: Record<MonsterKind, MonsterDef>;
   horde: HordeConfig;
   encounters: { default: string; encounters: Record<string, EncounterDef> };
-  difficulty: { default: Difficulty; levels: Record<Difficulty, DifficultyDef> };
 }
 
 export const rules: Rules = {
@@ -335,15 +256,12 @@ export const rules: Rules = {
   pool: poolJson as unknown as Rules['pool'],
   salary: salaryJson as Rules['salary'],
   calibration: calibrationJson as Rules['calibration'],
-  progression: progressionJson as unknown as ProgressionConfig,
   combat: combatJson as Rules['combat'],
   traits: traitsJson as Record<TraitId, TraitDef>,
   classes: classesJson as unknown as Record<HeroClass, ClassDef>,
-  summons: summonsJson as Record<SummonKind, SummonDef>,
   monsters: monstersJson as unknown as Record<MonsterKind, MonsterDef>,
   horde: hordeJson as unknown as HordeConfig,
   encounters: encountersJson as unknown as Rules['encounters'],
-  difficulty: difficultyJson as Rules['difficulty'],
 };
 
 export function tierIndex(t: Tier): number {
