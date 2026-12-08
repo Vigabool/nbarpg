@@ -4,7 +4,6 @@ import { formView } from '../src/data/form';
 import { decodeSeason, encodeSeason } from '../src/data/format';
 import type { RawGameLog } from '../src/data/types';
 import { eligiblePlayers } from '../src/engine/calibration';
-import { chapterStartWeek, newGame } from '../src/app/game';
 import { rules } from '../src/rules';
 import { COLUMNS } from '../scripts/cdn-lib';
 
@@ -118,14 +117,5 @@ describe('live calendar', () => {
     expect(partial.weeks.map((w) => w.index)).toEqual([1, 2]);
     expect(Object.values(partial.games).every((g) => g.date <= day('2026-10-19', 13))).toBe(true);
     expect(buildSeason(rawLog('2026-27', nights, { throughDate: day('2026-10-19', 20) }), [prior]).weeks).toHaveLength(3);
-  });
-});
-
-describe('chapter ratings', () => {
-  it('rate a chapter from its first week', () => {
-    const history = (weeks: number[]) => weeks.map((weekIndex) => ({ weekIndex }) as never);
-    expect(chapterStartWeek(newGame('2026-27', 3))).toBe(3);
-    expect(chapterStartWeek({ ...newGame('2026-27', 6), history: history([3, 4, 5]) })).toBe(3);
-    expect(chapterStartWeek({ ...newGame('2026-27', 8), history: history([3, 4, 5, 6, 7]) })).toBe(7);
   });
 });

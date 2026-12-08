@@ -130,12 +130,6 @@ if (process.env.ROSTERS) {
   // Rosters a player might build (autoSetup: auto-drafted under the cap, the heroes as the app sets them, Smart-picked
   // games) for the first weeks of 2025-26. Each is played by the expert and smart bots on SALTS seeds.
   const { loadSeasonFile } = await import('../../../scripts/load-season');
-  const { formView } = await import('../../../src/data/form');
-  const { autoDraft } = await import('../../../src/app/autoDraft');
-  const { autoAssign } = await import('../../../src/app/autoAssign');
-  const { smartGames } = await import('../../../src/app/smartPick');
-  const { newGame: newSave } = await import('../../../src/app/game');
-  const { buildWeek } = await import('../src/setup/buildWeek');
   const { pickWeightsFor } = await import('../src/setup/picks');
   const { autoSetup } = await import('../src/setup/auto');
   // SALTS=4 (the default): each roster plays that many dice seeds; the ± is the standard error across seeds (see seeds.ts).
@@ -145,8 +139,6 @@ if (process.env.ROSTERS) {
   type WeekData = import('../src/week').WeekData;
   // PICKW='{"touch":1.5}' tries other pick weights.
   const pw = process.env.PICKW ? { ...pickWeightsFor(process.env.ENC ?? 'goblin-raid'), ...JSON.parse(process.env.PICKW) } : undefined;
-  // PICKS=main uses the main game's energy-based Suggest and Smart pick, for comparison.
-  const mainPicks = process.env.PICKS === 'main';
   const modes = (process.env.MODES ?? 'balance').split(',') as ('offense' | 'defense' | 'balance' | 'flexibility')[];
   const season = process.env.SEASON ?? '2025-26';
   const full = loadSeasonFile(season);
@@ -158,20 +150,9 @@ if (process.env.ROSTERS) {
   const rosters: { w: number; mode: string; week: WeekData; touches: number }[] = [];
   for (const w of weeks)
     for (const mode of modes) {
-      let week: WeekData;
-      if (mainPicks) {
-        const view = formView(full, w.index);
-        const d = autoDraft(view, w, mode);
-        if (!d) continue;
-        const save = { ...newSave(season, w.index), roster: [...Object.values(d.slots), ...d.reserves], encounter: enc };
-        save.assignments = autoAssign(save, view);
-        save.gamePicks = smartGames(save, view);
-        week = buildWeek(full, w.index, save.assignments, save.gamePicks, enc);
-      } else {
-        const set = autoSetup(full, w.index, mode, enc, { assign: process.env.ASSIGN === 'suggest' ? 'suggest' : 'app', pickWeights: pw });
-        if (!set) continue;
-        week = set.week;
-      }
+      const set = autoSetup(full, w.index, mode, enc, { assign: process.env.ASSIGN === 'suggest' ? 'suggest' : 'app', pickWeights: pw });
+      if (!set) continue;
+      const week = set.week;
       const tuning = { ...DEFAULT_TUNING, ...JSON.parse(process.env.TUNE ?? '{}') };
       const touches = week.heroes.reduce((s2, h) => s2 + (h.out ? 0 : Math.max(2, Math.round(h.trueUsage / tuning.usagePerTouch))), 0);
       touchTotals.push(touches);

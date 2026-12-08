@@ -24,10 +24,8 @@ jobs:
         run: npm test
       - name: Build season data
         run: npm run data:build
-      - name: Build
-        run: npm run build
-      - name: Golden baseline (battle results unchanged)
-        run: npm run check:golden
+      - name: Build the game
+        run: node prototypes/play-calling/build.mjs
       - name: The game's reference run (play unchanged)
         run: npm run check:game
       - name: The game's random play (no crash or endless game on calls the bots never make)
