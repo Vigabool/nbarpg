@@ -110,6 +110,7 @@ export function GameScreen(props: {
     choose,
     remove,
     aimDone,
+    aimCancel,
   } = props.builder;
   const frames = replay?.frames ?? null;
   return (
@@ -272,6 +273,7 @@ export function GameScreen(props: {
           onRemove={remove}
           onAim={(i) => setAimSlot(i)}
           onAimDone={aimDone}
+          onAimCancel={aimCancel}
           onPreset={pickChip}
           chipProj={chipProj}
           onSuggest={suggest}
