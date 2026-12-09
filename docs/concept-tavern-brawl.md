@@ -143,7 +143,7 @@ The first draft had six item effects each with a horde version, a horde grab eve
 - **More difficulty must leave an average night recoverable.** Items help a cold night most (a free Crit on a cold Ranger), which is the point: check that a cold Wizard wins on Normal.
 - **Don't let the floor become the whole game.** If the bots win by item use alone, cut `itemDrop` or the floor's size, not the effects: the effects are the lesson.
 
-## As built (Dec 8, on `claude/modest-thompson-s2wuqz`)
+## As built (Dec 8–9; merged to `main` Dec 9)
 
 Built from this doc in `box-score-heroes/src/encounters/tavern-brawl/` (rules, turn, bot, content, tags, tuning, ui), with its settings in their own group (`brawl…`). Where the build differs from the design above, and why:
 
