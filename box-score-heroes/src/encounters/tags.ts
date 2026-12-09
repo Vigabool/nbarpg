@@ -7,12 +7,13 @@ import { LAIR_TAG_WORDS, type LairTag } from './dragon-lair/tags';
 import { RAID_TAG_WORDS, type RaidTag } from './goblin-raid/tags';
 import { CARAVAN_TAG_WORDS, type CaravanTag } from './caravan-run/tags';
 import { BRAWL_TAG_WORDS, type BrawlTag } from './tavern-brawl/tags';
+import { STONES_TAG_WORDS, type StonesTag } from './standing-stones/tags';
 import type { TagWords } from './tagWords';
 
-export type EncounterTag = RaidTag | CryptTag | LairTag | CaravanTag | BrawlTag;
+export type EncounterTag = RaidTag | CryptTag | LairTag | CaravanTag | BrawlTag | StonesTag;
 
 /** Each encounter's tag words, by encounter (registry.test.ts checks that no two share a kind). */
-export const ENCOUNTER_TAG_WORDS = [RAID_TAG_WORDS, CRYPT_TAG_WORDS, LAIR_TAG_WORDS, CARAVAN_TAG_WORDS, BRAWL_TAG_WORDS] as const;
+export const ENCOUNTER_TAG_WORDS = [RAID_TAG_WORDS, CRYPT_TAG_WORDS, LAIR_TAG_WORDS, CARAVAN_TAG_WORDS, BRAWL_TAG_WORDS, STONES_TAG_WORDS] as const;
 
 const BY_KIND: Record<string, TagWords<never> | undefined> = Object.assign({}, ...ENCOUNTER_TAG_WORDS);
 

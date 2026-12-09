@@ -7,7 +7,7 @@
  *   npm run check:page                    build this checkout, play, and save the screens (scripts/.page-check/here.json)
  *   npm run check:page -- --base main     also build and play that commit (a git worktree), and compare
  *   npm run check:page -- --no-build      use the page already in dist/ (for this checkout)
- *   npm run check:page -- --only crypt    one game (goblin-raid, crypt, dragon-lair, caravan-run, tavern-brawl, or practice)
+ *   npm run check:page -- --only crypt    one game (goblin-raid, crypt, dragon-lair, standing-stones, caravan-run, tavern-brawl, or practice)
  *
  * Each encounter's Quick game is played twice with Coach's Call every possession: on the default settings (the Simple
  * board and the compact summary), then on the Full board with the Detailed summary. On the first possession it opens
@@ -47,6 +47,7 @@ const ENCOUNTERS = [
   ['goblin-raid', 'Goblin Raid'],
   ['crypt', 'The Crypt'],
   ['dragon-lair', 'Dragon’s Lair'],
+  ['standing-stones', 'The Standing Stones'],
   ['caravan-run', 'The Caravan Run'],
   ['tavern-brawl', 'The Tavern Brawl'],
 ].filter(([id]) => !ONLY || id === ONLY);

@@ -106,7 +106,7 @@ export interface EncounterDef {
     res: { x: Enemy; d: number }[],
     ctx: { hit: (e: Enemy, dmg: number) => number; roles: Record<string, 'split' | 'arc'>; note: (s: string) => void },
   ): void;
-  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): number;
+  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; pierce?: boolean; note: (s: string) => void }): number;
   /** A hit that dealt damage. Returns true if it provokes the encounter's reprisal (see afterStep). */
   afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean | void;
   /** A step that scored, before its takedowns are swept. `deals`: it dealt damage. */
@@ -150,6 +150,8 @@ export interface EncounterDef {
   heroTarget?(g: Game, rule: HordePlay['target'], heroes: { cls: Cls }[]): Cls | undefined;
   /** A step kind of the encounter's own in the horde's play (the Tavern Brawl's Throw Out). */
   hordeStep?(g: Game, kind: HordePlay['steps'][number]['kind'], actor: Enemy, call: HordeCall, frames: Frame[]): void;
+  /** The actor's strike is Sure: Dodge doesn't avoid it (the Standing Stones' Gore). */
+  strikeSure?(g: Game, actor: Enemy): boolean;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
   /**

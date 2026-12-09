@@ -36,7 +36,9 @@ export type DisabledWhat =
   | 'steal' // the Wyrmling
   | 'gorger' // the Gorger
   | 'torch' // the Caravan Run's Firebrand
-  | 'ballad'; // the Tavern Brawl's Lute
+  | 'ballad' // the Tavern Brawl's Lute
+  | 'moonshot' // the Standing Stones' Moon Archer
+  | 'ward'; // the Standing Stones' Thorn Druid
 
 /** What Sanctuary holds back this turn. */
 export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snore' | 'digest';

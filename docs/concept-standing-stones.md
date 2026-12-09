@@ -1,6 +1,6 @@
 # The Standing Stones: hold the circle
 
-A proposed encounter for the game (`box-score-heroes/`). **Not built.** First written Dec 6, 2026 from the brainstorm; **refined Dec 9** into the next full ("normal") encounter, beside the Goblin Raid, the Crypt and the Dragon's Lair (the user's ask: on par with them in difficulty and complexity, a step past the Caravan Run and the Tavern Brawl). "What changed from the first draft" says what moved and why. All numbers are placeholders for the simulator to tune.
+An encounter of the game (`box-score-heroes/`), **built Dec 9, 2026** (`src/encounters/standing-stones/`; "As built" below says what the simulator changed). First written Dec 6, 2026 from the brainstorm; **refined Dec 9** into the next full ("normal") encounter, beside the Goblin Raid, the Crypt and the Dragon's Lair (the user's ask: on par with them in difficulty and complexity, a step past the Caravan Run and the Tavern Brawl). "What changed from the first draft" says what moved and why. All numbers are placeholders for the simulator to tune.
 
 **The pitch in one line:** the **Hold** objective at last (decided in [`concept-play-calling.md`](concept-play-calling.md), never built): one meter both sides fill, **the Sway**, and whoever fills it claims the Circle and scores every turn they keep it. Progress belongs to no one, so **timing** is the skill, as on the glass: the basketball tie is a **rebound battle**.
 
@@ -96,7 +96,7 @@ All three should win on Normal with the suggested book.
 
 ## Hard
 
-The same rules, two numbers up: **the horde's hold scores +1** (3 a turn, 5 after the eclipse; `stonesHardHold`) and **the King's Rite pushes 4** (`stonesHardRite`). No extra enemies and no new rule.
+The same rules, two numbers up: **the horde's hold scores +1** (3 a turn, 5 after the eclipse; `stonesHardHold`) and **the King's Rite pushes 4** (`stonesHardRite`). No extra enemies and no new rule. *As built: neither; the game's own Hard is enough here ("As built").*
 
 ## What changed from the first draft (Dec 6), and why
 
@@ -132,7 +132,7 @@ The first draft had the right heart (the user singled out the control meter) but
 
 ## Tuning knobs (placeholders)
 
-All in its own settings group, prefix `stones…` (`encounters/standing-stones/tuning.ts`, as the Caravan's `wagon…` and the Brawl's `brawl…`): `SwayMax` (12), `SwayPer` (3 damage a Sway), `ClaimPoints` (3), `HoldPoints` (2), `EclipseMult` (2), `ChantStep` (2 chanters a turn; 3 at tip-off, 3 at halftime), `RingCap` (5), `ChanterHp` (9), `RiteStep` (2), `KingRite` (3), `GuardianHalves` (on), `GuardianPierce` (on), `GuardianHp` (1.5), `BriarHp` (8), `BriarRegrow` (2 turns), `MoonshotMult` (1.5), `MoonshotBreak` (4), `KingBlessing` (0.5), `HardHold` (+1), `HardRite` (+1).
+All in its own settings group, prefix `stones…` (`encounters/standing-stones/tuning.ts`, as the Caravan's `wagon…` and the Brawl's `brawl…`): `SwayMax` (12), `SwayPer` (3 damage a Sway), `ClaimPoints` (3), `HoldPoints` (2), `EclipseMult` (2), `ChantStep` (2 chanters a turn; 3 at tip-off, 3 at halftime), `RingCap` (5), `ChanterHp` (9), `RiteStep` (2), `KingRite` (3), `GuardianHalves` (on), `GuardianPierce` (on), `GuardianHp` (1.5), `BriarHp` (8), `BriarRegrow` (2 turns), `MoonshotMult` (1.5), `MoonshotBreak` (4), `KingBlessing` (0.5), `HardHold` (+1), `HardRite` (+1). *As built: see "As built" and `tuning.ts`.*
 
 ## Build notes
 
@@ -141,12 +141,29 @@ All in its own settings group, prefix `stones…` (`encounters/standing-stones/t
 - **Existing hooks cover most of it:** area passing the stones by (`splitSkips`, and the `dormant` shape the sleeping dragon uses for area moves), the halving and the blessing (`damageTo`; its hit info needs a `pierce` flag), the ward regrowing and Moonshot (the shared `countdown()`), chanters (`defaultWaves()` with a per-turn step, like the Caravan's raiders), Gore's target (`heroTarget`), the Rite step (`hordeStep`, the Brawl's Throw Out precedent), the party's claim and hold points in the horde phase (`EncounterUI.playPoints`, the Caravan's wagon roll).
 - **The Sway panel** (objectives panel): the meter, who holds the Circle, the five stones with a chanter on each, and the next turn's projected fill. Like the Lair's sleep meter, tapping it opens "How the Sway works" with this game's tally.
 
-## Open questions (for the user)
+## Decided (Dec 9, the user)
 
-1. **The name:** "Standing Stones" (the doc's) or "Stepping Stones"?
-2. **Pierce past the Guardian:** in (recommended: a second answer, and it teaches Pierce a second job), or the draft's plain halving?
-3. **The Circle's blessing on the King:** in (recommended: it gives the second half a plan), or a plain King?
-4. **Where it sits:** fourth of the full encounters, or between the Brawl and the Raid as the first full one? It assumes Pierce and Exposed, which the Brawl teaches, so after the Brawl in any case.
+1. **The name:** the Standing Stones.
+2. **Pierce past the Guardian:** in.
+3. **The Circle's blessing on the King:** in.
+4. **Where it sits:** the full encounters are meant to be more or less interchangeable, each with its own focus; the Stones' is timing (the Hold). It's listed after the Dragon's Lair.
+
+## As built (Dec 9)
+
+The design above, with what the simulator moved (smart bot, the suggested book, 32 built rosters × 4 seeds; `scripts/stones-stats.ts` breaks a run down by source):
+
+- **A shorter, costlier Sway:** it runs to **8**, at **1 for every 5 damage** (the draft: 12 at 3). At 12 the second half locked: once the horde held the Circle, a retake cost about 96 damage through the Guardian, so the party never tried; at 3 damage a Sway the party claimed and held for free (+48 on Normal).
+- **The holder drains at half** (`stonesDrain` 0.5), for both sides: the holder's hits on the stones make half the Sway, and the chanting drains 1 for every 2 (rounded up). With a full-rate drain the party, once it held, cancelled the whole chant with one hit a turn (21 of 32 games locked).
+- **The hold scores 3** (the draft: 2), so the Circle is worth fighting for against takedowns.
+- **Chanters have 12 HP** (the draft: 9): Spacing's 10 cleared the whole ring every turn.
+- **The Druid stands behind his briar ward** (new): no hit lands on him while it stands (the engine's `guarded`, as the Crypt's warded Necromancer), so the ward is torn on the stones first. Without it the Druid fell on P1 in every game, and the ward and his Rite never mattered. The ward has **6 HP** (the draft: 8).
+- **Moonshot is spoiled by a hit of 8** (the draft: 4): at 4 any hit spoiled it, and it never flew.
+- **Hard is the game's own Hard:** the Stones add nothing to it (`stonesHardHold` and `stonesHardRite` are 0). With the draft's +1 hold, Hard sat 15 below Normal.
+- **The bots** value progress on the Sway by what a claim swings (its points and the holds it moves), not the claim alone; before that they never retook the Circle.
+
+The report card after tuning (Dec 9): smart bot **+15.8 / +7.0**, close 42%, 30% of Hard games lost; the paths hold +16.2 / +7.6, clear +14.9 / +6.5, eclipse +16.0 / +6.9; a cold star +5.8 / −0.6; the player bot +44.9 / +28.4. A game averages about 5 changes of hands on Normal (the party's snipe first, then the horde's chanting and the party's retakes).
+
+What to watch in playtests: the snipe is the smart bot's first claim in nearly every game (the horde has never claimed first in the simulator), so the horde's early claims come only when a player lets the Sway sit high; and the game swings hard on the King's Rite (at 2 instead of 3, Normal goes from +17 to +33).
 
 ## Teaching material to update when it's built
 

@@ -276,7 +276,7 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
       if (!pierce) d -= armorOf(g, e);
       // The encounter's own damage rules (the Dragon's Lair: Dragonscale against fire, the ambush on the sleeping dragon; the Crypt: the phylactery's shield).
       const adjust = enc.damageTo;
-      if (adjust) d = adjust(g, e, d, { fire, holy, spell, note });
+      if (adjust) d = adjust(g, e, d, { fire, holy, spell, pierce, note });
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
       // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger;
