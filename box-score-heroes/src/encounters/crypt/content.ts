@@ -59,6 +59,7 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'What’s left of the Necromancer after an early takedown. Wail: every enemy turn it hits the lowest-HP hero, ignoring Armor. Intangible: only Wizard spells and holy hits touch it, and the first one makes it solid for the possession. Destroyed, it re-forms the next possession at half HP while the phylactery stands, and a re-formed Wraith is worth nothing: only breaking the phylactery ends it.',
   },
   phylactery: {
+    object: true,
     name: 'Phylactery',
     icon: '⚱️',
     job: 'Holds the Necromancer’s soul. Only holy damage touches it. While it stands the Lich and the Death Knight take half damage and the Wraith keeps re-forming. Breaking it scores.',
@@ -66,6 +67,7 @@ export const CRYPT_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     summaryDown: { one: 'Phylactery shattered' },
   },
   grave: {
+    object: true,
     name: 'Open grave',
     icon: '🪦',
     job: 'Raises a skeleton every enemy turn while the ritual lasts. Only holy damage (a Blessed finisher or a Cleric hit) consecrates it, closing it for good: +3.',

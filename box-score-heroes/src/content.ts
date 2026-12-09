@@ -717,6 +717,8 @@ export type EnemyKind =
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = {
   name: string;
+  /** An object on the field, not an enemy (a grave, a chest, a charge): no Champion, no bucket, and destroying the horde skips it. */
+  object?: boolean;
   icon: string;
   mirrors?: string;
   job: string;
@@ -762,6 +764,9 @@ export function defenseText(cls: Cls, encounter: Encounter = DEFAULT_ENCOUNTER):
   return CLASS_INFO[cls].defenseText;
 }
 
+/** The enemy kinds some encounter's cast marks as objects (engine/queries.ts `isObject`). */
+export const objectKinds = (): Set<EnemyKind> =>
+  new Set(ENCOUNTER_LIST.flatMap((c) => (Object.entries(c.info) as [EnemyKind, EnemyInfo][]).filter(([, i]) => i.object).map(([k]) => k)));
 export const enemyInfo = (kind: EnemyKind, encounter: Encounter = DEFAULT_ENCOUNTER): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
 /** The encounter's words on screen and in the log (its name, its minions' job, its objective's word). */
 export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;

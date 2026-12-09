@@ -1,7 +1,7 @@
 /**
  * Questions about the floor: who is on it, who can act, and what reduces a hit.
  */
-import { CLASSES, short } from '../content';
+import { CLASSES, objectKinds, short, type EnemyKind } from '../content';
 import { quarterOf, type Adjustment, type Enemy, type Game } from './state';
 
 /** An enemy's name without the Goblin Raid's "Goblin" ("Sharpshooter"), for the log's sentences. */
@@ -33,7 +33,9 @@ export function countdown(e: Enemy, every: number): boolean {
   return true;
 }
 
-/** The objects on the field (graves, the phylactery, chests, traps, charges): not enemies when destroying the horde. */
+let objects: Set<EnemyKind> | undefined;
+/** The objects on the field (graves, the phylactery, chests, traps, charges): the kinds each encounter's cast marks `object`. Not enemies when destroying the horde. */
 export function isObject(e: Enemy) {
-  return ['grave', 'phylactery', 'charge', 'chest', 'trap', 'vent'].includes(e.kind);
+  objects ??= objectKinds();
+  return objects.has(e.kind);
 }
