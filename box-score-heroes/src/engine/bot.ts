@@ -131,7 +131,7 @@ export function buildCall(g: Game, seeds: Play[] = [], path?: BotPath, style: Bu
   const left = Math.max(1, 12 - g.possession);
   const ready = (c: Cls) => {
     const h = g.heroes[c];
-    return h.hp > 0 && h.benched <= 0 && !h.swallowed && h.touches > 0;
+    return h.hp > 0 && h.benched <= 0 && !h.swallowed && !h.outside && h.touches > 0;
   };
   const touchCost = (p: Play) => p.steps.reduce((t, st) => t + (BOT.touchCost * left) / Math.max(1, g.heroes[st.cls].touches), 0);
   const usable = MOVES.filter((m) => ready(m.cls) && playAvailable(g, { id: 'x', name: 'x', steps: [{ cls: m.cls, move: m.id }], tags: [] }).ok);

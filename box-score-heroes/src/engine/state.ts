@@ -34,6 +34,8 @@ export interface Hero {
   untargetable: boolean;
   /** The Dragon's Lair: inside the Gorger (out of the game until cut out). */
   swallowed?: boolean;
+  /** The Tavern Brawl: thrown out the door by the Bouncer (sits out your next possession). */
+  outside?: boolean;
   /** Dodge (Spacing's pass): dodges the first horde hit this turn. */
   quick: boolean;
   lastStand: boolean;

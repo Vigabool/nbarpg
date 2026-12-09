@@ -22,7 +22,13 @@ const encs = (process.env.ENCS ?? ENCOUNTERS.join(',')).split(',');
 const bots = (process.env.BOTS ?? 'smart').split(',');
 const BASE_KEYS = ['TUNE', 'BOT', 'BOTKIND', 'BOTPATH', 'PLAYER', 'OFFNIGHT', 'BOOKS'];
 const paired = BASE_KEYS.some((k) => process.env[`BASE_${k}`] !== undefined);
-const NAMES: Record<string, string> = { 'goblin-raid': 'Goblin Raid', crypt: 'Crypt', 'dragon-lair': "Dragon's Lair", 'caravan-run': 'Caravan Run' };
+const NAMES: Record<string, string> = {
+  'goblin-raid': 'Goblin Raid',
+  crypt: 'Crypt',
+  'dragon-lair': "Dragon's Lair",
+  'caravan-run': 'Caravan Run',
+  'tavern-brawl': 'Tavern Brawl',
+};
 
 interface Row {
   encounter: string;

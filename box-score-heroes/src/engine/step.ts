@@ -204,6 +204,11 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
     tag.fastBreak = buff.sure && carry.crit ? 'Sure' : 'Crit';
     parts.push(`fast break: ${tag.fastBreak}`);
   }
+  // The encounter's own buff on the shot (the Tavern Brawl: the finisher grabs an item off the floor).
+  if (fin) {
+    const add = encounterDef(g.encounter).onShot?.(g, h.cls, parts, buff);
+    if (add) buff = { ...buff, ...add };
+  }
   if (buff.quick) parts.push(`the ${CLASS_INFO[h.cls].name} has Dodge`);
   if (buff.armor && armored !== h) parts.push(`the ${CLASS_INFO[armored.cls].name} has Armor +${buff.armor}`);
   const chosen = g.enemies.find((e) => e.id === primaryId && e.hp > 0 && e.arrived) ?? onField(g)[0];

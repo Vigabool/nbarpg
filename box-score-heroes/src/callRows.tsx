@@ -13,6 +13,7 @@ const HORDE_BUFF: Partial<Record<string, string>> = {
   firepot: 'Firepot',
   enervate: 'Enervate +2',
   command: 'Command +3',
+  hit: 'swings',
 };
 
 /** The called play as helpers (with their buff) passing to the attacker, who hits a hero: "Hexer [Hex +3] → Cutthroat ⚔ Wizard". */

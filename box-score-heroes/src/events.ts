@@ -35,7 +35,8 @@ export type DisabledWhat =
   | 'snare' // the Kobold Trapper
   | 'steal' // the Wyrmling
   | 'gorger' // the Gorger
-  | 'torch'; // the Caravan Run's Firebrand
+  | 'torch' // the Caravan Run's Firebrand
+  | 'ballad'; // the Tavern Brawl's Lute
 
 /** What Sanctuary holds back this turn. */
 export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snore' | 'digest';

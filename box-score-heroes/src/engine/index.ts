@@ -28,7 +28,19 @@ export { ROLE_OF, enemyKindOf, ramDamageFromFg, opponentsFg, newGame, minionHp, 
 export { shortName, onField, activeHeroes, taunter, hasQuick, armorOf, isObject, countdown } from './queries';
 export { playAvailable, validatePlay, passHelps } from './plays';
 export { emptyCarry, maxPicks, describeCarry, type Carry } from './step';
-export { huntStarOf, chooseCall, defenders, autoDefense, calledHero, armorStopBonus, stopChance, defenseRoll, hordeHit, sanctuaryHolds } from './horde';
+export {
+  huntStarOf,
+  chooseCall,
+  defenders,
+  autoDefense,
+  calledHero,
+  armorStopBonus,
+  stopChance,
+  defenseRoll,
+  hordeHit,
+  sanctuaryHolds,
+  recordStop,
+} from './horde';
 export {
   runPossession,
   beginLive,

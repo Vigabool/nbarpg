@@ -31,6 +31,13 @@ playOut(g0, book, (g) => smartCall(g, book, path), {
           .map((e) => `${e.name}${e.fuse !== undefined ? `{${e.fuse}}` : ''} ${e.hp}`)
           .join(', ')}`,
       );
+    const br = g.brawl;
+    if (br)
+      console.log(
+        `   floor [${br.floor.join(',')}] eyed ${br.eyed ?? '-'} dmg ${br.damagesPts} thrown ${br.thrown}/${br.throws} brick ${br.brickGot} | ${onField(g)
+          .map((e) => `${e.name}${e.fuse !== undefined ? `{${e.fuse}}` : ''} ${e.hp}`)
+          .join(', ')}`,
+      );
     const l = g.lair;
     if (l)
       console.log(
