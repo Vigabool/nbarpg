@@ -1,8 +1,8 @@
-import { MOVE, short, type Play } from '../content';
+import { type Play } from '../content';
 import { type Game } from '../engine';
 import { Rich } from '../terms';
 import { encounterUI } from '../encounters/ui';
-import { playWhy, playWhyShort } from '../build';
+import { planPreview, playWhy, playWhyShort } from '../build';
 import { type Replay } from '../replay';
 import { type Modal } from '../nav';
 import { type Builder } from '../hooks/useBuilder';
@@ -94,7 +94,6 @@ export function GameScreen(props: {
     setPlanOpen,
     aimPrompt,
     finisher,
-    primaryId,
     filled,
     inPlay,
     defense,
@@ -115,6 +114,7 @@ export function GameScreen(props: {
     aimCancel,
   } = props.builder;
   const frames = replay?.frames ?? null;
+  const preview = planPreview(game, slots, sim);
   return (
     <>
       <Scoreboard
@@ -182,7 +182,7 @@ export function GameScreen(props: {
           projected={!replay && game.phase === 'party' && sim.horde ? encounterUI(game.encounter)?.objectiveProjection?.(sim.horde) : undefined}
           call={!replay && game.phase === 'party' && sim.horde ? sim.horde.call : undefined}
         />
-        <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '150px' }} />
+        <div className="spacer" style={{ height: replay || planOpen ? '62vh' : planTucked ? '96px' : '190px' }} />
       </div>
       {replay ? (
         <SummarySheet replay={replay} onDone={finishPlayback} compact={compactSummary} />
@@ -210,11 +210,14 @@ export function GameScreen(props: {
             )}
             {filled.length > 0 && (
               <div className="planline-row">
-                <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder">
+                <button className="small planline" onClick={() => setPlanOpen(true)} aria-label="Open the play in the builder to see its details or change it">
                   <span className="planline-text">
-                    {`${filled.map(({ s: st }) => MOVE[st.move].name).join(' → ')}${finisher ? (primaryId ? ` · ${short(game.enemies.find((e) => e.id === primaryId)?.name)}` : '') : ' · no finisher yet'}`}
+                    <span className="planline-who">{preview.who}</span>
+                    {preview.what && <span className="planline-what">{preview.what}</span>}
                   </span>
-                  <span className="planline-edit">Edit ✎</span>
+                  <span className="planline-edit">
+                    Edit ✎<span className="planline-sub">details</span>
+                  </span>
                 </button>
                 {fromSuggest && sim.ready && (
                   <button className="small whybtn" aria-expanded={whyOpen} onClick={() => setWhyOpen((o) => !o)}>

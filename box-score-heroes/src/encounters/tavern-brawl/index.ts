@@ -53,7 +53,7 @@ export const tavernBrawl: EncounterDef = {
   destroyedText: { what: 'closing time', why: 'the Prancing Griffin is quiet, and everyone else is out cold' },
   sanctuaryText: () => 'the brawlers are held back from the furniture and every hero has Armor +3, this enemy turn and the next',
   // The finisher grabs an item off the floor: its keyword goes on the shot.
-  onShot(g, _cls, parts, shot) {
+  onShot(g, cls, parts, shot) {
     const b = g.brawl;
     const item = b && itemFor(g, shot);
     if (!b || !item) return;
@@ -62,12 +62,15 @@ export const tavernBrawl: EncounterDef = {
     if (b.eyed === item) b.eyed = undefined;
     const t = g.tuning;
     const name = `${ITEMS[item].icon} ${ITEMS[item].name}`;
+    const did = (what: string) => (b.grab = { item, cls, what });
     switch (item) {
       case 'chair':
         parts.push(`grabs the ${name}: Crit`);
+        did('Crit');
         return { crit: true };
       case 'poker':
         parts.push(`grabs the ${name}: Pierce`);
+        did('Pierce');
         return { pierce: true };
       case 'mug': {
         const h = mostHurt(g);
@@ -75,7 +78,11 @@ export const tavernBrawl: EncounterDef = {
           const healed = Math.min(t.brawlMugHeal, h.maxHp - h.hp);
           h.hp += healed;
           parts.push(`the ${name} heals the ${CLASS_INFO[h.cls].name} ${healed}`);
-        } else parts.push(`grabs the ${name}: nobody needs it`);
+          did(`heals the ${CLASS_INFO[h.cls].name} ${healed}`);
+        } else {
+          parts.push(`grabs the ${name}: nobody needs it`);
+          did('nobody needed healing');
+        }
         return;
       }
       case 'lid': {
@@ -83,16 +90,22 @@ export const tavernBrawl: EncounterDef = {
         if (h && activeHeroes(g).includes(h)) {
           h.armor += t.brawlLidArmor;
           parts.push(`tosses the ${name}: the ${CLASS_INFO[h.cls].name} has Armor +${t.brawlLidArmor}`);
-        } else parts.push(`grabs the ${name}: nobody to cover`);
+          did(`Armor +${t.brawlLidArmor} on the ${CLASS_INFO[h.cls].name}`);
+        } else {
+          parts.push(`grabs the ${name}: nobody to cover`);
+          did('nobody to cover');
+        }
         return;
       }
       case 'bottle':
         b.bottle = true;
         parts.push(`swings the ${name}: Disable`);
+        did('Disables the target');
         return;
       case 'rug':
         for (const e of onField(g)) e.exposed = Math.max(1, e.exposed);
         parts.push(`pulls the ${name}: every enemy Exposed`);
+        did('every enemy Exposed');
         return;
     }
   },

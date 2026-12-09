@@ -329,6 +329,11 @@ export const brawlUI: EncounterUI = {
     e.kind === 'cutthroat' && g.tuning.brawlPickpocketP > 1 && g.possession < g.tuning.brawlPickpocketP - 1 ? `P${g.tuning.brawlPickpocketP}` : undefined,
   Objectives: BrawlObjectives,
   builderNotes: brawlNotes,
+  playExtras: (g, after) => {
+    const grab = after.brawl?.grab;
+    if (!grab || g.brawl?.grab) return [];
+    return [`${ITEMS[grab.item].icon} the ${CLASS_INFO[grab.cls].name} uses the ${ITEMS[grab.item].name}: ${grab.what}`];
+  },
   callRows: brawlRows,
   objectiveRow: () => ({ label: '', detail: [], hidden: true }),
   help: {

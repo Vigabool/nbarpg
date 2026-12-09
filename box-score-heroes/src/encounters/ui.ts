@@ -58,6 +58,8 @@ export interface EncounterUI {
   callNotes?: (g: Game, call: HordeCall) => string[];
   /** Your points that land at the start of the horde's turn but come from your play (the Caravan Run: the wagon rolls), for its projection. */
   playPoints?: (frames: Frame[]) => number;
+  /** Short lines on what a play does beyond its points (the Tavern Brawl's item), for the plan bar and the summary: the game before the play and after it. */
+  playExtras?: (g: Game, after: Game) => string[];
   /** The builder's notes on the play's outcome, after the turnover note (`prior`: the notes so far). */
   outcomeNotes?: (g: Game, after: Game, frames: Frame[], prior: { t: string; ok: boolean }[]) => { t: string; ok: boolean }[];
   /** The possession summary's words on a takedown's points: the takedown box (default Takedown) and any bonus on top (default Bounty). */

@@ -38,6 +38,8 @@ export interface Sim {
   shot: Proj;
   bucket: boolean;
   notes: { t: string; ok: boolean }[];
+  /** What the play does beyond its points, in short lines (the encounter's `playExtras`: the Tavern Brawl's item). */
+  extras: string[];
   ready: boolean;
   /** Every enemy the whole play damages: HP before and after. */
   hits: { id: string; name: string; before: number; after: number; max: number; ko: boolean }[];
@@ -70,6 +72,26 @@ export function playWhyShort(g: Game, slots: (BuildStep | null)[], sim: Sim): st
   const downs = [...count].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`));
   const back = sim.horde ? `, with ${sim.horde.defenders.length} back on defense (${Math.round(sim.horde.stop * 100)}% to stop)` : '';
   return `${MOVE[fin.move].name}${target ? ` on the ${short(target.name)}` : ''}: +${sim.shot.points}${downs.length ? `, taking down ${downs.join(' and ')}` : ''}${back}.`;
+}
+
+/**
+ * The plan bar's preview of a play, so Coach's Call reads without opening the builder: who does what and at whom, then
+ * what it does (points, takedowns, the encounter's extras such as the Tavern Brawl's item, and the stop chance left).
+ */
+export function planPreview(g: Game, slots: (BuildStep | null)[], sim: Sim): { who: string; what: string } {
+  const fin = slots[3];
+  const steps = slots.flatMap((st) => (st ? [`${CLASS_INFO[st.cls].name} ${MOVE[st.move].name}`] : []));
+  const target = fin ? g.enemies.find((e) => e.id === (fin.picks?.[0] ?? fin.target)) : undefined;
+  const who = `${steps.join(' → ')}${fin ? (target ? ` on the ${short(target.name)}` : '') : ' · no finisher yet'}`;
+  if (!fin || !sim.ready) return { who, what: '' };
+  const count = new Map<string, number>();
+  for (const h of sim.hits) if (h.ko) count.set(short(h.name), (count.get(short(h.name)) ?? 0) + 1);
+  const downs = [...count].map(([n, k]) => (k > 1 ? `${k} ${n}s` : `the ${n}`));
+  const parts = [`+${sim.shot.points}`];
+  if (downs.length) parts.push(`takes down ${downs.join(', ')}`);
+  parts.push(...sim.extras);
+  if (sim.horde?.call) parts.push(`${sim.horde.defenders.length} on defense: ${Math.round(sim.horde.stop * 100)}% to stop`);
+  return { who, what: parts.join(' · ') };
 }
 
 /** The coach's reason for a play: what sets up whom, what it scores, and who stays back on defense. */
@@ -216,5 +238,6 @@ export function simulateBuild(g: Game, slots: (BuildStep | null)[], defense?: De
       call,
     };
   }
-  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, ready, hits, horde };
+  const extras = fin && ready ? (encounterUI(g.encounter)?.playExtras?.(g, l.ctx.g) ?? []) : [];
+  return { buffs, shot: { damage, kills, points: points + bonus }, bucket, notes, extras, ready, hits, horde };
 }

@@ -3376,3 +3376,36 @@ details.more[open] summary {
   margin: 0;
   text-align: center;
 }
+
+/* The plan bar's preview of the play (Dec 9): who does what, then what it does; Edit opens the builder for details. */
+.planbar .planline {
+  white-space: normal;
+  align-items: center;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.planline-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.planline-who {
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.planline-what {
+  color: var(--muted);
+  line-height: 1.3;
+}
+.planline-edit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.planline-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}

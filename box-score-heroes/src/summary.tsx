@@ -575,6 +575,7 @@ function compactOffense(r: SummaryReplay): { lines: Line[]; notes: string[]; tur
     else if (h.hp > b.hp) notes.push(`${name} healed to ${h.hp}`);
     if (h.armor > b.armor && !teamArmor) notes.push(`${name} Armor +${h.armor - b.armor}`);
   }
+  notes.unshift(...(encounterUI(r.before.encounter)?.playExtras?.(pre, post) ?? []));
   const to = r.frames.find((f) => f.phase === 'party' && isTurnover(f));
   return { lines, notes, turnover: to ? to.text.replace(/^Turnover:?\s*/, '').replace(/:\s*\+\d+\.?$/, '') : undefined };
 }

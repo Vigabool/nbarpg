@@ -28,6 +28,8 @@ export interface BrawlState {
   ballad: boolean;
   bottle?: boolean;
   lastFinisher?: Cls;
+  /** The item your finisher used this possession, and what it did (for the summary and the plan bar). */
+  grab?: { item: ItemId; cls: Cls; what: string };
   out: Partial<Record<Cls, number>>;
   grogDownAt?: number;
   used: Partial<Record<ItemId, number>>;

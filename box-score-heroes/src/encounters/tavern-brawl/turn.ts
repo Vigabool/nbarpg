@@ -167,6 +167,7 @@ export function brawlEnd(g: Game, frames: Frame[]) {
   const b = brawlOf(g);
   b.pick = undefined;
   b.bottle = false;
+  b.grab = undefined;
   for (const [c, missed] of Object.entries(b.out) as [keyof typeof b.out, number][]) {
     if (g.possession < missed) continue;
     const h = g.heroes[c];
