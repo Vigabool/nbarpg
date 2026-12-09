@@ -1,7 +1,7 @@
 // The Tavern Brawl's rules: the floor and its items, the brawlers and the damages, Brick, the Ballad and the Bouncer
 // (docs/concept-tavern-brawl.md).
 import { CLASS_INFO, hordePlays, type Cls } from '../../content';
-import { activeHeroes, minion, onField, quarterOf, type Enemy, type Game } from '../../engine';
+import { activeHeroes, calledHero, minion, onField, quarterOf, type Enemy, type Game, type Tuning } from '../../engine';
 import type { ItemId } from './state';
 
 /** Each item: its icon, name and what it does, in the words of the keyword it is (the term pop-ups link them). */
@@ -59,10 +59,14 @@ export const throwPoints = (g: Game) => (g.difficulty === 'hard' ? g.tuning.braw
 
 /** The possession (1-based) an item is first on the floor for; Chair and Mug from tip-off. */
 export function itemArrives(g: Game, i: ItemId): number {
-  const t = g.tuning;
+  return arrivesWith(g.tuning, i);
+}
+function arrivesWith(t: Tuning, i: ItemId): number {
   return { chair: 1, mug: 1, poker: t.brawlPokerP, lid: t.brawlLidP, bottle: t.brawlBottleP, rug: t.brawlRugP }[i];
 }
 const ORDER: ItemId[] = ['chair', 'mug', 'poker', 'lid', 'bottle', 'rug'];
+/** The items on the floor at tip-off. */
+export const atTipOff = (t: Tuning) => ORDER.filter((i) => arrivesWith(t, i) <= 1);
 /** The next item new to the floor, for the possession after this one, if one is due. */
 export const newItemDue = (g: Game) => ORDER.find((i) => !brawlOf(g).met.includes(i) && itemArrives(g, i) <= g.possession + 2);
 
@@ -92,8 +96,10 @@ export function mostHurt(g: Game) {
 }
 
 /**
- * The item your finisher grabs this possession: the one you picked; by default the one Brick has his eye on (take it
- * before he does), except the Pot lid when Throw Out is called; then the first useful one.
+ * The item your finisher grabs this possession: the one you picked; by default the most useful one for this shot (the
+ * Pot lid when Throw Out is called, the Mug when a hero is under half HP, then the Chair, unless the shot has Crit).
+ * The default ignores which item a rival has his eye on: leaving it for him, or taking it first, is the player's call.
+ * An item that would do nothing (a Mug with no one hurt, a Pot lid with no play aimed at a hero) stays on the floor.
  */
 export function itemFor(g: Game, shot?: { crit?: boolean; pierce?: boolean }): ItemId | undefined {
   const b = g.brawl;
@@ -101,14 +107,20 @@ export function itemFor(g: Game, shot?: { crit?: boolean; pierce?: boolean }): I
   if (b.pick === 'none') return undefined;
   if (b.pick && b.floor.includes(b.pick)) return b.pick;
   const has = (i: ItemId) => b.floor.includes(i);
-  if (g.call?.playId === 'throw-out' && has('lid')) return 'lid';
-  if (b.eyed && has(b.eyed) && eyer(g)) return b.eyed;
-  // Not a buff the shot already has.
-  const fresh = (i: ItemId) => has(i) && !(i === 'chair' && shot?.crit) && !(i === 'poker' && shot?.pierce);
+  const covers = !!g.call && !!calledHero(g);
+  if (g.call?.playId === 'throw-out' && has('lid') && covers) return 'lid';
   const hurt = mostHurt(g);
-  if (fresh('mug') && hurt && hurt.hp < hurt.maxHp / 2) return 'mug';
+  if (has('mug') && hurt && hurt.hp < hurt.maxHp / 2) return 'mug';
   const armored = onField(g).some((e) => e.armor > 0 && e.kind !== 'minion');
-  for (const i of ['chair', ...(armored ? (['poker'] as ItemId[]) : []), 'rug', 'bottle', 'poker', 'lid', 'mug'] as ItemId[]) if (fresh(i)) return i;
+  const useful: Record<ItemId, boolean> = {
+    chair: !shot?.crit,
+    poker: !shot?.pierce && armored,
+    rug: onField(g).some((e) => !e.exposed),
+    bottle: true,
+    lid: covers,
+    mug: !!hurt,
+  };
+  for (const i of ['chair', 'poker', 'rug', 'bottle', 'lid', 'mug'] as ItemId[]) if (has(i) && useful[i]) return i;
   return undefined;
 }
 

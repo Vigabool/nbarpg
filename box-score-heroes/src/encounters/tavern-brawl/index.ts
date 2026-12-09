@@ -3,7 +3,7 @@
 import type { EncounterDef } from '../types';
 import { CLASS_INFO } from '../../content';
 import { brawlValue } from './bot';
-import { ITEMS, brawlOf, eyeItem, finisherTarget, itemFor, mostHurt, balladDue } from './rules';
+import { ITEMS, atTipOff, brawlOf, eyeItem, finisherTarget, itemFor, mostHurt, balladDue } from './rules';
 import { brawlEnd, brawlStrikeBonus, brawlTurn, brawlTurnStart, throwOut } from './turn';
 import { activeHeroes, calledHero, onField, snapshot } from '../../engine';
 
@@ -31,10 +31,10 @@ export const tavernBrawl: EncounterDef = {
       for (const e of g.enemies) if (e.kind === 'cutthroat' && !e.arrived && e.hp > 0 && e.quarter > q) e.quarter = q;
   },
   bossQuarter: 3,
-  initialState: () => ({
+  initialState: (t) => ({
     brawl: {
-      floor: ['chair', 'mug'],
-      met: ['chair', 'mug'],
+      floor: atTipOff(t),
+      met: atTipOff(t),
       rot: 0,
       armed: 0,
       ballad: false,

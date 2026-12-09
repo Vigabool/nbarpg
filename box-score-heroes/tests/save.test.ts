@@ -228,7 +228,7 @@ describe('stale ids', () => {
 describe('TUNING_VERSION', () => {
   // DEFAULT_TUNING's values, keys sorted. When this fails, DEFAULT_TUNING changed: bump TUNING_VERSION in src/save.ts
   // (so players' saved tuning picks up the new defaults), then record the new version and fingerprint here.
-  const RECORDED = { version: 31, fingerprint: '74def99b5b0522b4' };
+  const RECORDED = { version: 32, fingerprint: '5c88509abbe9e451' };
   it('is bumped whenever DEFAULT_TUNING changes', () => {
     const sorted = Object.fromEntries(Object.entries(DEFAULT_TUNING).sort(([a], [b]) => (a < b ? -1 : 1)));
     const fingerprint = createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 16);

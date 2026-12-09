@@ -15,7 +15,7 @@ export interface BrawlTuning {
   /** The floor: the most items on it, and how many the brawl knocks loose every enemy turn. */
   brawlFloor: number;
   brawlDrop: number;
-  /** The possession (1-based) each later item is first on the floor for: the Poker, the Pot lid, the Bottle, the Rug. */
+  /** The possession (1-based) each item after the Chair and the Mug is first on the floor for (1: there at tip-off): the Poker, the Pot lid, the Bottle, the Rug. */
   brawlPokerP: number;
   brawlLidP: number;
   brawlBottleP: number;
@@ -50,12 +50,12 @@ export const BRAWL_TUNING: BrawlTuning = {
   brawlerPoints: 1,
   brawlDamages: 1,
   brawlHardDamages: 3,
-  brawlFloor: 3,
+  brawlFloor: 4,
   brawlDrop: 1,
   brawlPokerP: 4,
   brawlLidP: 7,
-  brawlBottleP: 8,
-  brawlRugP: 10,
+  brawlBottleP: 1,
+  brawlRugP: 9,
   brawlMugHeal: 6,
   brawlLidArmor: 3,
   brawlHordeGrabs: 1,

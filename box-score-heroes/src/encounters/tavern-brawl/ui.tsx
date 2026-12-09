@@ -28,6 +28,9 @@ function brawlScouting(g: Game): [string, string][] {
   ];
 }
 
+/** When an item first lies on the floor, in words. */
+const when = (p: number) => (p <= 1 ? 'from tip-off' : `P${p}`);
+
 /** The builder's notes: the item your finisher grabs, Brick's eye, the Ballad, Grog. */
 function brawlNotes(g: Game, after: Game, _primary: string | undefined, ctx: { fin: boolean }): { t: string; ok: boolean }[] {
   const notes: { t: string; ok: boolean }[] = [];
@@ -72,7 +75,7 @@ function BrawlPlan(props: { game: Game; open: string | null; toggle: (id: string
     </button>
   );
   const text: Record<string, string> = {
-    items: `Items lie on the floor (at most ${t.brawlFloor}). With every play your finisher grabs one, at no touch: tap an item on the floor to choose which (by default, the one Brick has his eye on). Each is one of the game’s keywords: 🪑 Chair, Crit · 🍺 Mug, heals ${t.brawlMugHeal} · 🔩 Poker (P${t.brawlPokerP}), Pierce · 🛡️ Pot lid (P${t.brawlLidP}), Armor +${t.brawlLidArmor} on the hero the horde aims at · 🍾 Bottle (P${t.brawlBottleP}), Disabled · 🧶 Rug (P${t.brawlRugP}), every enemy Exposed. The brawl knocks a new one loose every enemy turn.`,
+    items: `Items lie on the floor (at most ${t.brawlFloor}). With every play your finisher grabs one, at no touch: tap an item on the floor to choose which (by default, the one most useful to this shot; take the one Brick has his eye on to keep it from him). Each is one of the game’s keywords: 🪑 Chair, Crit · 🍺 Mug, heals ${t.brawlMugHeal} · 🔩 Poker (${when(t.brawlPokerP)}), Pierce · 🛡️ Pot lid (${when(t.brawlLidP)}), Armor +${t.brawlLidArmor} on the hero the horde aims at · 🍾 Bottle (${when(t.brawlBottleP)}), Disabled · 🧶 Rug (${when(t.brawlRugP)}), every enemy Exposed. The brawl knocks one loose every enemy turn.`,
     brawlers: `${t.brawlStart} drunken brawlers at tip-off, and ${t.brawlStep} more stagger in every enemy turn, up to ${t.brawlCap} at once, ${t.brawlerHp} HP each. Each one standing at the end of the horde’s turn breaks something: ${t.brawlDamages}${g.difficulty === 'hard' ? ` (+1 for every ${t.brawlHardDamages} on Hard)` : ''}. They stop coming when Grog falls.`,
     brick: `Brick, the rival Fighter, leads Haymaker: a swing at your most hurt hero. Each turn he eyes an item on the floor; if it’s still there on his turn, he grabs it and swings with it (+${t.brawlBrickGrab}). The Pickpocket (Dodge) joins on P${t.brawlPickpocketP}; the Arm-Wrestler (Armor ${t.brawlWrestlerArmor}) and Knives in Q2.`,
     ballad: `Lute, the rival Bard, arrives in Q3. He strikes up the Ballad on one turn and plays it the next: every rival’s strike +${t.brawlBalladBonus}, and every brawler breaks ${t.brawlBalladBreaks}. Any damage on him, or a Disable (the Bottle), breaks it off.`,
@@ -231,7 +234,7 @@ function brawlRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Horde
       value: `+${g.tuning.brawlBrickGrab}`,
       effect: true,
       detail: [
-        `If the ${itemName(b.eyed)} is still on the floor on his turn, ${ey.name} grabs it and swings with it: +${g.tuning.brawlBrickGrab} on his strike. Use it first (your finisher grabs it by default), or take him down.`,
+        `If the ${itemName(b.eyed)} is still on the floor on his turn, ${ey.name} grabs it and swings with it: +${g.tuning.brawlBrickGrab} on his strike. Tap it on the floor so your finisher uses it first, or take him down.`,
       ],
     });
   if (floor.length)
@@ -276,7 +279,7 @@ export const brawlUI: EncounterUI = {
   tile: { icon: '🍺', name: 'The Tavern Brawl', line: 'Grab a chair' },
   guide: {
     name: 'The Tavern Brawl',
-    text: 'An entry encounter after the Caravan Run, and a tour of the game’s keywords. A rival party starts a fight at the Prancing Griffin, and items lie all over the floor: with every play your finisher grabs one for free (tap one on the floor to choose). Each is a keyword: the 🪑 Chair is Crit, the 🍺 Mug heals, the 🔩 Poker Pierces (for the Arm-Wrestler’s Armor, Q2), the 🛡️ Pot lid is Armor on the hero the horde aims at (it raises the stop), the 🍾 Bottle Disables (Lute’s Ballad, Q3), the 🧶 Rug Exposes every enemy (Q4). Brick, the rival Fighter, eyes an item each turn and swings with it if you leave it. Drunken brawlers break the furniture (1 a turn each). At halftime Grog the Bouncer throws your last finisher out the door for a possession, unless your defense stops it; take him down and no more brawlers come.',
+    text: 'An entry encounter after the Caravan Run, and a tour of the game’s keywords. A rival party starts a fight at the Prancing Griffin, and items lie all over the floor: with every play your finisher grabs one for free (tap one on the floor to choose). Each is a keyword: the 🪑 Chair is Crit, the 🍺 Mug heals, the 🍾 Bottle Disables, the 🔩 Poker Pierces (for the Arm-Wrestler’s Armor, Q2), the 🛡️ Pot lid is Armor on the hero the horde aims at (it raises the stop, from halftime), the 🧶 Rug Exposes every enemy (late Q3). Three are on the floor at tip-off, and it holds four. Brick, the rival Fighter, eyes an item each turn and swings with it if you leave it: take the item you need, or the one he wants. Drunken brawlers break the furniture (1 a turn each). At halftime Grog the Bouncer throws your last finisher out the door for a possession, unless your defense stops it; take him down and no more brawlers come.',
   },
   pick: {
     blurb: 'A bar fight: grab the items off the floor (each one a keyword) before the rival Fighter does.',
@@ -300,7 +303,7 @@ export const brawlUI: EncounterUI = {
       title: '🪑 Grab an item',
       when: (g) => !!g.brawl && g.possession === 0,
       text: () =>
-        'Your finisher grabs an item off the floor with every play, at no touch. Tap one on the floor to choose. By default it takes the one Brick has his eye on (👀), so he can’t swing with it.',
+        'Your finisher grabs an item off the floor with every play, at no touch. Tap one on the floor to choose. By default it takes the one most useful to this shot. Brick has his eye on one (👀): take it first and he can’t swing with it.',
     },
     {
       id: 'brawl-armor',
