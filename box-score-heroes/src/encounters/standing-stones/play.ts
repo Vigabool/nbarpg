@@ -1,20 +1,22 @@
-// The Standing Stones in the party's play: hits on the Circle work the Sway (the briar ward first, the Guardian's
-// box-out), the King's blessing, and Moonshot spoiled by a hit on the Archer.
+// The Standing Stones in the party's play: hits on a stone work its Sway (the briar ward first on an attack, the Guardian's
+// box-out on the Great Stone), the King's blessing, and Moonshot spoiled by a hit on the Archer.
 import type { Cls } from '../../content';
 import { snapshot, type Enemy, type Frame, type Game } from '../../engine';
-import { boxesOut, circle, claim, stonesOf, work } from './rules';
+import { BIG, STONE_NAMES, STONES, boxesOut, claim, defending, isBig, stoneEnemy, stonesOf, swayMax, work } from './rules';
 
-/** A hit's damage on the Circle (the ward takes it first, the Guardian halves it unless it Pierces) and on the blessed King. */
+/** A hit's damage on a stone (an attack: the ward takes it first, the Guardian halves it on the Great Stone unless it Pierces) and on the blessed King. */
 export function stonesDamage(g: Game, e: Enemy, d: number, hit: { pierce?: boolean; note: (s: string) => void }): number {
   const s = g.stones;
   if (!s) return d;
-  if (e.kind === 'hornedKing' && s.holder === 'horde' && g.tuning.stonesBlessing < 1) {
-    hit.note('blessed by the Circle: half damage');
+  if (e.kind === 'hornedKing' && s.owner[BIG] === 'horde' && g.tuning.stonesBlessing < 1) {
+    hit.note('blessed by the Great Stone: half damage');
     return d * g.tuning.stonesBlessing;
   }
-  if (e.kind !== 'circle') return d;
+  if (e.kind !== 'circle' || e.stone === undefined) return d;
+  const i = e.stone;
   let left = Math.max(0, d);
-  if (s.ward > 0 && left > 0) {
+  // The ward guards the stones against an attack, not your own defense.
+  if (isBig(i) && !defending(s, i) && s.ward > 0 && left > 0) {
     const took = Math.min(s.ward, Math.round(left));
     s.ward -= took;
     left -= took;
@@ -25,42 +27,46 @@ export function stonesDamage(g: Game, e: Enemy, d: number, hit: { pierce?: boole
       if (dr) dr.fuse = g.tuning.stonesBriarRegrow;
     }
   }
-  if (left > 0 && boxesOut(g)) {
+  if (left > 0 && boxesOut(g, i)) {
     if (hit.pierce && g.tuning.stonesGuardianPierce) hit.note('Pierces past the Guardian');
     else {
       left /= 2;
       hit.note('the Guardian boxes out: half');
     }
   }
-  s.work += left;
+  s.work[i] += left;
   return d;
 }
 
-/** After a step: the Sway it made (counted over the play, rounded down), and a claim if it fills. */
+/** After a step: the Sway it made on each stone (counted over the play, rounded down), and a claim if one fills. */
 export function stonesAfterStep(g: Game, frames: Frame[], by: Cls) {
   const s = g.stones;
   if (!s) return;
-  const per = g.tuning.stonesSwayPer / (s.holder === 'party' ? Math.max(0.1, g.tuning.stonesDrain) : 1);
-  const total = Math.floor(s.work / Math.max(1, per));
-  const n = total - s.applied;
-  if (n <= 0) return;
-  s.applied = total;
-  s.worker = by;
-  const r = work(g, 'party', n);
-  frames.push({
-    game: snapshot(g),
-    text: r.drained
-      ? `The stones: the Sway drains ${r.from} → ${r.to} (the horde’s progress toward taking the Circle back).`
-      : `The stones: the Sway ${r.from} → ${r.to} of ${g.tuning.stonesSwayMax}.`,
-    side: 'party',
-    actor: by,
-    target: circle(g)?.id,
-    tag: { ev: 'stones-sway', by: 'party', from: r.from, to: r.to, drained: r.drained },
-  });
-  if (r.claims) claim(g, 'party', frames, by);
+  for (let i = 0; i < STONES; i++) {
+    if (!s.work[i]) continue;
+    // Defending a stone you hold works at the drain rate.
+    const per = g.tuning.stonesSwayPer / (defending(s, i) ? Math.max(0.1, g.tuning.stonesDrain) : 1);
+    const total = Math.floor(s.work[i] / Math.max(1, per));
+    const n = total - s.applied[i];
+    if (n <= 0) continue;
+    s.applied[i] = total;
+    s.worker = by;
+    const r = work(g, 'party', i, n);
+    frames.push({
+      game: snapshot(g),
+      text: r.drained
+        ? `The ${STONE_NAMES[i]}: the horde’s Sway drains ${r.from} → ${r.to}.`
+        : `The ${STONE_NAMES[i]}: the Sway ${r.from} → ${r.to} of ${swayMax(g, i)}.`,
+      side: 'party',
+      actor: by,
+      target: stoneEnemy(g, i)?.id,
+      tag: { ev: 'stones-sway', by: 'party', stone: i, from: r.from, to: r.to, drained: r.drained },
+    });
+    if (r.claims) claim(g, 'party', i, frames, by);
+  }
 }
 
-/** The Circle never goes down; a hard enough hit on the drawing Archer spoils Moonshot. */
+/** A stone never goes down; a hard enough hit on the drawing Archer spoils Moonshot. */
 export function stonesAfterHit(g: Game, e: Enemy, dealt: number, note: (s: string) => void) {
   if (e.kind === 'circle') {
     e.hp = e.maxHp;
@@ -81,4 +87,4 @@ export const moonDrawn = (g: Game) => {
   return a && a.fuse === 1 && g.stones?.moonTarget ? a : undefined;
 };
 
-export { stonesOf, circle };
+export { stonesOf };

@@ -2,14 +2,15 @@
 import type { Cls } from '../../content';
 import type { PointSplit } from '../../events';
 import { heroName, s, type EncounterTagWords } from '../tagWords';
+import { STONE_NAMES } from './rules';
 
 export type StonesTag =
-  /** A side works the Sway: your hits on the stones, the chanters, the Druid's Rite, the King's Rite. */
-  | { ev: 'stones-sway'; by: 'party' | 'chant' | 'rite' | 'king'; from: number; to: number; drained: boolean }
-  /** A side claims the Circle (or takes it back). snipe: you claimed with the horde's chanting. */
-  | { ev: 'stones-claim'; side: 'party' | 'horde'; took: boolean; snipe: boolean; split: PointSplit }
-  /** The holder scores for holding the Circle at the end of its turn. */
-  | { ev: 'stones-hold'; side: 'party' | 'horde'; split: PointSplit }
+  /** A side works a stone's Sway (stone 0 to 4): your hits on the stones, the chanters, the Druid's Rite, the King's Rite. */
+  | { ev: 'stones-sway'; by: 'party' | 'chant' | 'rite' | 'king'; stone: number; from: number; to: number; drained: boolean }
+  /** A side claims a stone (or takes it back). snipe: you claimed with the horde's chanting. */
+  | { ev: 'stones-claim'; side: 'party' | 'horde'; stone: number; took: boolean; snipe: boolean; split: PointSplit }
+  /** The holder scores for the stones it holds, at the end of its turn. */
+  | { ev: 'stones-hold'; side: 'party' | 'horde'; stones: number[]; split: PointSplit }
   /** Chanters step into the ring. */
   | { ev: 'chant-in'; chanters: number }
   /** The Moon Archer draws on your top scorer, or looses the Moonshot. */
@@ -19,26 +20,29 @@ export type StonesTag =
 
 const BY = { party: 'Your hits', chant: 'The chant', rite: 'The Rite', king: 'The King’s Rite' } as const;
 
+const nameOf = (i: number) => STONE_NAMES[i] ?? 'stone';
+const namesOf = (xs: number[]) => xs.map(nameOf).join(', ');
+
 export const STONES_TAG_WORDS: EncounterTagWords<StonesTag> = {
   'stones-sway': {
-    note: (t) => `${BY[t.by].toLowerCase()} ${t.drained ? 'drain' : 'push'} the Sway ${t.from} → ${t.to}`,
-    row: (t) => ({ name: 'Sway', boxes: [{ v: `${t.from}→${t.to}`, cap: t.drained ? `${BY[t.by]} drain` : BY[t.by], c: 'fx' }] }),
-    label: (t) => `${BY[t.by]}: the Sway ${t.from} → ${t.to}`,
+    note: (t) => `${BY[t.by].toLowerCase()} ${t.drained ? 'drain' : 'push'} the ${nameOf(t.stone)}’s Sway ${t.from} → ${t.to}`,
+    row: (t) => ({ name: nameOf(t.stone), boxes: [{ v: `${t.from}→${t.to}`, cap: t.drained ? `${BY[t.by]} drain` : BY[t.by], c: 'fx' }] }),
+    label: (t) => `${BY[t.by]}: the ${nameOf(t.stone)}’s Sway ${t.from} → ${t.to}`,
   },
   'stones-claim': {
-    recap: (t) => (t.side === 'horde' ? (t.took ? 'the horde takes the Circle back' : 'the horde claims the Circle') : undefined),
-    note: (t) => (t.side === 'party' ? `you ${t.took ? 'take the Circle back' : 'claim the Circle'}${t.snipe ? ' (a snipe)' : ''}` : undefined),
-    row: (t, P) => ({ name: 'Circle', boxes: [{ v: '🪨', cap: t.side === 'party' ? 'You claim' : 'Horde claims', c: 'fx' }, ...P('Claim')] }),
+    recap: (t) => (t.side === 'horde' ? `the horde ${t.took ? 'takes back' : 'claims'} the ${nameOf(t.stone)}` : undefined),
+    note: (t) => (t.side === 'party' ? `you ${t.took ? 'take back' : 'claim'} the ${nameOf(t.stone)}${t.snipe ? ' (a snipe)' : ''}` : undefined),
+    row: (t, P) => ({ name: nameOf(t.stone), boxes: [{ v: '🪨', cap: t.side === 'party' ? 'You claim' : 'Horde claims', c: 'fx' }, ...P('Claim')] }),
     label: (t) =>
       t.side === 'party'
-        ? `You ${t.took ? 'take the Circle back' : 'claim the Circle'}${t.snipe ? ' (a snipe)' : ''}`
-        : `The horde ${t.took ? 'takes the Circle back' : 'claims the Circle'}`,
+        ? `You ${t.took ? 'take back' : 'claim'} the ${nameOf(t.stone)}${t.snipe ? ' (a snipe)' : ''}`
+        : `The horde ${t.took ? 'takes back' : 'claims'} the ${nameOf(t.stone)}`,
   },
   'stones-hold': {
-    recap: (t) => (t.side === 'horde' ? 'the horde holds the Circle' : undefined),
-    note: (t) => (t.side === 'party' ? 'you hold the Circle' : undefined),
-    row: (t, P) => ({ name: 'Circle', boxes: [{ v: '🪨', cap: t.side === 'party' ? 'You hold' : 'Horde holds', c: 'fx' }, ...P('Hold')] }),
-    label: (t) => (t.side === 'party' ? 'You hold the Circle' : 'The horde holds the Circle'),
+    recap: (t) => (t.side === 'horde' ? `the horde holds ${namesOf(t.stones)}` : undefined),
+    note: (t) => (t.side === 'party' ? `you hold ${namesOf(t.stones)}` : undefined),
+    row: (t, P) => ({ name: 'Stones', boxes: [{ v: '🪨', cap: t.side === 'party' ? 'You hold' : 'Horde holds', c: 'fx' }, ...P('Hold')] }),
+    label: (t) => (t.side === 'party' ? `You hold ${namesOf(t.stones)}` : `The horde holds ${namesOf(t.stones)}`),
   },
   'chant-in': {
     note: (t) => `${t.chanters} chanter${s(t.chanters)} step into the ring`,

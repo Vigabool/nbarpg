@@ -234,24 +234,24 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     def: 'A hero inside the Gorger sits out your plays and is digested each enemy turn (its hit, Armor doesn’t help), which scores 2. Any damage to the Gorger, splash included, counts toward cutting them out: 15 frees them (+2). Sanctuary holds the digestion; at 0 HP the hero is gone and the Gorger heals and grows. Stop the swallow before it happens: a single hit of 12 or more on a rearing Gorger breaks its lunge, and so does Disabling it.',
   },
   stoneCircle: {
-    name: 'Stone circle',
-    def: 'The Standing Stones’ objective, a target that never goes down. Single-target hits on it work the Sway; area moves pass it by. Whoever fills the Sway claims the Circle (+3) and scores 3 at the end of each of their own turns while they hold it. Both double after the eclipse. A hit on it scores no bucket.',
+    name: 'Standing stones',
+    def: 'The Standing Stones’ objective: five stones in a row, yours on the left and the horde’s on the right, with the big Great Stone in the middle. Each is a target that never goes down; single-target hits work its Sway, area moves pass it by. Whoever fills a stone’s Sway claims it (+1 for a small stone, +3 for the Great Stone) and scores that much at the end of each of their turns while they hold it. Claim your two small stones to reach the Great Stone; hold it and you can push into theirs. The Great Stone pays double after the eclipse. A hit on a stone scores no bucket.',
   },
   sway: {
     name: 'The Sway',
-    def: 'The Standing Stones’ one meter, which both sides fill: your single-target hits on the Stone circle (1 for every 5 damage over a play) and the horde’s chanters and Rites. Whoever brings it to 8 claims the Circle. Then only the other side fills it, to take the Circle back, and the holder’s work drains it at half.',
+    def: 'The meter on each stone. Both sides fill it: your single-target hits (1 for every 3 damage over a play) and the horde’s chanters and Rites. Whoever fills it claims the stone. Then only the other side fills it, to take it back, and the holder’s work drains it at half.',
   },
   snipe: {
     name: 'The snipe',
-    def: 'Claiming the Circle with the horde’s own chanting: let the chanters fill the Sway most of the way, then put in the last of it yourself before their turn. The reverse is the trap: fill it nearly full and pass, and the chanters claim it with your work.',
+    def: 'Claiming a stone with the horde’s own chanting: let the chanters fill the Sway most of the way, then put in the last of it yourself before their turn. The reverse is the trap: fill it nearly full and pass, and the chanters claim it with your work.',
   },
   briarWard: {
     name: 'Briar ward',
-    def: 'The Thorn Druid’s ward on the Stone circle: it soaks your hits on the stones before they make any Sway, and the Druid stands behind it (no hit lands on him while it stands). It regrows two turns after it’s torn away while the Druid stands; take him down in that window and it withers for good.',
+    def: 'The Thorn Druid’s ward on the Great Stone: it soaks your hits on it before they make any Sway, and the Druid stands behind it (no hit lands on him while it stands). It regrows two turns after it’s torn away while the Druid stands; take him down in that window and it withers for good.',
   },
   boxOut: {
     name: 'Box out',
-    def: 'The Stone Guardian, while it stands: your hits on the Stone circle make half the Sway, unless they Pierce.',
+    def: 'The Stone Guardian, while it stands: your hits on the Great Stone make half the Sway, unless they Pierce.',
   },
   moonshot: {
     name: 'Moonshot',
@@ -259,7 +259,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   eclipse: {
     name: 'The eclipse',
-    def: 'Halftime at the Standing Stones: the Circle pays double from now on, a new wave of chanters steps in, and the Horned King arrives. His Rite pushes the Sway every turn, and while the horde holds the Circle he takes half damage.',
+    def: 'Halftime at the Standing Stones: the Great Stone pays double from now on, a new wave of chanters steps in, and the Horned King arrives. His Rite pushes the Sway every turn, and while the horde holds the Great Stone he takes half damage.',
   },
   rite: {
     name: 'Rite',
@@ -320,13 +320,13 @@ export const SHORT: Record<string, string> = {
   slay: 'Take the Dragon down and you win on the spot. It has several times a Champion’s HP.',
   gorger: 'A worm that rises at halftime, bigger for every takedown before it, and swallows a hero.',
   swallow: 'A swallowed hero sits out and takes damage every turn. Hit the Gorger to cut them out.',
-  stoneCircle: 'The objective: hit it to fill the Sway and claim it, then score every turn you hold it.',
-  sway: 'The meter both sides fill. Whoever fills it claims the Circle; then the holder can only drain it.',
+  stoneCircle: 'The objective: hit a stone to fill its Sway and claim it, then score every turn you hold it.',
+  sway: 'The meter both sides fill. Whoever fills it claims the stone; then the holder can only drain it.',
   snipe: 'Let the chanters fill the Sway, then finish it yourself before their turn.',
-  briarWard: 'Soaks your hits on the Circle first. It regrows while the Druid stands.',
-  boxOut: 'While the Stone Guardian stands, your hits on the Circle make half the Sway unless they Pierce.',
+  briarWard: 'Soaks your hits on the Great Stone first. It regrows while the Druid stands.',
+  boxOut: 'While the Stone Guardian stands, your hits on the Great Stone make half the Sway unless they Pierce.',
   moonshot: 'The Archer’s Sure shot at your top scorer, a turn ahead. A hit of 8+ spoils it.',
-  eclipse: 'Halftime: the Circle pays double and the Horned King arrives.',
+  eclipse: 'Halftime: the Great Stone pays double and the Horned King arrives.',
   rite: 'A push on the Sway for the horde: the Druid’s in Gore, the King’s every turn.',
   steal: 'A stop of the horde’s play led by the Rogue or Ranger.',
 };
@@ -442,6 +442,7 @@ const FORMS: [string, string][] = [
   ['consecrates', 'consecrate'],
   ['consecrated', 'consecrate'],
   ['Consecrate', 'consecrate'],
+  ['Standing stones', 'stoneCircle'],
   ['Stone circle', 'stoneCircle'],
   ['the Sway', 'sway'],
   ['The Sway', 'sway'],

@@ -4,6 +4,18 @@ An encounter of the game (`box-score-heroes/`), **built Dec 9, 2026** (`src/enco
 
 **The pitch in one line:** the **Hold** objective at last (decided in [`concept-play-calling.md`](concept-play-calling.md), never built): one meter both sides fill, **the Sway**, and whoever fills it claims the Circle and scores every turn they keep it. Progress belongs to no one, so **timing** is the skill, as on the glass: the basketball tie is a **rebound battle**.
 
+## Redesign (Dec 10): five stones in a row
+
+**This section supersedes "The Circle and the Sway" below, which describes the first build (one Circle, one meter); the rest still applies unless it says "the Circle".** The user's idea, built as agreed (all stones start neutral, defense is possible, numbers tuned by the simulator):
+
+- **Five stones in a row:** Hearth, Watch, **Great Stone**, Thorn, Antler. Heroes' end on the left, the horde's on the right (as the scoreboard). Each has its own Sway and owner (nobody, Heroes, Horde). A graphic row at the top of the Objectives panel shows all five: owner, points and Sway.
+- **The path:** each side claims outward from its own end. Hold both your small stones to fight for the Great Stone; hold the Great Stone to push into the enemy's smalls. You attack your front stone and, when you hold the horde's front stone, defend it. At most two stones are on the board as targets.
+- **Points:** a small stone is +1 to claim and +1 a turn held; the Great Stone is +3 and +3 a turn (doubled by the eclipse): bigger and much harder to keep.
+- **Defense:** hits on a stone you hold drain the horde's progress at half (`stonesDrain`); the horde's chanters push your front stone the same way.
+- **What guards what:** the Guardian halves your Sway on the Great Stone only (Pierce passes); the briar ward guards the Great Stone only (on the small stones it soaked every hit and the bots never started a claim). The King is blessed while the horde holds the Great Stone.
+- **As tuned:** small Sway 11, Great Stone Sway 17, 1 Sway per 3 damage, 2 chanters at tip-off (2 step in a turn). Smart bot **+17.8 Normal / +9.8 Hard**, 28% close each; the plans hold/clear/eclipse land at +16.9 / +17.8 / +18.6; a cold star +5.3 Normal / −1.8 Hard (the Hard number is the one to watch in playtests). Early runs with small Sway 4 and 3 chanters had the horde claiming a stone every turn (−37): the Sway sizes and the chant start are the levers.
+- **Watch in playtests:** whether Hard is too easy for the party's smalls (it was +9.8 against a +6 target), how often stones change hands (about 3–4 a game), and whether the stones row reads at a glance on a phone.
+
 ## The story
 
 On the longest night of winter, the Antlered Host comes to the old stone circle on the moor. If its Horned King completes the rite inside the ring at the eclipse, winter never ends. The party has come to hold the circle.

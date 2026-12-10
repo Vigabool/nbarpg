@@ -1,9 +1,9 @@
-// The Standing Stones: hold the circle (see docs/concept-standing-stones.md). The Hold objective: one meter, the Sway,
-// that both sides fill; whoever fills it claims the Circle and scores every turn they keep it.
+// The Standing Stones: five stones in a row (see docs/concept-standing-stones.md). The Hold objective: a Sway meter on
+// each stone that both sides fill; whoever fills one claims it and scores every turn they keep it.
 import type { EncounterDef } from '../types';
 import { stonesValue } from './bot';
 import { stonesAfterHit, stonesAfterStep, stonesDamage } from './play';
-import { newChanter, newCircle, ringRoom, stonesOf, workerTarget } from './rules';
+import { STONES, newChanter, newStone, ringRoom, stonesOf, workerTarget } from './rules';
 import { stonesHordeStep, stonesTurn, stonesTurnStart } from './turn';
 
 export const standingStones: EncounterDef = {
@@ -33,17 +33,17 @@ export const standingStones: EncounterDef = {
   },
   bossQuarter: 3,
   addEnemies: ({ enemies, newId }) => {
-    enemies.push(newCircle(newId()));
+    for (let i = 0; i < STONES; i++) enemies.push(newStone(newId(), i));
   },
   initialState: (t) => ({
     stones: {
-      sway: 0,
-      holder: null,
+      owner: Array(STONES).fill(null),
+      sway: Array(STONES).fill(0),
+      work: Array(STONES).fill(0),
+      applied: Array(STONES).fill(0),
+      hordeFill: Array(STONES).fill(0),
       ward: t.stonesBriarHp,
-      work: 0,
-      applied: 0,
       eclipse: false,
-      hordeFill: 0,
       claims: { party: 0, horde: 0 },
       held: { party: 0, horde: 0 },
       pts: { party: 0, horde: 0 },
@@ -59,12 +59,12 @@ export const standingStones: EncounterDef = {
   }),
   // The Druid strikes himself in Gore when no striker is left, so the horde always has a play.
   standIns: true,
-  destroyedText: { what: 'the eclipse passes', why: 'the stones are quiet, and the circle is yours' },
+  destroyedText: { what: 'the eclipse passes', why: 'the stones are quiet, and the field is yours' },
   sanctuaryText: () =>
-    'the chanting and the Rites are held back, the horde scores nothing for the Circle, and every hero has Armor +3, this enemy turn and the next',
-  // The Circle: only hit on purpose (area moves pass it by), in no horde play, and Taunt and Disable don't touch it.
+    'the chanting and the Rites are held back, the horde scores nothing for the stones, and every hero has Armor +3, this enemy turn and the next',
+  // The stones: only hit on purpose (area moves pass it by), in no horde play, and Taunt and Disable don't touch it.
   dormant: (e) => e.kind === 'circle',
-  // The Druid stands behind his briar ward: tear it (hit the Circle) before he can be hit.
+  // The Druid stands behind his briar ward: tear it (hit the Great Stone) before he can be hit.
   guarded: (g, e) => (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0 ? 'the Druid stands behind the briar ward: tear it first' : undefined),
   splitSkips: (g, e) => e.kind === 'circle' || (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0),
   statusProof: (_g, e) => (e.kind === 'circle' ? 'A standing stone' : undefined),
@@ -98,7 +98,7 @@ export const standingStones: EncounterDef = {
     stonesTurnStart(g, frames);
   },
   objective: (g, t) => stonesTurn(g, t.frames),
-  // The eclipse: the Circle pays double, and a new wave of chanters steps into the ring.
+  // The eclipse: the Great Stone pays double, and a new wave of chanters steps into the ring.
   atHalftime(g) {
     const s = stonesOf(g);
     s.eclipse = true;

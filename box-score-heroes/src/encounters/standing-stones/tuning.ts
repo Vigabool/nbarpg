@@ -3,16 +3,19 @@
  * "stones". Placeholders for the simulator (docs/concept-standing-stones.md).
  */
 export interface StonesTuning {
-  /** The Sway: what fills it to a claim, and the damage on the Circle that makes one Sway (counted over a play, rounded down). */
-  stonesSwayMax: number;
+  /** The Sway each stone needs to be claimed (the four small stones, the Great Stone), and the damage on a stone that makes one Sway (counted over a play, rounded down). */
+  stonesSmallSway: number;
+  stonesBigSway: number;
   stonesSwayPer: number;
-  /** The holder drains the Sway at this rate: its hits on the Circle make this much of the Sway they would, its chant this much (rounded up). */
+  /** The holder drains the Sway at this rate: its hits on a stone make this much of the Sway they would, its chant this much (rounded up). */
   stonesDrain: number;
-  /** A claim scores this at once; the holder scores stonesHoldPoints at the end of each of its own turns. After the eclipse both are × stonesEclipseMult. */
-  stonesClaimPoints: number;
-  stonesHoldPoints: number;
+  /** A claim scores this at once; the holder scores a hold at the end of each of its own turns, for each stone it holds (small and Great). After the eclipse the Great Stone's are × stonesEclipseMult. */
+  stonesSmallClaim: number;
+  stonesBigClaim: number;
+  stonesSmallHold: number;
+  stonesBigHold: number;
   stonesEclipseMult: number;
-  /** Hard: the horde's hold scores this much more. */
+  /** Hard: the horde's hold scores this much more (for each stone). */
   stonesHardHold: number;
   /** Chanters: in the ring at tip-off, stepping in every enemy turn, a new wave at halftime, the most the ring holds, their HP and takedown points, and what each pushes the Sway on the horde's turn. */
   stonesChantStart: number;
@@ -26,12 +29,12 @@ export interface StonesTuning {
   stonesRiteStep: number;
   stonesKingRite: number;
   stonesHardRite: number;
-  /** The Stone Guardian boxes out: the party's Sway is halved while it stands (1), unless the hit Pierces (1). Its HP × this, and its Armor. */
+  /** The Stone Guardian boxes out the Great Stone: the party's Sway there is halved while it stands (1), unless the hit Pierces (1). Its HP × this, and its Armor. */
   stonesGuardianHalves: number;
   stonesGuardianPierce: number;
   stonesGuardianHp: number;
   stonesGuardianArmor: number;
-  /** The briar ward: its HP, and how many enemy turns it takes to regrow while the Druid stands. */
+  /** The briar ward (it soaks your attacks on any stone): its HP, and how many enemy turns it takes to regrow while the Druid stands. */
   stonesBriarHp: number;
   stonesBriarRegrow: number;
   /** The possession (1-based) the Fey Trickster (steals leader, Dodge) steps in on. */
@@ -40,19 +43,22 @@ export interface StonesTuning {
   stonesMoonEvery: number;
   stonesMoonMult: number;
   stonesMoonBreak: number;
-  /** The Circle's blessing: the Horned King takes damage × this while the horde holds the Circle. */
+  /** The Circle's blessing: the Horned King takes damage × this while the horde holds the Great Stone. */
   stonesBlessing: number;
 }
 
 export const STONES_TUNING: StonesTuning = {
-  stonesSwayMax: 8,
-  stonesSwayPer: 5,
+  stonesSmallSway: 11,
+  stonesBigSway: 17,
+  stonesSwayPer: 3,
   stonesDrain: 0.5,
-  stonesClaimPoints: 3,
-  stonesHoldPoints: 3,
+  stonesSmallClaim: 1,
+  stonesBigClaim: 3,
+  stonesSmallHold: 1,
+  stonesBigHold: 3,
   stonesEclipseMult: 2,
   stonesHardHold: 0,
-  stonesChantStart: 3,
+  stonesChantStart: 2,
   stonesChantStep: 2,
   stonesHalfWave: 3,
   stonesRingCap: 5,

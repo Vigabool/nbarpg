@@ -1,13 +1,13 @@
 /** The Standing Stones' enemy turn: your hold, the chanters step in and chant, then (after Gore) the King's Rite, Moonshot, the ward and the horde's hold. */
 import { CLASS_INFO } from '../../content';
 import { countdown, disabledTag, hordeHit, snapshot, type Enemy, type Frame, type Game, type HordeCall } from '../../engine';
-import { archer, chanters, circle, druid, holdScores, hordeWorks, king, kingRite, newChanter, stepIns, stonesOf, topScorer } from './rules';
+import { archer, chanters, druid, holdScores, hordeWorks, king, kingRite, newChanter, stepIns, stonesOf, topScorer } from './rules';
 
 /** The start of the enemy turn: the party's hold for its possession, then the chanters step in and chant at once. */
 export function stonesTurnStart(g: Game, frames: Frame[]) {
   const s = stonesOf(g);
-  s.work = 0;
-  s.applied = 0;
+  s.work.fill(0);
+  s.applied.fill(0);
   holdScores(g, 'party', frames);
   const n = stepIns(g);
   for (let i = 0; i < n; i++) g.enemies.push(newChanter(g));
@@ -16,7 +16,6 @@ export function stonesTurnStart(g: Game, frames: Frame[]) {
       game: snapshot(g),
       text: `${n} Thornfolk chanter${n === 1 ? ' steps' : 's step'} into the ring.`,
       side: 'horde',
-      target: circle(g)?.id,
       tag: { ev: 'chant-in', chanters: n },
     });
   // Sanctuary holds the chanting back.
@@ -85,10 +84,9 @@ export function stonesTurn(g: Game, frames: Frame[]) {
       s.ward = t.stonesBriarHp;
       frames.push({
         game: snapshot(g),
-        text: `🌿 ${d.name} regrows the briar ward on the stones (${s.ward} HP): your hits on the Circle tear through it first.`,
+        text: `🌿 ${d.name} regrows the briar ward on the Great Stone (${s.ward} HP): your attacks on it tear through it first.`,
         side: 'horde',
         actor: d.id,
-        target: circle(g)?.id,
         tag: { ev: 'briar', who: d.name, step: 'regrows' },
       });
     } else
@@ -97,7 +95,6 @@ export function stonesTurn(g: Game, frames: Frame[]) {
         text: `🌿 ${d.name} tends the briars: the ward regrows next turn.`,
         side: 'horde',
         actor: d.id,
-        target: circle(g)?.id,
         tag: { ev: 'briar', who: d.name, step: 'grows' },
       });
   }

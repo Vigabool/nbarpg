@@ -3,9 +3,9 @@ import type { EncounterContent } from '../types';
 import type { EnemyInfo, EnemyKind, HordePlay, Plan } from '../../content';
 
 /**
- * The bots' path in the Standing Stones: 'hold' works the Circle (the Druid early, then the Sway); 'clear' keeps the
- * ring clear and takes Champions, working the Circle only when it claims; 'eclipse' takes Champions in the first half
- * and seizes the Circle around halftime, when it pays double and the King loses his blessing.
+ * The bots' path in the Standing Stones: 'hold' works the stones (the Druid early, then the Sway, the Great Stone first);
+ * 'clear' keeps the ring clear and takes Champions, working the stones only when one claims; 'eclipse' takes Champions in
+ * the first half and seizes the Great Stone around halftime, when it pays double and the King loses his blessing.
  */
 export type StonesPath = 'hold' | 'clear' | 'eclipse';
 
@@ -17,11 +17,11 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'A Thornfolk chanter. Each one in the ring pushes the Sway 1 toward the horde at the start of its turn, the turn it steps in too. Two step in every turn (the ring holds five) until the Horned King falls. A finisher that only hits chanters scores no bucket, just their takedowns.',
   },
   circle: {
-    name: 'Stone circle',
+    name: 'Standing stone',
     icon: '🪨',
     object: true,
-    job: 'The ring of standing stones: the objective. Single-target hits on it work the Sway (1 for every 5 damage over a play; the holder drains it at half); area moves pass it by. Fill the Sway to claim the Circle and score every possession you hold it. It never goes down and scores no bucket.',
-    recapDown: 'the Circle',
+    job: 'One of five standing stones in a row, your end on the left, the horde’s on the right: the objective. Only the two at the front are in play. Single-target hits on one work its Sway (1 for every 5 damage over a play; defending a stone you hold works at half); area moves pass it by. Fill the Sway to claim it and score every possession you hold it. The small stones pay little; the Great Stone in the middle pays a lot. A stone never goes down and scores no bucket.',
+    recapDown: 'the stones',
   },
   hexer: {
     name: 'Antlered Champion',
@@ -39,13 +39,13 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Thorn Druid',
     icon: '🌿',
     mirrors: 'assists leader',
-    job: 'Grows the briar ward on the stones (your hits on the Circle tear through it first) and stands behind it: he can’t be hit until it’s torn away. He regrows it 2 turns later. In Gore he chants the Rite first: the Sway +2 toward the horde, unless the play is stopped. Take him down: no more ward, no more Rite.',
+    job: 'Grows the briar ward on the Great Stone (your attacks on it tear through it first) and stands behind it: he can’t be hit until it’s torn away. He regrows it 2 turns later. In Gore he chants the Rite first: the Sway +2 toward the horde, unless the play is stopped. Take him down: no more ward, no more Rite.',
   },
   ogre: {
     name: 'Stone Guardian',
     icon: '🗿',
     mirrors: 'leading rebounder',
-    job: 'Boxes out: while it stands, your hits on the Circle work half as much Sway, unless they Pierce. Armor 2. Never joins the horde’s plays, but it’s worth a Champion’s points.',
+    job: 'Boxes out the Great Stone: while it stands, your hits on it work half as much Sway, unless they Pierce. Armor 2. Never joins the horde’s plays, but it’s worth a Champion’s points.',
   },
   sharpshooter: {
     name: 'Moon Archer',
@@ -57,7 +57,7 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Horned King',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss. Steps into the ring at the eclipse (halftime) and leads Gore. His Rite pushes the Sway 3 toward the horde every turn, and nothing stops it. Blessed by the Circle: while the horde holds it, he takes half damage. Take him down and the Host breaks: no more chanters step in.',
+    job: 'The boss. Steps into the ring at the eclipse (halftime) and leads Gore. His Rite pushes the horde’s front stone 3 every turn, and nothing stops it. Blessed by the Great Stone: while the horde holds it, he takes half damage. Take him down and the Host breaks: no more chanters step in.',
     recapDown: 'the Horned King falls, the Host breaks',
   },
 };
@@ -86,8 +86,8 @@ const STONES_PLANS: Plan<'standing-stones', StonesPath>[] = [
   {
     id: 'ss-hold',
     encounter: 'standing-stones',
-    name: 'Hold the Circle',
-    idea: 'Take the Druid down early, then work the Sway with Piercing single-target plays: claim the Circle and keep it.',
+    name: 'Hold the stones',
+    idea: 'Take the Druid down early, claim your two small stones, then take the Great Stone with Piercing single-target plays and keep it.',
     playbook: STONES_PLAYBOOK,
     path: 'hold',
   },
@@ -103,7 +103,7 @@ const STONES_PLANS: Plan<'standing-stones', StonesPath>[] = [
     id: 'ss-eclipse',
     encounter: 'standing-stones',
     name: 'Seize the eclipse',
-    idea: 'Takedowns in the first half, the Circle around halftime, when it pays double and the King loses his blessing.',
+    idea: 'Takedowns in the first half, the Great Stone around halftime, when it pays double and the King loses his blessing.',
     playbook: STONES_PLAYBOOK,
     path: 'eclipse',
   },
@@ -126,7 +126,7 @@ export const STONES_CONTENT: EncounterContent<'standing-stones', StonesPath> = {
     minionsLabel: 'Chanters',
     toObjective: 'into the ring',
     onObjective: 'in the ring',
-    objective: 'the Circle',
-    minionScore: 'the Circle',
+    objective: 'the stones',
+    minionScore: 'the stones',
   },
 };
