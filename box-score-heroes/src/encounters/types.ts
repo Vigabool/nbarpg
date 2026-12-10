@@ -88,6 +88,8 @@ export interface EncounterDef {
   statusProof?(g: Game, e: Enemy): string | undefined;
   /** Never a split's or a multi-target move's extra target (its objects, the warded Necromancer, the Chieftain out of reach). */
   splitSkips?(g: Game, e: Enemy): boolean;
+  /** Who a Split's automatic second target should be, when the primary is `primary`: a negative number puts `a` first. Without it: the objective's, then the lowest HP. (A player's own picks always win.) */
+  splitOrder?(g: Game, primary: Enemy, a: Enemy, b: Enemy): number;
   /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
   locked?(g: Game, e: Enemy): boolean;
   /** Why a hit can't land on this enemy (the note), or undefined. */

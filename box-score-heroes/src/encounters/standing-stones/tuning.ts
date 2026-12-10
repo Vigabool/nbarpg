@@ -7,6 +7,8 @@ export interface StonesTuning {
   stonesSmallSway: number;
   stonesBigSway: number;
   stonesSwayPer: number;
+  /** One possession can make at most this share of a stone's Sway (a claim from nothing takes two possessions). */
+  stonesPlayCap: number;
   /** The holder drains the Sway at this rate: its hits on a stone make this much of the Sway they would, its chant this much (rounded up). */
   stonesDrain: number;
   /** A claim scores this at once; the holder scores a hold at the end of each of its own turns, for each stone it holds (small and Great). After the eclipse the Great Stone's are × stonesEclipseMult. */
@@ -51,6 +53,7 @@ export const STONES_TUNING: StonesTuning = {
   stonesSmallSway: 11,
   stonesBigSway: 17,
   stonesSwayPer: 3,
+  stonesPlayCap: 0.6,
   stonesDrain: 0.5,
   stonesSmallClaim: 1,
   stonesBigClaim: 3,
@@ -58,10 +61,10 @@ export const STONES_TUNING: StonesTuning = {
   stonesBigHold: 3,
   stonesEclipseMult: 2,
   stonesHardHold: 0,
-  stonesChantStart: 2,
-  stonesChantStep: 2,
+  stonesChantStart: 4,
+  stonesChantStep: 3,
   stonesHalfWave: 3,
-  stonesRingCap: 5,
+  stonesRingCap: 7,
   stonesChanterHp: 12,
   stonesChanterPoints: 1,
   stonesChant: 1,

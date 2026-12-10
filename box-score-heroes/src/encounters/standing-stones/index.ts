@@ -66,6 +66,8 @@ export const standingStones: EncounterDef = {
   dormant: (e) => e.kind === 'circle',
   // The Druid stands behind his briar ward: tear it (hit the Great Stone) before he can be hit.
   guarded: (g, e) => (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0 ? 'the Druid stands behind the briar ward: tear it first' : undefined),
+  // Aimed at a stone, a Split's second hit goes to the biggest takedown, not the weakest chanter.
+  splitOrder: (_g, primary, a, b) => (primary.kind === 'circle' ? b.points - a.points : 0),
   splitSkips: (g, e) => e.kind === 'circle' || (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0),
   statusProof: (_g, e) => (e.kind === 'circle' ? 'A standing stone' : undefined),
   damageTo: (g, e, d, hit) => stonesDamage(g, e, d, hit),

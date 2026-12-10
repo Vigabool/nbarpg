@@ -13,6 +13,11 @@ import { BIG, STONES, claimPoints, heldBy, holdPoints, kingRite, swayMax } from 
  * the Great Stone first), 'clear' (the ring and the Champions; the stones only when one claims), 'eclipse' (Champions
  * first, then the stones from P5).
  */
+const HOLD_EDGE = Number(process.env.HOLD_EDGE ?? 1);
+const PATH = Number(process.env.PATH_W ?? 1);
+const NEUTRAL_OWN = Number(process.env.NEUTRAL_OWN ?? 1.2);
+const NEUTRAL_THEIRS = Number(process.env.NEUTRAL_THEIRS ?? 0.5);
+
 export function stonesValue(g: Game, after: Game, path: BotPath | undefined, seen: Game): number {
   const s0 = g.stones;
   const s1 = seen.stones;
@@ -20,9 +25,9 @@ export function stonesValue(g: Game, after: Game, path: BotPath | undefined, see
   const t = g.tuning;
   const left = Math.max(1, 12 - g.possession);
   const p = g.possession;
-  const circleW = path === 'hold' ? 1.3 : path === 'clear' ? 0.7 : path === 'eclipse' ? (p < 4 ? 0.4 : p < 8 ? 1.6 : 1) : 1;
+  const circleW = path === 'hold' ? 1.1 : path === 'clear' ? 1.05 : path === 'eclipse' ? (p < 4 ? 1 : p < 8 ? 1.2 : 1) : 1;
   const standing = (x: Game, id: string) => (x.enemies.find((e) => e.id === id)?.hp ?? 0) > 0;
-  const turns = Math.min(3, left - 1) * 0.5;
+  const turns = Math.min(8, left - 1) * 0.6;
   let v = 0;
   // The horde's stone points on its turn (its claims and its holds).
   v -= (seen.stats.horde.objective - g.stats.horde.objective) * 0.9;
@@ -30,7 +35,10 @@ export function stonesValue(g: Game, after: Game, path: BotPath | undefined, see
   const holdTerm = (x: Game) => {
     const st = x.stones!;
     let n = 0;
-    for (const i of heldBy(st, 'party')) n += holdPoints(x, 'party', i) * turns;
+    for (const i of heldBy(st, 'party')) n += holdPoints(x, 'party', i) * turns * HOLD_EDGE;
+    // The path: a held small stone is a step toward the Great Stone, which pays most and lets you push into theirs.
+    const smalls = heldBy(st, 'party').filter((i) => i < BIG).length;
+    if (st.owner[BIG] !== 'party') n += smalls * PATH * turns;
     for (const i of heldBy(st, 'horde')) n -= holdPoints(x, 'horde', i) * turns;
     return n;
   };
@@ -46,8 +54,8 @@ export function stonesValue(g: Game, after: Game, path: BotPath | undefined, see
       const o = st.owner[i];
       if (o === 'horde') n += frac * swing(x, i) * 0.6;
       else if (o === 'party') n -= frac * swing(x, i) * 0.6;
-      else if (i < BIG) n += frac * swing(x, i) * 0.3;
-      else if (i > BIG) n -= frac * swing(x, i) * 0.3;
+      else if (i < BIG) n += frac * swing(x, i) * NEUTRAL_OWN;
+      else if (i > BIG) n -= frac * swing(x, i) * NEUTRAL_THEIRS;
     }
     return n;
   };

@@ -42,7 +42,7 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
   // A dormant enemy is only hit on purpose, and the encounter's own skips (objects, the ward, the Chieftain out of reach) never.
   const others = onField(g)
     .filter((e) => e.id !== primary.id && !enc.dormant?.(e) && !enc.splitSkips?.(g, e))
-    .sort((a, b) => Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
+    .sort((a, b) => enc.splitOrder?.(g, primary, a, b) || Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
 

@@ -54,7 +54,7 @@ function stonesScouting(g: Game): [string, string][] {
     ],
     [
       'How you score',
-      `Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. Claim your two small stones to reach the Great Stone, then go after theirs. Takedowns and buckets as always.`,
+      `Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Claim your two small stones to reach the Great Stone, then go after theirs. Takedowns and buckets as always.`,
     ],
     [
       'Watch for',
@@ -81,6 +81,7 @@ function stonesNotes(g: Game, after: Game, _primary: string | undefined): { t: s
     const why = [
       !drained && s0.ward > s1.ward ? `the briar ward soaks ${s0.ward - s1.ward} first` : '',
       boxesOut(g, i) ? 'the Guardian halves it unless the hit Pierces' : '',
+      !drained && Math.floor(s1.work[i] / Math.max(1, g.tuning.stonesSwayPer)) > made ? 'one possession makes at most that much' : '',
     ]
       .filter(Boolean)
       .join('; ');
@@ -132,7 +133,7 @@ function StonesPlan(props: { game: Game; open: string | null; toggle: (id: strin
     </button>
   );
   const text: Record<string, string> = {
-    stones: `Five standing stones in a row: your end on the left (the Hearth and Watch stones), the horde’s on the right (Thorn and Antler), the Great Stone between. Nobody holds any at first. Claim your two small stones to reach the Great Stone; hold it and you can go after theirs. Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. Fill it and it’s yours: +${t.stonesSmallClaim} for a small stone, +${t.stonesBigClaim} for the Great Stone, then each stone you hold pays at the end of every possession of yours (+${t.stonesSmallHold}, the Great Stone +${t.stonesBigHold}). The Great Stone is the prize, and the hardest to keep.`,
+    stones: `Five standing stones in a row: your end on the left (the Hearth and Watch stones), the horde’s on the right (Thorn and Antler), the Great Stone between. Nobody holds any at first. Claim your two small stones to reach the Great Stone; hold it and you can go after theirs. Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Fill it and it’s yours: +${t.stonesSmallClaim} for a small stone, +${t.stonesBigClaim} for the Great Stone, then each stone you hold pays at the end of every possession of yours (+${t.stonesSmallHold}, the Great Stone +${t.stonesBigHold}). The Great Stone is the prize, and the hardest to keep.`,
     defend: `The horde attacks your front stone too. Hits on a stone you hold drain the horde’s Sway at half (${t.stonesSwayPer * 2} damage for each 1), and the horde’s chant drains yours the same way. Lose a stone and the horde is one step closer to the rest.`,
     chanters: `${t.stonesChantStart} Thornfolk chanters in the ring at tip-off, and ${t.stonesChantStep} more step in every enemy turn (the ring holds ${t.stonesRingCap}), ${t.stonesChanterHp} HP each. Each one in the ring pushes the horde’s front stone ${t.stonesChant} at the start of its turn. They stop coming when the Horned King falls.`,
     guard: `The Stone Guardian boxes out the Great Stone: while it stands, your hits on it make half the Sway, unless they Pierce. Armor ${t.stonesGuardianArmor}. The Thorn Druid’s briar ward (${t.stonesBriarHp} HP) soaks your attacks on the Great Stone first, and he stands behind it: tear it before you can hit him. He regrows it ${t.stonesBriarRegrow} turns after it’s torn away. In Gore he chants the Rite (+${t.stonesRiteStep} Sway) unless the play is stopped.`,
@@ -469,6 +470,7 @@ export const stonesUI: EncounterUI = {
     { k: 'stonesSmallSway', label: 'Sway, a small stone', step: 1 },
     { k: 'stonesBigSway', label: 'Sway, the Great Stone', step: 1 },
     { k: 'stonesSwayPer', label: 'Damage per Sway', step: 1 },
+    { k: 'stonesPlayCap', label: 'Most Sway one possession makes (share)', step: 0.1 },
     { k: 'stonesDrain', label: 'Defense drain rate', step: 0.1 },
     { k: 'stonesSmallClaim', label: 'Small claim points', step: 1 },
     { k: 'stonesBigClaim', label: 'Great Stone claim points', step: 1 },

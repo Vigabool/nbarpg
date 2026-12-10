@@ -46,7 +46,10 @@ export function stonesAfterStep(g: Game, frames: Frame[], by: Cls) {
     if (!s.work[i]) continue;
     // Defending a stone you hold works at the drain rate.
     const per = g.tuning.stonesSwayPer / (defending(s, i) ? Math.max(0.1, g.tuning.stonesDrain) : 1);
-    const total = Math.floor(s.work[i] / Math.max(1, per));
+    // One possession can make only part of a stone's Sway (stonesPlayCap): a claim from nothing takes two, so the horde
+    // gets a turn between. Draining a stone you hold is not capped.
+    const cap = defending(s, i) ? Infinity : Math.max(1, Math.floor(swayMax(g, i) * g.tuning.stonesPlayCap));
+    const total = Math.min(cap, Math.floor(s.work[i] / Math.max(1, per)));
     const n = total - s.applied[i];
     if (n <= 0) continue;
     s.applied[i] = total;
