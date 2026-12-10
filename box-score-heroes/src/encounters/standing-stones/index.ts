@@ -47,6 +47,7 @@ export const standingStones: EncounterDef = {
       claims: { party: 0, horde: 0 },
       held: { party: 0, horde: 0 },
       pts: { party: 0, horde: 0 },
+      march: 0,
       log: [],
       snipes: 0,
       moonshots: 0,
@@ -65,7 +66,6 @@ export const standingStones: EncounterDef = {
   // The stones: only hit on purpose (area moves pass it by), in no horde play, and Taunt and Disable don't touch it.
   dormant: (e) => e.kind === 'circle',
   // The Druid stands behind his briar ward: tear it (hit the Great Stone) before he can be hit.
-  guarded: (g, e) => (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0 ? 'the Druid stands behind the briar ward: tear it first' : undefined),
   // Aimed at a stone, a Split's second hit goes to the biggest takedown, not the weakest chanter.
   splitOrder: (_g, primary, a, b) => (primary.kind === 'circle' ? b.points - a.points : 0),
   splitSkips: (g, e) => e.kind === 'circle' || (e.kind === 'shaman' && (g.stones?.ward ?? 0) > 0),

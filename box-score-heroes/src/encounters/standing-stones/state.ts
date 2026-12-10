@@ -31,6 +31,8 @@ export interface StonesState {
   held: Record<Side, number>;
   /** Points each side scored from the stones (claims and holds). */
   pts: Record<Side, number>;
+  /** Points the horde scored from the Host's march (its chanters in the ring), apart from the stones. */
+  march: number;
   /** The possession (0-based) of each claim, in order, by whom, and which stone. */
   log: { side: Side; at: number; stone: number }[];
   snipes: number;

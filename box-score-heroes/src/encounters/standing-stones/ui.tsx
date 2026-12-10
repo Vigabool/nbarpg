@@ -96,7 +96,7 @@ function stonesNotes(g: Game, after: Game, _primary: string | undefined): { t: s
       notes.push({ t: `Careful: the chanters can finish the ${name} on the horde’s turn (${s1.sway[i]} + ${c}), and the claim would be theirs.`, ok: false });
   }
   if (s0.ward > 0 && s1.ward === 0)
-    notes.push({ t: 'Tears the briar ward away: the Druid can be hit now, and it regrows in 2 turns while he stands.', ok: true });
+    notes.push({ t: 'Tears the briar ward away: the Druid takes the full hit now, and it regrows in 2 turns while he stands.', ok: true });
   const d = druid(g);
   if (d && (after.enemies.find((e) => e.id === d.id)?.hp ?? 0) <= 0)
     notes.push({ t: 'Takes the Druid down: no more Rite, and the briar ward is gone for good.', ok: true });
@@ -138,7 +138,7 @@ function StonesPlan(props: { game: Game; open: string | null; toggle: (id: strin
     chanters: `${t.stonesChantStart} Thornfolk chanters in the ring at tip-off, and ${t.stonesChantStep} more step in every enemy turn (the ring holds ${t.stonesRingCap}), ${t.stonesChanterHp} HP each. Each one in the ring pushes the horde’s front stone ${t.stonesChant} at the start of its turn. They stop coming when the Horned King falls.`,
     guard: `The Stone Guardian boxes out the Great Stone: while it stands, your hits on it make half the Sway, unless they Pierce. Armor ${t.stonesGuardianArmor}. The Thorn Druid’s briar ward (${t.stonesBriarHp} HP) soaks your attacks on the Great Stone first, and he stands behind it: tear it before you can hit him. He regrows it ${t.stonesBriarRegrow} turns after it’s torn away. In Gore he chants the Rite (+${t.stonesRiteStep} Sway) unless the play is stopped.`,
     gore: `Gore, the horde’s play: a Sure strike on the hero who last worked the stones (Dodge doesn’t help; your defense can still stop it, and Armor on that hero adds to the stop). From Q2 the Moon Archer draws on your top scorer and looses a Moonshot the next turn (Sure, ×${t.stonesMoonMult}) unless a hit of ${t.stonesMoonBreak} or more spoils it.`,
-    eclipse: `At halftime the eclipse: the Great Stone pays double (claim +${t.stonesBigClaim * t.stonesEclipseMult}, hold +${t.stonesBigHold * t.stonesEclipseMult}), and the Horned King steps into the ring. His Rite pushes the horde’s front stone ${t.stonesKingRite} every turn, and while the horde holds the Great Stone he takes half damage. Take him down and no more chanters come.`,
+    eclipse: `At halftime the eclipse: the Great Stone pays double (claim +${t.stonesBigClaim * t.stonesEclipseMult}, hold +${t.stonesBigHold * t.stonesEclipseMult}), and the Horned King steps into the ring. His Rite pushes the horde’s front stone ${t.stonesKingRite} every turn, and while the horde holds the Great Stone he takes a quarter less damage. Take him down and no more chanters come.`,
   };
   return (
     <section className="stack">
@@ -334,7 +334,7 @@ function stonesRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Hord
       effect: true,
       detail: [
         ...ward.map((x) => x.t),
-        `The ward (${g.tuning.stonesBriarHp} HP) soaks your attacks on the Great Stone, and the Druid can’t be hit while it stands. Tear it, then take him down, and it’s gone for good.`,
+        `The ward (${g.tuning.stonesBriarHp} HP) soaks your attacks on the Great Stone, and hits on the Druid tear it before they hurt him. Take him down and it’s gone for good.`,
       ],
     });
   return rows;
@@ -345,8 +345,8 @@ function stonesChips(g: Game, e: Enemy): { t: string; c: string }[] {
   const out: { t: string; c: string }[] = [];
   const s = g.stones;
   if (!s) return out;
-  if (e.kind === 'hornedKing' && s.owner[BIG] === 'horde') out.push({ t: '🌑 Blessed: half damage', c: 'cont' });
-  if (e.kind === 'shaman' && s.ward > 0) out.push({ t: `🌿 Behind the briar ward: can’t be hit (ward ${s.ward}, torn by hits on the Great Stone)`, c: 'cont' });
+  if (e.kind === 'hornedKing' && s.owner[BIG] === 'horde') out.push({ t: '🌑 Blessed: a quarter less damage', c: 'cont' });
+  if (e.kind === 'shaman' && s.ward > 0) out.push({ t: `🌿 Briar ward ${s.ward}: hits on him tear it first`, c: 'cont' });
   if (e.kind === 'ogre') out.push({ t: '🗿 Boxes out the Great Stone', c: 'cont' });
   if (e.kind === 'sharpshooter' && e.fuse === 1 && s.moonTarget) out.push({ t: `🌙 Moonshot at the ${CLASS_INFO[s.moonTarget].name}`, c: 'cont' });
   if (e.kind === 'circle' && e.stone !== undefined) {
@@ -366,6 +366,10 @@ const stonesScoring = (t: Tuning): [string, string][] => [
     `+${t.stonesSmallHold} a turn for each small stone the horde holds, +${t.stonesBigHold} for the Great Stone`,
     'Fill a held stone’s Sway yourself to take it back.',
   ],
+  [
+    'The Host’s march',
+    `At the end of its turn the horde scores 1 for every ${DEFAULT_TUNING.stonesMarch} chanters in the ring (every ${DEFAULT_TUNING.stonesHardMarch} on Hard). Clear them, or race them.`,
+  ],
   ['Gore and Moonshot', 'Gore strikes the hero who last worked the stones; Moonshot your top scorer (from Q2). Both are Sure.'],
 ];
 
@@ -373,7 +377,7 @@ export const stonesUI: EncounterUI = {
   tile: { icon: '🪨', name: 'The Standing Stones', line: 'Hold the stones' },
   guide: {
     name: 'The Standing Stones',
-    text: 'A full encounter about timing: the Hold. Five standing stones in a row, your end on the left and the horde’s on the right, and a Sway meter on each. Nobody holds any at first. Single-target hits on a stone fill its Sway for you (1 for every 5 damage over a play; area moves pass the stones by); Thornfolk chanters fill the horde’s, 1 each at the start of its turn. Claim your two small stones to reach the Great Stone in the middle; hold it and you can go after theirs. Each stone you hold pays at the end of every turn of yours: little for a small stone, a lot (and double after the eclipse) for the Great Stone, which is the hardest to keep. The horde attacks your front stone too, so hits on a stone you hold drain its Sway at half. The snipe: let the chanters fill a stone, then finish it yourself before their turn. The Stone Guardian halves your Sway on the Great Stone unless the hit Pierces; the Thorn Druid’s briar ward soaks your attacks on the Great Stone first and shelters him until it’s torn, then regrows, and his Rite adds 2 in Gore, the horde’s play, a Sure strike on whoever last worked the stones. From Q2 the Moon Archer’s Moonshot hunts your top scorer unless a hit of 8+ spoils it. At the eclipse (halftime) the Great Stone pays double and the Horned King arrives: his Rite pushes 3 a turn, and he takes half damage while the horde holds the Great Stone.',
+    text: 'A full encounter about timing: the Hold. Five standing stones in a row, your end on the left and the horde’s on the right, and a Sway meter on each. Nobody holds any at first. Single-target hits on a stone fill its Sway for you (1 for every 5 damage over a play; area moves pass the stones by); Thornfolk chanters fill the horde’s, 1 each at the start of its turn. Claim your two small stones to reach the Great Stone in the middle; hold it and you can go after theirs. Each stone you hold pays at the end of every turn of yours: little for a small stone, a lot (and double after the eclipse) for the Great Stone, which is the hardest to keep. The horde attacks your front stone too, so hits on a stone you hold drain its Sway at half. The snipe: let the chanters fill a stone, then finish it yourself before their turn. The Stone Guardian halves your Sway on the Great Stone unless the hit Pierces; the Thorn Druid’s briar ward soaks your attacks on the Great Stone first and shelters him until it’s torn, then regrows, and his Rite adds 2 in Gore, the horde’s play, a Sure strike on whoever last worked the stones. From Q2 the Moon Archer’s Moonshot hunts your top scorer unless a hit of 8+ spoils it. At the eclipse (halftime) the Great Stone pays double and the Horned King arrives: his Rite pushes 3 a turn, and he takes a quarter less damage while the horde holds the Great Stone.',
   },
   pick: {
     blurb: 'Hold the stones: claim your two small stones, then fight for the Great Stone, and time it so the horde’s chanting finishes your claim, not theirs.',
@@ -410,7 +414,7 @@ export const stonesUI: EncounterUI = {
       id: 'stones-king',
       title: '🌑 The Great Stone’s blessing',
       when: (g) => !!king(g),
-      text: () => 'While the horde holds the Great Stone, the Horned King takes half damage. Take the Great Stone first, then go after him.',
+      text: () => 'While the horde holds the Great Stone, the Horned King takes a quarter less damage. Take the Great Stone first, then go after him.',
     },
   ],
   scouting: stonesScouting,
@@ -457,7 +461,7 @@ export const stonesUI: EncounterUI = {
   ],
   halftime: (g) =>
     g.stones &&
-    ` The eclipse: the Great Stone pays double, and the Horned King steps into the ring. His Rite pushes the horde’s front stone ${kingRite(g)} every turn, and while the horde holds the Great Stone he takes half damage.`,
+    ` The eclipse: the Great Stone pays double, and the Horned King steps into the ring. His Rite pushes the horde’s front stone ${kingRite(g)} every turn, and while the horde holds the Great Stone he takes a quarter less damage.`,
   headline: (g, won) =>
     g.stones && won ? (g.stones.owner[BIG] === 'party' ? 'The heroes hold the Great Stone through the eclipse.' : 'The heroes win at the stones.') : undefined,
   logLines: (g) => {

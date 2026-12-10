@@ -39,7 +39,7 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Thorn Druid',
     icon: '🌿',
     mirrors: 'assists leader',
-    job: 'Grows the briar ward on the Great Stone (your attacks on it tear through it first) and stands behind it: he can’t be hit until it’s torn away. He regrows it 2 turns later. In Gore he chants the Rite first: the Sway +2 toward the horde, unless the play is stopped. Take him down: no more ward, no more Rite.',
+    job: 'Grows the briar ward on the Great Stone (your attacks on it tear through it first) and keeps it around himself too: hits on him tear the ward before they hurt him. He regrows it 2 turns after it’s torn away. In Gore he chants the Rite first: the Sway +2 toward the horde, unless the play is stopped. Take him down: no more ward, no more Rite.',
   },
   ogre: {
     name: 'Stone Guardian',
@@ -57,7 +57,7 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Horned King',
     icon: '👑',
     mirrors: 'best opposing performance',
-    job: 'The boss. Steps into the ring at the eclipse (halftime) and leads Gore. His Rite pushes the horde’s front stone 3 every turn, and nothing stops it. Blessed by the Great Stone: while the horde holds it, he takes half damage. Take him down and the Host breaks: no more chanters step in.',
+    job: 'The boss. Steps into the ring at the eclipse (halftime) and leads Gore. His Rite pushes the horde’s front stone 3 every turn, and nothing stops it. Blessed by the Great Stone: while the horde holds it, he takes a quarter less damage. Take him down and the Host breaks: no more chanters step in.',
     recapDown: 'the Horned King falls, the Host breaks',
   },
 };

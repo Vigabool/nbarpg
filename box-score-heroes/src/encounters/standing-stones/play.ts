@@ -9,8 +9,19 @@ export function stonesDamage(g: Game, e: Enemy, d: number, hit: { pierce?: boole
   const s = g.stones;
   if (!s) return d;
   if (e.kind === 'hornedKing' && s.owner[BIG] === 'horde' && g.tuning.stonesBlessing < 1) {
-    hit.note('blessed by the Great Stone: half damage');
+    hit.note('blessed by the Great Stone: a quarter less damage');
     return d * g.tuning.stonesBlessing;
+  }
+  if (e.kind === 'shaman' && s.ward > 0) {
+    // Hits on the Druid tear the briar ward first; what's left of the hit lands on him.
+    const took = Math.min(s.ward, Math.round(d));
+    s.ward -= took;
+    hit.note(s.ward > 0 ? `the briar ward takes ${took} (${s.ward} left)` : `the briar ward takes ${took} and is torn away`);
+    if (s.ward === 0) {
+      s.wardTorn += 1;
+      e.fuse = g.tuning.stonesBriarRegrow;
+    }
+    return d - took;
   }
   if (e.kind !== 'circle' || e.stone === undefined) return d;
   const i = e.stone;

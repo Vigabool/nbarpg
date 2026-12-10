@@ -10,7 +10,7 @@ export type StonesTag =
   /** A side claims a stone (or takes it back). snipe: you claimed with the horde's chanting. */
   | { ev: 'stones-claim'; side: 'party' | 'horde'; stone: number; took: boolean; snipe: boolean; split: PointSplit }
   /** The holder scores for the stones it holds, at the end of its turn. */
-  | { ev: 'stones-hold'; side: 'party' | 'horde'; stones: number[]; split: PointSplit }
+  | { ev: 'stones-hold'; side: 'party' | 'horde'; stones: number[]; march?: number; split: PointSplit }
   /** Chanters step into the ring. */
   | { ev: 'chant-in'; chanters: number }
   /** The Moon Archer draws on your top scorer, or looses the Moonshot. */
@@ -39,10 +39,16 @@ export const STONES_TAG_WORDS: EncounterTagWords<StonesTag> = {
         : `The horde ${t.took ? 'takes back' : 'claims'} the ${nameOf(t.stone)}`,
   },
   'stones-hold': {
-    recap: (t) => (t.side === 'horde' ? `the horde holds ${namesOf(t.stones)}` : undefined),
+    recap: (t) =>
+      t.side === 'horde'
+        ? [t.stones.length ? `the horde holds ${namesOf(t.stones)}` : '', t.march ? `the Host marches (+${t.march})` : ''].filter(Boolean).join(', ')
+        : undefined,
     note: (t) => (t.side === 'party' ? `you hold ${namesOf(t.stones)}` : undefined),
     row: (t, P) => ({ name: 'Stones', boxes: [{ v: '🪨', cap: t.side === 'party' ? 'You hold' : 'Horde holds', c: 'fx' }, ...P('Hold')] }),
-    label: (t) => (t.side === 'party' ? `You hold ${namesOf(t.stones)}` : `The horde holds ${namesOf(t.stones)}`),
+    label: (t) =>
+      t.side === 'party'
+        ? `You hold ${namesOf(t.stones)}`
+        : [t.stones.length ? `The horde holds ${namesOf(t.stones)}` : '', t.march ? `the Host marches +${t.march}` : ''].filter(Boolean).join(' · '),
   },
   'chant-in': {
     note: (t) => `${t.chanters} chanter${s(t.chanters)} step into the ring`,

@@ -47,6 +47,10 @@ export interface StonesTuning {
   stonesMoonBreak: number;
   /** The Circle's blessing: the Horned King takes damage × this while the horde holds the Great Stone. */
   stonesBlessing: number;
+  /** The Host's march: the horde scores 1 at the end of its turn for every this many chanters in the ring (0: off). */
+  stonesMarch: number;
+  /** Hard: the march's chanters per point (0: the same as Normal). */
+  stonesHardMarch: number;
 }
 
 export const STONES_TUNING: StonesTuning = {
@@ -81,5 +85,7 @@ export const STONES_TUNING: StonesTuning = {
   stonesMoonEvery: 2,
   stonesMoonMult: 1.5,
   stonesMoonBreak: 8,
-  stonesBlessing: 0.5,
+  stonesBlessing: 0.75,
+  stonesMarch: 3,
+  stonesHardMarch: 2,
 };

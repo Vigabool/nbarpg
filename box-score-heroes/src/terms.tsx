@@ -247,7 +247,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   briarWard: {
     name: 'Briar ward',
-    def: 'The Thorn Druid’s ward on the Great Stone: it soaks your hits on it before they make any Sway, and the Druid stands behind it (no hit lands on him while it stands). It regrows two turns after it’s torn away while the Druid stands; take him down in that window and it withers for good.',
+    def: 'The Thorn Druid’s ward on the Great Stone: it soaks your hits on it before they make any Sway, and hits on the Druid tear it before they hurt him. It regrows two turns after it’s torn away while the Druid stands; take him down in that window and it withers for good.',
   },
   boxOut: {
     name: 'Box out',
@@ -259,7 +259,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   eclipse: {
     name: 'The eclipse',
-    def: 'Halftime at the Standing Stones: the Great Stone pays double from now on, a new wave of chanters steps in, and the Horned King arrives. His Rite pushes the Sway every turn, and while the horde holds the Great Stone he takes half damage.',
+    def: 'Halftime at the Standing Stones: the Great Stone pays double from now on, a new wave of chanters steps in, and the Horned King arrives. His Rite pushes the Sway every turn, and while the horde holds the Great Stone he takes a quarter less damage.',
   },
   rite: {
     name: 'Rite',

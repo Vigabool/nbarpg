@@ -193,11 +193,16 @@ export function claim(g: Game, side: Side, i: number, frames: Frame[], by?: Cls)
 export function holdScores(g: Game, side: Side, frames: Frame[]) {
   const s = stonesOf(g);
   const mine = heldBy(s, side);
-  if (!mine.length) return;
+  // The Host's march: the horde also scores for the chanters in its ring (1 for every stonesMarch of them).
+  const per = g.difficulty === 'hard' && g.tuning.stonesHardMarch > 0 ? g.tuning.stonesHardMarch : g.tuning.stonesMarch;
+  const march = side === 'horde' && per > 0 ? Math.floor(chanters(g).length / per) : 0;
+  if (!mine.length && !march) return;
   const from = statSnap(g);
-  const pts = mine.reduce((n, i) => n + holdPoints(g, side, i), 0);
+  const held = mine.reduce((n, i) => n + holdPoints(g, side, i), 0);
+  const pts = held + march;
   s.held[side] += mine.length;
-  s.pts[side] += pts;
+  s.pts[side] += held;
+  s.march += march;
   if (side === 'party') {
     g.score.party += pts;
     g.stats.party.objectives += pts;
@@ -206,12 +211,16 @@ export function holdScores(g: Game, side: Side, frames: Frame[]) {
     g.stats.horde.objective += pts;
   }
   const names = mine.map((i) => STONE_NAMES[i]).join(', ');
+  const text =
+    side === 'party'
+      ? `🪨 You hold ${names}: +${pts}.`
+      : `${mine.length ? `🪨 The horde holds ${names}: +${held}.` : ''}${mine.length && march ? ' ' : ''}${march ? `🥁 The Host marches (${chanters(g).length} chanters): +${march}.` : ''}`;
   frames.push({
     game: snapshot(g),
-    text: side === 'party' ? `🪨 You hold ${names}: +${pts}.` : `🪨 The horde holds ${names}: +${pts}.`,
+    text,
     side,
     pts,
-    tag: { ev: 'stones-hold', side, stones: mine, split: splitSince(g, from) },
+    tag: { ev: 'stones-hold', side, stones: mine, ...(march ? { march } : {}), split: splitSince(g, from) },
   });
 }
 
