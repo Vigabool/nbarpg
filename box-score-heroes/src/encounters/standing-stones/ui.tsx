@@ -346,6 +346,7 @@ function stonesChips(g: Game, e: Enemy): { t: string; c: string }[] {
   const s = g.stones;
   if (!s) return out;
   if (e.kind === 'hornedKing' && s.owner[BIG] === 'horde') out.push({ t: '🌑 Blessed: half damage', c: 'cont' });
+  if (e.kind === 'shaman' && s.ward > 0) out.push({ t: `🌿 Behind the briar ward: can’t be hit (ward ${s.ward}, torn by hits on the Great Stone)`, c: 'cont' });
   if (e.kind === 'ogre') out.push({ t: '🗿 Boxes out the Great Stone', c: 'cont' });
   if (e.kind === 'sharpshooter' && e.fuse === 1 && s.moonTarget) out.push({ t: `🌙 Moonshot at the ${CLASS_INFO[s.moonTarget].name}`, c: 'cont' });
   if (e.kind === 'circle' && e.stone !== undefined) {
