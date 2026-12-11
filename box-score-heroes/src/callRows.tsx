@@ -45,7 +45,11 @@ function CallChain(props: { game: Game; call: HordeCall | null; target?: string 
         <span key={id} className="chelper">
           {name(id)}{' '}
           <span className="cbuff">
-            {st.kind === 'command' && encounterDef(g.encounter).commandName ? `${encounterDef(g.encounter).commandName} +3` : (HORDE_BUFF[st.kind] ?? 'buff')}
+            {st.kind === 'command' && encounterDef(g.encounter).commandName
+              ? `${encounterDef(g.encounter).commandName} +3`
+              : st.kind === 'hex' && encounterDef(g.encounter).hexName
+                ? `${encounterDef(g.encounter).hexName} +3`
+                : (HORDE_BUFF[st.kind] ?? 'buff')}
           </span>
           <span className="carrow" aria-hidden="true">
             {' '}

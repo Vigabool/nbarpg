@@ -65,6 +65,8 @@ export interface Played {
   game: Game;
   /** The possession the Goblin Raid's army routed on (0: it didn't). */
   routedOn: number;
+  /** The score at halftime. */
+  half: { party: number; horde: number };
 }
 
 /** The bot kind from the environment: BOTKIND=smart|builder|player (BUILDER=1 and PLAYER_BOT=1 still work). */
@@ -142,7 +144,14 @@ export function playGame(spec: BotSpec, week: WeekData, difficulty: Difficulty, 
       build >= 1 || (build > 0 && random() < build)
         ? builderCall(g, spec.seedWithBook ? spec.book : TEMPLATES, spec.path, style)
         : smartCall(g, spec.book, spec.path);
-    const game = playOut(newGame(week, tuning, difficulty, salt), spec.book, call, { halftime: (_, g) => routed(g), possession: (r) => routed(r.game) });
-    return { game, routedOn };
+    let half = { party: 0, horde: 0 };
+    const game = playOut(newGame(week, tuning, difficulty, salt), spec.book, call, {
+      halftime: (_, g) => {
+        routed(g);
+        half = { party: g.score.party, horde: g.score.horde };
+      },
+      possession: (r) => routed(r.game),
+    });
+    return { game, routedOn, half };
   });
 }

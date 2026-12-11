@@ -28,6 +28,8 @@ const NAMES: Record<string, string> = {
   'dragon-lair': "Dragon's Lair",
   'caravan-run': 'Caravan Run',
   'tavern-brawl': 'Tavern Brawl',
+  'standing-stones': 'Standing Stones',
+  'hydras-fen': "Hydra's Fen",
 };
 
 interface Row {

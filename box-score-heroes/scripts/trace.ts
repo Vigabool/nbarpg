@@ -45,6 +45,13 @@ playOut(g0, book, (g) => smartCall(g, book, path), {
           .map((e) => `${e.name}${e.stone !== undefined ? `#${e.stone}` : ''} ${e.hp}`)
           .join(', ')}`,
       );
+    const hy = g.hydra;
+    if (hy)
+      console.log(
+        `   seared ${hy.seared} cuts ${hy.cuts}/${hy.searedCuts} venom ${hy.venomPts} sweep ${hy.sweepPts} | ${onField(g)
+          .map((e) => `${e.name}${e.fuse !== undefined ? `{${e.fuse}}` : ''}${e.armor ? `[A${e.armor}]` : ''} ${e.hp}`)
+          .join(', ')}`,
+      );
     const l = g.lair;
     if (l)
       console.log(
