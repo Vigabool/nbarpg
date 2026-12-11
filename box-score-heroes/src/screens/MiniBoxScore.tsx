@@ -17,12 +17,12 @@ const COLS: { cap: string; get: (l: WeekLine) => number; keys?: string[] }[] = [
   { cap: 'TOV', get: (l) => l.tov },
 ];
 
-export function MiniBoxScore(props: { cls: Cls; line: WeekLine; opp: string; tier: Tier; defTier: Tier; stopPct: number; chips?: boolean }) {
+export function MiniBoxScore(props: { cls: Cls; line: WeekLine; tier: Tier; defTier: Tier; stopPct: number; chips?: boolean }) {
   const lit = offenseKeys(props.cls);
   const l = props.line;
   return (
     <div className="minibox">
-      <table className="bs" aria-label={`Box score vs ${props.opp}`}>
+      <table className="bs" aria-label="Box score">
         <thead>
           <tr>
             {COLS.map((c) => (
@@ -42,9 +42,7 @@ export function MiniBoxScore(props: { cls: Cls; line: WeekLine; opp: string; tie
           </tr>
         </tbody>
       </table>
-      <span className="small muted">
-        vs {props.opp} · shaded numbers set the {CLASS_INFO[props.cls].name}’s Offense
-      </span>
+      <span className="small muted">Last game · shaded numbers set the {CLASS_INFO[props.cls].name}’s Offense</span>
       <div className="powers small">
         <span>
           {props.chips === false ? <b>Offense</b> : <span className={`tier ${props.tier}`}>Offense {tierLabel(props.tier)}</span>} from{' '}

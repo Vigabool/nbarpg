@@ -23,7 +23,7 @@ import { Rich } from '../terms';
 import { tierLabel } from '../board';
 import { encounterUI } from '../encounters/ui';
 import type { WeekData } from '../week';
-import { isSpecial, lastName } from './shared';
+import { TAG, isSpecial, lastName } from './shared';
 import { MiniBoxScore } from './MiniBoxScore';
 import { usageSum } from '../statLink';
 
@@ -148,7 +148,7 @@ export function PlanScreen(props: {
                     {openChamp.boss ? ' · boss' : ''}
                   </strong>
                   <span className="small muted">
-                    {openChamp.player ? `${openChamp.player} (${openChamp.team}) · mirrors your ${enemyInfo(openChamp.kind, g.encounter).mirrors} · ` : ''}
+                    {openChamp.player ? `${openChamp.player} · mirrors your ${enemyInfo(openChamp.kind, g.encounter).mirrors} · ` : ''}
                     {encounterUI(g.encounter)?.arrives?.(g, openChamp)
                       ? `arrives on ${encounterUI(g.encounter)?.arrives?.(g, openChamp)}`
                       : `arrives in Q${openChamp.quarter}`}
@@ -167,9 +167,8 @@ export function PlanScreen(props: {
                     {goblins.length} {minionWord(g.encounter)}
                   </strong>
                   <span className="small muted">
-                    {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} (
-                    {props.week.teams.map((t) => `${t.team} ${t.pts}`).join(', ')}
-                    ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
+                    {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} ({props.week.teams.map((t) => t.pts).join(', ')} opposing
+                    points ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
                   <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 1 pt</span>
@@ -223,12 +222,18 @@ export function PlanScreen(props: {
                       key={c}
                       className={`mini ${open === `hero-${c}` ? 'on' : ''}`}
                       aria-expanded={open === `hero-${c}`}
+                      aria-label={`${CLASS_INFO[c].name}: ${h.player}, ${h.line.pts} points, ${h.line.reb} rebounds, ${h.line.ast} assists, ${h.touchesMax} touches`}
                       onClick={() => toggle(`hero-${c}`)}
                     >
-                      <span>{CLASS_INFO[c].icon}</span>
-                      <strong>{CLASS_INFO[c].name}</strong>
-                      <span className="small muted">{lastName(h.player)}</span>
-                      <span className="small muted">{h.touchesMax} touches</span>
+                      <span className="mini-top">
+                        <span aria-hidden="true">{CLASS_INFO[c].icon}</span>
+                        <span className="tag">{TAG[c]}</span>
+                      </span>
+                      <strong className={lastName(h.player).length > 8 ? 'long' : ''}>{lastName(h.player)}</strong>
+                      <span className="small num">
+                        {h.line.pts}·{h.line.reb}·{h.line.ast}
+                      </span>
+                      <span className="small muted num">{h.touchesMax} TCH</span>
                     </button>
                   );
                 })}
@@ -245,7 +250,6 @@ export function PlanScreen(props: {
                       <MiniBoxScore
                         cls={openHero}
                         line={l}
-                        opp={h.opp}
                         tier={h.tier}
                         defTier={h.defTier}
                         stopPct={Math.round(g.tuning.stopBase * TIER_MULT[h.defTier as Tier] * 100)}

@@ -7,7 +7,7 @@ import { encounterUI } from '../encounters/ui';
 import { PossessionSummary } from '../summary';
 import { type Proj, type Sim } from '../build';
 import { callRows } from '../callRows';
-import { lastName, statusChips } from './shared';
+import { TAG, lastName, statusChips } from './shared';
 import { type Replay } from '../replay';
 
 // The game screen: the scoreboard, the objectives, the horde's call banner, the court and the possession summary sheet.
@@ -385,9 +385,6 @@ export function Board(props: {
     </div>
   );
 }
-
-/** A roster-style tag for each class, shown beside its symbol on the hero strip. */
-const TAG: Record<Cls, string> = { warrior: 'WAR', cleric: 'CLR', rogue: 'ROG', wizard: 'WIZ', ranger: 'RNG' };
 
 /** The heroes in the sticky scoreboard: HP, touches, and who is in the play, on defense or the horde's target. Tap for the hero. */
 export function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null; frame: Frame | null; aim?: Cls; onTap: (c: Cls) => void }) {

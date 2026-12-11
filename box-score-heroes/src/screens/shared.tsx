@@ -1,4 +1,4 @@
-import { CLASS_INFO, MOVE, type Move, type Play } from '../content';
+import { CLASS_INFO, MOVE, type Cls, type Move, type Play } from '../content';
 import { armorOf, hasQuick, type Enemy, type Game } from '../engine';
 import { encounterUI } from '../encounters/ui';
 
@@ -36,4 +36,16 @@ export function statusChips(g: Game, e: Enemy) {
   else if (e.exposed > 0) out.push({ t: 'Exposed', c: 'ball' });
   if (e.slowed) out.push({ t: 'Slowed', c: 'ball' });
   return out;
+}
+
+/** A roster-style tag for each class, shown beside its symbol on the hero strip and the Plan screen's hero chips. */
+export const TAG: Record<Cls, string> = { warrior: 'WAR', cleric: 'CLR', rogue: 'ROG', wizard: 'WIZ', ranger: 'RNG' };
+
+/** The line that says this is a fan game, for the title screen and the Guide. */
+export function Disclaimer() {
+  return (
+    <p className="disclaimer">
+      Box Score Heroes is an unofficial fan game. Not affiliated with or endorsed by the NBA, any team or any player. Stats are from public box scores.
+    </p>
+  );
 }

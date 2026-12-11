@@ -3775,3 +3775,54 @@ details.more[open] summary {
   background: var(--ball-soft);
   color: var(--ball);
 }
+
+/* Plan screen hero chips: symbol and tag, the name, last night's points · rebounds · assists, and touches. */
+.hero-grid .mini .mini-top {
+  justify-content: center;
+  gap: 3px;
+}
+.hero-grid .mini .tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.hero-grid .mini strong {
+  font-size: 0.9rem;
+  overflow: visible;
+  text-overflow: clip;
+}
+.hero-grid .mini .num {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+.hero-grid .mini .muted.num {
+  font-family: var(--font-body);
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.disclaimer {
+  margin: 14px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.hero-grid .mini strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
+}
+.hero-grid .mini strong.long {
+  font-size: 0.68rem;
+  letter-spacing: -0.04em;
+}
+.hero-grid .mini .num {
+  letter-spacing: -0.05em;
+  font-size: 0.68rem;
+}
