@@ -1,6 +1,6 @@
 # The Hydra's Fen: cut, then burn
 
-An encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Built Dec 11, 2026** on the branch `claude/project-thread-i7ozu9` (not merged yet); see "As built" at the end for what changed from this design. The user asked for it as **a more advanced encounter**: it asks the player to plan two steps ahead (a cut now, a sear before the next enemy turn) and to build a playbook around one buff. All numbers are placeholders for the simulator to tune.
+An encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Built Dec 11, 2026** on the branch `claude/project-thread-i7ozu9`, merged to `main` the same day; see "As built" at the end for what changed from this design. The user asked for it as **a more advanced encounter**: it asks the player to plan two steps ahead (a cut now, a sear before the next enemy turn) and to build a playbook around one buff. All numbers are placeholders for the simulator to tune.
 
 ## The story
 
