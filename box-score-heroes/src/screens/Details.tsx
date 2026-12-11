@@ -5,7 +5,8 @@ import { ModalShell } from '../modal';
 import { tierLabel } from '../board';
 import { BoxView, Rows, moveRows } from '../summary';
 import { type WeekLine } from '../week';
-import { OFFENSE_STAT, defenseSum, offenseKeys, offenseSum, usageSum } from '../statLink';
+import { usageSum } from '../statLink';
+import { MiniBoxScore } from './MiniBoxScore';
 import { SpecialChip, isSpecial, statusChips } from './shared';
 
 // The hero and enemy detail pop-ups.
@@ -94,31 +95,17 @@ export function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void })
   const l = h.line;
   const enc = props.game.encounter;
   const locked = (m: Move) => (m.kind === 'signature' && !h.dd) || (m.kind === 'legendary' && !h.td);
-  // The third field: the rating stats it shows (bolded when they set this class's Offense).
-  const night: [number, string, string[]?][] = [
-    [l.pts, 'Pts', ['pts']],
-    [l.reb, 'Reb', ['dreb', 'oreb']],
-    [l.ast, 'Ast', ['ast']],
-    [l.stl, 'Stl', ['stl']],
-    [l.blk, 'Blk', ['blk']],
-    [l.fg3m, '3PM', ['fg3m']],
-    [l.tov, 'Tov'],
-    [l.min, 'Min'],
-  ];
   return (
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
       <div className="sum-step">
-        <span className="small num">
-          vs <strong>{h.opp}</strong> ·{' '}
-          {night.map(([v, cap, key], i) => (
-            <span key={cap}>
-              {i > 0 && ', '}
-              <span
-                className={key && offenseKeys(props.cls).some((k) => key.includes(k)) ? 'stat-key' : ''}
-              >{`${v} ${cap === '3PM' ? cap : cap.toLowerCase()}`}</span>
-            </span>
-          ))}
-        </span>
+        <MiniBoxScore
+          cls={props.cls}
+          line={l}
+          opp={h.opp}
+          tier={h.tier}
+          defTier={h.defTier}
+          stopPct={Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[h.defTier] * 100)}
+        />
         <span className="sum-boxes four">
           <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
           <BoxView b={{ v: tierLabel(h.defTier), cap: 'Defense', c: 'pass' }} />
@@ -127,12 +114,6 @@ export function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void })
         </span>
         {!h.out && (
           <div className="powers small" aria-label="What powers this hero">
-            <span>
-              <b>Offense</b> · the {CLASS_INFO[props.cls].name} is rated on {OFFENSE_STAT[props.cls]}: <span className="num">{offenseSum(props.cls, l)}</span>
-            </span>
-            <span>
-              <b>Defense</b> · steals and blocks count triple, plus defensive rebounds: <span className="num">{defenseSum(l)}</span>
-            </span>
             <span>
               <b>Touches</b> · from how much the player had the ball: <span className="num">{usageSum(l)}</span>
             </span>
