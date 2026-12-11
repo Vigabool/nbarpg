@@ -141,6 +141,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
 
 export function Halftime(props: {
   game: Game;
+  log: LogEntry[];
   live: boolean;
   adjustment: Adjustment;
   playbook: Play[];
@@ -177,12 +178,8 @@ export function Halftime(props: {
   return (
     <div className="wrap">
       <span className="eyebrow">Halftime</span>
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h1 className="num">
-          {g.score.party}–{g.score.horde}
-        </h1>
-        <span className="muted">{g.score.party >= g.score.horde ? 'Heroes lead' : 'Horde leads'}</span>
-      </div>
+      <LineScore game={g} log={props.log} />
+      <h2>{g.score.party === g.score.horde ? 'All square at the half.' : g.score.party > g.score.horde ? 'Heroes lead.' : 'Horde leads.'}</h2>
       <BoxScore game={g} names={{ ...Object.fromEntries(props.library.map((p) => [p.id, p.name])), live: 'Live possessions' }} />
       <div className="panel adj">
         <span className="eyebrow" style={{ color: 'var(--horde)' }}>
