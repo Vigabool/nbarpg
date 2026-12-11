@@ -23,7 +23,7 @@ import { Rich } from '../terms';
 import { tierLabel } from '../board';
 import { encounterUI } from '../encounters/ui';
 import type { WeekData } from '../week';
-import { isSpecial, lastName } from './shared';
+import { TAG, isSpecial, lastName } from './shared';
 import { MiniBoxScore } from './MiniBoxScore';
 import { usageSum } from '../statLink';
 
@@ -223,12 +223,18 @@ export function PlanScreen(props: {
                       key={c}
                       className={`mini ${open === `hero-${c}` ? 'on' : ''}`}
                       aria-expanded={open === `hero-${c}`}
+                      aria-label={`${CLASS_INFO[c].name}: ${h.player}, ${h.line.pts} points, ${h.line.reb} rebounds, ${h.line.ast} assists, ${h.touchesMax} touches`}
                       onClick={() => toggle(`hero-${c}`)}
                     >
-                      <span>{CLASS_INFO[c].icon}</span>
-                      <strong>{CLASS_INFO[c].name}</strong>
-                      <span className="small muted">{lastName(h.player)}</span>
-                      <span className="small muted">{h.touchesMax} touches</span>
+                      <span className="mini-top">
+                        <span aria-hidden="true">{CLASS_INFO[c].icon}</span>
+                        <span className="tag">{TAG[c]}</span>
+                      </span>
+                      <strong className={lastName(h.player).length > 8 ? 'long' : ''}>{lastName(h.player)}</strong>
+                      <span className="small num">
+                        {h.line.pts}·{h.line.reb}·{h.line.ast}
+                      </span>
+                      <span className="small muted num">{h.touchesMax} TCH</span>
                     </button>
                   );
                 })}

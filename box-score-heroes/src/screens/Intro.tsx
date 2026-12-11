@@ -3,7 +3,7 @@ import { type Difficulty } from '../engine';
 import { encounterUI } from '../encounters/ui';
 import { FIXED_WEEK } from '../week';
 import { CURRENT_SEASON, SAMPLE_SEASON, liveNote, seasonLabel } from '../setup/Setup';
-import { lastName } from './shared';
+import { Disclaimer, lastName } from './shared';
 
 // The title screen.
 
@@ -152,6 +152,7 @@ export function Intro(props: {
       <button className="btn quiet" onClick={props.onGuide}>
         How it works
       </button>
+      <Disclaimer />
     </div>
   );
 }
