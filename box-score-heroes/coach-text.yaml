@@ -54,9 +54,9 @@ tour-hero:
   title: Hero cards
   button: Next
   text: >-
-    Each card is one of your heroes: HP on top, and below it the 🏀 touches left. Every play spends one touch from each
-    hero in it, and a hero out of touches can only defend. Ball marks a hero in the play you've lined up, D a hero on
-    defense. 🎯 marks the hero the horde is after: right now, your Wizard.
+    Each card is one of your heroes: HP in the middle, and below it the touches (TCH) left. Every play spends one touch
+    from each hero in it, and a hero out of touches can only defend. Ball marks a hero in the play you've lined up, D a
+    hero on defense. 🎯 marks the hero the horde is after: right now, your Wizard.
 
 tour-hero-tap:
   title: Hero cards

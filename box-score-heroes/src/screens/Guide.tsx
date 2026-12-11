@@ -1,3 +1,4 @@
+import { Disclaimer } from './shared';
 import { useEffect, useState } from 'react';
 import { type Encounter, ENCOUNTERS } from '../content';
 import { DEFAULT_TUNING } from '../engine';
@@ -181,6 +182,7 @@ export function Guide(props: { onClose: () => void; encounter?: Encounter; focus
             ))}
         </>
       )}
+      <Disclaimer />
     </ModalShell>
   );
 }

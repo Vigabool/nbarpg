@@ -95,8 +95,16 @@ function TierChip(props: { t: string; prefix?: string }) {
 const statText = (l: StatLine) =>
   `${l.pts} PTS · ${l.reb} REB · ${l.ast} AST${l.stl ? ` · ${l.stl} STL` : ''}${l.blk ? ` · ${l.blk} BLK` : ''}${l.fg3m ? ` · ${l.fg3m} 3PM` : ''} · ${l.min} MIN`;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-/** Another game, as Smart pick's reason names it: “Tue, Dec 2 vs BOS”. */
-const awayText = (h: { date: string; home: boolean; opp: string }) => `${shortDate(h.date)} ${h.home ? 'vs' : '@'} ${h.opp}`;
+/** A game's result for a player's team, no team names: “W 118–104”. */
+function resultText(data: SeasonData, gid: string, pid: number): string {
+  const g = data.games[gid];
+  const own = playerLine(data, gid, pid)!.team;
+  const sum = (t: boolean) => g.lines.filter((x) => (x.team === own) === t).reduce((n, x) => n + x.pts, 0);
+  const [a, b] = [sum(true), sum(false)];
+  return `${a > b ? 'W' : 'L'} ${a}–${b}`;
+}
+/** Another game, as Smart pick's reason names it: “Tue, Dec 2 · L 99–107”. */
+const awayText = (data: SeasonData, pid: number, gid: string) => `${shortDate(data.games[gid].date)} · ${resultText(data, gid, pid)}`;
 /** "2026-27" → "2026–27". */
 export const seasonLabel = (season: string) => season.replace('-', '–');
 /** For a live season: how fresh its games are, and when the next week arrives. */
@@ -946,7 +954,10 @@ export function GamesScreen(props: {
                         {selected ? '✓' : ''}
                       </span>
                       <strong className="small">
-                        {shortDate(h.date)} · {h.home ? 'vs' : '@'} {h.opp}
+                        {shortDate(h.date)} ·{' '}
+                        <span className="num" style={{ whiteSpace: 'nowrap' }}>
+                          {resultText(full, gid, pid)}
+                        </span>
                       </strong>
                     </span>
                     <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
@@ -972,7 +983,7 @@ export function GamesScreen(props: {
                         <>
                           <br />
                           <span className="muted">
-                            {full.players[m.source!.playerId]?.name} · {t.team} scored {t.pts}
+                            {full.players[m.source!.playerId]?.name} · their team scored {t.pts}
                           </span>
                         </>
                       )}
@@ -980,7 +991,7 @@ export function GamesScreen(props: {
                   )}
                   {selected && smart[c] === gid && why[c] && (
                     <span className="small muted">
-                      🧠 Picked over {awayText(heroFromGame(full, c, pid, why[c]!.vs))} for {why[c]!.reasons.map((r) => reasonText[r]).join(' and ')}.
+                      🧠 Picked over {awayText(full, pid, why[c]!.vs)} for {why[c]!.reasons.map((r) => reasonText[r]).join(' and ')}.
                     </span>
                   )}
                 </button>
