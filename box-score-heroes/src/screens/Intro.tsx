@@ -18,6 +18,9 @@ export function Intro(props: {
   /** No game played yet: lead with the Practice game. */
   firstTime: boolean;
   onPractice: () => void;
+  /** The Road Trip's Week, when a trip is saved. */
+  tripWeek?: number;
+  onRoadTrip: () => void;
 }) {
   const practicePanel = props.firstTime ? (
     <section className="panel mode firstgame">
@@ -120,6 +123,18 @@ export function Intro(props: {
         {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
         <button className={`btn big ${props.firstTime ? '' : 'primary'}`} onClick={props.onBuild}>
           Build your roster
+        </button>
+      </section>
+
+      <section className="panel mode mode-trip">
+        <span className="mode-tag">New · test</span>
+        <h2>Road Trip</h2>
+        <p className="small muted">
+          A Classic run through the {seasonLabel(SAMPLE_SEASON)} season: 16 Weeks, one Headliner each. Keep your roster week to week, and spend each real game
+          once.
+        </p>
+        <button className="btn big" onClick={props.onRoadTrip}>
+          {props.tripWeek ? `Continue the Road Trip · Week ${props.tripWeek}` : 'Start the Classic Road Trip'}
         </button>
       </section>
 
