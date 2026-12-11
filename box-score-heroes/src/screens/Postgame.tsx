@@ -326,6 +326,54 @@ export function quarterScores(g: Game, log: LogEntry[]): { party: (number | null
   return out;
 }
 
+/** The best of the night: whoever led in points, assists and stops (up to three heroes), the leading cell in each column shaded. */
+function Leaders(props: { game: Game }) {
+  const g = props.game;
+  const cols = [
+    ['PTS', 'pts'],
+    ['AST', 'ast'],
+    ['STOPS', 'stops'],
+  ] as const;
+  const val = (c: Cls, k: 'pts' | 'ast' | 'stops') => g.stats.heroes[c][k];
+  const top = Object.fromEntries(cols.map(([, k]) => [k, Math.max(...CLASSES.map((c) => val(c, k)))])) as Record<'pts' | 'ast' | 'stops', number>;
+  const leaders = (cols.map(([, k]) => CLASSES.find((c) => top[k] > 0 && val(c, k) === top[k])).filter(Boolean) as Cls[]).filter(
+    (c, i, a) => a.indexOf(c) === i,
+  );
+  for (const c of [...CLASSES].sort((a, b) => val(b, 'pts') - val(a, 'pts'))) if (leaders.length < 3 && !leaders.includes(c)) leaders.push(c);
+  leaders.sort((a, b) => val(b, 'pts') - val(a, 'pts'));
+  return (
+    <div className="panel">
+      <table className="leaders">
+        <thead>
+          <tr>
+            <th scope="col">Game leaders</th>
+            {cols.map(([cap]) => (
+              <th key={cap} scope="col">
+                {cap}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {leaders.map((c) => (
+            <tr key={c}>
+              <th scope="row">
+                <small>{CLASS_INFO[c].name}</small>
+                {lastName(g.heroes[c].player)}
+              </th>
+              {cols.map(([cap, k]) => (
+                <td key={cap} className={top[k] > 0 && val(c, k) === top[k] ? 'top' : ''}>
+                  {val(c, k)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** The final score as a broadcast line score: a row a side, a column a quarter, the total lit. */
 function LineScore(props: { game: Game; log: LogEntry[] }) {
   const g = props.game;
@@ -408,6 +456,7 @@ export function Final(props: {
           </button>
         </div>
       )}
+      <Leaders game={g} />
       <BoxScore game={g} names={props.names} />
       <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook, practice: props.practice }} />
       <button className={`btn big ${props.practice ? '' : 'primary'}`} onClick={props.onAgain}>

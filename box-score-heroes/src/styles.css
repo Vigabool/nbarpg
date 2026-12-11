@@ -3651,3 +3651,127 @@ details.more[open] summary {
   white-space: nowrap;
   flex: none;
 }
+
+/* The hero strip as a lineup: symbol and tag, a big mono HP number over a thin bar, then touches and marks. */
+.hline.top {
+  justify-content: center;
+  gap: 4px;
+}
+.hline.top .tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.hcard.onball .hline.top .tag {
+  color: var(--ball);
+}
+.hpbig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hpbig b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1.3rem;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.hpbig.low b {
+  color: var(--horde);
+}
+.hpbig.benched b {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4rem;
+}
+.hpbig .bar {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hpbig .bar i {
+  display: block;
+  height: 100%;
+  background: var(--party);
+  border-radius: 3px;
+}
+.hpbig.low .bar i {
+  background: var(--horde);
+}
+.hline.sub {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px 4px;
+}
+.hline.sub .touches small {
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.hcard .hline.sub {
+  gap: 1px 3px;
+}
+.hcard .hline.sub .touches {
+  font-size: 0.72rem;
+}
+.hcard .hline.sub .touches small {
+  font-size: 0.55rem;
+  letter-spacing: 0;
+}
+.hcard .hline.sub .hmark {
+  padding: 0 3px;
+  font-size: 0.65rem;
+}
+
+/* Game leaders: a small box score of the night's best, the leading cell in each column shaded. */
+.leaders {
+  width: 100%;
+  border-collapse: collapse;
+}
+.leaders th,
+.leaders td {
+  text-align: center;
+  padding: 7px 0;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.leaders thead th {
+  border-top: 0;
+  border-bottom: 2px solid var(--ink);
+  padding: 2px 0 4px;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+.leaders thead th:first-child,
+.leaders tbody th {
+  text-align: left;
+}
+.leaders tbody th {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.leaders tbody th small {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ball);
+}
+.leaders td {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.leaders td.top {
+  background: var(--ball-soft);
+  color: var(--ball);
+}
