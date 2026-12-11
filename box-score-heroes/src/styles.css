@@ -3479,6 +3479,7 @@ details.more[open] summary {
   border-radius: 5px;
   width: auto;
 }
+.sum-boxes.mv .bx b,
 .mv .bx b {
   font-family: ui-monospace, Menlo, monospace;
   font-size: 0.95rem;

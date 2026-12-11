@@ -106,9 +106,7 @@ export function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void })
           defTier={h.defTier}
           stopPct={Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[h.defTier] * 100)}
         />
-        <span className="sum-boxes four">
-          <BoxView b={{ v: tierLabel(h.tier), cap: 'Offense', c: 'pts' }} />
-          <BoxView b={{ v: tierLabel(h.defTier), cap: 'Defense', c: 'pass' }} />
+        <span className="sum-boxes mv">
           <BoxView b={{ v: `${h.touches}/${h.touchesMax}`, cap: 'Touches', c: 'dmg' }} />
           <BoxView b={{ v: `${h.hp}/${h.maxHp}`, cap: 'HP', c: h.hp < h.maxHp ? 'hit' : 'dmg' }} />
         </span>
