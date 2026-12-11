@@ -265,6 +265,26 @@ export const TERMS: Record<string, { name: string; def: string }> = {
     name: 'Rite',
     def: 'The horde’s push on the Sway beyond the chant: the Thorn Druid’s Rite in Gore (a stop cancels it with the play) and, after the eclipse, the Horned King’s Rite every enemy turn, which nothing stops but taking him down.',
   },
+  venom: {
+    name: 'Venom',
+    def: 'The Hydra’s Fen’s clock: every head standing scores 1 at the end of each enemy turn (on Hard, 1 more while any head stands), and the Hydra grows a new head every turn (two after halftime). Your defense can’t stop it. Fewer heads is the only answer, and only seared heads stay gone.',
+  },
+  stump: {
+    name: 'Stump',
+    def: 'What a head cut without fire or Pierce leaves behind: two heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it. Only a fire or Piercing hit touches a stump; any other hit does nothing to it. A tender can tear a seared stump open again.',
+  },
+  sear: {
+    name: 'Sear',
+    def: 'Burning a Hydra’s wound shut. A head cut by fire (Fireball, Meteor) or a Piercing hit (Aimed Shot, Smite, Volley, Deadeye, or a finisher that Read or Frost passed Pierce to) is seared at once; a stump is seared by any fire or Piercing hit (+1). Each seared stump strips a scale from the Heart.',
+  },
+  scales: {
+    name: 'Scales',
+    def: 'The Hydra’s Heart’s Armor: 4 at tip-off, one per scale. Each seared stump strips one, and a tender tearing a stump open puts one back. Pierce ignores the scales outright.',
+  },
+  tailSweep: {
+    name: 'Tail Sweep',
+    def: 'The Hydra’s Tail, from halftime: every other enemy turn, half its hit to every hero (Armor helps, Dodge doesn’t), +3 if it lands. Nothing stops it. With no head standing, the Hydra thrashes and sweeps every turn. Take the Tail down to end it.',
+  },
   steal: {
     name: 'Steal',
     def: 'How a stop shows up when the Rogue or Ranger leads the defense; a block when it’s the Warrior, Wizard or Cleric. Either way the horde’s play scores nothing.',
@@ -328,6 +348,11 @@ export const SHORT: Record<string, string> = {
   moonshot: 'The Archer’s Sure shot at your top scorer, a turn ahead. A hit of 8+ spoils it.',
   eclipse: 'Halftime: the Great Stone pays double and the Horned King arrives.',
   rite: 'A push on the Sway for the horde: the Druid’s in Gore, the King’s every turn.',
+  venom: 'Every head standing scores 1 a turn. Cut heads, and sear them.',
+  stump: 'A cut head’s stump regrows two heads unless fire or Pierce sears it.',
+  sear: 'Fire or Pierce burns a Hydra’s wound shut: no heads grow back.',
+  scales: 'The Heart’s Armor. Each seared stump strips one; Pierce ignores them.',
+  tailSweep: 'From halftime, the Tail hits every hero every other turn. It can’t be stopped.',
   steal: 'A stop of the horde’s play led by the Rogue or Ranger.',
 };
 
@@ -453,6 +478,14 @@ const FORMS: [string, string][] = [
   ['boxes out', 'boxOut'],
   ['Boxes out', 'boxOut'],
   ['Moonshot', 'moonshot'],
+  ['venom', 'venom'],
+  ['stumps', 'stump'],
+  ['stump', 'stump'],
+  ['seared', 'sear'],
+  ['sears', 'sear'],
+  ['sear', 'sear'],
+  ['scales', 'scales'],
+  ['Tail Sweep', 'tailSweep'],
   ['the eclipse', 'eclipse'],
   ['The eclipse', 'eclipse'],
   ['Rite', 'rite'],

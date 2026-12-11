@@ -8,6 +8,7 @@ import { goblinRaid } from './goblin-raid';
 import { caravanRun } from './caravan-run';
 import { tavernBrawl } from './tavern-brawl';
 import { standingStones } from './standing-stones';
+import { hydrasFen } from './hydras-fen';
 import type { EncounterDef } from './types';
 
 export type { EncounterDef, TurnCtx } from './types';
@@ -22,6 +23,7 @@ export function encounterDef(id: Encounter): EncounterDef {
     'caravan-run': caravanRun,
     'tavern-brawl': tavernBrawl,
     'standing-stones': standingStones,
+    'hydras-fen': hydrasFen,
   };
   return defs[id];
 }

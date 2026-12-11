@@ -1,6 +1,6 @@
 # The Hydra's Fen: cut, then burn
 
-A proposed encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Not built.** The user asked for it as **a more advanced encounter**: it asks the player to plan two steps ahead (a cut now, a sear before the next enemy turn) and to build a playbook around one buff. All numbers are placeholders for the simulator to tune.
+An encounter for the game (`box-score-heroes/`), from the Dec 6, 2026 brainstorm. **Built Dec 11, 2026** on the branch `claude/project-thread-i7ozu9` (not merged yet); see "As built" at the end for what changed from this design. The user asked for it as **a more advanced encounter**: it asks the player to plan two steps ahead (a cut now, a sear before the next enemy turn) and to build a playbook around one buff. All numbers are placeholders for the simulator to tune.
 
 ## The story
 
@@ -118,3 +118,26 @@ The fen drains and the Hydra heaves its body out of the water.
 ## Teaching material to update when it's built
 
 The title screen's encounter tiles, the Guide's Rules tab (a Hydra's Fen section), term pop-ups (Venom, Stump, Sear, Regrow, Scales, Tail Sweep), the scouting report (How they score: venom per head; How you stop it: sear with fire or Pierce; Watch for: tenders), the Encounter screen card, the Powers List doc.
+
+## Decided (Dec 11, the user)
+
+1. **The hybrid sear:** a head cut by fire or Pierce is seared at once; a head cut any other way leaves a stump that a later fire or Piercing hit sears (the design above had every cut leave a stump). As written, enablers rarely kill a head, so the cut-with-the-enabler, sear-with-the-finisher line almost never came up; the hybrid makes the finisher's damage type the choice that matters.
+2. **Cut to keep it readable:** the tenders' ward on the Heart, the Immortal Head, regrown heads carrying their parent's role, and the bellow at the head cap.
+
+## As built (Dec 11)
+
+Folder `encounters/hydras-fen/`, settings `hydra…` (`tuning.ts`), `scripts/hydra-stats.ts` breaks a run down by source (venom, Tail Sweep, hits; heads cut and seared, stumps, the Heart). New enemy kinds: `hydraHeart` (the boss), `hydraHead` (a regrown head) and `stump` (an object). The role heads are the shared roles: Venom Head (top scorer, `hexer`), Mesmer Head (assists, `shaman`, Hypnotic Gaze as the `hex` step), Snatcher Head (steals, `cutthroat`, Dodge), Fang Head (second scorer, `sharpshooter`, Q2), the Tail (rebounder, `ogre`, Q3). It's listed after the Standing Stones, with "Advanced" on its title tile and in its Guide entry.
+
+What the simulator moved (smart bot, the suggested book Critical Taunt, Kick Out, Split Crit Shot, Crack the Shell; 32 built rosters × 4 seeds):
+
+- **The Hydra grows a head every enemy turn, two after halftime** (`hydraGrow` 1, `hydraGrowHalf` 2; new). Without it the party cut and seared the four role heads by P4, the horde had no striker and no venom, and the smart bot won by +50 on both difficulties (horde 7 points a game). Growth is the persistent threat the heads alone couldn't be: the party has to keep cutting just to hold the Hydra back, and every possession spent on the Heart lets it grow. At 2 a turn all game it was −11 on Normal.
+- **The Heart has 2.25× the boss's HP** (the dragon's; the draft 1.5×): at 1.5 it was pierced in 31 of 32 games by P8; at 2.25 in about a quarter of Normal games, near the end.
+- **A regrown head is worth 1** (the draft 2): the party farmed them (+50 in takedowns a game).
+- **At most 7 heads** (the draft 9), and **Hard adds 1 venom a turn while any head stands** (`hydraHardFlat`; the draft +1 a head). Venom that scales with the heads snowballed: a cold Wizard lost by 35 on Hard.
+- **Tail Sweep scores 3** (`hydraSweepPoints`).
+- **A stump regrows at the end of the next enemy turn but one** (`hydraStumpFuse` 2): one more possession to sear it. A tender's torn-open stump regrows a turn sooner, so it has the same window.
+- **The Heart never strikes;** its hit in the content is the dragon's, for the shared checks.
+
+Results (Dec 11): smart bot **+14.9 ±3.5 / +2.6 ±2.4**, close 32%, Hard lost 29%. Plans (Normal / Hard): Cut and burn +13.1 / +2.8, Pierce the Heart +14.4 / +4.9, Let them grow +15.6 / +4.0. Cold Wizard −4.0 / −15.3 (the Stones −9.4 / −12.1, the Raid −15.0 / −21.2); cold star +7.6 / −6.9. The player bot +40.2 / +31.8, a bigger edge over the smart bot than elsewhere: a skilled builder sears nearly everything. A book with no fire and no Pierce (Critical Taunt, Shut It Down, Marked Man, Spread the Floor) lost by about 50: heads regrow two for one and the Hydra fills up. The scouting report warns when the heroes can't sear; whether that night should be gentler is open.
+
+Shared code: `Gaze` as a `hex` name, `sweep` and `tear` as Disabled reasons, Horde calls naming an encounter's own setup (the Lair's chain now says "Scorch +3", matching its setup line), the Fen's terms (venom, stump, sear, scales, Tail Sweep). TUNING_VERSION 38. The reference run is re-recorded: the new encounter's games, the tuning fingerprints and the Lair's Scorch wording; every other game plays exactly as before, and the Practice walkthrough too.
