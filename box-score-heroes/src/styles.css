@@ -3521,3 +3521,15 @@ details.more[open] summary {
   font-size: 0.85rem;
   color: var(--ink);
 }
+
+/* Numbers sit centred under their headers. */
+.minibox table.bs th,
+.minibox table.bs td,
+.tablewrap table th:not(:first-child),
+.tablewrap table td:not(:first-child) {
+  text-align: center;
+}
+.minibox table.bs th:first-child,
+.minibox table.bs td:first-child {
+  text-align: center;
+}
