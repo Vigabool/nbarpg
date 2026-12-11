@@ -32,7 +32,7 @@ const bigNight = (l: StatLine) =>
 function OffBallCard(props: { cls: Cls; defTier: Tier; line: StatLine; encounter: Encounter }) {
   const pct = Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[props.defTier] * 100);
   return (
-    <div className="sum-step offcard">
+    <div className="sum-step mv offcard">
       <div className="sum-stephead">
         <span className="sum-who">
           <strong>Off the ball</strong>
@@ -121,7 +121,7 @@ export function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void })
         )}
       </div>
       {MOVES.filter((m) => m.cls === props.cls).map((m) => (
-        <div className={`sum-step ${locked(m) ? 'locked' : ''}`} key={m.id}>
+        <div className={`sum-step mv ${locked(m) ? 'locked' : ''}`} key={m.id}>
           <div className="sum-stephead">
             <span className="sum-who">
               <strong>{m.name}</strong>

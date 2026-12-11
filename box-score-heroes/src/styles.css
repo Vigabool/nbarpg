@@ -3444,3 +3444,51 @@ details.more[open] summary {
 .minibox .powers {
   margin-top: 2px;
 }
+
+/* A hero's moves in the box-score style: one short line per Does / Pass row, mono numbers, no tall boxes. */
+.sum-step.mv {
+  padding: 6px 10px;
+  gap: 4px;
+}
+.mv .sum-rows {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 8px;
+  align-items: center;
+}
+.mv .sum-name {
+  min-height: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-direction: row;
+  align-items: center;
+}
+.mv .sum-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mv .bx {
+  min-height: 0;
+  flex-direction: row;
+  gap: 5px;
+  padding: 1px 7px;
+  border-width: 1px;
+  border-radius: 5px;
+  width: auto;
+}
+.mv .bx b {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.mv .bx.val .bx-cap,
+.mv .bx:not(.val) .bx-cap {
+  font-size: 0.74rem;
+  margin-top: 0;
+}
+.mv > .small {
+  line-height: 1.3;
+}
