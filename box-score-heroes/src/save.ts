@@ -73,7 +73,7 @@ export function migrate(s: Saved): Saved {
 }
 
 /** Bump when DEFAULT_TUNING changes, so players' saved tuning (which stores every value) picks up the new defaults. */
-export const TUNING_VERSION = 38;
+export const TUNING_VERSION = 39;
 
 /** The friends' site (the `playtest` build sets VITE_PLAYTEST=1): no Tuning panel, no possession timer, default tuning only. */
 export const PLAYTEST = import.meta.env.VITE_PLAYTEST === '1';

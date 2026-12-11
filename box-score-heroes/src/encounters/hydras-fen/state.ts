@@ -12,14 +12,11 @@ export interface HydraEnemy {
 }
 
 /**
- * The Hydra's Fen. seared: stumps seared shut and not torn open again (each strips a scale from the Heart). tearer: the
- * tender who tears a seared stump open on this enemy turn (marked when the horde calls its play). cutter: the hero who
- * last cut a head (Hydra Strike goes after them). base: a head's HP and hit, for regrown heads from a torn-open stump.
+ * The Hydra's Fen. seared: stumps seared shut and not torn open again (each strips a scale from the Heart). cutter: the hero who last cut a head (Hydra Strike goes after them). base: a head's HP and hit, for regrown heads from a torn-open stump.
  * slain: the Heart is pierced (the heroes win). The rest are for the final screen and the simulator.
  */
 export interface HydraState {
   seared: number;
-  tearer?: string;
   cutter?: Cls;
   base: { hp: number; damage: number };
   slain: boolean;

@@ -39,8 +39,7 @@ export type DisabledWhat =
   | 'ballad' // the Tavern Brawl's Lute
   | 'moonshot' // the Standing Stones' Moon Archer
   | 'ward' // the Standing Stones' Thorn Druid
-  | 'sweep' // the Hydra's Fen's Tail
-  | 'tear'; // the Hydra's Fen's tenders
+  | 'sweep'; // the Hydra's Fen's Tail
 
 /** What Sanctuary holds back this turn. */
 export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snore' | 'digest';

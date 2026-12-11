@@ -8,7 +8,7 @@ export type HydraTag =
   | { ev: 'venom'; heads: number; split: PointSplit }
   /** A stump regrows its heads (`total`: the heads standing after). */
   | { ev: 'regrow'; heads: number; total: number; body: boolean }
-  /** A stump festers (it regrows next turn), or a tender tears a seared stump open. */
+  /** A stump festers (it regrows next turn), or the Lizardfolk tear a seared stump open. */
   | { ev: 'stump'; step: 'festers' | 'torn' }
   /** The Tail sweeps every hero. */
   | { ev: 'tail-sweep'; dmg: number; downs: Cls[]; thrash: boolean; split: PointSplit };
@@ -35,8 +35,8 @@ export const HYDRA_TAG_WORDS: EncounterTagWords<HydraTag> = {
           : '🩸 A stump closes over',
   },
   stump: {
-    note: (t) => (t.step === 'torn' ? 'a tender tears a seared stump open' : undefined),
-    label: (t) => (t.step === 'torn' ? '🦎 A tender tears a seared stump open' : '🩸 A stump festers: heads next turn'),
+    note: (t) => (t.step === 'torn' ? 'the Lizardfolk tear a seared stump open' : undefined),
+    label: (t) => (t.step === 'torn' ? '🦎 The Lizardfolk tear a seared stump open' : '🩸 A stump festers: heads next turn'),
   },
   'tail-sweep': {
     recap: (t) => `Tail Sweep${t.downs.length ? ` (${t.downs.map(heroName).join(', ')} down)` : ''}`,

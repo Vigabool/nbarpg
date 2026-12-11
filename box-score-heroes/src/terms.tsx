@@ -271,7 +271,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   stump: {
     name: 'Stump',
-    def: 'What a head cut without fire or Pierce leaves behind: two heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it. Only a fire or Piercing hit touches a stump; any other hit does nothing to it. A tender can tear a seared stump open again.',
+    def: 'What a head cut without fire or Pierce leaves behind: two heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it. Only a fire or Piercing hit touches a stump; any other hit does nothing to it. Three or more Lizardfolk can tear a seared stump open again.',
   },
   sear: {
     name: 'Sear',
@@ -279,7 +279,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   scales: {
     name: 'Scales',
-    def: 'The Hydra’s Heart’s Armor: 4 at tip-off, one per scale. Each seared stump strips one, and a tender tearing a stump open puts one back. Pierce ignores the scales outright.',
+    def: 'The Hydra’s Heart’s Armor: 4 at tip-off, one per scale. Each seared stump strips one, and the Lizardfolk tearing a stump open puts one back. Pierce ignores the scales outright.',
   },
   tailSweep: {
     name: 'Tail Sweep',

@@ -1,13 +1,6 @@
-/** The Hydra's Fen's enemy turn, after Hydra Strike: the venom, Tail Sweep, the stumps regrowing, and a tender tearing a seared stump open. */
+/** The Hydra's Fen's enemy turn, after Hydra Strike: the venom, Tail Sweep, the stumps regrowing, and the Lizardfolk tearing a seared stump open. */
 import { countdown, disabledTag, snapshot, splitSince, statSnap, type Frame, type Game } from '../../engine';
-import { bodyGrows, heads, hydraOf, newStump, regrow, stumps, syncScales, tail, tailSweep, tearer, tenders, venomOf } from './rules';
-
-/** The tender the horde marks, when it calls its play, to tear a seared stump open on its turn (the first on the floor). */
-export function markTearer(g: Game) {
-  const st = g.hydra;
-  if (!st) return;
-  st.tearer = g.tuning.hydraTenderTears && st.seared > 0 ? tenders(g)[0]?.id : undefined;
-}
+import { bodyGrows, heads, hydraOf, lizardCount, lizardfolk, newStump, regrow, stumps, syncScales, tail, tailSweep, tearing, venomOf } from './rules';
 
 /** The horde's own turn after its called play. */
 export function hydraTurn(g: Game, frames: Frame[]) {
@@ -50,32 +43,21 @@ export function hydraTurn(g: Game, frames: Frame[]) {
         tag: { ev: 'stump', step: 'festers' },
       });
   }
-  // The marked tender tears a seared stump open: a fresh stump, regrowing at the end of the next enemy turn unless it's seared again.
-  const tr = tearer(g);
-  if (tr && st.seared > 0) {
-    if (tr.disabled)
-      frames.push({
-        game: snapshot(g),
-        text: `${tr.name} is Disabled: no stump is torn open this turn.`,
-        side: 'party',
-        actor: tr.id,
-        tag: disabledTag(tr, 'tear'),
-      });
-    else {
-      st.seared -= 1;
-      st.torn += 1;
-      syncScales(g);
-      g.enemies.push(newStump(g, Math.max(1, t.hydraStumpFuse - 1)));
-      frames.push({
-        game: snapshot(g),
-        text: `🦎 ${tr.name} tears a seared stump open: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn unless it’s seared again (the Heart gets a scale back).`,
-        side: 'horde',
-        actor: tr.id,
-        tag: { ev: 'stump', step: 'torn' },
-      });
-    }
+  // Enough Lizardfolk standing tear a seared stump open: a fresh stump, regrowing at the end of the next enemy turn unless it's seared again.
+  if (tearing(g)) {
+    const n = lizardCount(g);
+    st.seared -= 1;
+    st.torn += 1;
+    syncScales(g);
+    g.enemies.push(newStump(g, Math.max(1, t.hydraStumpFuse - 1)));
+    frames.push({
+      game: snapshot(g),
+      text: `🦎 ${n} Lizardfolk tear a seared stump open: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn unless it’s seared again (the Heart gets a scale back).`,
+      side: 'horde',
+      actor: lizardfolk(g).find((e) => !e.disabled)?.id,
+      tag: { ev: 'stump', step: 'torn' },
+    });
   }
-  st.tearer = undefined;
   // The body grows a new head every turn.
   bodyGrows(g, frames);
 }

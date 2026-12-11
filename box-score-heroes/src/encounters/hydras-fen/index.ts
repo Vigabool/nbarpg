@@ -4,7 +4,7 @@ import type { EncounterDef } from '../types';
 import { hydraValue } from './bot';
 import { hydraDamage, hydraOnTakedown, hydraTakedownOf } from './play';
 import { isHead } from './rules';
-import { hydraHalftime, hydraTurn, markTearer } from './turn';
+import { hydraHalftime, hydraTurn } from './turn';
 
 export const hydrasFen: EncounterDef = {
   id: 'hydras-fen',
@@ -72,7 +72,6 @@ export const hydrasFen: EncounterDef = {
   onTakedown: (g, e, by, k) => hydraOnTakedown(g, e, by, k),
   // Hydra Strike goes after the hero who last cut a head.
   heroTarget: (g, rule, heroes) => (rule === 'finisher' && g.hydra?.cutter && heroes.some((h) => h.cls === g.hydra!.cutter) ? g.hydra.cutter : undefined),
-  onHordeCall: (g) => markTearer(g),
   // A pierced Heart ends the game before the horde can answer.
   turnStart: (g) => !!g.hydra?.slain,
   objective: (g, t) => hydraTurn(g, t.frames),

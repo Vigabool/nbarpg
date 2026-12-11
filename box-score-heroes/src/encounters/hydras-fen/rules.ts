@@ -1,5 +1,5 @@
 // The Hydra's Fen's rules: the heads and their venom, stumps that regrow two heads unless seared with fire or Pierce, the
-// tenders who tear seared stumps open, the Heart's scales and the Tail (docs/concept-hydras-fen.md).
+// Lizardfolk who tear seared stumps open, the Heart's scales and the Tail (docs/concept-hydras-fen.md).
 import { CLASS_INFO, enemyInfo, type Cls, type EnemyKind } from '../../content';
 import { activeHeroes, minion, onField, quarterOf, snapshot, splitSince, statSnap, type Enemy, type Frame, type Game } from '../../engine';
 import type { HydraState } from './state';
@@ -17,13 +17,12 @@ export const stumps = (g: Game) => onField(g).filter((e) => e.kind === 'stump');
 export const heart = (g: Game) => onField(g).find((e) => e.kind === 'hydraHeart');
 /** The Tail (the rebounder, from halftime). */
 export const tail = (g: Game) => onField(g).find((e) => e.kind === 'ogre');
-/** The lizardfolk tenders on the floor. */
-export const tenders = (g: Game) => onField(g).filter((e) => e.kind === 'minion');
-/** The tender marked to tear a seared stump open this enemy turn, while it stands. */
-export const tearer = (g: Game) => {
-  const id = g.hydra?.tearer;
-  return id ? onField(g).find((e) => e.id === id) : undefined;
-};
+/** The Lizardfolk on the floor. */
+export const lizardfolk = (g: Game) => onField(g).filter((e) => e.kind === 'minion');
+/** The Lizardfolk that count toward tearing a stump open (a Disabled one doesn't). */
+export const lizardCount = (g: Game) => lizardfolk(g).filter((e) => !e.disabled).length;
+/** The Lizardfolk tear a seared stump open on this enemy turn: `hydraLizardTear` or more stand, and a seared stump is there to tear. */
+export const tearing = (g: Game) => !!g.hydra && g.tuning.hydraLizardTear > 0 && g.hydra.seared > 0 && lizardCount(g) >= g.tuning.hydraLizardTear;
 export const heroWord = (c: Cls) => `the ${CLASS_INFO[c].name}`;
 
 /** Room for more heads (the Hydra has at most hydraMaxHeads). */

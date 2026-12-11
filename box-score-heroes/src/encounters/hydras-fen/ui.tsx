@@ -5,7 +5,7 @@ import { Rich } from '../../terms';
 import { isEvDisabled, type CallRow, type HordeLine } from '../../board';
 import type { Sim } from '../../build';
 import type { EncounterUI } from '../ui';
-import { heads, heart, isHead, scales, stumps, tail, tearer, venomOf } from './rules';
+import { heads, heart, isHead, lizardCount, scales, stumps, tail, tearing, venomOf } from './rules';
 
 const s = (n: number) => (n === 1 ? '' : 's');
 
@@ -23,7 +23,7 @@ function hydraScouting(g: Game): [string, string][] {
     ],
     [
       'Watch for',
-      `Lizardfolk tenders tear seared stumps open, one a turn (Horde calls marks which). The Heart has Armor ${t.hydraHeartArmor}, one per scale: each seared stump strips one, and Pierce ignores them. Pierce the Heart and you win on the spot.${noSear(g) ? ' Your playbook has no fire and no Pierce: think about a change.' : ''}`,
+      `While ${t.hydraLizardTear} or more Lizardfolk stand, they tear a seared stump open each enemy turn. The Heart has Armor ${t.hydraHeartArmor}, one per scale: each seared stump strips one, and Pierce ignores them. Pierce the Heart and you win on the spot.${noSear(g) ? ' Your playbook has no fire and no Pierce: think about a change.' : ''}`,
     ],
   ];
 }
@@ -57,10 +57,14 @@ function hydraNotes(g: Game, after: Game): { t: string; ok: boolean }[] {
   const ha = hb && after.enemies.find((e) => e.id === hb.id);
   if (hb && ha && ha.hp < hb.hp && ha.hp > 0)
     notes.push({ t: `The Heart: ${hb.hp - ha.hp} through ${scales(g)} scale${s(scales(g))} (${ha.hp} HP left).`, ok: true });
-  const tr = tearer(g);
-  if (tr && (after.enemies.find((e) => e.id === tr.id)?.hp ?? 0) <= 0)
-    notes.push({ t: 'Takes the marked tender down: no stump is torn open this turn.', ok: true });
-  else if (tr) notes.push({ t: 'The marked tender tears a seared stump open on the horde’s turn unless it’s taken down.', ok: false });
+  const lt = g.tuning.hydraLizardTear;
+  if (tearing(g) && !tearing(after) && after.hydra && after.hydra.seared > 0)
+    notes.push({ t: `Thins the Lizardfolk below ${lt}: no stump is torn open this turn.`, ok: true });
+  else if (tearing(after))
+    notes.push({
+      t: `${lizardCount(after)} Lizardfolk still stand: they tear a seared stump open on the horde’s turn. Thin them below ${lt}, or Disable one.`,
+      ok: false,
+    });
   const tl = tail(g);
   if (tl && (after.enemies.find((e) => e.id === tl.id)?.hp ?? 0) <= 0) notes.push({ t: 'Takes the Tail down: no more Tail Sweep.', ok: true });
   return notes;
@@ -80,11 +84,11 @@ function HydraPlan(props: { game: Game; open: string | null; toggle: (id: string
   const text: Record<string, string> = {
     heads: `The Hydra’s heads are the horde’s hitters: the Venom, Mesmer and Snatcher Heads at tip-off, the Fang Head from Q2. Every head standing drips ${t.hydraVenom} venom at the end of each enemy turn: three heads, ${venomOf(g, 3)} a turn; six heads, ${venomOf(g, 6)}. The Hydra grows a new head every enemy turn (${t.hydraGrowHalf} after halftime), so you have to keep cutting just to hold it back. Each head is worth ${t.hydraHeadPoints} when it’s cut. The Hydra holds at most ${t.hydraMaxHeads}.`,
     sear: `Cut a head with fire (Fireball, Meteor) or Pierce (Aimed Shot, Smite, Volley, Deadeye, or any finisher that Read or Frost passes Pierce to) and the wound is seared at once. Cut it any other way and it leaves a stump: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it with a fire or Piercing hit (+${t.hydraSearPoints}). Any other hit does nothing to a stump. Regrown heads (from a stump) and New heads (grown by the body) have half the HP and are worth ${t.hydraRegrowPoints}.`,
-    tenders: `Lizardfolk tenders wade in each quarter (${t.hydraTenderHp} HP, worth 1). Each enemy turn the tender marked in Horde calls tears a seared stump open again: a fresh stump that regrows at the end of the next enemy turn unless you sear it again. Take the marked tender down first.`,
-    heart: `The Hydra’s Heart is the boss: it never strikes, and it has Armor ${t.hydraHeartArmor}, one point per scale. Every seared stump strips a scale (a tender tearing one open puts it back), and Pierce ignores the scales outright. Pierce the Heart and you win on the spot, with at least enough to win.`,
+    tenders: `Lizardfolk wade in each quarter (${t.hydraTenderHp} HP, worth 1). While ${t.hydraLizardTear} or more stand (a Disabled one doesn’t count), they tear a seared stump open each enemy turn: a fresh stump that regrows at the end of the next enemy turn unless you sear it again. Keep them below ${t.hydraLizardTear}.`,
+    heart: `The Hydra’s Heart is the boss: it never strikes, and it has Armor ${t.hydraHeartArmor}, one point per scale. Every seared stump strips a scale (the Lizardfolk tearing one open puts it back), and Pierce ignores the scales outright. Pierce the Heart and you win on the spot, with at least enough to win.`,
     strike:
       'Hydra Strike, every turn: the Mesmer Head’s Hypnotic Gaze Exposes the hero who last cut a head (+3 from each strike), then two heads strike them. Your defense can stop it.',
-    rise: `At halftime the Hydra rises from the water. Every stump left unseared regrows at once, the Hydra grows ${t.hydraGrowHalf} heads a turn from now on, more tenders wade in, and the Tail joins: Tail Sweep, ${Math.round(t.hydraSweep * 100)}% of its hit to every hero every other turn, and nothing stops it (Armor helps). With no head standing it thrashes and sweeps every turn.`,
+    rise: `At halftime the Hydra rises from the water. Every stump left unseared regrows at once, the Hydra grows ${t.hydraGrowHalf} heads a turn from now on, more Lizardfolk wade in, and the Tail joins: Tail Sweep, ${Math.round(t.hydraSweep * 100)}% of its hit to every hero every other turn, and nothing stops it (Armor helps). With no head standing it thrashes and sweeps every turn.`,
   };
   return (
     <section className="stack">
@@ -92,7 +96,7 @@ function HydraPlan(props: { game: Game; open: string | null; toggle: (id: string
       <div className="mini-grid">
         {item('heads', '🐍', 'The heads', 'venom every turn')}
         {item('sear', '🔥', 'Cut and burn', 'fire or Pierce')}
-        {item('tenders', '🦎', 'Tenders', 'tear stumps open')}
+        {item('tenders', '🦎', 'Lizardfolk', 'tear stumps open')}
         {item('heart', '❤️', 'The Heart', 'under its scales')}
         {item('strike', '👁️', 'Hydra Strike', 'on whoever cuts')}
         {item('rise', '🌊', 'The Hydra rises', 'at halftime')}
@@ -115,7 +119,7 @@ function HydraObjectives(props: { game: Game }) {
   const ss = stumps(g);
   const soon = ss.filter((x) => (x.fuse ?? 1) <= 1).length;
   const sc = scales(g);
-  const tr = tearer(g);
+  const tr = tearing(g);
   return (
     <div className="panel objectives">
       <div className="objline" style={{ justifyContent: 'space-between' }}>
@@ -144,7 +148,7 @@ function HydraObjectives(props: { game: Game }) {
         {st.seared > 0 && (
           <span>
             🔥 {st.seared} seared stump{s(st.seared)}
-            {tr ? `: a tender tears one open this turn unless it’s taken down` : ''}
+            {tr ? `: the Lizardfolk tear one open this turn unless you thin them below ${g.tuning.hydraLizardTear}` : ''}
           </span>
         )}
         {tail(g) && <span>🌊 Tail Sweep {(tail(g)!.fuse ?? 1) <= 1 || n === 0 ? 'this turn' : 'next turn'}</span>}
@@ -153,16 +157,25 @@ function HydraObjectives(props: { game: Game }) {
   );
 }
 
-/** The tenders' panel. */
+/** The Lizardfolk panel. */
 function TenderPanel(props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]) => Enemy[][]; stack: (members: Enemy[]) => ReactNode }) {
   const { game: g, field, stacks, stack } = props;
   const list = field.filter((e) => e.kind === 'minion');
-  const tr = tearer(g);
+  const lt = g.tuning.hydraLizardTear;
+  const n = lizardCount(g);
   return (
     <div className="panel goblins">
       <div className="gob-head">
-        <strong>🦎 Tenders</strong>
-        <span className="small muted">{tr ? 'the first one tears a seared stump open this turn' : 'they tear seared stumps open'}</span>
+        <strong>🦎 Lizardfolk</strong>
+        <span className="small muted">
+          {!lt
+            ? 'they tend the Hydra'
+            : tearing(g)
+              ? `${n} of ${lt}: they tear a seared stump open this turn`
+              : n >= lt
+                ? `${n} of ${lt}: they tear a stump open once one is seared`
+                : `${n} of ${lt}: at ${lt} they tear seared stumps open`}
+        </span>
       </div>
       <div className="gob-row">
         <span className="small" style={{ minWidth: 70 }}>
@@ -174,7 +187,7 @@ function TenderPanel(props: { game: Game; field: Enemy[]; stacks: (list: Enemy[]
   );
 }
 
-/** The board's rows: the venom, the stumps, a tender tearing one open, Tail Sweep. */
+/** The board's rows: the venom, the stumps, the Lizardfolk tearing one open, Tail Sweep. */
 function hydraRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: HordeLine) => boolean) => HordeLine[]): CallRow[] {
   const rows: CallRow[] = [];
   if (!g.hydra) return rows;
@@ -182,7 +195,7 @@ function hydraRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Horde
   const venom = take((x) => x.tag.ev === 'venom');
   const sweep = take((x) => x.tag.ev === 'tail-sweep' || isEvDisabled(x.tag, 'sweep'));
   const grow = take((x) => x.tag.ev === 'regrow' || (x.tag.ev === 'stump' && x.tag.step === 'festers'));
-  const torn = take((x) => (x.tag.ev === 'stump' && x.tag.step === 'torn') || isEvDisabled(x.tag, 'tear'));
+  const torn = take((x) => x.tag.ev === 'stump' && x.tag.step === 'torn');
   const n = heads(g).length;
   rows.push({
     key: 'venom',
@@ -230,10 +243,13 @@ function hydraRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Horde
   if (torn.length)
     rows.push({
       key: 'torn',
-      label: '🦎 A tender tears a stump open',
+      label: '🦎 The Lizardfolk tear a stump open',
       value: 'STUMP',
       effect: true,
-      detail: [...torn.map((x) => x.t), 'The marked tender tears a seared stump open on the horde’s turn. Take it down first, or Disable it.'],
+      detail: [
+        ...torn.map((x) => x.t),
+        `While ${g.tuning.hydraLizardTear} or more Lizardfolk stand, they tear a seared stump open on the horde’s turn. Thin them below ${g.tuning.hydraLizardTear}, or Disable one.`,
+      ],
     });
   return rows;
 }
@@ -246,7 +262,6 @@ function hydraChips(g: Game, e: Enemy): { t: string; c: string }[] {
   if (e.kind === 'stump')
     out.push({ t: (e.fuse ?? 1) <= 1 ? '🩸 Regrows this turn: fire or Pierce sears it' : '🩸 Regrows next turn: fire or Pierce sears it', c: 'cont' });
   if (e.kind === 'hydraHeart') out.push({ t: scales(g) ? `${scales(g)} scales: each seared stump strips one` : 'No scales left: full damage', c: 'cont' });
-  if (e.kind === 'minion' && g.hydra.tearer === e.id) out.push({ t: '🦎 Tears a stump open this turn', c: 'cont' });
   if (e.kind === 'ogre') out.push({ t: '🌊 Tail Sweep: every hero', c: 'cont' });
   return out;
 }
@@ -264,7 +279,7 @@ export const hydraUI: EncounterUI = {
   tile: { icon: '🐍', name: 'The Hydra’s Fen', line: 'Advanced · cut and burn' },
   guide: {
     name: 'The Hydra’s Fen (advanced)',
-    text: 'The advanced encounter, about the order of things: cut, then burn. The Hydra’s heads are the horde’s hitters, and every head standing drips 1 venom at the end of each enemy turn, so the board shows the horde’s pace, and the Hydra grows a new head every turn (two after halftime). Cut a head with fire (Fireball, Meteor) or Pierce (Aimed Shot, Smite, Volley, Deadeye, or a finisher that Read or Frost passes Pierce to) and the wound is seared at once. Cut it any other way and it leaves a stump that regrows two heads at the end of the next enemy turn but one, unless a fire or Piercing hit sears it first. Lizardfolk tenders tear seared stumps open, one a turn. The Heart is the boss, under Armor 4: each seared stump strips a scale, and Pierce ignores them. Pierce the Heart and you win on the spot. Hydra Strike goes after whoever last cut a head. At halftime the Hydra rises: unseared stumps regrow at once, and the Tail joins with Tail Sweep, which hits every hero and can’t be stopped.',
+    text: 'The advanced encounter, about the order of things: cut, then burn. The Hydra’s heads are the horde’s hitters, and every head standing drips 1 venom at the end of each enemy turn, so the board shows the horde’s pace, and the Hydra grows a new head every turn (two after halftime). Cut a head with fire (Fireball, Meteor) or Pierce (Aimed Shot, Smite, Volley, Deadeye, or a finisher that Read or Frost passes Pierce to) and the wound is seared at once. Cut it any other way and it leaves a stump that regrows two heads at the end of the next enemy turn but one, unless a fire or Piercing hit sears it first. While three or more Lizardfolk stand, they tear a seared stump open each turn. The Heart is the boss, under Armor 4: each seared stump strips a scale, and Pierce ignores them. Pierce the Heart and you win on the spot. Hydra Strike goes after whoever last cut a head. At halftime the Hydra rises: unseared stumps regrow at once, and the Tail joins with Tail Sweep, which hits every hero and can’t be stopped.',
   },
   pick: {
     blurb: 'Advanced. Cut, then burn: every head drips venom, and a head cut without fire or Pierce grows back two. Bring fire or Pierce.',
@@ -276,11 +291,11 @@ export const hydraUI: EncounterUI = {
     rules: () => (
       <Rich>
         Every head standing scores venom each turn, and the Hydra grows a new one every turn. Cut a head with fire or Pierce and it’s seared; cut it any other
-        way and the stump regrows two heads unless you sear it next possession. Tenders tear seared stumps open. Each seared stump strips a scale from the
-        Heart; Pierce the Heart and you win. At halftime the Tail rises and sweeps every hero.
+        way and the stump regrows two heads unless you sear it next possession. Three or more Lizardfolk tear seared stumps open. Each seared stump strips a
+        scale from the Heart; Pierce the Heart and you win. At halftime the Tail rises and sweeps every hero.
       </Rich>
     ),
-    horde: (minions) => <>🐍 three heads at tip-off, a fourth in Q2 · 🦎 {minions} tenders</>,
+    horde: (minions) => <>🐍 three heads at tip-off, a fourth in Q2 · 🦎 {minions} Lizardfolk</>,
   },
   firsts: [
     {
@@ -378,7 +393,7 @@ export const hydraUI: EncounterUI = {
     { k: 'hydraHeartArmor', label: 'Heart scales (Armor)', step: 1 },
     { k: 'hydraSweep', label: 'Tail Sweep (× its hit)', step: 0.1 },
     { k: 'hydraSweepPoints', label: 'Tail Sweep points', step: 1 },
-    { k: 'hydraTenderTears', label: 'Tenders tear stumps (1/0)', step: 1 },
+    { k: 'hydraLizardTear', label: 'Lizardfolk to tear a stump (0 off)', step: 1 },
   ],
   rules: {
     armor: `the Heart has ${DEFAULT_TUNING.hydraHeartArmor} (one per scale) and the Tail 1`,

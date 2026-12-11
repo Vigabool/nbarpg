@@ -34,9 +34,9 @@ export interface HydraTuning {
   hydraSweep: number;
   hydraSweepEvery: number;
   hydraSweepPoints: number;
-  /** The tenders: their HP, and whether one tears a seared stump open every enemy turn (1) or not (0). */
+  /** The Lizardfolk: their HP, and how many must stand for them to tear a seared stump open on an enemy turn (0: never). */
   hydraTenderHp: number;
-  hydraTenderTears: number;
+  hydraLizardTear: number;
 }
 
 export const HYDRA_TUNING: HydraTuning = {
@@ -53,7 +53,7 @@ export const HYDRA_TUNING: HydraTuning = {
   hydraGrowHalf: 2,
   hydraVenom: 1,
   hydraHardVenom: 0,
-  hydraHardFlat: 1,
+  hydraHardFlat: 0,
   hydraHeartHp: 2.25,
   hydraHeartArmor: 4,
   hydraHeartPoints: 8,
@@ -63,5 +63,5 @@ export const HYDRA_TUNING: HydraTuning = {
   hydraSweepEvery: 2,
   hydraSweepPoints: 3,
   hydraTenderHp: 9,
-  hydraTenderTears: 1,
+  hydraLizardTear: 3,
 };

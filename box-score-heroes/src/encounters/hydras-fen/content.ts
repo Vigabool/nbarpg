@@ -11,9 +11,9 @@ export type HydraPath = 'sear' | 'heart' | 'grow';
 /** The Hydra's Fen's cast: the Hydra's heads, its Tail and its Heart, and the lizardfolk who tend it. */
 export const HYDRA_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   minion: {
-    name: 'Lizardfolk tender',
+    name: 'Lizardfolk',
     icon: '🦎',
-    job: 'Wades in with each quarter. Each enemy turn, the tender marked in Horde calls tears a seared stump open again (two heads regrow from it unless you sear it again). Take it down first. A finisher that only hits tenders scores no bucket, just their takedowns.',
+    job: 'Wades in with each quarter. While three or more Lizardfolk stand, they tear a seared stump open each enemy turn (two heads regrow from it unless you sear it again). Thin them below three, or Disable one. A finisher that only hits Lizardfolk scores no bucket, just their takedowns.',
   },
   hexer: {
     name: 'Venom Head',
@@ -132,7 +132,7 @@ export const HYDRA_CONTENT: EncounterContent<'hydras-fen', HydraPath> = {
     name: 'The Hydra’s Fen',
     nameIn: 'the Hydra’s Fen',
     minionJob: 'tend the Hydra’s wounds',
-    minionsLabel: 'Tenders',
+    minionsLabel: 'Lizardfolk',
     objective: 'venom',
     minionScore: 'venom',
   },
