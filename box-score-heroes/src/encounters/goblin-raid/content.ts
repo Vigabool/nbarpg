@@ -68,6 +68,7 @@ export const RAID_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'Outriders who arrive at halftime, whatever happened to the Chieftain: they answer to no one, so the rout doesn’t send them home. While the gate stands, each torches it every enemy turn; once the gate falls or the army routs, each raids the town for 1 a turn. Dodge: the first hit on each one every possession misses (a splash like Spacing’s spends it). Your defense can’t stop them.',
   },
   charge: {
+    object: true,
     name: 'Charge',
     icon: '💣',
     job: 'A Sapper’s explosive at the gate. It blows on the next enemy turn, damaging the gate. Take its HP down first to defuse it (+1): a real hit will, a splash like Spacing’s won’t. No bucket.',

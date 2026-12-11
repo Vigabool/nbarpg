@@ -77,6 +77,8 @@ export interface EncounterDef {
   onHordeCall?(g: Game): void;
   /** Out of the fight for now (the Dragon's Lair's sleeping dragon): in no horde play, and only hit on purpose. */
   dormant?(e: Enemy): boolean;
+  /** A dormant enemy that a move that hits everyone ('all') still reaches (the Standing Stones' stones). */
+  areaHits?(e: Enemy): boolean;
   /** Words for the destroy-the-horde ending: what happened, and why the game ends (default: "the horde is destroyed", "no one left and no one coming"). */
   destroyedText?: { what: string; why: string };
   // ---- The party's play ----
@@ -88,6 +90,8 @@ export interface EncounterDef {
   statusProof?(g: Game, e: Enemy): string | undefined;
   /** Never a split's or a multi-target move's extra target (its objects, the warded Necromancer, the Chieftain out of reach). */
   splitSkips?(g: Game, e: Enemy): boolean;
+  /** Who a Split's automatic second target should be, when the primary is `primary`: a negative number puts `a` first. Without it: the objective's, then the lowest HP. (A player's own picks always win.) */
+  splitOrder?(g: Game, primary: Enemy, a: Enemy, b: Enemy): number;
   /** An enemy that area moves and stray finishers skip (the Dragon's Lair: a guarded chest). */
   locked?(g: Game, e: Enemy): boolean;
   /** Why a hit can't land on this enemy (the note), or undefined. */
@@ -106,7 +110,7 @@ export interface EncounterDef {
     res: { x: Enemy; d: number }[],
     ctx: { hit: (e: Enemy, dmg: number) => number; roles: Record<string, 'split' | 'arc'>; note: (s: string) => void },
   ): void;
-  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; note: (s: string) => void }): number;
+  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; pierce?: boolean; note: (s: string) => void }): number;
   /** A hit that dealt damage. Returns true if it provokes the encounter's reprisal (see afterStep). */
   afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean | void;
   /** A step that scored, before its takedowns are swept. `deals`: it dealt damage. */
@@ -150,6 +154,8 @@ export interface EncounterDef {
   heroTarget?(g: Game, rule: HordePlay['target'], heroes: { cls: Cls }[]): Cls | undefined;
   /** A step kind of the encounter's own in the horde's play (the Tavern Brawl's Throw Out). */
   hordeStep?(g: Game, kind: HordePlay['steps'][number]['kind'], actor: Enemy, call: HordeCall, frames: Frame[]): void;
+  /** The actor's strike is Sure: Dodge doesn't avoid it (the Standing Stones' Gore). */
+  strikeSure?(g: Game, actor: Enemy): boolean;
   /** Added to an actor's strike (the Goblin Raid's Chieftain: chiefBonus). */
   strikeBonus?(g: Game, actor: Enemy): number;
   /**

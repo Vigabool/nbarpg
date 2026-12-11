@@ -84,6 +84,8 @@ export interface Enemy extends EncounterEnemy {
    * Dragon's Lair: the Priest's chant, a vent's flare).
    */
   fuse?: number;
+  /** Can't be assassinated (a boss, or the Standing Stones' Circle): Assassinate strikes it instead. */
+  unkillable?: boolean;
 }
 
 export interface HordeCall {

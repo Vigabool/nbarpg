@@ -438,7 +438,8 @@ export function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: F
           break;
         }
         case 'throw':
-          // The encounter's own step (the Tavern Brawl's Throw Out).
+        case 'rite':
+          // The encounter's own step (the Tavern Brawl's Throw Out, the Standing Stones' Rite).
           enc.hordeStep?.(g, s.kind, actor, call!, frames);
           bonus = 0;
           break;
@@ -447,7 +448,9 @@ export function enemyTurn(g: Game, inPlay: Set<Cls>, defense: Defense, frames: F
           const target = call!.target ?? heroTarget(g, 'lowest');
           // The encounter's own bonus on a strike (the Goblin Raid's Chieftain puts his Command behind it).
           extra += enc.strikeBonus?.(g, actor) ?? 0;
-          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, 'strike');
+          // The encounter's own Sure strikes (the Standing Stones' Gore: antlers aren't dodged).
+          const sure = enc.strikeSure?.(g, actor);
+          if (target) hordeHit(g, actor, target, bonus + extra, defense, off, frames, 'strike', sure ? { sure } : {});
           bonus = 0;
           break;
         }

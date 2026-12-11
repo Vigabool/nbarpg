@@ -38,6 +38,13 @@ playOut(g0, book, (g) => smartCall(g, book, path), {
           .map((e) => `${e.name}${e.fuse !== undefined ? `{${e.fuse}}` : ''} ${e.hp}`)
           .join(', ')}`,
       );
+    const st = g.stones;
+    if (st)
+      console.log(
+        `   owner [${st.owner.map((o) => (o ? o[0] : '-')).join('')}] sway [${st.sway.join(',')}] ward ${st.ward} | ${onField(g)
+          .map((e) => `${e.name}${e.stone !== undefined ? `#${e.stone}` : ''} ${e.hp}`)
+          .join(', ')}`,
+      );
     const l = g.lair;
     if (l)
       console.log(

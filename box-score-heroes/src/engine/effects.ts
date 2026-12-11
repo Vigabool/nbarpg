@@ -105,7 +105,7 @@ export const EFFECTS: Record<Effect, EffectDef> = {
   assassinate: {
     // A boss can't be assassinated: the move strikes it instead.
     strike: ({ g, h, parts }, e) => {
-      if (e.boss) return false;
+      if (e.boss || e.unkillable) return false;
       g.stats.heroes[h.cls].dmg += e.hp;
       e.hp = 0;
       parts.push(`assassinates the ${shortName(e)}`);

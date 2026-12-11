@@ -318,6 +318,7 @@ export function Board(props: {
         })().map((e) => {
           const ci = callIdx(e.id);
           const graveSet = e.kind === group?.kind ? big.filter((x) => x.kind === group.kind) : [e];
+          const meter = ui?.cardMeter?.(g, e);
           const gPicked = graveSet.filter((x) => isPicked(x.id));
           const tapCard = () => {
             if (graveSet.length === 1 || !props.picks) return props.onPick((graveSet.find((x) => !isPicked(x.id)) ?? e).id);
@@ -347,12 +348,10 @@ export function Board(props: {
                 {e.player ? `${lastName(e.player)}${e.tier && !props.simple ? ` · ${tierLabel(e.tier)}` : ''}` : (ui?.cardLine?.(g, e, graveSet.length) ?? '')}
               </span>
               <div className={`bar ${ui?.objectBar?.(e) ? 'gate' : 'horde'}`}>
-                <i style={{ width: `${(e.hp / e.maxHp) * 100}%` }} />
+                <i style={{ width: `${meter ? (meter.now / Math.max(1, meter.max)) * 100 : (e.hp / e.maxHp) * 100}%` }} />
               </div>
               <div className="meta num">
-                <span>
-                  {e.hp}/{e.maxHp}
-                </span>
+                <span>{meter ? `${meter.unit} ${meter.now}/${meter.max}` : `${e.hp}/${e.maxHp}`}</span>
                 <span className="pts-val">{e.points} pts</span>
               </div>
               <div className="chips">

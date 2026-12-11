@@ -42,7 +42,7 @@ function pickTargets(g: Game, primary: Enemy, n: number): Enemy[] {
   // A dormant enemy is only hit on purpose, and the encounter's own skips (objects, the ward, the Chieftain out of reach) never.
   const others = onField(g)
     .filter((e) => e.id !== primary.id && !enc.dormant?.(e) && !enc.splitSkips?.(g, e))
-    .sort((a, b) => Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
+    .sort((a, b) => enc.splitOrder?.(g, primary, a, b) || Number(b.onObjective) - Number(a.onObjective) || a.hp - b.hp);
   return [primary, ...others].slice(0, n);
 }
 
@@ -65,7 +65,7 @@ function aim(g: Game, m: Move, buff: Carry, chosen: Enemy, parts: string[], pick
   let targets: Enemy[] = [];
   const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
   const n = maxPicks(m, buff);
-  if (m.targets === 'all') targets = onField(g).filter((e) => !enc.dormant?.(e) && !enc.locked?.(g, e));
+  if (m.targets === 'all') targets = onField(g).filter((e) => (!enc.dormant?.(e) || enc.areaHits?.(e)) && !enc.locked?.(g, e));
   else if (picked.length && n > 1) {
     // The player's own picks; a Taunting big must be one of them.
     targets = picked.slice(0, n);
@@ -276,7 +276,7 @@ export function doStep(ctx: StepCtx, step: PlayStep, i: number, primaryId: strin
       if (!pierce) d -= armorOf(g, e);
       // The encounter's own damage rules (the Dragon's Lair: Dragonscale against fire, the ambush on the sleeping dragon; the Crypt: the phylactery's shield).
       const adjust = enc.damageTo;
-      if (adjust) d = adjust(g, e, d, { fire, holy, spell, note });
+      if (adjust) d = adjust(g, e, d, { fire, holy, spell, pierce, note });
       const dealt = Math.max(0, Math.min(e.hp, Math.round(d)));
       e.hp -= dealt;
       // The encounter's own effects of a hit that lands (the Dragon's Lair: the chant breaks, the Wyrmling drops its gold, the Gorger;

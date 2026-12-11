@@ -5,6 +5,7 @@ import { RAID_CONTENT } from './encounters/goblin-raid/content';
 import { LAIR_CONTENT } from './encounters/dragon-lair/content';
 import { CARAVAN_CONTENT } from './encounters/caravan-run/content';
 import { BRAWL_CONTENT } from './encounters/tavern-brawl/content';
+import { STONES_CONTENT } from './encounters/standing-stones/content';
 import type { EncounterContent } from './encounters/types';
 
 /**
@@ -13,7 +14,7 @@ import type { EncounterContent } from './encounters/types';
  * encounters/index.ts and its screens to encounters/ui.ts (the type-check fails until all three have it), and
  * `box-score-heroes/tests/registry.test.ts` checks the rest.
  */
-const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT, CARAVAN_CONTENT, BRAWL_CONTENT] as const;
+const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT, STONES_CONTENT, CARAVAN_CONTENT, BRAWL_CONTENT] as const;
 /** The encounters this game can play, by id. */
 export type Encounter = (typeof ENCOUNTER_LIST)[number]['id'];
 /** Each encounter's own words and plays, kept with its definition in encounters/. */
@@ -713,10 +714,14 @@ export type EnemyKind =
   | 'vent'
   | 'gorger'
   | 'fordOgre'
-  | 'bouncer';
+  | 'bouncer'
+  | 'circle'
+  | 'hornedKing';
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = {
   name: string;
+  /** An object on the field, not an enemy (a grave, a chest, a charge): no Champion, no bucket, and destroying the horde skips it. */
+  object?: boolean;
   icon: string;
   mirrors?: string;
   job: string;
@@ -753,6 +758,8 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   gorger: { name: 'Gorger', icon: '🪱', job: 'A cave worm that swallows heroes.' },
   fordOgre: { name: 'Ogre', icon: '👹', mirrors: 'best opposing performance', job: 'The Caravan Run’s boss.' },
   bouncer: { name: 'Bouncer', icon: '🦍', mirrors: 'best opposing performance', job: 'The Tavern Brawl’s boss.' },
+  circle: { name: 'Stone circle', icon: '🪨', job: 'The Standing Stones’ objective.' },
+  hornedKing: { name: 'Horned King', icon: '🦌', mirrors: 'best opposing performance', job: 'The Standing Stones’ boss.' },
 };
 
 /** An enemy kind's name, icon and description in an encounter. */
@@ -762,6 +769,9 @@ export function defenseText(cls: Cls, encounter: Encounter = DEFAULT_ENCOUNTER):
   return CLASS_INFO[cls].defenseText;
 }
 
+/** The enemy kinds some encounter's cast marks as objects (engine/queries.ts `isObject`). */
+export const objectKinds = (): Set<EnemyKind> =>
+  new Set(ENCOUNTER_LIST.flatMap((c) => (Object.entries(c.info) as [EnemyKind, EnemyInfo][]).filter(([, i]) => i.object).map(([k]) => k)));
 export const enemyInfo = (kind: EnemyKind, encounter: Encounter = DEFAULT_ENCOUNTER): EnemyInfo => ENCOUNTER_CONTENT[encounter]?.info[kind] ?? ENEMY_INFO[kind];
 /** The encounter's words on screen and in the log (its name, its minions' job, its objective's word). */
 export const encounterWords = (encounter: Encounter) => ENCOUNTER_CONTENT[encounter].words;
@@ -776,7 +786,7 @@ export const moveBadge = (id: string, encounter?: string) => ENCOUNTER_CONTENT[e
 
 export interface HordeStep {
   actors: EnemyKind[];
-  kind: 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'throw';
+  kind: 'command' | 'hex' | 'enervate' | 'firepot' | 'hit' | 'throw' | 'rite';
   /** A pass the play can do without: with no one to make it, the finisher acts alone. */
   optional?: boolean;
 }
@@ -786,8 +796,8 @@ export interface HordePlay {
   when: string;
   /** The trigger in a few words, for the scouting report. */
   short: string;
-  /** 'finisher': the hero who finished your last play (the encounter's `heroTarget` says who). */
-  target: 'disruptor' | 'cleric' | 'wounded' | 'lowest' | 'finisher';
+  /** 'finisher': the hero who finished your last play; 'worker': the hero who last worked the Standing Stones' Sway (the encounter's `heroTarget` says who). */
+  target: 'disruptor' | 'cleric' | 'wounded' | 'lowest' | 'finisher' | 'worker';
   steps: HordeStep[];
 }
 export const hordePlays = (encounter: Encounter = DEFAULT_ENCOUNTER) => ENCOUNTER_CONTENT[encounter].plays;

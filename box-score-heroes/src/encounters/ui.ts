@@ -10,6 +10,7 @@ import { brawlUI } from './tavern-brawl/ui';
 import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
+import { stonesUI } from './standing-stones/ui';
 
 /** A field in the Menu's tuning panel. */
 export interface TuningField {
@@ -75,6 +76,8 @@ export interface EncounterUI {
   cardGroup?: { kind: EnemyKind; name: (n: number) => string };
   /** An enemy card's bar in the objective's color (the Lair's chests), in place of the horde's. */
   objectBar?: (e: Enemy) => boolean;
+  /** A card's bar and numbers show this meter instead of HP (the Standing Stones' Circle: the Sway). */
+  cardMeter?: (g: Game, e: Enemy) => { now: number; max: number; unit: string } | undefined;
   /** Why an enemy can't be targeted right now (the Crypt's warded Necromancer, the Raid's aloof Chieftain); none if it can. */
   untargetable?: (g: Game, e: Enemy) => string | undefined;
   /** Kinds on the field with no player behind them, left out of the plan's Champions (the Crypt's graves). */
@@ -127,5 +130,12 @@ export interface EncounterUI {
   finalStatus?: (g: Game) => string | undefined;
 }
 
-const UI: Record<Encounter, EncounterUI> = { 'goblin-raid': raidUI, crypt: cryptUI, 'dragon-lair': lairUI, 'caravan-run': caravanUI, 'tavern-brawl': brawlUI };
+const UI: Record<Encounter, EncounterUI> = {
+  'goblin-raid': raidUI,
+  crypt: cryptUI,
+  'dragon-lair': lairUI,
+  'caravan-run': caravanUI,
+  'tavern-brawl': brawlUI,
+  'standing-stones': stonesUI,
+};
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

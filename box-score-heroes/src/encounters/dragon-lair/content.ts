@@ -53,6 +53,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     recapDown: 'the Dragon slain',
   },
   chest: {
+    object: true,
     name: 'Treasure chest',
     icon: '🧰',
     job: 'Locked while its kobold guards stand. Break it open for a few points and gold: you keep the gold only if you win or slay the dragon. Opening it is loud.',
@@ -65,6 +66,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     job: 'A chest with teeth. It bit the hero who opened it, and now it fights with the horde: a hitter in its plays.',
   },
   trap: {
+    object: true,
     name: 'Snare',
     icon: '🪤',
     job: 'A Kobold Trapper’s snare: it springs on the next enemy turn on the hero who finished your play. Any real hit disarms it (+1); a splash won’t. Dodge can’t avoid it.',
@@ -72,6 +74,7 @@ export const LAIR_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     summaryDown: { one: '{name} broken' },
   },
   vent: {
+    object: true,
     name: 'Fire vent',
     icon: '♨️',
     job: 'A trap built into the lair: it erupts every few turns on the hero who finished your play. Take its HP down to block it for good (+1). Dodge can’t avoid it.',

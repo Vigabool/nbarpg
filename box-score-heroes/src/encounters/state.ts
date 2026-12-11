@@ -7,8 +7,9 @@ import type { LairEnemy, LairState } from './dragon-lair/state';
 import type { RaidEnemy, SiegeState } from './goblin-raid/state';
 import type { CaravanEnemy, WagonState } from './caravan-run/state';
 import type { BrawlEnemy, BrawlState } from './tavern-brawl/state';
+import type { StonesEnemy, StonesState } from './standing-stones/state';
 
-export interface EncounterEnemy extends RaidEnemy, CryptEnemy, LairEnemy, CaravanEnemy, BrawlEnemy {}
+export interface EncounterEnemy extends RaidEnemy, CryptEnemy, LairEnemy, CaravanEnemy, BrawlEnemy, StonesEnemy {}
 
 export interface EncounterGame {
   /** The Goblin Raid's siege: the gate, the ram, the rout and the tolls paid. */
@@ -21,4 +22,6 @@ export interface EncounterGame {
   wagon?: WagonState;
   /** The Tavern Brawl: the floor, the rivals and the Bouncer. */
   brawl?: BrawlState;
+  /** The Standing Stones: the Circle and the Sway. */
+  stones?: StonesState;
 }
