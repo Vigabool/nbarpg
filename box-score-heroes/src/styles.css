@@ -3493,3 +3493,31 @@ details.more[open] summary {
 .mv > .small {
   line-height: 1.3;
 }
+
+/* Box-score look for stat figures: mono tabular numerals, a ruled header and a heavy total line. */
+.hcard .hpnum b,
+.hcard .touches,
+.bx.val b,
+.sum-total .num,
+.sum-pts {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.tablewrap table td:not(:first-child),
+.tablewrap table th:not(:first-child) {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+}
+.tablewrap table thead th {
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-body);
+}
+.tablewrap table tbody tr:nth-child(even) td {
+  background: var(--surface-2);
+}
+.tablewrap table tr:last-child th {
+  border-top: 2px solid var(--ink);
+  border-bottom: 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
