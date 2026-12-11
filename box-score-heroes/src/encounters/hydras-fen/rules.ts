@@ -62,13 +62,14 @@ export function newStump(g: Game, fuse: number, from?: Enemy): Enemy {
   };
 }
 
-/** A head grown from stump `s`. */
-function newHead(g: Game, s: Enemy): Enemy {
+/** A head grown from stump `s`, or by the Hydra's body. */
+function newHead(g: Game, s: Enemy, by: 'body' | 'stump'): Enemy {
   const hp = s.regrowHp ?? Math.round(hydraOf(g).base.hp * g.tuning.hydraRegrowHp);
   return {
     ...minion(`e${g.nextId++}`, g.tuning, quarterOf(g.possession), g.encounter),
     kind: 'hydraHead',
-    name: enemyInfo('hydraHead', g.encounter).name,
+    name: by === 'body' ? 'New head' : enemyInfo('hydraHead', g.encounter).name,
+    grownBy: by,
     tier: s.tier,
     maxHp: hp,
     hp,
@@ -85,14 +86,14 @@ export function regrow(g: Game, s: Enemy, frames: Frame[] | null) {
   s.hp = 0;
   s.down = true;
   const n = Math.min(g.tuning.hydraRegrow, headRoom(g));
-  for (let i = 0; i < n; i++) g.enemies.push(newHead(g, s));
+  for (let i = 0; i < n; i++) g.enemies.push(newHead(g, s, 'stump'));
   st.regrew += 1;
   st.grown += n;
   st.headsMax = Math.max(st.headsMax, heads(g).length);
   frames?.push({
     game: snapshot(g),
     text: n
-      ? `🩸 ${n === 1 ? 'A head bursts' : `${n} heads burst`} from the unseared stump (${heads(g).length} head${heads(g).length === 1 ? '' : 's'} now).`
+      ? `🩸 The unseared stump regrows: ${n === 1 ? 'a Regrown head bursts' : `${n} Regrown heads burst`} from it (${heads(g).length} head${heads(g).length === 1 ? '' : 's'} standing).`
       : '🩸 The stump closes over: the Hydra has all the heads it can hold.',
     side: 'horde',
     tag: { ev: 'regrow', heads: n, total: heads(g).length, body: false },
@@ -108,12 +109,12 @@ export function bodyGrows(g: Game, frames: Frame[]) {
   const n = Math.min(growth(g), headRoom(g));
   if (n <= 0) return;
   const seed: Enemy = { ...newStump(g, 0), regrowHp: Math.max(1, Math.round(st.base.hp * g.tuning.hydraRegrowHp)) };
-  for (let i = 0; i < n; i++) g.enemies.push(newHead(g, seed));
+  for (let i = 0; i < n; i++) g.enemies.push(newHead(g, seed, 'body'));
   st.bodyGrown += n;
   st.headsMax = Math.max(st.headsMax, heads(g).length);
   frames.push({
     game: snapshot(g),
-    text: `🐍 The Hydra grows ${n === 1 ? 'a new head' : `${n} new heads`} (${heads(g).length} head${heads(g).length === 1 ? '' : 's'} now).`,
+    text: `🐍 The Hydra’s body grows ${n === 1 ? 'a New head' : `${n} New heads`}, as it does every turn (${heads(g).length} head${heads(g).length === 1 ? '' : 's'} standing).`,
     side: 'horde',
     tag: { ev: 'regrow', heads: n, total: heads(g).length, body: true },
   });

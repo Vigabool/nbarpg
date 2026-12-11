@@ -2,11 +2,13 @@ import type { Cls } from '../../content';
 
 /**
  * The Hydra's Fen's own fields on an enemy. searKill: the hit that just took this head down was fire or Pierce (set by
- * the hit that kills it, read by its takedown). regrowHp: a stump's regrown heads' HP each.
+ * the hit that kills it, read by its takedown). regrowHp: a stump's regrown heads' HP each. grownBy: where a grown head
+ * came from (the Hydra's body, or an unseared stump), for its name and card line.
  */
 export interface HydraEnemy {
   searKill?: boolean;
   regrowHp?: number;
+  grownBy?: 'body' | 'stump';
 }
 
 /**

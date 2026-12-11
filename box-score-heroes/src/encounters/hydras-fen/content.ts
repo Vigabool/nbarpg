@@ -42,7 +42,7 @@ export const HYDRA_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   hydraHead: {
     name: 'Regrown head',
     icon: '🐍',
-    job: 'Grown from an unseared stump, or by the Hydra itself every turn: half a head’s HP, worth 1. It drips venom like any head and strikes in Hydra Strike. Cut it with fire or Pierce, or it leaves a stump of its own.',
+    job: 'A Regrown head bursts from a stump left unseared; a New head is grown by the Hydra’s body, every turn. Either way: half a head’s HP, worth 1. It drips venom like any head and strikes in Hydra Strike. Cut it with fire or Pierce, or it leaves a stump of its own.',
   },
   stump: {
     name: 'Stump',

@@ -21,13 +21,17 @@ export const HYDRA_TAG_WORDS: EncounterTagWords<HydraTag> = {
   },
   regrow: {
     note: (t) =>
-      t.body ? `the Hydra grows ${t.heads} head${s(t.heads)}` : t.heads ? `${t.heads} head${s(t.heads)} regrow from a stump` : 'a stump closes over',
+      t.body
+        ? `the Hydra’s body grows ${t.heads} new head${s(t.heads)}`
+        : t.heads
+          ? `${t.heads} head${s(t.heads)} regrow from an unseared stump`
+          : 'a stump closes over',
     row: (t) => ({ name: t.body ? 'The Hydra' : 'Stump', boxes: [{ v: `+${t.heads}`, cap: t.body ? 'Grows' : 'Heads regrow', c: 'fx' }] }),
     label: (t) =>
       t.body
-        ? `🐍 The Hydra grows ${t.heads} head${s(t.heads)} (${t.total} now)`
+        ? `🐍 The Hydra’s body grows ${t.heads} new head${s(t.heads)} (${t.total} standing)`
         : t.heads
-          ? `🩸 ${t.heads} head${s(t.heads)} regrow (${t.total} now)`
+          ? `🩸 An unseared stump regrows ${t.heads} head${s(t.heads)} (${t.total} standing)`
           : '🩸 A stump closes over',
   },
   stump: {

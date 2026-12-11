@@ -79,7 +79,7 @@ function HydraPlan(props: { game: Game; open: string | null; toggle: (id: string
   );
   const text: Record<string, string> = {
     heads: `The Hydra’s heads are the horde’s hitters: the Venom, Mesmer and Snatcher Heads at tip-off, the Fang Head from Q2. Every head standing drips ${t.hydraVenom} venom at the end of each enemy turn: three heads, ${venomOf(g, 3)} a turn; six heads, ${venomOf(g, 6)}. The Hydra grows a new head every enemy turn (${t.hydraGrowHalf} after halftime), so you have to keep cutting just to hold it back. Each head is worth ${t.hydraHeadPoints} when it’s cut. The Hydra holds at most ${t.hydraMaxHeads}.`,
-    sear: `Cut a head with fire (Fireball, Meteor) or Pierce (Aimed Shot, Smite, Volley, Deadeye, or any finisher that Read or Frost passes Pierce to) and the wound is seared at once. Cut it any other way and it leaves a stump: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it with a fire or Piercing hit (+${t.hydraSearPoints}). Any other hit does nothing to a stump. Regrown heads have half the HP and are worth ${t.hydraRegrowPoints}.`,
+    sear: `Cut a head with fire (Fireball, Meteor) or Pierce (Aimed Shot, Smite, Volley, Deadeye, or any finisher that Read or Frost passes Pierce to) and the wound is seared at once. Cut it any other way and it leaves a stump: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it with a fire or Piercing hit (+${t.hydraSearPoints}). Any other hit does nothing to a stump. Regrown heads (from a stump) and New heads (grown by the body) have half the HP and are worth ${t.hydraRegrowPoints}.`,
     tenders: `Lizardfolk tenders wade in each quarter (${t.hydraTenderHp} HP, worth 1). Each enemy turn the tender marked in Horde calls tears a seared stump open again: a fresh stump that regrows at the end of the next enemy turn unless you sear it again. Take the marked tender down first.`,
     heart: `The Hydra’s Heart is the boss: it never strikes, and it has Armor ${t.hydraHeartArmor}, one point per scale. Every seared stump strips a scale (a tender tearing one open puts it back), and Pierce ignores the scales outright. Pierce the Heart and you win on the spot, with at least enough to win.`,
     strike:
@@ -201,16 +201,31 @@ function hydraRows(g: Game, horde: Sim['horde'] | undefined, take: (f: (x: Horde
       effect: !sweep.some((x) => (x.pts ?? 0) > 0),
       detail: [...sweep.map((x) => x.t), 'Every other turn the Tail hits every hero; with no head standing, every turn. Nothing stops it, but Armor helps.'],
     });
-  const regrows = grow.filter((x) => x.tag.ev === 'regrow');
-  if (grow.length || stumps(g).length)
+  const isBody = (x: (typeof grow)[number]) => x.tag.ev === 'regrow' && x.tag.body;
+  const body = grow.filter(isBody);
+  const stumpGrow = grow.filter((x) => !isBody(x));
+  const regrows = stumpGrow.filter((x) => x.tag.ev === 'regrow');
+  const count = (xs: typeof grow) => xs.reduce((k, x) => k + (x.tag.ev === 'regrow' ? x.tag.heads : 0), 0);
+  if (stumpGrow.length || stumps(g).length)
     rows.push({
       key: 'stumps',
       label: regrows.length
-        ? `🩸 ${regrows.reduce((k, x) => k + (x.tag.ev === 'regrow' ? x.tag.heads : 0), 0)} heads regrow`
+        ? `🩸 An unseared stump regrows ${count(regrows)} head${s(count(regrows))}`
         : `🩸 ${stumps(g).length} stump${s(stumps(g).length)} festering`,
       value: regrows.length ? 'REGROW' : 'STUMPS',
       effect: true,
-      detail: [...grow.map((x) => x.t), 'A stump regrows two heads at the end of the next enemy turn but one. A fire or Piercing hit sears it first.'],
+      detail: [...stumpGrow.map((x) => x.t), 'A stump regrows two heads at the end of the next enemy turn but one. A fire or Piercing hit sears it first.'],
+    });
+  if (body.length)
+    rows.push({
+      key: 'grow',
+      label: `🐍 The Hydra grows ${count(body) === 1 ? 'a New head' : `${count(body)} New heads`}`,
+      value: 'GROWS',
+      effect: true,
+      detail: [
+        ...body.map((x) => x.t),
+        'The Hydra’s body grows a New head at the end of every enemy turn (two after halftime), whatever you do. Only stumps you leave unseared add more.',
+      ],
     });
   if (torn.length)
     rows.push({
@@ -313,7 +328,9 @@ export const hydraUI: EncounterUI = {
         ? `regrows ${g.tuning.hydraRegrow} this turn`
         : `regrows ${g.tuning.hydraRegrow} next turn`
       : e.kind === 'hydraHead'
-        ? 'regrown'
+        ? e.grownBy === 'body'
+          ? 'grown by the Hydra'
+          : 'from an unseared stump'
         : undefined,
   objectBar: (e) => e.kind === 'stump',
   noBucketNote: (_g, e) => (e.kind === 'stump' ? 'No bucket for a stump: searing it is the payoff.' : undefined),
