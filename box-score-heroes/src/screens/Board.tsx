@@ -386,7 +386,9 @@ export function Board(props: {
   );
 }
 
-/** A hero's HP as a bar with the number on it (or "Bench N"), and touches left. */
+/** A roster-style tag for each class, shown beside its symbol on the hero strip. */
+const TAG: Record<Cls, string> = { warrior: 'WAR', cleric: 'CLR', rogue: 'ROG', wizard: 'WIZ', ranger: 'RNG' };
+
 /** The heroes in the sticky scoreboard: HP, touches, and who is in the play, on defense or the horde's target. Tap for the hero. */
 export function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense | null; frame: Frame | null; aim?: Cls; onTap: (c: Cls) => void }) {
   const g = props.game;
@@ -415,17 +417,19 @@ export function HeroRow(props: { game: Game; inPlay: Set<Cls>; defense: Defense 
                 🎯
               </span>
             )}
-            <span className="hline" aria-hidden="true">
+            <span className="hline top" aria-hidden="true">
               <span className="cl">{CLASS_INFO[c].icon}</span>
-              <span className={`hpnum ${benched ? 'benched' : h.hp / h.maxHp < 0.34 ? 'low' : ''}`}>
+              <span className="tag">{TAG[c]}</span>
+            </span>
+            <span className={`hpbig ${benched ? 'benched' : h.hp / h.maxHp < 0.34 ? 'low' : ''}`} aria-hidden="true">
+              <b className="num">{benched ? `Bench ${h.benched}` : h.hp}</b>
+              <span className="bar">
                 <i style={{ width: `${benched ? 0 : (Math.max(0, h.hp) / h.maxHp) * 100}%` }} />
-                <b className="num">{benched ? `Bench ${h.benched}` : h.hp}</b>
               </span>
             </span>
             <span className="hline sub" aria-hidden="true">
               <span className={`touches num ${h.touches <= 2 ? 'low' : ''}`}>
-                <span className="ball-ic">🏀</span>
-                {h.touches}
+                {h.touches} <small>TCH</small>
               </span>
               {h.swallowed ? (
                 <span className="hmark low">🪱</span>

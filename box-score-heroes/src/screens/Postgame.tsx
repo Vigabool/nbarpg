@@ -141,6 +141,7 @@ function BoxScore(props: { game: Game; names: Record<string, string> }) {
 
 export function Halftime(props: {
   game: Game;
+  log: LogEntry[];
   live: boolean;
   adjustment: Adjustment;
   playbook: Play[];
@@ -177,12 +178,8 @@ export function Halftime(props: {
   return (
     <div className="wrap">
       <span className="eyebrow">Halftime</span>
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h1 className="num">
-          {g.score.party}–{g.score.horde}
-        </h1>
-        <span className="muted">{g.score.party >= g.score.horde ? 'Heroes lead' : 'Horde leads'}</span>
-      </div>
+      <LineScore game={g} log={props.log} />
+      <h2>{g.score.party === g.score.horde ? 'All square at the half.' : g.score.party > g.score.horde ? 'Heroes lead.' : 'Horde leads.'}</h2>
       <BoxScore game={g} names={{ ...Object.fromEntries(props.library.map((p) => [p.id, p.name])), live: 'Live possessions' }} />
       <div className="panel adj">
         <span className="eyebrow" style={{ color: 'var(--horde)' }}>
@@ -307,6 +304,111 @@ export function LogView(props: { log: LogEntry[]; meta: LogMeta }) {
   );
 }
 
+/** Points each side scored in each quarter (3 possessions), from the log's running score; the last quarter played takes the rest (a clear bonus). */
+export function quarterScores(g: Game, log: LogEntry[]): { party: (number | null)[]; horde: (number | null)[] } {
+  const cum = new Map<number, { party: number; horde: number }>();
+  for (const e of log) if (!e.undone) cum.set(e.n, e.score);
+  const out = { party: [] as (number | null)[], horde: [] as (number | null)[] };
+  let prev = { party: 0, horde: 0 };
+  for (let q = 0; q < 4; q++) {
+    const start = q * 3;
+    if (g.possession <= start) {
+      out.party.push(null);
+      out.horde.push(null);
+      continue;
+    }
+    const lastQ = g.possession <= start + 3;
+    const end = lastQ ? g.score : (cum.get(start + 3) ?? g.score);
+    out.party.push(end.party - prev.party);
+    out.horde.push(end.horde - prev.horde);
+    prev = end;
+  }
+  return out;
+}
+
+/** The best of the night: whoever led in points, assists and stops (up to three heroes), the leading cell in each column shaded. */
+function Leaders(props: { game: Game }) {
+  const g = props.game;
+  const cols = [
+    ['PTS', 'pts'],
+    ['AST', 'ast'],
+    ['STOPS', 'stops'],
+  ] as const;
+  const val = (c: Cls, k: 'pts' | 'ast' | 'stops') => g.stats.heroes[c][k];
+  const top = Object.fromEntries(cols.map(([, k]) => [k, Math.max(...CLASSES.map((c) => val(c, k)))])) as Record<'pts' | 'ast' | 'stops', number>;
+  const leaders = (cols.map(([, k]) => CLASSES.find((c) => top[k] > 0 && val(c, k) === top[k])).filter(Boolean) as Cls[]).filter(
+    (c, i, a) => a.indexOf(c) === i,
+  );
+  for (const c of [...CLASSES].sort((a, b) => val(b, 'pts') - val(a, 'pts'))) if (leaders.length < 3 && !leaders.includes(c)) leaders.push(c);
+  leaders.sort((a, b) => val(b, 'pts') - val(a, 'pts'));
+  return (
+    <div className="panel">
+      <table className="leaders">
+        <thead>
+          <tr>
+            <th scope="col">Game leaders</th>
+            {cols.map(([cap]) => (
+              <th key={cap} scope="col">
+                {cap}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {leaders.map((c) => (
+            <tr key={c}>
+              <th scope="row">
+                <small>{CLASS_INFO[c].name}</small>
+                {lastName(g.heroes[c].player)}
+              </th>
+              {cols.map(([cap, k]) => (
+                <td key={cap} className={top[k] > 0 && val(c, k) === top[k] ? 'top' : ''}>
+                  {val(c, k)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The final score as a broadcast line score: a row a side, a column a quarter, the total lit. */
+function LineScore(props: { game: Game; log: LogEntry[] }) {
+  const g = props.game;
+  const q = quarterScores(g, props.log);
+  const rows = [
+    ['Heroes', q.party, g.score.party],
+    ['Horde', q.horde, g.score.horde],
+  ] as const;
+  return (
+    <table className="linescore" aria-label={`Final score: Heroes ${g.score.party}, Horde ${g.score.horde}`}>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          {['Q1', 'Q2', 'Q3', 'Q4', 'T'].map((c) => (
+            <th key={c} scope="col">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, qs, total]) => (
+          <tr key={name} className={total === Math.max(g.score.party, g.score.horde) && g.score.party !== g.score.horde ? 'win' : ''}>
+            <th scope="row">{name}</th>
+            {qs.map((v, i) => (
+              <td key={i}>{v ?? '–'}</td>
+            ))}
+            <td className="tot">{total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function Final(props: {
   game: Game;
   log: LogEntry[];
@@ -327,9 +429,7 @@ export function Final(props: {
       <span className="eyebrow">
         {g.mercy ? `Final · ${destroyedText(g.encounter).what} after ${g.possession} of 12` : (encounterUI(g.encounter)?.finalEyebrow?.(g) ?? 'Final')}
       </span>
-      <div className="final-score">
-        {g.score.party}–{g.score.horde}
-      </div>
+      <LineScore game={g} log={props.log} />
       <h2>
         {g.score.party === g.score.horde
           ? 'A tie at the buzzer.'
@@ -356,6 +456,7 @@ export function Final(props: {
           </button>
         </div>
       )}
+      <Leaders game={g} />
       <BoxScore game={g} names={props.names} />
       <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook, practice: props.practice }} />
       <button className={`btn big ${props.practice ? '' : 'primary'}`} onClick={props.onAgain}>

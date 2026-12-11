@@ -701,7 +701,7 @@ export function Compact(props: { r: SummaryReplay }) {
           <span>
             You · <strong>{playName}</strong>
           </span>
-          <b className="num">{off.turnover ? 'Turnover' : `+${dp}`}</b>
+          <b className={`num ${off.turnover ? 'turn' : ''}`}>{off.turnover ? 'Turnover' : `+${dp}`}</b>
         </div>
         {off.turnover && (
           <p className="csum-turnover small">

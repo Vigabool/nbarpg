@@ -312,6 +312,7 @@ export function App() {
       {screen === 'halftime' && adjustment && (
         <Halftime
           game={game}
+          log={log}
           live={false}
           adjustment={adjustment}
           playbook={playbook}

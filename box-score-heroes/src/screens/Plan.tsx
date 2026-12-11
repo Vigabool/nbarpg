@@ -24,6 +24,8 @@ import { tierLabel } from '../board';
 import { encounterUI } from '../encounters/ui';
 import type { WeekData } from '../week';
 import { isSpecial, lastName } from './shared';
+import { MiniBoxScore } from './MiniBoxScore';
+import { usageSum } from '../statLink';
 
 // The plan screen before tip-off: the playbook's slots and the scouting report.
 
@@ -240,15 +242,16 @@ export function PlanScreen(props: {
                       <strong>
                         {CLASS_INFO[openHero].name} · {h.player}
                       </strong>
-                      <span className="small muted num">
-                        vs {h.opp}: {l.pts} pts, {l.reb} reb, {l.ast} ast, {l.stl} stl, {l.blk} blk, {l.fg3m} 3PM, {l.tov} tov, {l.min} min
-                      </span>
-                      <span className="row">
-                        <span className={`tier ${h.tier}`}>Offense {tierLabel(h.tier)}</span>
-                        <span className={`tier ${h.defTier}`}>Defense {tierLabel(h.defTier)}</span>
-                      </span>
+                      <MiniBoxScore
+                        cls={openHero}
+                        line={l}
+                        opp={h.opp}
+                        tier={h.tier}
+                        defTier={h.defTier}
+                        stopPct={Math.round(g.tuning.stopBase * TIER_MULT[h.defTier as Tier] * 100)}
+                      />
                       <span className="small">
-                        {h.touchesMax} touches · +{Math.round(g.tuning.stopBase * TIER_MULT[h.defTier as Tier] * 100)}% to stop their play off the ball
+                        {h.touchesMax} touches · from {usageSum(l)}
                         {h.td ? ' · triple-double: signature and legendary finishers' : h.dd ? ' · double-double: signature finisher' : ''}
                       </span>
                       <span className="chips">

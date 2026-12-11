@@ -3409,3 +3409,369 @@ details.more[open] summary {
   font-weight: 600;
   color: var(--muted);
 }
+
+/* The mini box score in a hero's pop-up and card. */
+.minibox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bs {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bs th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding: 2px 0;
+}
+.bs td {
+  font-family: ui-monospace, Menlo, monospace;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.bs td.lit {
+  background: var(--ball-soft);
+  color: var(--ball);
+  font-weight: 800;
+}
+.minibox .powers {
+  margin-top: 2px;
+}
+
+/* A hero's moves in the box-score style: one short line per Does / Pass row, mono numbers, no tall boxes. */
+.sum-step.mv {
+  padding: 6px 10px;
+  gap: 4px;
+}
+.mv .sum-rows {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 8px;
+  align-items: center;
+}
+.mv .sum-name {
+  min-height: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-direction: row;
+  align-items: center;
+}
+.mv .sum-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mv .bx {
+  min-height: 0;
+  flex-direction: row;
+  gap: 5px;
+  padding: 1px 7px;
+  border-width: 1px;
+  border-radius: 5px;
+  width: auto;
+}
+.sum-boxes.mv .bx b,
+.mv .bx b {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.mv .bx.val .bx-cap,
+.mv .bx:not(.val) .bx-cap {
+  font-size: 0.74rem;
+  margin-top: 0;
+}
+.mv > .small {
+  line-height: 1.3;
+}
+
+/* Box-score look for stat figures: mono tabular numerals, a ruled header and a heavy total line. */
+.hcard .hpnum b,
+.hcard .touches,
+.bx.val b,
+.sum-total .num,
+.sum-pts {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.tablewrap table td:not(:first-child),
+.tablewrap table th:not(:first-child) {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+}
+.tablewrap table thead th {
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-body);
+}
+.tablewrap table tbody tr:nth-child(even) td {
+  background: var(--surface-2);
+}
+.tablewrap table tr:last-child th {
+  border-top: 2px solid var(--ink);
+  border-bottom: 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+/* Numbers sit centred under their headers. */
+.minibox table.bs th,
+.minibox table.bs td,
+.tablewrap table th:not(:first-child),
+.tablewrap table td:not(:first-child) {
+  text-align: center;
+}
+.minibox table.bs th:first-child,
+.minibox table.bs td:first-child {
+  text-align: center;
+}
+
+/* The final score as a broadcast line score. */
+.linescore {
+  background: #13202d;
+  color: #e6ecf2;
+  border-radius: 10px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.linescore th,
+.linescore td {
+  text-align: center;
+  border-bottom: 0;
+  border-top: 1px solid #243445;
+  padding: 8px 0;
+  color: inherit;
+  background: none;
+}
+.linescore thead th {
+  border-top: 0;
+  border-bottom: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #8fa3b5;
+  padding: 7px 0;
+}
+.linescore tbody th {
+  text-align: left;
+  padding-left: 12px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.linescore thead th:first-child {
+  text-align: left;
+  padding-left: 12px;
+}
+.linescore td {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.linescore td.tot {
+  background: #1d2e3f;
+  color: #ff8a3d;
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+.linescore tr:not(.win) td.tot {
+  color: #e6ecf2;
+}
+.tablewrap .linescore tbody tr:nth-child(even) td {
+  background: none;
+}
+
+/* The compact summary as a box score: a ruled header with a PTS column, mono figures, tight rows. */
+.csum-half {
+  border-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-width: 4px;
+  gap: 0;
+  padding: 6px 10px 6px;
+}
+.csum-you {
+  border-top-color: var(--party);
+}
+.csum-them {
+  border-top-color: var(--horde);
+}
+.csum-head {
+  align-items: center;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.csum-head strong {
+  color: var(--ink);
+}
+.csum-head > b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.csum-head > b:not(.turn)::before {
+  content: 'PTS ';
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.csum-line {
+  padding: 2px 0;
+  font-size: 0.92rem;
+}
+.csum-line > b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1rem;
+  min-width: 2.2em;
+  text-align: right;
+}
+.csum .small,
+.csum-notes {
+  margin-top: 3px;
+}
+.csum {
+  gap: 8px;
+}
+.csum-head > b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* The hero strip as a lineup: symbol and tag, a big mono HP number over a thin bar, then touches and marks. */
+.hline.top {
+  justify-content: center;
+  gap: 4px;
+}
+.hline.top .tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.hcard.onball .hline.top .tag {
+  color: var(--ball);
+}
+.hpbig {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hpbig b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1.3rem;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.hpbig.low b {
+  color: var(--horde);
+}
+.hpbig.benched b {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4rem;
+}
+.hpbig .bar {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hpbig .bar i {
+  display: block;
+  height: 100%;
+  background: var(--party);
+  border-radius: 3px;
+}
+.hpbig.low .bar i {
+  background: var(--horde);
+}
+.hline.sub {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px 4px;
+}
+.hline.sub .touches small {
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.hcard .hline.sub {
+  gap: 1px 3px;
+}
+.hcard .hline.sub .touches {
+  font-size: 0.72rem;
+}
+.hcard .hline.sub .touches small {
+  font-size: 0.55rem;
+  letter-spacing: 0;
+}
+.hcard .hline.sub .hmark {
+  padding: 0 3px;
+  font-size: 0.65rem;
+}
+
+/* Game leaders: a small box score of the night's best, the leading cell in each column shaded. */
+.leaders {
+  width: 100%;
+  border-collapse: collapse;
+}
+.leaders th,
+.leaders td {
+  text-align: center;
+  padding: 7px 0;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+}
+.leaders thead th {
+  border-top: 0;
+  border-bottom: 2px solid var(--ink);
+  padding: 2px 0 4px;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+.leaders thead th:first-child,
+.leaders tbody th {
+  text-align: left;
+}
+.leaders tbody th {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.leaders tbody th small {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ball);
+}
+.leaders td {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.leaders td.top {
+  background: var(--ball-soft);
+  color: var(--ball);
+}
