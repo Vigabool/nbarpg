@@ -128,8 +128,19 @@ export function App() {
     }
   }
 
+  /**
+   * Clears what belongs to the game being left: a possession summary still up (Restart and Title screen are in the
+   * Menu while it plays, and closing it would bring the old game back), the last possession's recap and the closed
+   * wave banner.
+   */
+  function leaveGame() {
+    setReplay(null);
+    setLastReplay(null);
+    setWaveClosed(-1);
+  }
   /** Starts a game of `w` (the week set up); `asPractice` makes it the Practice game (Normal, the simpler siege). */
   function startGame(asPractice = practice, w = week) {
+    leaveGame();
     setWeek(w);
     setPractice(asPractice);
     setCoachAck([]);
@@ -182,6 +193,8 @@ export function App() {
     prev.timeouts = game.timeouts - 1;
     setHistory((h) => h.slice(0, -1));
     setGame(prev);
+    // The recap would show the possession just taken back.
+    setLastReplay(null);
     clearBuild();
     setPlanOpen(false);
     setLog((l) => takeBack(l));
@@ -383,6 +396,7 @@ export function App() {
             setTuning(t);
             setModal(null);
             const g = newGame(week, t, difficulty, freshSalt());
+            leaveGame();
             setGame(g);
             setHistory([]);
             setLog([]);

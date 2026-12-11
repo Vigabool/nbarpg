@@ -219,15 +219,16 @@ export function lairTurn(g: Game, frames: Frame[]) {
       t.down = true;
     }
     if (!who) continue;
-    const before = g.score.horde;
+    const hitsWere = g.stats.horde.hits;
     hordeHit(g, { ...t, damage: t.trapDmg ?? 0, taunted: false, slowed: false }, who, 0, {}, new Set(), frames, t.kind === 'trap' ? 'springs' : 'erupts', {
       sure: true,
     });
-    const hitsWere = g.stats.horde.hits;
-    g.stats.horde.traps = (g.stats.horde.traps ?? 0) + (g.score.horde - before);
-    // hordeHit counted it as a hit; keep the hit count for the called plays.
-    g.stats.horde.hits -= Math.min(g.stats.horde.hits, g.score.horde - before);
-    if (g.score.horde > before) addSplit(frames, { traps: g.score.horde - before, hits: g.stats.horde.hits - hitsWere });
+    // hordeHit counted it as a hit: move those points to the snares and vents, so the hit count keeps the called plays'
+    // alone. A hero it takes down stays a takedown (+4), as with Fire Breath.
+    const pts = g.stats.horde.hits - hitsWere;
+    g.stats.horde.hits = hitsWere;
+    g.stats.horde.traps = (g.stats.horde.traps ?? 0) + pts;
+    if (pts) addSplit(frames, { traps: pts, hits: -pts });
   }
   // The Kobold Trapper sets a snare every snareEvery turns.
   for (const tr of onField(g).filter((e) => e.kind === 'sharpshooter' && e.fuse !== undefined)) {
