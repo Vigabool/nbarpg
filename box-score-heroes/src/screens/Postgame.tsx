@@ -307,6 +307,63 @@ export function LogView(props: { log: LogEntry[]; meta: LogMeta }) {
   );
 }
 
+/** Points each side scored in each quarter (3 possessions), from the log's running score; the last quarter played takes the rest (a clear bonus). */
+export function quarterScores(g: Game, log: LogEntry[]): { party: (number | null)[]; horde: (number | null)[] } {
+  const cum = new Map<number, { party: number; horde: number }>();
+  for (const e of log) if (!e.undone) cum.set(e.n, e.score);
+  const out = { party: [] as (number | null)[], horde: [] as (number | null)[] };
+  let prev = { party: 0, horde: 0 };
+  for (let q = 0; q < 4; q++) {
+    const start = q * 3;
+    if (g.possession <= start) {
+      out.party.push(null);
+      out.horde.push(null);
+      continue;
+    }
+    const lastQ = g.possession <= start + 3;
+    const end = lastQ ? g.score : (cum.get(start + 3) ?? g.score);
+    out.party.push(end.party - prev.party);
+    out.horde.push(end.horde - prev.horde);
+    prev = end;
+  }
+  return out;
+}
+
+/** The final score as a broadcast line score: a row a side, a column a quarter, the total lit. */
+function LineScore(props: { game: Game; log: LogEntry[] }) {
+  const g = props.game;
+  const q = quarterScores(g, props.log);
+  const rows = [
+    ['Heroes', q.party, g.score.party],
+    ['Horde', q.horde, g.score.horde],
+  ] as const;
+  return (
+    <table className="linescore" aria-label={`Final score: Heroes ${g.score.party}, Horde ${g.score.horde}`}>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          {['Q1', 'Q2', 'Q3', 'Q4', 'T'].map((c) => (
+            <th key={c} scope="col">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, qs, total]) => (
+          <tr key={name} className={total === Math.max(g.score.party, g.score.horde) && g.score.party !== g.score.horde ? 'win' : ''}>
+            <th scope="row">{name}</th>
+            {qs.map((v, i) => (
+              <td key={i}>{v ?? '–'}</td>
+            ))}
+            <td className="tot">{total}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function Final(props: {
   game: Game;
   log: LogEntry[];
@@ -327,9 +384,7 @@ export function Final(props: {
       <span className="eyebrow">
         {g.mercy ? `Final · ${destroyedText(g.encounter).what} after ${g.possession} of 12` : (encounterUI(g.encounter)?.finalEyebrow?.(g) ?? 'Final')}
       </span>
-      <div className="final-score">
-        {g.score.party}–{g.score.horde}
-      </div>
+      <LineScore game={g} log={props.log} />
       <h2>
         {g.score.party === g.score.horde
           ? 'A tie at the buzzer.'

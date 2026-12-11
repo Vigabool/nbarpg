@@ -3533,3 +3533,121 @@ details.more[open] summary {
 .minibox table.bs td:first-child {
   text-align: center;
 }
+
+/* The final score as a broadcast line score. */
+.linescore {
+  background: #13202d;
+  color: #e6ecf2;
+  border-radius: 10px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.linescore th,
+.linescore td {
+  text-align: center;
+  border-bottom: 0;
+  border-top: 1px solid #243445;
+  padding: 8px 0;
+  color: inherit;
+  background: none;
+}
+.linescore thead th {
+  border-top: 0;
+  border-bottom: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: #8fa3b5;
+  padding: 7px 0;
+}
+.linescore tbody th {
+  text-align: left;
+  padding-left: 12px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.linescore thead th:first-child {
+  text-align: left;
+  padding-left: 12px;
+}
+.linescore td {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.linescore td.tot {
+  background: #1d2e3f;
+  color: #ff8a3d;
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+.linescore tr:not(.win) td.tot {
+  color: #e6ecf2;
+}
+.tablewrap .linescore tbody tr:nth-child(even) td {
+  background: none;
+}
+
+/* The compact summary as a box score: a ruled header with a PTS column, mono figures, tight rows. */
+.csum-half {
+  border-width: 1.5px;
+  border-left-width: 1.5px;
+  border-top-width: 4px;
+  gap: 0;
+  padding: 6px 10px 6px;
+}
+.csum-you {
+  border-top-color: var(--party);
+}
+.csum-them {
+  border-top-color: var(--horde);
+}
+.csum-head {
+  align-items: center;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.csum-head strong {
+  color: var(--ink);
+}
+.csum-head > b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.csum-head > b:not(.turn)::before {
+  content: 'PTS ';
+  font-family: var(--font-body);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.csum-line {
+  padding: 2px 0;
+  font-size: 0.92rem;
+}
+.csum-line > b {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-size: 1rem;
+  min-width: 2.2em;
+  text-align: right;
+}
+.csum .small,
+.csum-notes {
+  margin-top: 3px;
+}
+.csum {
+  gap: 8px;
+}
+.csum-head > b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  flex: none;
+}
