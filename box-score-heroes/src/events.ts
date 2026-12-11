@@ -38,7 +38,8 @@ export type DisabledWhat =
   | 'torch' // the Caravan Run's Firebrand
   | 'ballad' // the Tavern Brawl's Lute
   | 'moonshot' // the Standing Stones' Moon Archer
-  | 'ward'; // the Standing Stones' Thorn Druid
+  | 'ward' // the Standing Stones' Thorn Druid
+  | 'sweep'; // the Hydra's Fen's Tail
 
 /** What Sanctuary holds back this turn. */
 export type HeldWhat = 'bolt' | 'wail' | 'objective' | 'dead' | 'wolves' | 'snore' | 'digest';
@@ -96,7 +97,7 @@ export type SharedTag =
   /** The Hexer's Enervate, or the Crypt's Paralyzing Claws. */
   | { ev: 'enervate'; who: string; hero?: Cls; claws: boolean; drained: boolean; loseDodge: boolean }
   /** The Hexer's Hex (the Lair's Scorch). */
-  | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch'; hero?: Cls; loseDodge: boolean }
+  | { ev: 'hex'; who: string; how: 'Hex' | 'Scorch' | 'Gaze'; hero?: Cls; loseDodge: boolean }
   | { ev: 'held'; what: HeldWhat; hero?: Cls }
   // ---- The end of the possession ----
   | { ev: 'end'; phase: 'possession' | 'halftime' | 'final'; bonus?: 'destroyed' | 'slain'; split?: PointSplit };

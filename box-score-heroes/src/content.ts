@@ -6,6 +6,7 @@ import { LAIR_CONTENT } from './encounters/dragon-lair/content';
 import { CARAVAN_CONTENT } from './encounters/caravan-run/content';
 import { BRAWL_CONTENT } from './encounters/tavern-brawl/content';
 import { STONES_CONTENT } from './encounters/standing-stones/content';
+import { HYDRA_CONTENT } from './encounters/hydras-fen/content';
 import type { EncounterContent } from './encounters/types';
 
 /**
@@ -14,7 +15,7 @@ import type { EncounterContent } from './encounters/types';
  * encounters/index.ts and its screens to encounters/ui.ts (the type-check fails until all three have it), and
  * `box-score-heroes/tests/registry.test.ts` checks the rest.
  */
-const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT, STONES_CONTENT, CARAVAN_CONTENT, BRAWL_CONTENT] as const;
+const ENCOUNTER_LIST = [RAID_CONTENT, CRYPT_CONTENT, LAIR_CONTENT, STONES_CONTENT, HYDRA_CONTENT, CARAVAN_CONTENT, BRAWL_CONTENT] as const;
 /** The encounters this game can play, by id. */
 export type Encounter = (typeof ENCOUNTER_LIST)[number]['id'];
 /** Each encounter's own words and plays, kept with its definition in encounters/. */
@@ -716,7 +717,10 @@ export type EnemyKind =
   | 'fordOgre'
   | 'bouncer'
   | 'circle'
-  | 'hornedKing';
+  | 'hornedKing'
+  | 'hydraHeart'
+  | 'hydraHead'
+  | 'stump';
 export const isEncounter = (id: string): id is Encounter => (ENCOUNTERS as string[]).includes(id);
 export type EnemyInfo = {
   name: string;
@@ -760,6 +764,9 @@ export const ENEMY_INFO: Record<EnemyKind, EnemyInfo> = {
   bouncer: { name: 'Bouncer', icon: '🦍', mirrors: 'best opposing performance', job: 'The Tavern Brawl’s boss.' },
   circle: { name: 'Stone circle', icon: '🪨', job: 'The Standing Stones’ objective.' },
   hornedKing: { name: 'Horned King', icon: '🦌', mirrors: 'best opposing performance', job: 'The Standing Stones’ boss.' },
+  hydraHeart: { name: 'Hydra’s Heart', icon: '❤️', mirrors: 'best opposing performance', job: 'The Hydra’s Fen’s boss.' },
+  hydraHead: { name: 'Regrown head', icon: '🐍', job: 'A head regrown from a stump.' },
+  stump: { name: 'Stump', icon: '🩸', job: 'The Hydra’s Fen: regrows heads unless seared.' },
 };
 
 /** An enemy kind's name, icon and description in an encounter. */
@@ -796,7 +803,7 @@ export interface HordePlay {
   when: string;
   /** The trigger in a few words, for the scouting report. */
   short: string;
-  /** 'finisher': the hero who finished your last play; 'worker': the hero who last worked the Standing Stones' Sway (the encounter's `heroTarget` says who). */
+  /** 'finisher': the hero who finished your last play; 'worker': the hero who last worked the Standing Stones' Sway; in the Hydra's Fen 'finisher' is the hero who last cut a head (the encounter's `heroTarget` says who). */
   target: 'disruptor' | 'cleric' | 'wounded' | 'lowest' | 'finisher' | 'worker';
   steps: HordeStep[];
 }

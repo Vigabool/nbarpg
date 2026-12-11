@@ -11,6 +11,7 @@ import { cryptUI } from './crypt/ui';
 import { lairUI } from './dragon-lair/ui';
 import { raidUI } from './goblin-raid/ui';
 import { stonesUI } from './standing-stones/ui';
+import { hydraUI } from './hydras-fen/ui';
 
 /** A field in the Menu's tuning panel. */
 export interface TuningField {
@@ -137,5 +138,6 @@ const UI: Record<Encounter, EncounterUI> = {
   'caravan-run': caravanUI,
   'tavern-brawl': brawlUI,
   'standing-stones': stonesUI,
+  'hydras-fen': hydraUI,
 };
 export const encounterUI = (id: Encounter): EncounterUI | undefined => UI[id];

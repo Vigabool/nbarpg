@@ -110,7 +110,13 @@ export interface EncounterDef {
     res: { x: Enemy; d: number }[],
     ctx: { hit: (e: Enemy, dmg: number) => number; roles: Record<string, 'split' | 'arc'>; note: (s: string) => void },
   ): void;
-  damageTo?(g: Game, e: Enemy, d: number, hit: { fire: boolean; holy: boolean; spell: boolean; pierce?: boolean; note: (s: string) => void }): number;
+  /** `primary`: the hit is on the step's main target (not a spread or split hit). */
+  damageTo?(
+    g: Game,
+    e: Enemy,
+    d: number,
+    hit: { fire: boolean; holy: boolean; spell: boolean; pierce?: boolean; primary?: boolean; note: (s: string) => void },
+  ): number;
   /** A hit that dealt damage. Returns true if it provokes the encounter's reprisal (see afterStep). */
   afterHit?(g: Game, e: Enemy, dealt: number, by: Cls, note: (s: string) => void): boolean | void;
   /** A step that scored, before its takedowns are swept. `deals`: it dealt damage. */
