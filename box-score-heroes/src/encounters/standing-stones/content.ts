@@ -20,7 +20,7 @@ export const STONES_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
     name: 'Standing stone',
     icon: '🪨',
     object: true,
-    job: 'One of five standing stones in a row, your end on the left, the horde’s on the right: the objective. Only the two at the front are in play. Single-target hits on one work its Sway (1 for every 5 damage over a play; defending a stone you hold works at half); area moves pass it by. Fill the Sway to claim it and score every possession you hold it. The small stones pay little; the Great Stone in the middle pays a lot. A stone never goes down and scores no bucket.',
+    job: 'One of five standing stones in a row, your end on the left, the horde’s on the right: the objective. Only the two at the front are in play. Hits on one work its Sway (1 for every 5 damage over a play; defending a stone you hold works at half); area moves reach it too, for a little. Fill the Sway to claim it and score every possession you hold it. The small stones pay little; the Great Stone in the middle pays a lot. A stone never goes down and scores no bucket.',
     recapDown: 'the stones',
   },
   hexer: {

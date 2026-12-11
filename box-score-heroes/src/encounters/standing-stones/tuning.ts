@@ -69,7 +69,7 @@ export const STONES_TUNING: StonesTuning = {
   stonesChantStep: 3,
   stonesHalfWave: 3,
   stonesRingCap: 7,
-  stonesChanterHp: 12,
+  stonesChanterHp: 10,
   stonesChanterPoints: 1,
   stonesChant: 1,
   stonesRiteStep: 2,
@@ -87,5 +87,5 @@ export const STONES_TUNING: StonesTuning = {
   stonesMoonBreak: 8,
   stonesBlessing: 0.75,
   stonesMarch: 3,
-  stonesHardMarch: 2,
+  stonesHardMarch: 3,
 };

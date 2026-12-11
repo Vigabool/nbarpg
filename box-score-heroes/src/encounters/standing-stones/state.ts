@@ -24,6 +24,8 @@ export interface StonesState {
   hordeFill: number[];
   ward: number;
   worker?: Cls;
+  /** The most Sway one step has made this possession: the hero who made it is the worker (a little area chip doesn't take it). */
+  workMax: number;
   eclipse: boolean;
   moonTarget?: Cls;
   claims: Record<Side, number>;

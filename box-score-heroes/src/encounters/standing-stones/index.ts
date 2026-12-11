@@ -48,6 +48,7 @@ export const standingStones: EncounterDef = {
       held: { party: 0, horde: 0 },
       pts: { party: 0, horde: 0 },
       march: 0,
+      workMax: 0,
       log: [],
       snipes: 0,
       moonshots: 0,
@@ -63,8 +64,10 @@ export const standingStones: EncounterDef = {
   destroyedText: { what: 'the eclipse passes', why: 'the stones are quiet, and the field is yours' },
   sanctuaryText: () =>
     'the chanting and the Rites are held back, the horde scores nothing for the stones, and every hero has Armor +3, this enemy turn and the next',
-  // The stones: only hit on purpose (area moves pass it by), in no horde play, and Taunt and Disable don't touch it.
+  // The stones: in no horde play, and Taunt and Disable don't touch it.
   dormant: (e) => e.kind === 'circle',
+  // Area moves reach the stones too: their small damage per target adds a little Sway.
+  areaHits: (e) => e.kind === 'circle',
   // The Druid stands behind his briar ward: tear it (hit the Great Stone) before he can be hit.
   // Aimed at a stone, a Split's second hit goes to the biggest takedown, not the weakest chanter.
   splitOrder: (_g, primary, a, b) => (primary.kind === 'circle' ? b.points - a.points : 0),

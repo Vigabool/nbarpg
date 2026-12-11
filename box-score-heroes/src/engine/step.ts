@@ -65,7 +65,7 @@ function aim(g: Game, m: Move, buff: Carry, chosen: Enemy, parts: string[], pick
   let targets: Enemy[] = [];
   const picked = (picks ?? []).map((id) => g.enemies.find((e) => e.id === id && e.hp > 0 && e.arrived)).filter((e): e is Enemy => !!e);
   const n = maxPicks(m, buff);
-  if (m.targets === 'all') targets = onField(g).filter((e) => !enc.dormant?.(e) && !enc.locked?.(g, e));
+  if (m.targets === 'all') targets = onField(g).filter((e) => (!enc.dormant?.(e) || enc.areaHits?.(e)) && !enc.locked?.(g, e));
   else if (picked.length && n > 1) {
     // The player's own picks; a Taunting big must be one of them.
     targets = picked.slice(0, n);

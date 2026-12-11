@@ -77,6 +77,8 @@ export interface EncounterDef {
   onHordeCall?(g: Game): void;
   /** Out of the fight for now (the Dragon's Lair's sleeping dragon): in no horde play, and only hit on purpose. */
   dormant?(e: Enemy): boolean;
+  /** A dormant enemy that a move that hits everyone ('all') still reaches (the Standing Stones' stones). */
+  areaHits?(e: Enemy): boolean;
   /** Words for the destroy-the-horde ending: what happened, and why the game ends (default: "the horde is destroyed", "no one left and no one coming"). */
   destroyedText?: { what: string; why: string };
   // ---- The party's play ----

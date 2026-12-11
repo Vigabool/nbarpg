@@ -54,7 +54,7 @@ function stonesScouting(g: Game): [string, string][] {
     ],
     [
       'How you score',
-      `Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Claim your two small stones to reach the Great Stone, then go after theirs. Takedowns and buckets as always.`,
+      `Hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves reach the stones too, for a little each): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Claim your two small stones to reach the Great Stone, then go after theirs. Takedowns and buckets as always.`,
     ],
     [
       'Watch for',
@@ -133,7 +133,7 @@ function StonesPlan(props: { game: Game; open: string | null; toggle: (id: strin
     </button>
   );
   const text: Record<string, string> = {
-    stones: `Five standing stones in a row: your end on the left (the Hearth and Watch stones), the horde’s on the right (Thorn and Antler), the Great Stone between. Nobody holds any at first. Claim your two small stones to reach the Great Stone; hold it and you can go after theirs. Single-target hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves pass the stones by): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Fill it and it’s yours: +${t.stonesSmallClaim} for a small stone, +${t.stonesBigClaim} for the Great Stone, then each stone you hold pays at the end of every possession of yours (+${t.stonesSmallHold}, the Great Stone +${t.stonesBigHold}). The Great Stone is the prize, and the hardest to keep.`,
+    stones: `Five standing stones in a row: your end on the left (the Hearth and Watch stones), the horde’s on the right (Thorn and Antler), the Great Stone between. Nobody holds any at first. Claim your two small stones to reach the Great Stone; hold it and you can go after theirs. Hits on a stone fill its Sway (1 for every ${t.stonesSwayPer} damage over a play; area moves reach the stones too, for a little each): ${t.stonesSmallSway} for a small stone, ${t.stonesBigSway} for the Great Stone. One possession makes at most ${Math.round(t.stonesPlayCap * 100)}% of a stone’s Sway, so a claim from nothing takes two (or one, finishing what the chanters began). Fill it and it’s yours: +${t.stonesSmallClaim} for a small stone, +${t.stonesBigClaim} for the Great Stone, then each stone you hold pays at the end of every possession of yours (+${t.stonesSmallHold}, the Great Stone +${t.stonesBigHold}). The Great Stone is the prize, and the hardest to keep.`,
     defend: `The horde attacks your front stone too. Hits on a stone you hold drain the horde’s Sway at half (${t.stonesSwayPer * 2} damage for each 1), and the horde’s chant drains yours the same way. Lose a stone and the horde is one step closer to the rest.`,
     chanters: `${t.stonesChantStart} Thornfolk chanters in the ring at tip-off, and ${t.stonesChantStep} more step in every enemy turn (the ring holds ${t.stonesRingCap}), ${t.stonesChanterHp} HP each. Each one in the ring pushes the horde’s front stone ${t.stonesChant} at the start of its turn. They stop coming when the Horned King falls.`,
     guard: `The Stone Guardian boxes out the Great Stone: while it stands, your hits on it make half the Sway, unless they Pierce. Armor ${t.stonesGuardianArmor}. The Thorn Druid’s briar ward (${t.stonesBriarHp} HP) soaks your attacks on the Great Stone first, and he stands behind it: tear it before you can hit him. He regrows it ${t.stonesBriarRegrow} turns after it’s torn away. In Gore he chants the Rite (+${t.stonesRiteStep} Sway) unless the play is stopped.`,
@@ -377,7 +377,7 @@ export const stonesUI: EncounterUI = {
   tile: { icon: '🪨', name: 'The Standing Stones', line: 'Hold the stones' },
   guide: {
     name: 'The Standing Stones',
-    text: 'A full encounter about timing: the Hold. Five standing stones in a row, your end on the left and the horde’s on the right, and a Sway meter on each. Nobody holds any at first. Single-target hits on a stone fill its Sway for you (1 for every 5 damage over a play; area moves pass the stones by); Thornfolk chanters fill the horde’s, 1 each at the start of its turn. Claim your two small stones to reach the Great Stone in the middle; hold it and you can go after theirs. Each stone you hold pays at the end of every turn of yours: little for a small stone, a lot (and double after the eclipse) for the Great Stone, which is the hardest to keep. The horde attacks your front stone too, so hits on a stone you hold drain its Sway at half. The snipe: let the chanters fill a stone, then finish it yourself before their turn. The Stone Guardian halves your Sway on the Great Stone unless the hit Pierces; the Thorn Druid’s briar ward soaks your attacks on the Great Stone first and shelters him until it’s torn, then regrows, and his Rite adds 2 in Gore, the horde’s play, a Sure strike on whoever last worked the stones. From Q2 the Moon Archer’s Moonshot hunts your top scorer unless a hit of 8+ spoils it. At the eclipse (halftime) the Great Stone pays double and the Horned King arrives: his Rite pushes 3 a turn, and he takes a quarter less damage while the horde holds the Great Stone.',
+    text: 'A full encounter about timing: the Hold. Five standing stones in a row, your end on the left and the horde’s on the right, and a Sway meter on each. Nobody holds any at first. Hits on a stone fill its Sway for you (1 for every 5 damage over a play; area moves reach the stones too, for a little each); Thornfolk chanters fill the horde’s, 1 each at the start of its turn. Claim your two small stones to reach the Great Stone in the middle; hold it and you can go after theirs. Each stone you hold pays at the end of every turn of yours: little for a small stone, a lot (and double after the eclipse) for the Great Stone, which is the hardest to keep. The horde attacks your front stone too, so hits on a stone you hold drain its Sway at half. The snipe: let the chanters fill a stone, then finish it yourself before their turn. The Stone Guardian halves your Sway on the Great Stone unless the hit Pierces; the Thorn Druid’s briar ward soaks your attacks on the Great Stone first and shelters him until it’s torn, then regrows, and his Rite adds 2 in Gore, the horde’s play, a Sure strike on whoever last worked the stones. From Q2 the Moon Archer’s Moonshot hunts your top scorer unless a hit of 8+ spoils it. At the eclipse (halftime) the Great Stone pays double and the Horned King arrives: his Rite pushes 3 a turn, and he takes a quarter less damage while the horde holds the Great Stone.',
   },
   pick: {
     blurb: 'Hold the stones: claim your two small stones, then fight for the Great Stone, and time it so the horde’s chanting finishes your claim, not theirs.',
@@ -388,9 +388,9 @@ export const stonesUI: EncounterUI = {
     ),
     rules: () => (
       <Rich>
-        Five standing stones in a row. Single-target hits on a stone fill its Sway; chanters fill the horde’s. Claim your two small stones, then fight for the
-        Great Stone in the middle, and every stone you hold pays each turn. The Guardian halves your Sway on the Great Stone unless you Pierce, and the Druid’s
-        briar ward soaks your attacks on it. At halftime the Great Stone pays double and the Horned King arrives, blessed while the horde holds it.
+        Five standing stones in a row. Hits on a stone fill its Sway; chanters fill the horde’s. Claim your two small stones, then fight for the Great Stone in
+        the middle, and every stone you hold pays each turn. The Guardian halves your Sway on the Great Stone unless you Pierce, and the Druid’s briar ward
+        soaks your attacks on it. At halftime the Great Stone pays double and the Horned King arrives, blessed while the horde holds it.
       </Rich>
     ),
     horde: () => <>🌿 {DEFAULT_TUNING.stonesChantStart} chanters at tip-off, more every turn · 🪨 five stones</>,
@@ -401,7 +401,7 @@ export const stonesUI: EncounterUI = {
       title: '🪨 The stones',
       when: (g) => !!g.stones && g.possession === 0,
       text: (g) =>
-        `Five stones, your end on the left. Hit your front stone (the Hearth stone) with single-target moves to fill its Sway (1 for every ${g.tuning.stonesSwayPer} damage): ${g.tuning.stonesSmallSway} claims it. The chanters fill the horde’s stone every turn. Claim your two small stones to reach the Great Stone.`,
+        `Five stones, your end on the left. Hit your front stone (the Hearth stone) with your moves (single-target ones fill it fastest; area moves add a little) to fill its Sway (1 for every ${g.tuning.stonesSwayPer} damage): ${g.tuning.stonesSmallSway} claims it. The chanters fill the horde’s stone every turn. Claim your two small stones to reach the Great Stone.`,
     },
     {
       id: 'stones-claimed',

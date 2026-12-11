@@ -64,7 +64,10 @@ export function stonesAfterStep(g: Game, frames: Frame[], by: Cls) {
     const n = total - s.applied[i];
     if (n <= 0) continue;
     s.applied[i] = total;
-    s.worker = by;
+    if (n >= s.workMax) {
+      s.worker = by;
+      s.workMax = n;
+    }
     const r = work(g, 'party', i, n);
     frames.push({
       game: snapshot(g),

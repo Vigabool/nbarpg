@@ -8,6 +8,7 @@ export function stonesTurnStart(g: Game, frames: Frame[]) {
   const s = stonesOf(g);
   s.work.fill(0);
   s.applied.fill(0);
+  s.workMax = 0;
   holdScores(g, 'party', frames);
   const n = stepIns(g);
   for (let i = 0; i < n; i++) g.enemies.push(newChanter(g));

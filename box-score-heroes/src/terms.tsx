@@ -235,7 +235,7 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   stoneCircle: {
     name: 'Standing stones',
-    def: 'The Standing Stones’ objective: five stones in a row, yours on the left and the horde’s on the right, with the big Great Stone in the middle. Each is a target that never goes down; single-target hits work its Sway, area moves pass it by. Whoever fills a stone’s Sway claims it (+1 for a small stone, +3 for the Great Stone) and scores that much at the end of each of their turns while they hold it. Claim your two small stones to reach the Great Stone; hold it and you can push into theirs. The Great Stone pays double after the eclipse. A hit on a stone scores no bucket.',
+    def: 'The Standing Stones’ objective: five stones in a row, yours on the left and the horde’s on the right, with the big Great Stone in the middle. Each is a target that never goes down; hits work its Sway (a single-target hit fills most; area moves add a little). Whoever fills a stone’s Sway claims it (+1 for a small stone, +3 for the Great Stone) and scores that much at the end of each of their turns while they hold it. Claim your two small stones to reach the Great Stone; hold it and you can push into theirs. The Great Stone pays double after the eclipse. A hit on a stone scores no bucket.',
   },
   sway: {
     name: 'The Sway',
