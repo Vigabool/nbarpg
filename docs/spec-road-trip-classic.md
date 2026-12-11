@@ -18,7 +18,7 @@ Short spec for Nick's OK before any code. Design: the "Campaign mode design" doc
 
 ## The ladder (fixed, in `roadTrip/ladder.ts` as data)
 
-16 Weeks = the first 16 weeks of 2025–26 that have games. Leg I (Weeks 1–3): Caravan Run, Tavern Brawl, Rivalry Game: Tavern Brawl (Hard). Leg II (4–9): Goblin Raid, The Crypt, Standing Stones, Goblin Raid (Hard), The Crypt (Hard), Rivalry: Dragon's Lair. Leg III (10–14): Caravan Run (Hard), Standing Stones (Hard), Dragon's Lair (Hard), Tavern Brawl (Hard), Rivalry: Crypt (Hard). Finale (15–16): Goblin Raid (Hard), Dragon's Lair (Hard). The Hydra's Fen replaces a Leg III slot when it is on `main`. Easy to rearrange; it's a table.
+16 Weeks = the first 16 weeks of 2025–26 that have games. Leg I (Weeks 1–3): Caravan Run, Tavern Brawl, Rivalry Game: Tavern Brawl (Hard). Leg II (4–9): Goblin Raid, The Crypt, Standing Stones, Goblin Raid (Hard), The Crypt (Hard), Rivalry: Dragon's Lair. Leg III (10–14): Caravan Run (Hard), Standing Stones (Hard), Dragon's Lair (Hard), Tavern Brawl (Hard), Rivalry: Crypt (Hard). Finale (15–16): Goblin Raid (Hard), Dragon's Lair (Hard). The Hydra's Fen (Hard) takes Week 13 in Leg III, now that it is on `main`. Easy to rearrange; it's a table.
 
 ## Games used once per Week
 
@@ -28,7 +28,7 @@ Short spec for Nick's OK before any code. Design: the "Campaign mode design" doc
 
 ## Rewards (data in `roadTrip/rewards.ts`, tallies only)
 
-Stars: win 1, win by 10+ 2, encounter objective 3 (each encounter already tracks its objective for the result card). Gold: win 6, loss 2 (the old economy's first draft), Rivalry win +6. PP: 1 per star, Rivalry Game +2. Pickup Games half, rounded up. Loss earns gold only. Nothing is spent; the hub shows running totals. Heroes can't level, so campaign power can't leak anywhere (and stays out of leagues).
+Stars: win 1, win by 10+ 2, and a third for a clean sheet (no hero taken down). Each encounter's own objective check comes later; the clean sheet stands in for it. Gold: win 6, loss 2 (the old economy's first draft), Rivalry win +6. PP: 1 per star, Rivalry Game +2. Pickup Games half, rounded up. Loss earns gold only. Nothing is spent; the hub shows running totals. Heroes can't level, so campaign power can't leak anywhere (and stays out of leagues).
 
 ## Save format
 

@@ -43,7 +43,7 @@ export const LADDER: LadderNode[] = [
   n('caravan-run', 'hard'),
   n('standing-stones', 'hard'),
   n('dragon-lair', 'hard'),
-  n('tavern-brawl', 'hard'),
+  n('hydras-fen', 'hard'),
   n('crypt', 'hard', true),
   // Finale
   n('goblin-raid', 'hard'),
