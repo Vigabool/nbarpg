@@ -96,7 +96,7 @@ export function load(): Saved {
 
 export function store(s: Saved) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: SAVE_VERSION, ...s }));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, version: Math.max(SAVE_VERSION, s.version ?? 0) }));
   } catch {
     // Storage can be unavailable; the prototype still works for this visit.
   }
