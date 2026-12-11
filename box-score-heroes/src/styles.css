@@ -3937,3 +3937,6 @@ details.more[open] summary {
   font-size: 0.78rem;
   letter-spacing: -0.02em;
 }
+.mode-trip {
+  border-left: 4px solid var(--ball);
+}

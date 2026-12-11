@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { playerGamesInWeek } from '../../src/engine/week';
 import { suggestedPlaybook, MOVE, type Play } from './content';
 import {
   autoDefense,
@@ -10,6 +11,7 @@ import {
   newGame,
   startSecondHalf,
   type Adjustment,
+  type Difficulty,
   type Frame,
   type Game,
 } from './engine';
@@ -20,8 +22,23 @@ import { Coach, HelpLayer } from './coach';
 import { PossessionSummary } from './summary';
 import { logEntry, takeBack, type LogEntry } from './log';
 import { FIXED_WEEK, type WeekData } from './week';
-import { AssignScreen, EncounterScreen, GamesScreen, RosterScreen, SAMPLE_SEASON, seasonData } from './setup/Setup';
-import { buildWeek, sampleWeek } from './setup/buildWeek';
+import {
+  AssignScreen,
+  EncounterScreen,
+  GamesScreen,
+  RosterScreen,
+  SAMPLE_SEASON,
+  TripContext,
+  seasonData,
+  skipsAssign,
+  weekRange,
+  withSmartPicks,
+  type SetupState,
+} from './setup/Setup';
+import { RoadTripScreen, TripResultCard } from './roadTrip/RoadTrip';
+import { LADDER } from './roadTrip/ladder';
+import { loadTrip, nextWeek, nodeOf, recordResult, startTrip, storeTrip, gameKey, type NodeRef, type Result, type Trip } from './roadTrip/trip';
+import { SETUP_CLASSES, buildWeek, sampleWeek } from './setup/buildWeek';
 import { PRACTICE_SALT, PRACTICE_TUNING } from './practice';
 import { freshSalt } from './save';
 import { type Replay, beatsOf, currentFrame } from './replay';
@@ -74,6 +91,17 @@ export function App() {
     setDetailed,
   } = useSaved();
   const [screen, setScreen] = useState<Screen>('intro');
+  // The Road Trip: the saved trip, whether the setup screens are working for it, and the node being played.
+  const [trip, setTrip] = useState<Trip | null>(loadTrip);
+  const [inTrip, setInTrip] = useState(false);
+  const [tripNode, setTripNode] = useState<{ ref: NodeRef; games: string[]; pressure: Difficulty } | null>(null);
+  const [tripResult, setTripResult] = useState<Result | null>(null);
+  useEffect(() => {
+    storeTrip(trip);
+  }, [trip]);
+  const spent = useMemo(() => new Set(trip?.used ?? []), [trip?.used]);
+  /** The Pressure the game on screen is played at: the Road Trip node's, else the player's own choice. */
+  const gameDifficulty: Difficulty = tripNode?.pressure ?? difficulty;
   /** The possession whose wave banner the player closed. */
   const [waveClosed, setWaveClosed] = useState(-1);
   /** The week the game is played from: the fixed week until the player picks the sample week or sets one up. */
@@ -96,6 +124,13 @@ export function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [screen]);
+  useEffect(() => {
+    // Back on the title, nothing belongs to the Road Trip any more.
+    if (screen === 'intro') {
+      setInTrip(false);
+      setTripNode(null);
+    }
   }, [screen]);
   useEffect(() => {
     startedAt.current = performance.now();
@@ -124,6 +159,16 @@ export function App() {
     } else if (g.phase === 'final') {
       setPlayed((n) => n + 1);
       if (practice) setCoachDone(true);
+      if (trip && tripNode && !practice) {
+        const next = recordResult(
+          trip,
+          tripNode.ref,
+          { won: g.score.party > g.score.horde, margin: g.score.party - g.score.horde, clean: g.stats.horde.takedowns === 0 },
+          tripNode.games,
+        );
+        setTrip(next);
+        setTripResult(next.results[next.results.length - 1]);
+      }
       setScreen('final');
     }
   }
@@ -139,15 +184,16 @@ export function App() {
     setWaveClosed(-1);
   }
   /** Starts a game of `w` (the week set up); `asPractice` makes it the Practice game (Normal, the simpler siege). */
-  function startGame(asPractice = practice, w = week) {
+  function startGame(asPractice = practice, w = week, diff = gameDifficulty) {
     leaveGame();
+    setTripResult(null);
     setWeek(w);
     setPractice(asPractice);
     setCoachAck([]);
     setHelpOpen(false);
     // The coach points at the play bar, so it starts in view.
     if (asPractice) setPlanTucked(false);
-    const g = asPractice ? newGame(w, { ...tuning, ...PRACTICE_TUNING }, 'normal', PRACTICE_SALT) : newGame(w, tuning, difficulty, freshSalt());
+    const g = asPractice ? newGame(w, { ...tuning, ...PRACTICE_TUNING }, 'normal', PRACTICE_SALT) : newGame(w, tuning, diff, freshSalt());
     setGame(g);
     // The Practice game always starts on the suggested book (the coach's first call is in it).
     setActive(asPractice ? suggestedPlaybook(g.encounter) : bookFor(g.encounter));
@@ -216,6 +262,76 @@ export function App() {
     if (slot !== undefined) setSlot(slot, p.id);
   }
 
+  // ---------- The Road Trip ----------
+  const tripFull = trip ? seasonData(trip.season) : null;
+  const tripWeekData = trip && tripFull ? tripFull.weeks.find((w) => w.index === trip.weekIndexes[trip.week - 1]) : undefined;
+  const tripGamesOf = (id: number) => (tripFull && tripWeekData ? playerGamesInWeek(tripFull, tripWeekData, id) : []);
+  /** The setup flow's state, read from the trip: its roster, this Week, the node's encounter and the games picked. */
+  const tripState: SetupState | null =
+    trip && tripNode
+      ? {
+          season: trip.season,
+          weekIndex: trip.weekIndexes[trip.week - 1],
+          slots: trip.slots,
+          reserves: trip.reserves,
+          encounter: nodeOf(trip, tripNode.ref).encounter,
+          gamePicks: trip.picks,
+        }
+      : trip
+        ? {
+            season: trip.season,
+            weekIndex: trip.weekIndexes[trip.week - 1],
+            slots: trip.slots,
+            reserves: trip.reserves,
+            encounter: LADDER[trip.week - 1].encounter,
+            gamePicks: trip.picks,
+          }
+        : null;
+  const setTripState = (s: SetupState) =>
+    setTrip((t) => (t ? { ...t, slots: s.slots as Trip['slots'], reserves: s.reserves, picks: s.gamePicks as Trip['picks'] } : t));
+  function openTrip() {
+    if (!trip) {
+      const full = seasonData(SAMPLE_SEASON);
+      const weeks = full.weeks.filter((w) => w.gameIds.length > 0).map((w) => w.index);
+      setTrip(startTrip(SAMPLE_SEASON, weeks));
+    }
+    setInTrip(true);
+    setTripNode(null);
+    setScreen('trip');
+  }
+  const heroesSet = (t: Trip) => SETUP_CLASSES.every((c) => t.slots[c] !== undefined);
+  /** Past the roster: Heroes if someone has no game left, else straight to Pick games with Smart picks applied. */
+  function routePastRoster(state: SetupState) {
+    if (skipsAssign(state, spent)) {
+      setTripState(withSmartPicks(state, spent));
+      setScreen('games');
+    } else setScreen('assign');
+  }
+  /** Plays a node: the roster first if it isn't set, then Heroes if someone has no game left, then Pick games. */
+  function playNode(ref: NodeRef) {
+    if (!trip || !tripState) return;
+    const node = nodeOf(trip, ref);
+    setTripNode({ ref, games: [], pressure: node.pressure });
+    if (!heroesSet(trip)) setScreen('roster');
+    else routePastRoster({ ...tripState, encounter: node.encounter });
+  }
+  /** After the roster in a trip: back to the hub when only editing, else on toward Pick games. */
+  function tripAfterRoster() {
+    if (!tripNode || !tripState) return setScreen('trip');
+    routePastRoster(tripState);
+  }
+  /** Starts the trip's game from the games picked, remembering which (player, game) pairs it spends. */
+  function startTripGame() {
+    if (!trip || !tripState || !tripNode) return;
+    const games = Object.entries(trip.picks)
+      .filter(([c]) => trip.slots[c] !== undefined)
+      .map(([c, gid]) => gameKey(trip.slots[c], gid));
+    setTripNode({ ...tripNode, games });
+    startGame(false, buildWeek(seasonData(trip.season), tripState.weekIndex, tripState.slots, tripState.gamePicks, tripState.encounter), tripNode.pressure);
+  }
+
+  const sState: SetupState = inTrip && tripState ? tripState : setup;
+  const sChange = inTrip && tripState ? setTripState : setSetup;
   const waveUp = !replay && game.phase === 'party' && !!game.wave && waveClosed !== game.possession;
 
   return (
@@ -237,35 +353,71 @@ export function App() {
             startGame(true, sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-raid'));
           }}
           onGuide={() => setModal({ kind: 'guide' })}
+          tripWeek={trip && !trip.done ? trip.week : undefined}
+          onRoadTrip={openTrip}
         />
       )}
-      {screen === 'roster' && (
-        <RosterScreen state={setup} onChange={setSetup} onGo={setScreen} onBack={() => setScreen('intro')} onNext={() => setScreen('encounter')} />
-      )}
-      {screen === 'encounter' && (
-        <EncounterScreen
-          state={setup}
-          difficulty={difficulty}
-          onChange={setSetup}
-          onGo={setScreen}
-          onBack={() => setScreen('roster')}
-          onNext={() => setScreen('assign')}
-        />
-      )}
-      {screen === 'assign' && (
-        <AssignScreen state={setup} onChange={setSetup} onGo={setScreen} onBack={() => setScreen('encounter')} onNext={() => setScreen('games')} />
-      )}
-      {screen === 'games' && (
-        <GamesScreen
-          state={setup}
-          onChange={setSetup}
-          onGo={setScreen}
-          onBack={() => setScreen('assign')}
-          onNext={() => {
-            startGame(false, buildWeek(seasonData(setup.season), setup.weekIndex, setup.slots, setup.gamePicks, setup.encounter));
+      {screen === 'trip' && trip && tripFull && (
+        <RoadTripScreen
+          trip={trip}
+          full={tripFull}
+          gamesOf={tripGamesOf}
+          range={tripWeekData ? weekRange(tripWeekData) : ''}
+          onPlay={playNode}
+          onRoster={() => {
+            setTripNode(null);
+            setScreen('roster');
           }}
+          onNextWeek={() => setTrip(nextWeek(trip))}
+          onAbandon={() => {
+            setTrip(null);
+            setScreen('intro');
+          }}
+          onTitle={() => setScreen('intro')}
         />
       )}
+      <TripContext.Provider value={inTrip && trip ? { spent, week: trip.week, node: !!tripNode } : null}>
+        {screen === 'roster' && (
+          <RosterScreen
+            state={sState}
+            onChange={sChange}
+            onGo={setScreen}
+            onBack={() => setScreen(inTrip ? 'trip' : 'intro')}
+            onNext={() => (inTrip ? tripAfterRoster() : setScreen('encounter'))}
+          />
+        )}
+        {screen === 'encounter' && (
+          <EncounterScreen
+            state={sState}
+            difficulty={difficulty}
+            onChange={sChange}
+            onGo={setScreen}
+            onBack={() => setScreen('roster')}
+            onNext={() => setScreen('assign')}
+          />
+        )}
+        {screen === 'assign' && (
+          <AssignScreen
+            state={sState}
+            onChange={sChange}
+            onGo={setScreen}
+            onBack={() => setScreen(inTrip ? 'roster' : 'encounter')}
+            onNext={() => setScreen('games')}
+          />
+        )}
+        {screen === 'games' && (
+          <GamesScreen
+            state={sState}
+            onChange={sChange}
+            onGo={setScreen}
+            onBack={() => setScreen(inTrip && sState.slots && skipsAssign(sState, spent) ? 'roster' : 'assign')}
+            onNext={() => {
+              if (inTrip) return startTripGame();
+              startGame(false, buildWeek(seasonData(sState.season), sState.weekIndex, sState.slots, sState.gamePicks, sState.encounter));
+            }}
+          />
+        )}
+      </TripContext.Provider>
       {screen === 'plan' && (
         <PlanScreen
           game={game}
@@ -353,6 +505,17 @@ export function App() {
           practice={practice}
           onBuild={() => setScreen('roster')}
           onTitle={() => setScreen('intro')}
+          tripCard={
+            tripResult && trip ? (
+              <TripResultCard
+                result={tripResult}
+                onBack={() => {
+                  setTripNode(null);
+                  setScreen('trip');
+                }}
+              />
+            ) : undefined
+          }
         />
       )}
 
@@ -360,7 +523,7 @@ export function App() {
         <Designer
           week={week}
           tuning={tuning}
-          difficulty={difficulty}
+          difficulty={gameDifficulty}
           initial={modal.play}
           onClose={() => setModal(null)}
           onSave={(p) => {
@@ -395,7 +558,7 @@ export function App() {
           onApplyTuning={(t) => {
             setTuning(t);
             setModal(null);
-            const g = newGame(week, t, difficulty, freshSalt());
+            const g = newGame(week, t, gameDifficulty, freshSalt());
             leaveGame();
             setGame(g);
             setHistory([]);

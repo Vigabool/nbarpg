@@ -114,6 +114,12 @@ export function pickWeightsFor(encounter: string = DEFAULT_ENCOUNTER): PickWeigh
   return { ...PICK_WEIGHTS, ...own };
 }
 
+/** A player's games in the week that the Road Trip hasn't spent yet (`spent` holds `playerId:gameId`; without it, all of them). */
+export function openGames(data: SeasonData, week: Parameters<typeof playerGamesInWeek>[1], playerId: number, spent?: ReadonlySet<string>): string[] {
+  const all = playerGamesInWeek(data, week, playerId);
+  return spent?.size ? all.filter((g) => !spent.has(`${playerId}:${g}`)) : all;
+}
+
 /**
  * Smart pick: the best game for each hero, then two passes that also weigh the horde the games bring together.
  * `weights` defaults to the encounter's (`pickWeightsFor`).
@@ -124,10 +130,11 @@ export function smartPicks(
   assignments: Partial<Record<HeroClass, number>>,
   weights?: PickWeights,
   encounter: string = DEFAULT_ENCOUNTER,
+  spent?: ReadonlySet<string>,
 ): Picks {
   const w = weights ?? pickWeightsFor(encounter);
   const week = data.weeks.find((x) => x.index === weekIndex)!;
-  const options = (c: HeroClass) => (assignments[c] === undefined ? [] : playerGamesInWeek(data, week, assignments[c]!));
+  const options = (c: HeroClass) => (assignments[c] === undefined ? [] : openGames(data, week, assignments[c]!, spent));
   const picks: Picks = {};
   for (const c of SETUP_CLASSES) {
     const best = options(c).sort((a, b) => heroValue(data, c, assignments[c]!, b, w) - heroValue(data, c, assignments[c]!, a, w))[0];
@@ -164,6 +171,7 @@ export function smartWhy(
   picks: Picks,
   encounter: string = DEFAULT_ENCOUNTER,
   weights?: PickWeights,
+  spent?: ReadonlySet<string>,
 ): Partial<Record<HeroClass, { vs: string; reasons: PickReason[] }>> {
   const w = weights ?? pickWeightsFor(encounter);
   const week = data.weeks.find((x) => x.index === weekIndex)!;
@@ -172,7 +180,7 @@ export function smartWhy(
     const pid = assignments[c];
     const gid = picks[c];
     if (pid === undefined || !gid) continue;
-    const others = playerGamesInWeek(data, week, pid).filter((g) => g !== gid);
+    const others = openGames(data, week, pid, spent).filter((g) => g !== gid);
     if (!others.length) continue;
     const vs = others.map((g) => ({ g, v: totalValue(data, assignments, { ...picks, [c]: g }, w, encounter) })).sort((a, b) => b.v - a.v)[0].g;
     const [hp, ha] = [heroParts(data, c, pid, gid, w), heroParts(data, c, pid, vs, w)];
@@ -197,7 +205,7 @@ export function smartWhy(
 }
 
 /** Each hero's game with the most touches (ties: the higher tier). */
-export function mostTouches(data: SeasonData, weekIndex: number, assignments: Partial<Record<HeroClass, number>>): Picks {
+export function mostTouches(data: SeasonData, weekIndex: number, assignments: Partial<Record<HeroClass, number>>, spent?: ReadonlySet<string>): Picks {
   const week = data.weeks.find((x) => x.index === weekIndex)!;
   const picks: Picks = {};
   for (const c of SETUP_CLASSES) {
@@ -207,7 +215,7 @@ export function mostTouches(data: SeasonData, weekIndex: number, assignments: Pa
       const l = playerLine(data, g, pid)!;
       return touchesOf(l) * 10 + tierStep(computePool(c, l).tier);
     };
-    const best = playerGamesInWeek(data, week, pid).sort((a, b) => key(b) - key(a))[0];
+    const best = openGames(data, week, pid, spent).sort((a, b) => key(b) - key(a))[0];
     if (best) picks[c] = best;
   }
   return picks;

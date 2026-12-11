@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CLASS_INFO, CLASSES, minionWord, type Cls, type Play } from '../content';
 import { type Adjustment, type Game } from '../engine';
 import { encounterUI } from '../encounters/ui';
@@ -419,6 +419,8 @@ export function Final(props: {
   /** The Practice game just ended: point to the real thing. */
   practice?: boolean;
   onBuild?: () => void;
+  /** A Road Trip game: its result card replaces the play-again buttons. */
+  tripCard?: ReactNode;
 }) {
   const g = props.game;
   const won = g.score.party > g.score.horde;
@@ -442,6 +444,7 @@ export function Final(props: {
         </p>
       )}
       {OwnEnd && <OwnEnd game={g} />}
+      {props.tripCard}
       {!PLAYTEST && <p className="muted">{`Average ${avg.toFixed(1)} seconds per possession (target: about 20). `}</p>}
       {props.practice && props.onBuild && (
         <div className="panel firstgame">
@@ -459,12 +462,16 @@ export function Final(props: {
       <Leaders game={g} />
       <BoxScore game={g} names={props.names} />
       <LogView log={props.log} meta={{ game: g, final: true, playbook: props.playbook, practice: props.practice }} />
-      <button className={`btn big ${props.practice ? '' : 'primary'}`} onClick={props.onAgain}>
-        {props.practice ? 'Practice again' : 'Play again'}
-      </button>
-      <button className="btn quiet" onClick={props.onTitle}>
-        Back to the title
-      </button>
+      {!props.tripCard && (
+        <>
+          <button className={`btn big ${props.practice ? '' : 'primary'}`} onClick={props.onAgain}>
+            {props.practice ? 'Practice again' : 'Play again'}
+          </button>
+          <button className="btn quiet" onClick={props.onTitle}>
+            Back to the title
+          </button>
+        </>
+      )}
     </div>
   );
 }
