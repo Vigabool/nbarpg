@@ -3826,3 +3826,114 @@ details.more[open] summary {
   letter-spacing: -0.05em;
   font-size: 0.68rem;
 }
+
+/* Mono scoreboard digits and a possession clock. */
+.board .pts {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.clock .poss {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+}
+
+/* The Plan screen's headline: the week's best night. */
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--board);
+  color: var(--board-ink);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.headline .eyebrow {
+  color: color-mix(in srgb, var(--board-ink) 60%, transparent);
+  font-size: 0.64rem;
+}
+.headline b {
+  color: var(--ball);
+}
+.headline b.num {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+}
+
+/* "Your week" as a table: a row for each hero, the stat line in columns. */
+.hero-grid.weektable {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+  padding: 4px 10px;
+}
+.weekhead,
+.weekrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6em 2.6em 2.6em 2.6em;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.weekhead {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  padding: 3px 0;
+  border-bottom: 2px solid var(--ink);
+}
+.weekhead span:first-child {
+  text-align: left;
+}
+.weekrow {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.weekrow:first-of-type {
+  border-top: 0;
+}
+.weekrow.on {
+  background: var(--ball-soft);
+}
+.weekrow .who {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  text-align: left;
+}
+.weekrow .who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.weekrow .tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  flex: none;
+}
+.weekrow .num {
+  font-family: ui-monospace, Menlo, 'SF Mono', Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.weekrow .who strong.long {
+  font-size: 0.78rem;
+  letter-spacing: -0.02em;
+}
