@@ -148,7 +148,7 @@ export function PlanScreen(props: {
                     {openChamp.boss ? ' · boss' : ''}
                   </strong>
                   <span className="small muted">
-                    {openChamp.player ? `${openChamp.player} (${openChamp.team}) · mirrors your ${enemyInfo(openChamp.kind, g.encounter).mirrors} · ` : ''}
+                    {openChamp.player ? `${openChamp.player} · mirrors your ${enemyInfo(openChamp.kind, g.encounter).mirrors} · ` : ''}
                     {encounterUI(g.encounter)?.arrives?.(g, openChamp)
                       ? `arrives on ${encounterUI(g.encounter)?.arrives?.(g, openChamp)}`
                       : `arrives in Q${openChamp.quarter}`}
@@ -167,9 +167,8 @@ export function PlanScreen(props: {
                     {goblins.length} {minionWord(g.encounter)}
                   </strong>
                   <span className="small muted">
-                    {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} (
-                    {props.week.teams.map((t) => `${t.team} ${t.pts}`).join(', ')}
-                    ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
+                    {encounterUI(g.encounter)?.minionCount?.(g.tuning) ?? '1 per 40 opposing points'} ({props.week.teams.map((t) => t.pts).join(', ')} opposing
+                    points ). Q1 {goblins.filter((x) => x.quarter === 1).length}, Q2 {goblins.filter((x) => x.quarter === 2).length}, Q3{' '}
                     {goblins.filter((x) => x.quarter === 3).length}.
                   </span>
                   <span className="small num">{minionHp(g.tuning, g.encounter)} HP · worth 1 pt</span>
@@ -251,7 +250,6 @@ export function PlanScreen(props: {
                       <MiniBoxScore
                         cls={openHero}
                         line={l}
-                        opp={h.opp}
                         tier={h.tier}
                         defTier={h.defTier}
                         stopPct={Math.round(g.tuning.stopBase * TIER_MULT[h.defTier as Tier] * 100)}

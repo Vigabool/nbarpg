@@ -983,7 +983,7 @@ export function GamesScreen(props: {
                         <>
                           <br />
                           <span className="muted">
-                            {full.players[m.source!.playerId]?.name} · {t.team} scored {t.pts}
+                            {full.players[m.source!.playerId]?.name} · their team scored {t.pts}
                           </span>
                         </>
                       )}

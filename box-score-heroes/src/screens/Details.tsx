@@ -70,7 +70,7 @@ export function EnemyDetail(props: { game: Game; id: string; onClose: () => void
       </p>
       {e.player && (
         <p className="small muted">
-          {e.player} ({e.team}) · {tierLabel(e.tier!)} · mirrors your {enemyInfo(e.kind, props.game.encounter).mirrors}
+          {e.player} · {tierLabel(e.tier!)} · mirrors your {enemyInfo(e.kind, props.game.encounter).mirrors}
         </p>
       )}
       <p className="num">
@@ -98,14 +98,7 @@ export function HeroDetail(props: { game: Game; cls: Cls; onClose: () => void })
   return (
     <ModalShell title={`${CLASS_INFO[props.cls].name} · ${h.player}`} onClose={props.onClose}>
       <div className="sum-step">
-        <MiniBoxScore
-          cls={props.cls}
-          line={l}
-          opp={h.opp}
-          tier={h.tier}
-          defTier={h.defTier}
-          stopPct={Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[h.defTier] * 100)}
-        />
+        <MiniBoxScore cls={props.cls} line={l} tier={h.tier} defTier={h.defTier} stopPct={Math.round(DEFAULT_TUNING.stopBase * TIER_MULT[h.defTier] * 100)} />
         <span className="sum-boxes mv">
           <BoxView b={{ v: `${h.touches}/${h.touchesMax}`, cap: 'Touches', c: 'dmg' }} />
           <BoxView b={{ v: `${h.hp}/${h.maxHp}`, cap: 'HP', c: h.hp < h.maxHp ? 'hit' : 'dmg' }} />
