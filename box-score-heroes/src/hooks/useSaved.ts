@@ -35,6 +35,8 @@ export function useSaved() {
 
   useEffect(() => {
     store({
+      // A save from a newer build (the friends' site ahead of this one) keeps its version, so that build doesn't migrate it again.
+      version: saved.version,
       custom,
       active,
       books,
@@ -52,7 +54,24 @@ export function useSaved() {
       simple: simpleSet,
       detailed,
     });
-  }, [custom, active, books, difficulty, tuning, callsClosed, planTucked, setup, sampleEncounter, played, coachDone, seen, seenOff, simpleSet, detailed]);
+  }, [
+    saved,
+    custom,
+    active,
+    books,
+    difficulty,
+    tuning,
+    callsClosed,
+    planTucked,
+    setup,
+    sampleEncounter,
+    played,
+    coachDone,
+    seen,
+    seenOff,
+    simpleSet,
+    detailed,
+  ]);
 
   return {
     difficulty,
