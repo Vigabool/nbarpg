@@ -64,7 +64,7 @@ export function Scoreboard(props: {
                   <span key={i} className={`pip ${i <= inQ ? 'on' : ''}`} />
                 ))}
               </span>
-              <span className="poss num">{Math.min(12, g.possession + 1)} of 12</span>
+              <span className="poss num">POSS {Math.min(12, g.possession + 1)} / 12</span>
             </span>
           </div>
           <div className="side right">
