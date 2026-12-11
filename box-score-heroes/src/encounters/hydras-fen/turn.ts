@@ -1,6 +1,6 @@
 /** The Hydra's Fen's enemy turn, after Hydra Strike: the venom, Tail Sweep, the stumps regrowing, and the Lizardfolk tearing a seared stump open. */
 import { countdown, disabledTag, snapshot, splitSince, statSnap, type Frame, type Game } from '../../engine';
-import { bodyGrows, heads, hydraOf, lizardCount, lizardfolk, newStump, regrow, stumps, syncScales, tail, tailSweep, tearing, venomOf } from './rules';
+import { bodyGrows, heads, hydraOf, lizardCount, lizardfolk, newStump, regrow, stumps, syncScales, tail, tailSweep, tears, venomOf } from './rules';
 
 /** The horde's own turn after its called play. */
 export function hydraTurn(g: Game, frames: Frame[]) {
@@ -44,15 +44,16 @@ export function hydraTurn(g: Game, frames: Frame[]) {
       });
   }
   // Enough Lizardfolk standing tear a seared stump open: a fresh stump, regrowing at the end of the next enemy turn unless it's seared again.
-  if (tearing(g)) {
+  const nt = tears(g);
+  if (nt > 0) {
     const n = lizardCount(g);
-    st.seared -= 1;
-    st.torn += 1;
+    st.seared -= nt;
+    st.torn += nt;
     syncScales(g);
-    g.enemies.push(newStump(g, Math.max(1, t.hydraStumpFuse - 1)));
+    for (let i = 0; i < nt; i++) g.enemies.push({ ...newStump(g, Math.max(1, t.hydraStumpFuse - 1)), points: t.hydraTornPoints });
     frames.push({
       game: snapshot(g),
-      text: `🦎 ${n} Lizardfolk tear a seared stump open: ${t.hydraRegrow} heads grow from it at the end of the next enemy turn unless it’s seared again (the Heart gets a scale back).`,
+      text: `🦎 ${n} Lizardfolk tear ${nt === 1 ? 'a seared stump' : `${nt} seared stumps`} open (one for every ${t.hydraLizardTear}): ${t.hydraRegrow} heads grow from ${nt === 1 ? 'it' : 'each'} at the end of the next enemy turn unless ${nt === 1 ? 'it’s' : 'they’re'} seared again (the Heart gets ${nt === 1 ? 'a scale' : `${nt} scales`} back).`,
       side: 'horde',
       actor: lizardfolk(g).find((e) => !e.disabled)?.id,
       tag: { ev: 'stump', step: 'torn' },

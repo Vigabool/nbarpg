@@ -19,7 +19,12 @@ let close = 0;
 let won = 0;
 for (const s of weeks) {
   const week = off ? { ...s.week, heroes: s.week.heroes.map((h) => (h.cls === off ? { ...h, tier: 'cold' as const } : h)) } : s.week;
-  const g = playGame({ kind: botKindFromEnv(), book, path }, week, diff).game;
+  const played = playGame({ kind: botKindFromEnv(), book, path }, week, diff);
+  const g = played.game;
+  add('h1p', played.half.party);
+  add('h1h', played.half.horde);
+  add('h2p', g.score.party - played.half.party);
+  add('h2h', g.score.horde - played.half.horde);
   const st = g.hydra!;
   const m = g.score.party - g.score.horde;
   if (Math.abs(m) <= 8) close += 1;
@@ -51,6 +56,7 @@ const f = (k: string) => ((sum[k] ?? 0) / n).toFixed(1);
 console.log(
   `${n} games (${diff}${path ? `, ${path}` : ''}${off ? `, cold ${off}` : ''}): margin ${f('margin')} (${f('party')}–${f('horde')}), won ${won}/${n}, close ${Math.round((close / n) * 100)}%`,
 );
+console.log(`  halves: first ${f('h1p')}–${f('h1h')}, second ${f('h2p')}–${f('h2h')}`);
 console.log(
   `  you: takedowns ${f('pTake')}, buckets ${f('pShots')}, objectives ${f('pObj')} · horde: venom ${f('venom')}, sweep ${f('sweep')}, hits ${f('hHits')}, hero KOs ${f('hKOs')}, turnovers ${f('hTurn')}`,
 );

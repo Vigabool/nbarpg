@@ -1,4 +1,5 @@
-// The Hydra's Fen in the party's play: a head cut by fire or Pierce is seared at once; any other cut leaves a stump. Fire
+// The Hydra's Fen in the party's play: a head cut by fire or Pierce as a step's main target is seared at once; any other
+// cut (a spread or split hit too, unless hydraSplashSears) leaves a stump. Fire
 // or a Piercing hit sears a stump; nothing else touches it. The Heart's scales, and the slay.
 import type { Cls } from '../../content';
 import type { Enemy, Game } from '../../engine';
@@ -6,7 +7,7 @@ import type { TakedownNote } from '../types';
 import { isHead, newStump, syncScales } from './rules';
 
 /** A hit's damage on a stump (fire or Pierce sears it; nothing else does anything) and on a head (the killing blow remembers whether it sears). */
-export function hydraDamage(g: Game, e: Enemy, d: number, hit: { fire: boolean; pierce?: boolean; note: (s: string) => void }): number {
+export function hydraDamage(g: Game, e: Enemy, d: number, hit: { fire: boolean; pierce?: boolean; primary?: boolean; note: (s: string) => void }): number {
   if (!g.hydra) return d;
   const sears = hit.fire || !!hit.pierce;
   if (e.kind === 'stump') {
@@ -18,7 +19,12 @@ export function hydraDamage(g: Game, e: Enemy, d: number, hit: { fire: boolean; 
     g.hydra.fizzled = (g.hydra.fizzled ?? 0) + 1;
     return 0;
   }
-  if (isHead(e)) e.searKill = e.hp > 0 && Math.round(d) >= e.hp ? sears : undefined;
+  if (isHead(e)) {
+    const kill = e.hp > 0 && Math.round(d) >= e.hp;
+    const main = hit.primary !== false || !!g.tuning.hydraSplashSears;
+    e.searKill = kill ? sears && main : undefined;
+    e.splashCut = kill && sears && !main ? true : undefined;
+  }
   return d;
 }
 
@@ -61,7 +67,8 @@ export function hydraOnTakedown(g: Game, e: Enemy, by: Cls, k: TakedownNote) {
     k.text += ': 🔥 seared as it’s cut, so nothing grows back (a scale falls from the Heart)';
   } else {
     g.enemies.push(newStump(g, g.tuning.hydraStumpFuse, e));
-    k.text += `: 🩸 it leaves a stump. ${g.tuning.hydraRegrow} heads grow from it unless you sear it with fire or Pierce by the end of your next possession`;
+    k.text += `: 🩸 ${e.splashCut ? 'it falls to the spread, not the main hit, so it' : 'it'} leaves a stump. ${g.tuning.hydraRegrow} heads grow from it unless you sear it with fire or Pierce by the end of your next possession`;
   }
   e.searKill = undefined;
+  e.splashCut = undefined;
 }

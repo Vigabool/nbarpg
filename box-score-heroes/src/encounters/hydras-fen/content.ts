@@ -13,7 +13,7 @@ export const HYDRA_INFO: Partial<Record<EnemyKind, EnemyInfo>> = {
   minion: {
     name: 'Lizardfolk',
     icon: '🦎',
-    job: 'Wades in with each quarter. While three or more Lizardfolk stand, they tear a seared stump open each enemy turn (two heads regrow from it unless you sear it again). Thin them below three, or Disable one. A finisher that only hits Lizardfolk scores no bucket, just their takedowns.',
+    job: 'Wades in with each quarter. Each enemy turn the Lizardfolk tear one seared stump open for every four standing (two heads regrow from it unless you sear it again). Thin them, or Disable one. A finisher that only hits Lizardfolk scores no bucket, just their takedowns.',
   },
   hexer: {
     name: 'Venom Head',

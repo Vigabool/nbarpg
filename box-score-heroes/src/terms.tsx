@@ -267,15 +267,15 @@ export const TERMS: Record<string, { name: string; def: string }> = {
   },
   venom: {
     name: 'Venom',
-    def: 'The Hydra’s Fen’s clock: every head standing scores 1 at the end of each enemy turn (on Hard, 1 more while any head stands), and the Hydra grows a new head every turn (two after halftime). Your defense can’t stop it. Fewer heads is the only answer, and only seared heads stay gone.',
+    def: 'The Hydra’s Fen’s clock: every head standing scores 1 at the end of each enemy turn and the Hydra grows two new heads every turn before halftime (one after). Your defense can’t stop it. Fewer heads is the only answer, and only seared heads stay gone.',
   },
   stump: {
     name: 'Stump',
-    def: 'What a head cut without fire or Pierce leaves behind: two heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it. Only a fire or Piercing hit touches a stump; any other hit does nothing to it. Three or more Lizardfolk can tear a seared stump open again.',
+    def: 'What a head cut without fire or Pierce leaves behind: two heads grow from it at the end of the next enemy turn but one, so you have one more possession to sear it. Only a fire or Piercing hit touches a stump; any other hit does nothing to it. The Lizardfolk tear seared stumps open again, one for every four standing.',
   },
   sear: {
     name: 'Sear',
-    def: 'Burning a Hydra’s wound shut. A head cut by fire (Fireball, Meteor) or a Piercing hit (Aimed Shot, Smite, Volley, Deadeye, or a finisher that Read or Frost passed Pierce to) is seared at once; a stump is seared by any fire or Piercing hit (+1). Each seared stump strips a scale from the Heart.',
+    def: 'Burning a Hydra’s wound shut. A head cut by fire (Fireball, Meteor) or a Piercing hit (Aimed Shot, Smite, Volley, Deadeye, or a finisher that Read or Frost passed Pierce to) as the play’s main target is seared at once (a spread or split hit leaves a stump); a stump is seared by any fire or Piercing hit (+1). Each seared stump strips a scale from the Heart.',
   },
   scales: {
     name: 'Scales',

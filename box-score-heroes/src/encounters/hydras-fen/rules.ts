@@ -21,8 +21,10 @@ export const tail = (g: Game) => onField(g).find((e) => e.kind === 'ogre');
 export const lizardfolk = (g: Game) => onField(g).filter((e) => e.kind === 'minion');
 /** The Lizardfolk that count toward tearing a stump open (a Disabled one doesn't). */
 export const lizardCount = (g: Game) => lizardfolk(g).filter((e) => !e.disabled).length;
-/** The Lizardfolk tear a seared stump open on this enemy turn: `hydraLizardTear` or more stand, and a seared stump is there to tear. */
-export const tearing = (g: Game) => !!g.hydra && g.tuning.hydraLizardTear > 0 && g.hydra.seared > 0 && lizardCount(g) >= g.tuning.hydraLizardTear;
+/** How many seared stumps the Lizardfolk tear open this enemy turn: one for every `hydraLizardTear` standing, up to the seared ones. */
+export const tears = (g: Game) =>
+  !g.hydra || g.tuning.hydraLizardTear <= 0 ? 0 : Math.min(g.hydra.seared, Math.floor(lizardCount(g) / g.tuning.hydraLizardTear));
+
 export const heroWord = (c: Cls) => `the ${CLASS_INFO[c].name}`;
 
 /** Room for more heads (the Hydra has at most hydraMaxHeads). */

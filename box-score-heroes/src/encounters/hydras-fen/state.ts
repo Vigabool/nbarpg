@@ -9,6 +9,8 @@ export interface HydraEnemy {
   searKill?: boolean;
   regrowHp?: number;
   grownBy?: 'body' | 'stump';
+  /** The killing blow was fire or Pierce, but a spread or split hit: it leaves a stump all the same. */
+  splashCut?: boolean;
 }
 
 /**

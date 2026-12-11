@@ -37,6 +37,10 @@ export interface HydraTuning {
   /** The Lizardfolk: their HP, and how many must stand for them to tear a seared stump open on an enemy turn (0: never). */
   hydraTenderHp: number;
   hydraLizardTear: number;
+  /** A head killed by a fire or Piercing spread or split hit (not the step's main target) is seared too (1), or leaves a stump (0). */
+  hydraSplashSears: number;
+  /** A torn-open stump's points when it's seared again. */
+  hydraTornPoints: number;
 }
 
 export const HYDRA_TUNING: HydraTuning = {
@@ -45,12 +49,12 @@ export const HYDRA_TUNING: HydraTuning = {
   hydraRegrow: 2,
   hydraStumpFuse: 2,
   hydraSearPoints: 1,
-  hydraRegrowHp: 0.5,
+  hydraRegrowHp: 0.4,
   hydraRegrowDmg: 0.75,
   hydraRegrowPoints: 1,
   hydraMaxHeads: 7,
-  hydraGrow: 1,
-  hydraGrowHalf: 2,
+  hydraGrow: 2,
+  hydraGrowHalf: 1,
   hydraVenom: 1,
   hydraHardVenom: 0,
   hydraHardFlat: 0,
@@ -63,5 +67,7 @@ export const HYDRA_TUNING: HydraTuning = {
   hydraSweepEvery: 2,
   hydraSweepPoints: 3,
   hydraTenderHp: 9,
-  hydraLizardTear: 3,
+  hydraLizardTear: 4,
+  hydraSplashSears: 0,
+  hydraTornPoints: 0,
 };
