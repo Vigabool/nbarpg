@@ -43,6 +43,14 @@ describe('load and store', () => {
     expect(JSON.parse(box.raw!)).toEqual({ version: SAVE_VERSION, played: 1 });
   });
 
+  it('keeps a newer build’s version when it stores that save again', () => {
+    const box = storage(JSON.stringify({ version: SAVE_VERSION + 1, played: 3 }));
+    store(load());
+    expect(JSON.parse(box.raw!).version).toBe(SAVE_VERSION + 1);
+    store({ version: undefined, played: 1 });
+    expect(JSON.parse(box.raw!).version).toBe(SAVE_VERSION);
+  });
+
   it('brings an old save up to date as it loads', () => {
     storage(JSON.stringify({ sampleEncounter: 'goblin-horde' }));
     expect(load()).toEqual({ version: SAVE_VERSION, sampleEncounter: 'goblin-raid' });

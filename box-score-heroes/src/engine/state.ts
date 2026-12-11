@@ -251,7 +251,12 @@ export function addSplit(frames: Frame[], extra: PointSplit) {
   const t = frames[frames.length - 1]?.tag;
   if (!t || !('split' in t)) return;
   const sp: PointSplit = { ...(t.split ?? {}) };
-  for (const [k, v] of Object.entries(extra) as [keyof PointSplit, number][]) if (v) sp[k] = (sp[k] ?? 0) + v;
+  for (const [k, v] of Object.entries(extra) as [keyof PointSplit, number][])
+    if (v) {
+      sp[k] = (sp[k] ?? 0) + v;
+      // A source moved wholly to another (a snare's hit to its own row) leaves the split.
+      if (!sp[k]) delete sp[k];
+    }
   (t as { split?: PointSplit }).split = sp;
 }
 export const tm = (t: Tier) => TIER_MULT[t];
