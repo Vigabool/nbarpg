@@ -86,10 +86,9 @@ export function Intro(props: {
 
       <section className="panel mode mode-full">
         <span className="mode-tag">Road Trip</span>
-        <h2>Play the real week</h2>
+        <h2>The full game</h2>
         <p className="small muted">
-          The full game. Your heroes are real NBA players from the {seasonLabel(CURRENT_SEASON)} season, as strong as their box scores from the week’s real
-          games. Choose an encounter and face the horde those games bring.
+          Build your team from real NBA players, then play encounters based on real league results. Each week’s games bring a new horde to face.
         </p>
         {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
         <button className="btn big" onClick={props.onRoadTrip}>
