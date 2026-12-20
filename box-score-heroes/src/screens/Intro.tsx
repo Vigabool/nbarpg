@@ -65,7 +65,7 @@ export function Intro(props: {
       </ol>
 
       <section className={`panel mode firstgame${props.firstTime ? ' recommended' : ''}`}>
-        <span className="mode-tag">{props.firstTime ? 'New here? Start here' : 'First Game'}</span>
+        <span className="mode-tag">{props.firstTime ? 'New to the game? Start here' : 'First Game'}</span>
         <h2>First Game</h2>
         <p className="small muted">A guided goblin skirmish with the coach’s tips, on Normal. Five heroes are ready to go: no setup.</p>
         <button className={`btn big ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
@@ -86,9 +86,10 @@ export function Intro(props: {
 
       <section className="panel mode mode-full">
         <span className="mode-tag">Road Trip</span>
-        <h2>Build your team</h2>
+        <h2>Play the real week</h2>
         <p className="small muted">
-          Sign your heroes from the {seasonLabel(CURRENT_SEASON)} season, choose where they play, pick this week’s games, and face the horde those games bring.
+          The full game. Your heroes are real NBA players from the {seasonLabel(CURRENT_SEASON)} season, as strong as their box scores from the week’s real
+          games. Choose an encounter and face the horde those games bring.
         </p>
         {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
         <button className="btn big" onClick={props.onRoadTrip}>
