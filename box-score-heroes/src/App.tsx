@@ -25,7 +25,7 @@ import { buildWeek, sampleWeek } from './setup/buildWeek';
 import { PRACTICE_SALT, PRACTICE_TUNING } from './practice';
 import { freshSalt } from './save';
 import { type Replay, beatsOf, currentFrame } from './replay';
-import { Intro } from './screens/Intro';
+import { Intro, QuickGame } from './screens/Intro';
 import { PlanScreen, ScoutingReport } from './screens/Plan';
 import { CallBanner } from './screens/Board';
 import { Final, Halftime, LogView } from './screens/Postgame';
@@ -223,20 +223,24 @@ export function App() {
       <TermLayer />
       {screen === 'intro' && (
         <Intro
-          difficulty={difficulty}
-          setDifficulty={setDifficulty}
-          onBuild={() => setScreen('roster')}
-          sampleEncounter={sampleEncounter}
-          setSampleEncounter={setSampleEncounter}
-          onSample={() => {
-            startGame(false, sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter));
-          }}
+          onRoadTrip={() => setScreen('roster')}
+          onQuick={() => setScreen('quick')}
           firstTime={played === 0}
           onPractice={() => {
             setCoachDone(false);
             startGame(true, sampleWeek(seasonData(SAMPLE_SEASON), 'goblin-raid'));
           }}
           onGuide={() => setModal({ kind: 'guide' })}
+        />
+      )}
+      {screen === 'quick' && (
+        <QuickGame
+          difficulty={difficulty}
+          setDifficulty={setDifficulty}
+          sampleEncounter={sampleEncounter}
+          setSampleEncounter={setSampleEncounter}
+          onPlay={() => startGame(false, sampleWeek(seasonData(SAMPLE_SEASON), sampleEncounter))}
+          onBack={() => setScreen('intro')}
         />
       )}
       {screen === 'roster' && (

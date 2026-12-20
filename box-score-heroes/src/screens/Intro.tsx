@@ -8,37 +8,13 @@ import { Disclaimer, lastName } from './shared';
 // The title screen.
 
 export function Intro(props: {
-  difficulty: Difficulty;
-  setDifficulty: (d: Difficulty) => void;
-  onBuild: () => void;
-  onSample: () => void;
-  sampleEncounter: string;
-  setSampleEncounter: (e: string) => void;
+  onRoadTrip: () => void;
+  onQuick: () => void;
   onGuide: () => void;
-  /** No game played yet: lead with the Practice game. */
+  /** No game played yet: the First Game card is the one to press. */
   firstTime: boolean;
   onPractice: () => void;
 }) {
-  const practicePanel = props.firstTime ? (
-    <section className="panel mode firstgame">
-      <span className="mode-tag">New here? Start here</span>
-      <h2>Play your first game</h2>
-      <p className="small muted">
-        A small practice game, a goblin skirmish on Normal, with the coach’s tips for the first few possessions. Five heroes are ready to go: no setup.
-      </p>
-      <button className="btn big primary" onClick={props.onPractice}>
-        Play your first game
-      </button>
-    </section>
-  ) : (
-    <div className="practice-row">
-      <span className="small muted">Want a refresher? A goblin skirmish with the coach’s tips.</span>
-      <button className="btn" onClick={props.onPractice}>
-        Practice with tips
-      </button>
-    </div>
-  );
-  const sample = (encounterUI(isEncounter(props.sampleEncounter) ? props.sampleEncounter : ENCOUNTERS[0]) ?? encounterUI(ENCOUNTERS[0])!).tile;
   return (
     <div className="wrap intro">
       <header className="title-hero">
@@ -88,8 +64,82 @@ export function Intro(props: {
         </li>
       </ol>
 
-      {props.firstTime && practicePanel}
+      <section className={`panel mode firstgame${props.firstTime ? ' recommended' : ''}`}>
+        <span className="mode-tag">{props.firstTime ? 'New here? Start here' : 'First Game'}</span>
+        <h2>First Game</h2>
+        <p className="small muted">A guided goblin skirmish with the coach’s tips, on Normal. Five heroes are ready to go: no setup.</p>
+        <button className={`btn big ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
+          Begin
+        </button>
+      </section>
 
+      <section className="panel mode mode-quick">
+        <span className="mode-tag">Quick Game</span>
+        <h2>Pick a fight</h2>
+        <p className="small muted">
+          Choose an encounter and a difficulty, then play it with the sample week’s heroes. {seasonLabel(SAMPLE_SEASON)} games, no roster to build.
+        </p>
+        <button className="btn big" onClick={props.onQuick}>
+          Begin
+        </button>
+      </section>
+
+      <section className="panel mode mode-full">
+        <span className="mode-tag">Road Trip</span>
+        <h2>Build your team</h2>
+        <p className="small muted">
+          Sign your heroes from the {seasonLabel(CURRENT_SEASON)} season, choose where they play, pick this week’s games, and face the horde those games bring.
+        </p>
+        {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
+        <button className="btn big" onClick={props.onRoadTrip}>
+          Begin
+        </button>
+      </section>
+
+      <button className="btn quiet" onClick={props.onGuide}>
+        How it works
+      </button>
+      <Disclaimer />
+    </div>
+  );
+}
+
+/** Quick Game: pick the encounter and the difficulty, then play the sample week. */
+export function QuickGame(props: {
+  difficulty: Difficulty;
+  setDifficulty: (d: Difficulty) => void;
+  sampleEncounter: string;
+  setSampleEncounter: (e: string) => void;
+  onPlay: () => void;
+  onBack: () => void;
+}) {
+  const sample = (encounterUI(isEncounter(props.sampleEncounter) ? props.sampleEncounter : ENCOUNTERS[0]) ?? encounterUI(ENCOUNTERS[0])!).tile;
+  return (
+    <div className="wrap intro">
+      <button className="btn quiet" onClick={props.onBack}>
+        ← Title screen
+      </button>
+      <section className="panel mode mode-quick">
+        <span className="mode-tag">Quick Game</span>
+        <h2>Pick an encounter</h2>
+        <p className="small muted">
+          No setup: {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')} and their {seasonLabel(SAMPLE_SEASON)} games are ready. Pick where they play.
+        </p>
+        <div className="enc-tiles" role="radiogroup" aria-label="Sample week encounter">
+          {ENCOUNTERS.map((id) => {
+            const e = encounterUI(id)!.tile;
+            return (
+              <button key={id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === id} onClick={() => props.setSampleEncounter(id)}>
+                <span className="et-icon" aria-hidden="true">
+                  {e.icon}
+                </span>
+                <strong>{e.name}</strong>
+                <span className="et-line">{e.line}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       <div className="difficulty-row">
         <span className="eyebrow">Difficulty</span>
         <div className="opt-group">
@@ -111,46 +161,8 @@ export function Intro(props: {
         </details>
       </div>
 
-      <section className="panel mode mode-full">
-        <span className="mode-tag">The full game</span>
-        <h2>Build your team</h2>
-        <p className="small">
-          Sign your heroes from the {seasonLabel(CURRENT_SEASON)} season, choose where they play, pick this week’s games, and face the horde those games bring.
-        </p>
-        {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
-        <button className={`btn big ${props.firstTime ? '' : 'primary'}`} onClick={props.onBuild}>
-          Build your roster
-        </button>
-      </section>
-
-      <section className="panel mode mode-quick">
-        <span className="mode-tag">Quick game</span>
-        <h2>Play the sample week</h2>
-        <p className="small muted">
-          No setup: {FIXED_WEEK.heroes.map((h) => lastName(h.player)).join(', ')} and their {seasonLabel(SAMPLE_SEASON)} games are ready. Pick where they play.
-        </p>
-        <div className="enc-tiles" role="radiogroup" aria-label="Sample week encounter">
-          {ENCOUNTERS.map((id) => {
-            const e = encounterUI(id)!.tile;
-            return (
-              <button key={id} className="enc-tile" role="radio" aria-checked={props.sampleEncounter === id} onClick={() => props.setSampleEncounter(id)}>
-                <span className="et-icon" aria-hidden="true">
-                  {e.icon}
-                </span>
-                <strong>{e.name}</strong>
-                <span className="et-line">{e.line}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button className="btn big" onClick={props.onSample}>
-          Play {sample.name}
-        </button>
-      </section>
-
-      {!props.firstTime && practicePanel}
-      <button className="btn quiet" onClick={props.onGuide}>
-        How it works
+      <button className="btn big primary" onClick={props.onPlay}>
+        Play {sample.name}
       </button>
       <Disclaimer />
     </div>
