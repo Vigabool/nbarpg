@@ -2,7 +2,7 @@ import { ENCOUNTERS, isEncounter } from '../content';
 import { type Difficulty } from '../engine';
 import { encounterUI } from '../encounters/ui';
 import { FIXED_WEEK } from '../week';
-import { CURRENT_SEASON, SAMPLE_SEASON, seasonLabel } from '../setup/Setup';
+import { SAMPLE_SEASON, seasonLabel } from '../setup/Setup';
 import { Disclaimer, lastName } from './shared';
 
 // The title screen.
