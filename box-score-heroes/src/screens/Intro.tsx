@@ -2,7 +2,7 @@ import { ENCOUNTERS, isEncounter } from '../content';
 import { type Difficulty } from '../engine';
 import { encounterUI } from '../encounters/ui';
 import { FIXED_WEEK } from '../week';
-import { CURRENT_SEASON, SAMPLE_SEASON, liveNote, seasonLabel } from '../setup/Setup';
+import { CURRENT_SEASON, SAMPLE_SEASON, seasonLabel } from '../setup/Setup';
 import { Disclaimer, lastName } from './shared';
 
 // The title screen.
@@ -90,7 +90,6 @@ export function Intro(props: {
         <p className="small muted">
           Build your team from real NBA players, then play encounters based on real league results. Each week’s games bring a new horde to face.
         </p>
-        {liveNote(CURRENT_SEASON) && <p className="small muted">{liveNote(CURRENT_SEASON)}</p>}
         <button className="btn big" onClick={props.onRoadTrip}>
           Begin
         </button>
