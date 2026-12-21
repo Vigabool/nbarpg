@@ -224,6 +224,8 @@ export function RosterScreen(props: {
   const [signed, setSigned] = useState<string | null>(null);
   const [shown, setShown] = useState(40);
   const [draftMenu, setDraftMenu] = useState(false);
+  /** The first screen of an empty roster: choose how to draft. 'auto' shows the four styles; 'self' opens the builder. */
+  const [start, setStart] = useState<'choose' | 'auto' | 'self'>('choose');
   const players = useMemo(
     () => eligiblePlayers(data).map((p) => ({ p, salary: computeSalary(p.avg), games: playerGamesInWeek(full, week, p.id).length })),
     [data, full, week],
@@ -323,6 +325,100 @@ export function RosterScreen(props: {
     );
   };
 
+  if (ros.length === 0 && start !== 'self') {
+    const settings = (
+      <>
+        {SEASON_INFO.length > 1 && (
+          <label className="row small">
+            <span className="eyebrow">Season</span>
+            <select
+              className="input"
+              value={state.season}
+              onChange={(e) => props.onChange({ ...emptySetup(e.target.value), encounter: state.encounter })}
+              aria-label="Season"
+            >
+              {SEASON_INFO.map((x) => (
+                <option key={x.season} value={x.season}>
+                  {seasonLabel(x.season)}
+                  {x.live ? ' · live' : ' · replay'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
+        <label className="row small">
+          <span className="eyebrow">Week</span>
+          <select
+            className="input"
+            value={state.weekIndex}
+            onChange={(e) => props.onChange({ ...state, weekIndex: Number(e.target.value), gamePicks: {} })}
+            aria-label="Week"
+          >
+            {full.weeks
+              .filter((w) => w.gameIds.length > 0)
+              .map((w) => (
+                <option key={w.index} value={w.index}>
+                  Week {w.index} · {weekRange(w)}
+                </option>
+              ))}
+          </select>
+        </label>
+      </>
+    );
+    return (
+      <div className="wrap setup">
+        <Steps step="roster" onGo={props.onGo} />
+        <h1>Build your roster</h1>
+        <p className="small muted">
+          Fill {SETUP_CLASSES.length} hero slots and {RESERVES} reserves under the {CAP}-gold cap.
+        </p>
+        {settings}
+        {start === 'choose' ? (
+          <div className="draftgrid">
+            <button className="draftpick" onClick={() => setStart('auto')}>
+              <strong>⚡ Auto-draft</strong>
+              <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
+            </button>
+            <button className="draftpick" onClick={() => setStart('self')}>
+              <strong>✍️ Self-draft</strong>
+              <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
+            </button>
+          </div>
+        ) : (
+          <div className="panel">
+            <h3>Choose a style</h3>
+            <span className="small muted">
+              Every style also favors players with more <Rich>touches</Rich> and more games this week. All four play about as well.
+            </span>
+            <div className="draftgrid">
+              {DRAFT_MODES.map((m) => (
+                <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
+                  <strong>
+                    {m.icon} {m.label}
+                  </strong>
+                  <span className="small muted">{m.blurb}</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn quiet small" onClick={() => setStart('choose')}>
+              ‹ Back
+            </button>
+          </div>
+        )}
+        <Footer
+          back={{ label: 'Title', onClick: props.onBack }}
+          status={
+            <span>
+              Heroes 0/{SETUP_CLASSES.length} · Reserves 0/{RESERVES}
+            </span>
+          }
+          next={{ label: 'Encounter', onClick: props.onNext, disabled: true }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="wrap setup">
       <Steps step="roster" onGo={props.onGo} />
@@ -396,29 +492,6 @@ export function RosterScreen(props: {
             ))}
         </select>
       </label>
-
-      {ros.length === 0 && (
-        <div className="panel">
-          <h3>Quick start: auto-draft</h3>
-          <span className="small muted">
-            Pick a style and all {rules.salary.rosterSize} spots fill under the cap. Every style also favors players with more <Rich>touches</Rich> and more
-            games this week. All four play about as well; you can swap anyone afterwards.
-          </span>
-          <div className="draftgrid">
-            {DRAFT_MODES.map((m) => (
-              <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
-                <strong>
-                  {m.icon} {m.label}
-                </strong>
-                <span className="small muted">{m.blurb}</span>
-              </button>
-            ))}
-          </div>
-          <span className="small muted">
-            Or build it yourself: tap <strong>Find</strong> on a hero below.
-          </span>
-        </div>
-      )}
 
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
