@@ -54,11 +54,9 @@ export function seasonData(season: string): SeasonData {
   }
   return data;
 }
-/** Where a new run starts: a live season's newest finished week, a replay's first week. */
+/** Where a new run starts: week one of the season (a live season has only the weeks played so far). */
 export function startWeek(season: string): number {
-  const weeks = seasonData(season).weeks.filter((w) => w.gameIds.length > 0);
-  const live = SEASONS.find((s) => s.season === season)?.live;
-  return (live ? weeks[weeks.length - 1] : weeks[0])?.index ?? 1;
+  return seasonData(season).weeks.find((w) => w.gameIds.length > 0)?.index ?? 1;
 }
 
 export type SetupStep = 'roster' | 'encounter' | 'assign' | 'games';
@@ -126,8 +124,6 @@ export function liveNote(season: string): string | null {
   if (!s?.live || !s.throughDate) return null;
   return `Live season: real games through ${shortDate(s.throughDate)}. A new week arrives each Monday once it’s been played.`;
 }
-const weekRange = (w: { start: string; end: string }) =>
-  `${new Date(`${w.start}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${new Date(`${w.end}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
 function Footer(props: { back?: { label: string; onClick: () => void }; status: ReactNode; next: { label: string; onClick: () => void; disabled?: boolean } }) {
   return (
@@ -433,23 +429,6 @@ export function RosterScreen(props: {
           </label>
         )}
         {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
-        <label className="row small">
-          <span className="eyebrow">Week</span>
-          <select
-            className="input"
-            value={state.weekIndex}
-            onChange={(e) => props.onChange({ ...state, weekIndex: Number(e.target.value), gamePicks: {} })}
-            aria-label="Week"
-          >
-            {full.weeks
-              .filter((w) => w.gameIds.length > 0)
-              .map((w) => (
-                <option key={w.index} value={w.index}>
-                  Week {w.index} · {weekRange(w)}
-                </option>
-              ))}
-          </select>
-        </label>
       </>
     );
     return (
@@ -459,7 +438,7 @@ export function RosterScreen(props: {
         <p>Your team is made up of five heroes. Each plays a position based on a traditional RPG class.</p>
         <ClassGuide />
         <p>Each hero will be powered by the performance of a real player you choose using your salary cap.</p>
-        <p>You can choose to auto-draft players or choose for yourself.</p>
+        <p>You can auto-draft your team or choose for yourself.</p>
         {start === 'choose' ? (
           <div className="draftgrid">
             <button className="draftpick" onClick={() => setStart('auto')}>
@@ -562,23 +541,6 @@ export function RosterScreen(props: {
       )}
       {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
       {ros.length > 0 && SEASON_INFO.length > 1 && <p className="small muted">Changing the season clears your roster.</p>}
-      <label className="row small">
-        <span className="eyebrow">Week</span>
-        <select
-          className="input"
-          value={state.weekIndex}
-          onChange={(e) => props.onChange({ ...state, weekIndex: Number(e.target.value), gamePicks: {} })}
-          aria-label="Week"
-        >
-          {full.weeks
-            .filter((w) => w.gameIds.length > 0)
-            .map((w) => (
-              <option key={w.index} value={w.index}>
-                Week {w.index} · {weekRange(w)}
-              </option>
-            ))}
-        </select>
-      </label>
 
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
