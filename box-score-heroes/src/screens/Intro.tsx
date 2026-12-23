@@ -29,7 +29,7 @@ export function Intro(props: {
         <h1>
           Box Score <span>Heroes</span>
         </h1>
-        <p className="title-pitch">Real NBA box scores power your heroes. Draw up the plays, read the horde, and win the game.</p>
+        <p className="title-pitch">Real player box scores power your heroes in this basketball RPG.</p>
         <div className="title-board" aria-hidden="true">
           <span className="tb-side party">Heroes</span>
           <span className="tb-clock">Q1 · 12 possessions</span>
@@ -42,25 +42,19 @@ export function Intro(props: {
           <span className="ts-icon" aria-hidden="true">
             📊
           </span>
-          <span>
-            <strong>Real games, real power.</strong> Each hero is an NBA player, as strong as their box scores from this week’s games.
-          </span>
+          <span>Each of your 5 heroes is powered by the weekly performance of a real NBA player.</span>
         </li>
         <li>
           <span className="ts-icon" aria-hidden="true">
             📋
           </span>
-          <span>
-            <strong>Call the play.</strong> Chain your heroes’ moves into set plays, each passing a bonus to the next, then pick a target and run it.
-          </span>
+          <span>Combine hero moves into plays and call a play for each possession.</span>
         </li>
         <li>
           <span className="ts-icon" aria-hidden="true">
             🏆
           </span>
-          <span>
-            <strong>Outscore the horde.</strong> Four quarters against goblins, the undead or a dragon. Read the horde’s call and answer it.
-          </span>
+          <span>Score points with big hits on your foes. Outscore the horde to win!</span>
         </li>
       </ol>
 
