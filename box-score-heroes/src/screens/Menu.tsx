@@ -10,6 +10,8 @@ import { PLAYTEST, SIMPLE_GAMES } from '../save';
 export function Menu(props: {
   difficulty: Difficulty;
   setDifficulty: (d: Difficulty) => void;
+  /** A Road Trip game: its difficulty is the Week's, so there is nothing to choose. */
+  trip?: boolean;
   tuning: Tuning;
   onLog: () => void;
   onApplyTuning: (t: Tuning) => void;
@@ -46,14 +48,18 @@ export function Menu(props: {
   return (
     <ModalShell title="Menu" onClose={props.onClose}>
       <div className="panel">
-        <span className="eyebrow">Difficulty (next game)</span>
-        <div className="opt-group">
-          {(['normal', 'hard'] as Difficulty[]).map((d) => (
-            <button key={d} className="opt" aria-pressed={props.difficulty === d} onClick={() => props.setDifficulty(d)}>
-              {d === 'normal' ? 'Normal' : 'Hard'}
-            </button>
-          ))}
-        </div>
+        <span className="eyebrow">{props.trip ? 'Difficulty' : 'Difficulty (next game)'}</span>
+        {props.trip ? (
+          <span className="small muted">{props.difficulty === 'hard' ? 'Hard' : 'Normal'}, set by the Road Trip.</span>
+        ) : (
+          <div className="opt-group">
+            {(['normal', 'hard'] as Difficulty[]).map((d) => (
+              <button key={d} className="opt" aria-pressed={props.difficulty === d} onClick={() => props.setDifficulty(d)}>
+                {d === 'normal' ? 'Normal' : 'Hard'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="row">
         <button className="btn" onClick={props.onGuide}>

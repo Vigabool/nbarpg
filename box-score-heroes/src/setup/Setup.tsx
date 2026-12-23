@@ -1,10 +1,11 @@
 /**
- * The game's setup flow: Build your roster, Choose your encounter, Assign your heroes, Pick games.
+ * The Road Trip's setup flow: Build your roster, Assign your heroes, Pick games. The trip fixes the season's week and
+ * the encounter (../roadTrip); these screens read the rest of what they need about it from TripContext.
  * The rules come from the shared code in src/ (salaries, season tiers, auto-draft, the horde each
  * game brings); what each choice means is shown in play-calling terms (game tier, touches,
  * defense, the Champions and goblins the horde gets).
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { CURRENT_SEASON, SAMPLE_SEASON, SEASONS } from 'virtual:seasons';
 import { decodeSeason, type CompactSeason } from '../../../src/data/format';
 import { formView } from '../../../src/data/form';
@@ -17,25 +18,13 @@ import { playerLine } from '../../../src/engine/horde';
 import { teamName } from '../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../src/rules';
 import classRules from '../../../src/rules/classes.json';
-import {
-  CLASS_INFO,
-  DEFAULT_ENCOUNTER,
-  MOVES,
-  short,
-  ENCOUNTERS,
-  encounterWords,
-  enemyInfo,
-  isEncounter,
-  type Cls,
-  type Encounter,
-  type EnemyKind,
-} from '../content';
+import { CLASS_INFO, DEFAULT_ENCOUNTER, MOVES, short, enemyInfo, isEncounter, type Cls, type Encounter } from '../content';
 import { encounterUI } from '../encounters/ui';
-import type { Difficulty } from '../engine';
 import { weekHorde, type HordeChampion } from './horde';
 import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
-import { minionsFrom, mostTouches, smartPicks, smartWhy, type PickReason } from './picks';
+import type { SeasonWeeks } from '../roadTrip/trip';
+import { minionsFrom, mostTouches, openGames, smartPicks, smartWhy, type PickReason } from './picks';
 import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft, suggestHeroes } from './auto';
 import { SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
@@ -54,12 +43,34 @@ export function seasonData(season: string): SeasonData {
   }
   return data;
 }
-/** Where a new run starts: week one of the season (a live season has only the weeks played so far). */
-export function startWeek(season: string): number {
-  return seasonData(season).weeks.find((w) => w.gameIds.length > 0)?.index ?? 1;
+/** A regular season's games: a live season with all of them has no week left to come. */
+const SEASON_GAMES = 1230;
+/** How many weeks of a season can be played now, and whether that is the whole season. */
+export function seasonWeeks(season: string): SeasonWeeks {
+  const data = seasonData(season);
+  const live = SEASONS.find((s) => s.season === season)?.live;
+  return { count: data.weeks.filter((w) => w.gameIds.length > 0).length, over: !live || Object.keys(data.games).length >= SEASON_GAMES };
 }
 
-export type SetupStep = 'roster' | 'encounter' | 'assign' | 'games';
+/** What the setup screens need to know about the Road Trip they work for. */
+export interface TripView {
+  /** The (player, game) pairs already spent this Week (`playerId:gameId`): they can't be picked again. */
+  spent: ReadonlySet<string>;
+  week: number;
+  /** A game on the Slate is being set up (otherwise the roster is only being edited). */
+  node: boolean;
+  /** The saved roster, once there is one. It may stay over the cap when its players' prices have gone up. */
+  saved?: number[];
+  onSeason: (season: string) => void;
+}
+export const TripContext = createContext<TripView>({ spent: new Set(), week: 1, node: false, onSeason: () => undefined });
+/** A player's games still open: this week's, minus any the Road Trip has spent. */
+function useOpenGames(full: SeasonData, week: Parameters<typeof playerGamesInWeek>[1]) {
+  const { spent } = useContext(TripContext);
+  return (id: number) => openGames(full, week, id, spent);
+}
+
+export type SetupStep = 'roster' | 'assign' | 'games';
 /** The player's choices. The five hero slots are also the week's assignments; the rest of the roster are reserves. */
 export interface SetupState {
   season: string;
@@ -69,27 +80,6 @@ export interface SetupState {
   encounter: string;
   gamePicks: Partial<Record<HeroClass, string>>;
 }
-export const emptySetup = (season = CURRENT_SEASON, weekIndex = startWeek(season)): SetupState => ({
-  season,
-  weekIndex,
-  slots: {},
-  reserves: [],
-  encounter: DEFAULT_ENCOUNTER,
-  gamePicks: {},
-});
-/**
- * A saved setup, made current: saves from before seasons were added are 2025-26 runs, and a run
- * in a season the page no longer bundles (or a week it doesn't have) starts over in the newest season.
- */
-export function restoreSetup(saved: Partial<SetupState> | undefined): SetupState {
-  if (!saved || saved.weekIndex === undefined) return emptySetup();
-  const season = saved.season ?? SAMPLE_SEASON;
-  if (!SEASONS.some((s) => s.season === season)) return emptySetup();
-  if (!seasonData(season).weeks.some((w) => w.index === saved.weekIndex && w.gameIds.length > 0)) return emptySetup();
-  const encounter = saved.encounter && isEncounter(saved.encounter) ? saved.encounter : DEFAULT_ENCOUNTER;
-  return { ...emptySetup(season, saved.weekIndex), ...saved, season, encounter };
-}
-
 const RESERVES = rules.salary.rosterSize - rules.salary.heroSlots;
 const CAP = rules.salary.cap;
 const tierLabel = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -124,6 +114,27 @@ export function liveNote(season: string): string | null {
   if (!s?.live || !s.throughDate) return null;
   return `Live season: real games through ${shortDate(s.throughDate)}. A new week arrives each Monday once it’s been played.`;
 }
+/** A week's dates: “Nov 3–Nov 9”. */
+export const weekRange = (w: { start: string; end: string }) =>
+  `${new Date(`${w.start}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${new Date(`${w.end}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+
+/** The Road Trip's season: each one starts at its first week and keeps its own trip. */
+export function SeasonPicker(props: { season: string; onSeason: (season: string) => void }) {
+  if (SEASON_INFO.length < 2) return null;
+  return (
+    <label className="row small">
+      <span className="eyebrow">Season</span>
+      <select className="input" value={props.season} onChange={(e) => props.onSeason(e.target.value)} aria-label="Season">
+        {SEASON_INFO.map((s) => (
+          <option key={s.season} value={s.season}>
+            {seasonLabel(s.season)}
+            {s.live ? ` · live, ${s.weeks} ${s.weeks === 1 ? 'week' : 'weeks'} so far` : ` · full season, ${s.weeks} weeks`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 function Footer(props: { back?: { label: string; onClick: () => void }; status: ReactNode; next: { label: string; onClick: () => void; disabled?: boolean } }) {
   return (
@@ -147,7 +158,6 @@ function Footer(props: { back?: { label: string; onClick: () => void }; status: 
 
 const STEPS: [SetupStep, string][] = [
   ['roster', 'Roster'],
-  ['encounter', 'Encounter'],
   ['assign', 'Heroes'],
   ['games', 'Games'],
 ];
@@ -156,7 +166,7 @@ const STEPS: [SetupStep, string][] = [
 function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
   const at = STEPS.findIndex(([s]) => s === props.step);
   return (
-    <nav className="setupsteps" aria-label={`Step ${at + 1} of 4`}>
+    <nav className="setupsteps" aria-label={`Step ${at + 1} of ${STEPS.length}`}>
       {STEPS.map(([s, label], i) => (
         <button
           key={s}
@@ -174,25 +184,25 @@ function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
   );
 }
 
-/** Every hero has a player, and every one of them plays this week: the Heroes screen has nothing to add. */
-export function skipsAssign(state: SetupState): boolean {
+/** Every hero has a player with a game left to play this week: the Heroes screen has nothing to add. */
+export function skipsAssign(state: SetupState, spent?: ReadonlySet<string>): boolean {
   // The same rule the simulators' rosters follow (autoSetup in ./auto).
-  return everyHeroPlays(seasonData(state.season), state.weekIndex, state.slots);
+  return everyHeroPlays(seasonData(state.season), state.weekIndex, state.slots, spent);
 }
 
 /** Fills in a Smart pick for every hero who plays but has no game picked, so Pick games opens ready. Picks already made stay. */
-export function withSmartPicks(state: SetupState): SetupState {
+export function withSmartPicks(state: SetupState, spent?: ReadonlySet<string>): SetupState {
   const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex);
   if (!week) return state;
   const missing = SETUP_CLASSES.filter((c) => {
     const id = state.slots[c];
     if (id === undefined) return false;
-    const games = playerGamesInWeek(full, week, id);
+    const games = openGames(full, week, id, spent);
     return games.length > 0 && !games.includes(state.gamePicks[c] ?? '');
   });
   if (!missing.length) return state;
-  const smart = smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter);
+  const smart = smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter, spent);
   const gamePicks = { ...state.gamePicks };
   for (const c of missing) if (smart[c]) gamePicks[c] = smart[c];
   return { ...state, gamePicks };
@@ -293,9 +303,11 @@ export function RosterScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
+  const trip = useContext(TripContext);
   const full = seasonData(state.season);
   const data = formView(full, state.weekIndex);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
+  const gamesIn = useOpenGames(full, week);
   const [query, setQuery] = useState('');
   const [team, setTeam] = useState('');
   const [sort, setSort] = useState<Sort>('salary');
@@ -309,8 +321,8 @@ export function RosterScreen(props: {
   /** The first screen of an empty roster: choose how to draft. 'auto' shows the four styles; 'self' opens the builder. */
   const [start, setStart] = useState<'choose' | 'auto' | 'self'>('choose');
   const players = useMemo(
-    () => eligiblePlayers(data).map((p) => ({ p, salary: computeSalary(p.avg), games: playerGamesInWeek(full, week, p.id).length })),
-    [data, full, week],
+    () => eligiblePlayers(data).map((p) => ({ p, salary: computeSalary(p.avg), games: gamesIn(p.id).length })),
+    [data, full, week, trip.spent],
   );
   const byId = useMemo(() => new Map(players.map((x) => [x.p.id, x])), [players]);
   const teams = useMemo(() => [...new Set(players.map((x) => x.p.team))].sort((a, b) => teamName(a).localeCompare(teamName(b))), [players]);
@@ -318,9 +330,14 @@ export function RosterScreen(props: {
   const salaryOf = (id: number | undefined) =>
     id === undefined ? 0 : (byId.get(id)?.salary.salary ?? (data.players[id] ? computeSalary(data.players[id].avg).salary : 0));
   const cost = ros.reduce((s, id) => s + salaryOf(id), 0);
+  // Prices follow a player's form, so a saved roster can drift over the cap: what it costs now is then its cap.
+  const cap = Math.max(
+    CAP,
+    (trip.saved ?? []).reduce((s, id) => s + salaryOf(id), 0),
+  );
   const pickClass = picking && picking !== 'reserve' ? picking : undefined;
   // Room for the next signing. Replacing a hero frees their salary only when reserves are full (otherwise they move there).
-  const room = CAP - cost + (pickClass && state.slots[pickClass] !== undefined && state.reserves.length >= RESERVES ? salaryOf(state.slots[pickClass]) : 0);
+  const room = cap - cost + (pickClass && state.slots[pickClass] !== undefined && state.reserves.length >= RESERVES ? salaryOf(state.slots[pickClass]) : 0);
   const q = query.trim().toLowerCase();
   const matches = players
     .filter((x) => !ros.includes(x.p.id))
@@ -383,13 +400,15 @@ export function RosterScreen(props: {
   };
 
   const empty = SETUP_CLASSES.filter((c) => state.slots[c] === undefined);
-  const overCap = cost > CAP;
+  const overCap = cost > cap;
   const ready = empty.length === 0 && state.reserves.length >= RESERVES && !overCap;
   const status = overCap
-    ? `${cost - CAP} gold over the cap`
+    ? `${cost - cap} gold over the cap`
     : ready
-      ? `✓ Roster set · ${CAP - cost} gold left`
-      : `Heroes ${SETUP_CLASSES.length - empty.length}/${SETUP_CLASSES.length} · Reserves ${state.reserves.length}/${RESERVES} · ${CAP - cost} gold left`;
+      ? `✓ Roster set · ${cap - cost} gold left`
+      : `Heroes ${SETUP_CLASSES.length - empty.length}/${SETUP_CLASSES.length} · Reserves ${state.reserves.length}/${RESERVES} · ${cap - cost} gold left`;
+
+  const next = trip.node ? (skipsAssign(state, trip.spent) ? 'Pick games' : 'Heroes') : trip.saved ? 'Save roster' : `Week ${trip.week}`;
 
   const who = (id: number, c?: HeroClass) => {
     const x = byId.get(id);
@@ -408,29 +427,6 @@ export function RosterScreen(props: {
   };
 
   if (ros.length === 0 && start !== 'self') {
-    const settings = (
-      <>
-        {SEASON_INFO.length > 1 && (
-          <label className="row small">
-            <span className="eyebrow">Season</span>
-            <select
-              className="input"
-              value={state.season}
-              onChange={(e) => props.onChange({ ...emptySetup(e.target.value), encounter: state.encounter })}
-              aria-label="Season"
-            >
-              {SEASON_INFO.map((x) => (
-                <option key={x.season} value={x.season}>
-                  {seasonLabel(x.season)}
-                  {x.live ? ' · live' : ' · replay'}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
-      </>
-    );
     return (
       <div className="wrap setup">
         <Steps step="roster" onGo={props.onGo} />
@@ -471,7 +467,8 @@ export function RosterScreen(props: {
             </button>
           </div>
         )}
-        {settings}
+        <SeasonPicker season={state.season} onSeason={trip.onSeason} />
+        {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
         <Footer
           back={{ label: 'Title', onClick: props.onBack }}
           status={
@@ -479,7 +476,7 @@ export function RosterScreen(props: {
               Heroes 0/{SETUP_CLASSES.length} · Reserves 0/{RESERVES}
             </span>
           }
-          next={{ label: 'Encounter', onClick: props.onNext, disabled: true }}
+          next={{ label: `Week ${trip.week}`, onClick: props.onNext, disabled: true }}
         />
       </div>
     );
@@ -487,7 +484,7 @@ export function RosterScreen(props: {
 
   return (
     <div className="wrap setup">
-      <Steps step="roster" onGo={props.onGo} />
+      {(trip.node || !trip.saved) && <Steps step="roster" onGo={props.onGo} />}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Build your roster</h1>
         {ros.length > 0 && (
@@ -521,36 +518,23 @@ export function RosterScreen(props: {
           player has no game.
         </p>
       </details>
-      {SEASON_INFO.length > 1 && (
-        <label className="row small">
-          <span className="eyebrow">Season</span>
-          <select
-            className="input"
-            value={state.season}
-            onChange={(e) => props.onChange({ ...emptySetup(e.target.value), encounter: state.encounter })}
-            aria-label="Season"
-          >
-            {SEASON_INFO.map((s) => (
-              <option key={s.season} value={s.season}>
-                {seasonLabel(s.season)}
-                {s.live ? ' · live' : ' · replay'}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
-      {ros.length > 0 && SEASON_INFO.length > 1 && <p className="small muted">Changing the season clears your roster.</p>}
+      {!trip.saved && <SeasonPicker season={state.season} onSeason={trip.onSeason} />}
+      {!trip.saved && liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
+      <p className="small muted">
+        Week {trip.week} · {weekRange(week)}.{' '}
+        {trip.saved ? 'Swaps are free between games. A game a player has already used this Week can’t power a hero again.' : 'You can swap players any Week.'}
+      </p>
+      {cap > CAP && <p className="small muted">Your players’ prices have gone up. You can keep them: this roster’s cap is {cap} gold until you spend less.</p>}
 
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="eyebrow">Salary cap</span>
           <span className={`small num ${overCap ? 'err' : ''}`}>
-            {cost} / {CAP} gold
+            {cost} / {cap} gold
           </span>
         </div>
         <span className="capbar" aria-hidden="true">
-          <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / CAP) * 100)}%` }} />
+          <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} />
         </span>
         <span className="eyebrow">Heroes</span>
         {SETUP_CLASSES.map((c) => {
@@ -730,86 +714,9 @@ export function RosterScreen(props: {
         )}
       </div>
       <Footer
-        back={{ label: 'Title', onClick: props.onBack }}
+        back={{ label: trip.saved ? 'Road Trip' : 'Title', onClick: props.onBack }}
         status={<span className={overCap ? 'err' : ready ? 'ok' : undefined}>{status}</span>}
-        next={{ label: 'Encounter', onClick: props.onNext, disabled: !ready }}
-      />
-    </div>
-  );
-}
-
-// ---------- Choose your encounter ----------
-
-const HORDE_FOES: EnemyKind[] = ['ogre', 'shaman', 'cutthroat', 'hexer', 'sharpshooter'];
-/** The encounters the play-calling game can play so far (each one's card is its ui.tsx's `pick`). */
-const PLAYABLE: string[] = ENCOUNTERS;
-
-export function EncounterScreen(props: {
-  state: SetupState;
-  difficulty: Difficulty;
-  onChange: (s: SetupState) => void;
-  onNext: () => void;
-  onBack: () => void;
-  onGo: (s: SetupStep) => void;
-}) {
-  const { state } = props;
-  const skip = skipsAssign(state);
-  return (
-    <div className="wrap setup">
-      <Steps step="encounter" onGo={props.onGo} />
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Choose your encounter</h1>
-        <span className="tier">{props.difficulty === 'hard' ? 'Hard' : 'Normal'}</span>
-      </div>
-      <p className="small muted">Where the party plays this week. Your players’ opponents decide how strong each Champion is and how big the horde is.</p>
-      {ENCOUNTERS.map((e) => {
-        const id: string = e;
-        const chosen = state.encounter === id;
-        const pick = encounterUI(e)!.pick;
-        return (
-          <div
-            key={id}
-            role="radio"
-            tabIndex={0}
-            aria-checked={chosen}
-            className={`panel enccard ${chosen ? 'on' : ''}`}
-            onClick={() => props.onChange({ ...state, encounter: id })}
-            onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), props.onChange({ ...state, encounter: id }))}
-          >
-            <span className="row" style={{ justifyContent: 'space-between' }}>
-              <h3>{encounterWords(e).name}</h3>
-              {chosen && <span className="chip ball">Chosen</span>}
-            </span>
-            <span className="small muted">{pick.blurb}</span>
-            <span className="small">{pick.boss()}</span>
-            <details className="more" onClick={(ev) => ev.stopPropagation()}>
-              <summary>Foes and rules</summary>
-              <div className="stack" style={{ gap: 6 }}>
-                <span className="small">
-                  {HORDE_FOES.map((k) => (
-                    <span key={k} className="foe">
-                      {enemyInfo(k, e).icon} {short(enemyInfo(k, e).name)}
-                    </span>
-                  ))}
-                </span>
-                <span className="small muted">{pick.rules()}</span>
-              </div>
-            </details>
-          </div>
-        );
-      })}
-      <Footer
-        back={{ label: 'Roster', onClick: props.onBack }}
-        status={`${encounterWords(isEncounter(state.encounter) ? state.encounter : DEFAULT_ENCOUNTER).name}${skip ? ' · heroes set from your roster ✓' : ''}`}
-        next={{
-          label: skip ? 'Pick games' : 'Heroes',
-          disabled: !PLAYABLE.includes(state.encounter),
-          onClick: () => {
-            if (!skip) return props.onNext();
-            props.onChange(withSmartPicks(state));
-            props.onGo('games');
-          },
-        }}
+        next={{ label: next, onClick: props.onNext, disabled: !ready }}
       />
     </div>
   );
@@ -828,7 +735,9 @@ export function AssignScreen(props: {
   const full = seasonData(state.season);
   const data = formView(full, state.weekIndex);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
-  const games = (id: number) => playerGamesInWeek(full, week, id).length;
+  const { spent } = useContext(TripContext);
+  const gamesIn = useOpenGames(full, week);
+  const games = (id: number) => gamesIn(id).length;
   const ros = roster(state);
 
   const assign = (c: HeroClass, id: number | undefined) => {
@@ -854,7 +763,7 @@ export function AssignScreen(props: {
     props.onChange({ ...state, slots, reserves, gamePicks });
   };
   const suggest = () => {
-    const next = suggestHeroes(data, full, state.weekIndex, ros);
+    const next = suggestHeroes(data, full, state.weekIndex, ros, undefined, spent);
     const placed = new Set(Object.values(next));
     props.onChange({ ...state, slots: next, reserves: ros.filter((id) => !placed.has(id)), gamePicks: {} });
   };
@@ -932,13 +841,13 @@ export function AssignScreen(props: {
         )}
       </div>
       <Footer
-        back={{ label: 'Encounter', onClick: props.onBack }}
+        back={{ label: 'Roster', onClick: props.onBack }}
         status={complete ? `${playing} of 5 heroes play this week` : 'Assign all five heroes'}
         next={{
           label: 'Pick games',
           disabled: !complete || playing === 0,
           onClick: () => {
-            props.onChange(withSmartPicks(state));
+            props.onChange(withSmartPicks(state, spent));
             props.onNext();
           },
         }}
@@ -957,19 +866,22 @@ export function GamesScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
+  const { spent } = useContext(TripContext);
   const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
   const heroes = SETUP_CLASSES.filter((c) => state.slots[c] !== undefined);
-  const gamesOf = (c: HeroClass) => playerGamesInWeek(full, week, state.slots[c]!);
+  const gamesOf = (c: HeroClass) => openGames(full, week, state.slots[c]!, spent);
+  /** This Week's games the Road Trip has already spent on this hero's player. */
+  const usedOf = (c: HeroClass) => playerGamesInWeek(full, week, state.slots[c]!).filter((g) => spent.has(`${state.slots[c]}:${g}`));
   const playing = heroes.filter((c) => gamesOf(c).length > 0);
   const allPicked = playing.every((c) => state.gamePicks[c]);
   const pick = (c: HeroClass, gid: string) => props.onChange({ ...state, gamePicks: { ...state.gamePicks, [c]: gid } });
   const [open, setOpen] = useState<Partial<Record<HeroClass, boolean>>>({});
   const smartKey = `${state.weekIndex}|${state.encounter}|${JSON.stringify(state.slots)}`;
   // smartKey covers what Smart pick reads (the week, encounter and heroes).
-  const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter), [smartKey, full]);
+  const smart = useMemo(() => smartPicks(full, state.weekIndex, state.slots, undefined, state.encounter, spent), [smartKey, full, spent]);
   const isSmart = playing.length > 0 && playing.every((c) => state.gamePicks[c] === smart[c]);
-  const why = useMemo(() => smartWhy(full, state.weekIndex, state.slots, smart, state.encounter), [smart, full]);
+  const why = useMemo(() => smartWhy(full, state.weekIndex, state.slots, smart, state.encounter, undefined, spent), [smart, full, spent]);
   // The Champion a single game brings: its opponent, mirrored into the horde.
   const mirror = useMemo(() => {
     const cache = new Map<string, HordeChampion | undefined>();
@@ -1030,7 +942,7 @@ export function GamesScreen(props: {
         </button>
         <button
           className="btn small quiet"
-          onClick={() => props.onChange({ ...state, gamePicks: { ...state.gamePicks, ...mostTouches(full, state.weekIndex, state.slots) } })}
+          onClick={() => props.onChange({ ...state, gamePicks: { ...state.gamePicks, ...mostTouches(full, state.weekIndex, state.slots, spent) } })}
         >
           Most touches for each
         </button>
@@ -1061,7 +973,14 @@ export function GamesScreen(props: {
               )}
             </span>
             {gids.length > 0 && <span className="small muted">Offense is rated on {OFFENSE_STAT[c as Cls]}.</span>}
-            {gids.length === 0 && <span className="small err">No game this week: the {info.name} sits out the whole game.</span>}
+            {gids.length === 0 && (
+              <span className="small err">{`No game left this Week: the ${info.name} sits out the whole game. Swap in a reserve on Heroes.`}</span>
+            )}
+            {usedOf(c).map((gid) => (
+              <span key={gid} className="gamecard used small muted" aria-disabled="true" style={{ opacity: 0.55 }}>
+                ✓ Used this Week · {shortDate(full.games[gid].date)} · <span className="num">{resultText(full, gid, state.slots[c]!)}</span>
+              </span>
+            ))}
             {gids.map((gid) => {
               const h = heroFromGame(full, c, pid, gid);
               const m = mirror(c, pid, gid);

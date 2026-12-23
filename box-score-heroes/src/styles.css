@@ -2320,21 +2320,6 @@ input.input {
   color: #fff;
   border-color: var(--ball);
 }
-/* Encounters */
-.enccard {
-  text-align: left;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.enccard.on {
-  border-color: var(--ball);
-  box-shadow: 0 0 0 2px var(--ball-soft);
-}
-.enccard:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
 .foe {
   display: inline-block;
   margin-right: 10px;
