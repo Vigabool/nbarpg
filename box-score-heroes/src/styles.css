@@ -3937,3 +3937,15 @@ details.more[open] summary {
   font-size: 0.78rem;
   letter-spacing: -0.02em;
 }
+.herobtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.heroicon {
+  font-size: 1.1rem;
+}

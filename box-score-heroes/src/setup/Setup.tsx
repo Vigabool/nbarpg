@@ -16,7 +16,20 @@ import { playerGamesInWeek } from '../../../src/engine/week';
 import { playerLine } from '../../../src/engine/horde';
 import { teamName } from '../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../src/rules';
-import { CLASS_INFO, DEFAULT_ENCOUNTER, short, ENCOUNTERS, encounterWords, enemyInfo, isEncounter, type Cls, type Encounter, type EnemyKind } from '../content';
+import classRules from '../../../src/rules/classes.json';
+import {
+  CLASS_INFO,
+  DEFAULT_ENCOUNTER,
+  MOVES,
+  short,
+  ENCOUNTERS,
+  encounterWords,
+  enemyInfo,
+  isEncounter,
+  type Cls,
+  type Encounter,
+  type EnemyKind,
+} from '../content';
 import { encounterUI } from '../encounters/ui';
 import type { Difficulty } from '../engine';
 import { weekHorde, type HordeChampion } from './horde';
@@ -190,6 +203,80 @@ export function withSmartPicks(state: SetupState): SetupState {
 }
 
 // ---------- Build your roster ----------
+
+// ---------- Hero classes (the start screen's class buttons) ----------
+
+const MOVE_KIND: Record<string, string> = { enabler: 'Enabler', finisher: 'Finisher', signature: 'Signature', legendary: 'Legendary' };
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** The box-score tweaks on a class's rating, in words (from the rules file, so the words follow the numbers). */
+function modifierWords(c: Cls): string[] {
+  const rules = classRules as Record<string, { modifiers: Record<string, string | number>[] }>;
+  return rules[c].modifiers.map((m) =>
+    m.type === 'percentage'
+      ? `${m.label}: +${m.bonus} at ${pct(Number(m.bonusAtOrAbove))} or better, ${m.penalty} under ${pct(Number(m.penaltyBelow))} (needs ${m.minAttempts}+ attempts).`
+      : `${m.label}: ${m.amount} for each one.`,
+  );
+}
+
+/** Five hero buttons; tapping one shows what the class does and which box-score stats power it. */
+function ClassGuide() {
+  const [open, setOpen] = useState<Cls | null>(null);
+  const c = open;
+  const info = c ? CLASS_INFO[c] : null;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <span className="eyebrow">The five heroes</span>
+      <div className="classchips" role="group" aria-label="Hero classes">
+        {SETUP_CLASSES.map((k) => (
+          <button
+            key={k}
+            className={`classchip herobtn ${open === k ? 'elite' : 'good'}`}
+            aria-pressed={open === k}
+            onClick={() => setOpen(open === k ? null : (k as Cls))}
+          >
+            <span className="heroicon">{CLASS_INFO[k as Cls].icon}</span>
+            {CLASS_INFO[k as Cls].name}
+          </button>
+        ))}
+      </div>
+      {c && info ? (
+        <div className="panel">
+          <h3>
+            {info.icon} {info.name}{' '}
+            <span className="small muted">
+              · {info.role} · {info.hp} HP
+            </span>
+          </h3>
+          <span className="small">
+            <strong>Powered by {OFFENSE_STAT[c]}.</strong> A player’s {(classRules as Record<string, { ratingLabel: string }>)[c].ratingLabel} in their game
+            this week sets this hero’s Offense tier.
+          </span>
+          {modifierWords(c).map((t) => (
+            <span key={t} className="small muted">
+              {t}
+            </span>
+          ))}
+          <span className="small muted">
+            Every hero: <strong>touches</strong> come from how much the player had the ball (shots, free throws, assists, turnovers), and{' '}
+            <strong>defense</strong> from steals, blocks and defensive rebounds.
+          </span>
+          <span className="eyebrow">Moves</span>
+          {MOVES.filter((m) => m.cls === c).map((m) => (
+            <span key={m.id} className="small">
+              <strong>{m.name}</strong>{' '}
+              <span className="muted">
+                · {MOVE_KIND[m.kind]} · {m.action}
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <span className="small muted">Tap a hero to see what powers them.</span>
+      )}
+    </div>
+  );
+}
 
 type Sort = 'salary' | 'salary-asc' | 'name';
 /** What the list is signing for: a hero slot, a reserve, or nothing (browsing). */
@@ -375,16 +462,19 @@ export function RosterScreen(props: {
         </p>
         {settings}
         {start === 'choose' ? (
-          <div className="draftgrid">
-            <button className="draftpick" onClick={() => setStart('auto')}>
-              <strong>⚡ Auto-draft</strong>
-              <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
-            </button>
-            <button className="draftpick" onClick={() => setStart('self')}>
-              <strong>✍️ Self-draft</strong>
-              <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
-            </button>
-          </div>
+          <>
+            <div className="draftgrid">
+              <button className="draftpick" onClick={() => setStart('auto')}>
+                <strong>⚡ Auto-draft</strong>
+                <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
+              </button>
+              <button className="draftpick" onClick={() => setStart('self')}>
+                <strong>✍️ Self-draft</strong>
+                <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
+              </button>
+            </div>
+            <ClassGuide />
+          </>
         ) : (
           <div className="panel">
             <h3>Choose a style</h3>
