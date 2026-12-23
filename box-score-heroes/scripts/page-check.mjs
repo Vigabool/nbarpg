@@ -107,8 +107,7 @@ async function playPractice(browser, file, errors) {
   await page.addInitScript(INIT);
   page.on('pageerror', (e) => errors.push(`practice: ${e.message}`));
   await page.goto(`file://${file}`);
-  await page.waitForSelector('.enc-tile');
-  await page.locator('button:has-text("Play your first game")').first().click();
+  await page.locator('.mode.firstgame button').click();
   const shots = [];
   const shot = async (label) => shots.push({ label, text: await textOf(page) });
   /** Rings already tapped for each tip, so a tip with two rings (aim at both) gets each once. */
@@ -199,7 +198,7 @@ async function playPage(file) {
       await page.addInitScript(INIT);
       page.on('pageerror', (e) => errors.push(`${id}/${mode}: ${e.message}`));
       await page.goto(`file://${file}`);
-      await page.waitForSelector('.enc-tile');
+      await page.waitForSelector('.mode-quick');
       const shots = [];
       const shot = async (label, selector) => shots.push({ label, text: await textOf(page, selector) });
       const click = async (selector) => {
@@ -207,6 +206,7 @@ async function playPage(file) {
         await page.waitForTimeout(80);
       };
       if (id === ENCOUNTERS[0][0] && mode === 'simple') await shot('title');
+      await click('.mode-quick button');
       await click(`.enc-tile:has-text("${name}")`);
       await click(`button:text-is("Play ${name}")`);
       await shot('plan');

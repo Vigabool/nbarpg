@@ -2,7 +2,8 @@ import { DEFAULT_ENCOUNTER, DEFAULT_PLAYBOOK, MOVE, TEMPLATES, isEncounter, sugg
 import { DEFAULT_TUNING, type Difficulty, type Tuning } from './engine';
 import { type SetupState } from './setup/Setup';
 
-// What the game keeps between visits (localStorage): settings, the playbook, the setup flow's choices, the coach's progress.
+// What the game keeps between visits (localStorage): settings, the playbook, the coach's progress. The Road Trip has
+// its own save (roadTrip/trip.ts).
 
 export interface Saved {
   /** The save's shape (SAVE_VERSION when it was written); none is version 0, from before saves had one. */
@@ -20,7 +21,7 @@ export interface Saved {
   planTucked?: boolean;
   /** Which defaults the saved tuning was made with; older tuning is dropped so new defaults apply. */
   tuningVersion?: number;
-  /** The setup flow's choices: roster, encounter, heroes and games. */
+  /** The roster and picks from before the Road Trip kept its own save (Dec 23, 2026), which takes the roster over. */
   setup?: Partial<SetupState>;
   /** The encounter the sample week is played as. */
   sampleEncounter?: string;
@@ -112,8 +113,8 @@ export function bookFor(books: Record<string, string[]>, encounter: string, libr
 }
 
 /**
- * What a visit starts with, from what was saved (everything but the setup flow's choices, which `restoreSetup` checks
- * against the bundled seasons). Old or stale parts fall back to the defaults: tuning from an older TUNING_VERSION (or any
+ * What a visit starts with, from what was saved (everything but the old setup, which the Road Trip's
+ * `adoptSetup` reads). Old or stale parts fall back to the defaults: tuning from an older TUNING_VERSION (or any
  * on the friends' site), custom plays whose moves are gone, a playbook that isn't four plays that still exist, an
  * encounter that no longer exists. `load` has already brought the save up to SAVE_VERSION.
  */

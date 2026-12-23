@@ -14,7 +14,7 @@ import type { HeroClass } from '../../../src/rules';
 import type { WeekData } from '../week';
 import { SETUP_CLASSES, buildWeek, touchesOf } from './buildWeek';
 import { DEFAULT_ENCOUNTER } from '../content';
-import { smartPicks, type PickWeights } from './picks';
+import { openGames, smartPicks, type PickWeights } from './picks';
 
 export const DRAFT_MODE_IDS: DraftMode[] = ['balance', 'offense', 'defense', 'flexibility'];
 
@@ -48,16 +48,24 @@ export function gameDraft(data: SeasonData, week: Week | undefined, mode: DraftM
  * A player's value in a hero slot on the draft's own scale: the class fit (FIT_POINTS: an Elite fit is 6), touches, and
  * games this week beyond the first. Suggest heroes uses it, so it places a roster the way the draft would.
  */
-export function slotValue(full: SeasonData, week: Week, cls: HeroClass, id: number, data: SeasonData, w: DraftWeights = DRAFT_WEIGHTS): number {
+export function slotValue(
+  full: SeasonData,
+  week: Week,
+  cls: HeroClass,
+  id: number,
+  data: SeasonData,
+  w: DraftWeights = DRAFT_WEIGHTS,
+  spent?: ReadonlySet<string>,
+): number {
   const p = data.players[id];
   if (!p) return -50;
-  const games = playerGamesInWeek(full, week, id).length;
+  const games = openGames(full, week, id, spent).length;
   return FIT_POINTS[tierIndex(seasonTier(cls, p.avg))] + w.touch * touchesOf(p.avg) + (w.games ?? 0) * Math.max(0, games - 1) + (games > 0 ? 100 : 0);
 }
 
 /**
  * Suggested heroes: the assignment of rostered players to the five heroes with the highest total `slotValue`. Players
- * with a game this week come first. `data` should be the week's form view (ratings as of that week).
+ * with a game this week come first (one the Road Trip has `spent` doesn't count). `data` should be the week's form view (ratings as of that week).
  */
 export function suggestHeroes(
   data: SeasonData,
@@ -65,10 +73,11 @@ export function suggestHeroes(
   weekIndex: number,
   roster: number[],
   w: DraftWeights = DRAFT_WEIGHTS,
+  spent?: ReadonlySet<string>,
 ): Partial<Record<HeroClass, number>> {
   const week = full.weeks.find((x) => x.index === weekIndex)!;
   const value = new Map<string, number>();
-  for (const id of roster) for (const c of SETUP_CLASSES) value.set(`${c}:${id}`, slotValue(full, week, c, id, data, w));
+  for (const id of roster) for (const c of SETUP_CLASSES) value.set(`${c}:${id}`, slotValue(full, week, c, id, data, w, spent));
   let best: { v: number; a: Slots } = { v: -Infinity, a: {} };
   const walk = (i: number, used: Set<number>, a: Slots, v: number) => {
     if (i === SETUP_CLASSES.length || used.size === roster.length) {
@@ -90,12 +99,12 @@ export function suggestHeroes(
 }
 
 /** Every hero has a player with a game this week. The setup then skips the Heroes step and keeps the slots as signed. */
-export function everyHeroPlays(full: SeasonData, weekIndex: number, slots: Slots): boolean {
+export function everyHeroPlays(full: SeasonData, weekIndex: number, slots: Slots, spent?: ReadonlySet<string>): boolean {
   const week = full.weeks.find((w) => w.index === weekIndex);
   if (!week) return false;
   return SETUP_CLASSES.every((c) => {
     const id = slots[c];
-    return id !== undefined && playerGamesInWeek(full, week, id).length > 0;
+    return id !== undefined && openGames(full, week, id, spent).length > 0;
   });
 }
 

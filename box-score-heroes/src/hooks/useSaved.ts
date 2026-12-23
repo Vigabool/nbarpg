@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TEMPLATES, type Play } from '../content';
 import { type Difficulty, type Tuning } from '../engine';
-import { restoreSetup, type SetupState } from '../setup/Setup';
 import { SIMPLE_GAMES, TUNING_VERSION, bookFor as bookFrom, load, restore, store } from '../save';
 
 // The settings and progress the game keeps between visits, as state: read once from storage, written back on every change.
@@ -21,7 +20,6 @@ export function useSaved() {
   const [callsClosed, setCallsClosed] = useState(init.callsClosed);
   const [planTucked, setPlanTucked] = useState(init.planTucked);
   const [sampleEncounter, setSampleEncounter] = useState<string>(init.sampleEncounter);
-  const [setup, setSetup] = useState<SetupState>(() => restoreSetup(saved.setup));
   const [played, setPlayed] = useState<number>(init.played);
   const [coachDone, setCoachDone] = useState(init.coachDone);
   /** First-sight cards the player has closed, and whether they turned them all off. */
@@ -45,7 +43,8 @@ export function useSaved() {
       tuningVersion: TUNING_VERSION,
       callsClosed,
       planTucked,
-      setup,
+      // The roster from before the Road Trip kept its own (useRoadTrip takes it over); kept as it was.
+      setup: saved.setup,
       sampleEncounter,
       played,
       coachDone,
@@ -54,24 +53,7 @@ export function useSaved() {
       simple: simpleSet,
       detailed,
     });
-  }, [
-    saved,
-    custom,
-    active,
-    books,
-    difficulty,
-    tuning,
-    callsClosed,
-    planTucked,
-    setup,
-    sampleEncounter,
-    played,
-    coachDone,
-    seen,
-    seenOff,
-    simpleSet,
-    detailed,
-  ]);
+  }, [saved, custom, active, books, difficulty, tuning, callsClosed, planTucked, sampleEncounter, played, coachDone, seen, seenOff, simpleSet, detailed]);
 
   return {
     difficulty,
@@ -93,8 +75,7 @@ export function useSaved() {
     setPlanTucked,
     sampleEncounter,
     setSampleEncounter,
-    setup,
-    setSetup,
+    oldSetup: saved.setup,
     played,
     setPlayed,
     coachDone,

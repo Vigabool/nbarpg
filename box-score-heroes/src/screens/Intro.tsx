@@ -9,6 +9,8 @@ import { Disclaimer, lastName } from './shared';
 
 export function Intro(props: {
   onRoadTrip: () => void;
+  /** The Week the Road Trip is on, once its roster is set. */
+  tripWeek?: number;
   onQuick: () => void;
   onGuide: () => void;
   /** No game played yet: the First Game card is the one to press. */
@@ -85,7 +87,7 @@ export function Intro(props: {
           Build your team from real NBA players, then play encounters based on real league results. Each week’s games bring a new horde to face.
         </p>
         <button className="btn big" onClick={props.onRoadTrip}>
-          Begin
+          {props.tripWeek ? `Continue · Week ${props.tripWeek}` : 'Begin'}
         </button>
       </section>
 
