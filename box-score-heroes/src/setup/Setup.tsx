@@ -226,7 +226,6 @@ function ClassGuide() {
   const info = c ? CLASS_INFO[c] : null;
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <span className="eyebrow">The five heroes</span>
       <div className="classchips" role="group" aria-label="Hero classes">
         {SETUP_CLASSES.map((k) => (
           <button
@@ -457,24 +456,21 @@ export function RosterScreen(props: {
       <div className="wrap setup">
         <Steps step="roster" onGo={props.onGo} />
         <h1>Build your roster</h1>
-        <p className="small muted">
-          Fill {SETUP_CLASSES.length} hero slots and {RESERVES} reserves under the {CAP}-gold cap.
-        </p>
-        {settings}
+        <p>Your team is made up of five heroes. Each plays a position based on a traditional RPG class.</p>
+        <ClassGuide />
+        <p>Each hero will be powered by the performance of a real player you choose using your salary cap.</p>
+        <p>You can choose to auto-draft players or choose for yourself.</p>
         {start === 'choose' ? (
-          <>
-            <div className="draftgrid">
-              <button className="draftpick" onClick={() => setStart('auto')}>
-                <strong>⚡ Auto-draft</strong>
-                <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
-              </button>
-              <button className="draftpick" onClick={() => setStart('self')}>
-                <strong>✍️ Self-draft</strong>
-                <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
-              </button>
-            </div>
-            <ClassGuide />
-          </>
+          <div className="draftgrid">
+            <button className="draftpick" onClick={() => setStart('auto')}>
+              <strong>⚡ Auto-draft</strong>
+              <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
+            </button>
+            <button className="draftpick" onClick={() => setStart('self')}>
+              <strong>✍️ Self-draft</strong>
+              <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
+            </button>
+          </div>
         ) : (
           <div className="panel">
             <h3>Choose a style</h3>
@@ -496,6 +492,7 @@ export function RosterScreen(props: {
             </button>
           </div>
         )}
+        {settings}
         <Footer
           back={{ label: 'Title', onClick: props.onBack }}
           status={
