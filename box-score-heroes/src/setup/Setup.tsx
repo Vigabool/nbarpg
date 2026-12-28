@@ -17,7 +17,6 @@ import { playerGamesInWeek } from '../../../src/engine/week';
 import { playerLine } from '../../../src/engine/horde';
 import { teamName } from '../../../src/data/teams';
 import { rules, tierIndex, type HeroClass } from '../../../src/rules';
-import classRules from '../../../src/rules/classes.json';
 import { CLASS_INFO, DEFAULT_ENCOUNTER, MOVES, short, enemyInfo, isEncounter, type Cls, type Encounter } from '../content';
 import { encounterUI } from '../encounters/ui';
 import { weekHorde, type HordeChampion } from './horde';
@@ -25,6 +24,7 @@ import { Rich } from '../terms';
 import { OFFENSE_STAT, offenseSum } from '../statLink';
 import type { SeasonWeeks } from '../roadTrip/trip';
 import { minionsFrom, mostTouches, openGames, smartPicks, smartWhy, type PickReason } from './picks';
+import { ClassPower } from './ClassPower';
 import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft, suggestHeroes } from './auto';
 import { SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
@@ -213,18 +213,6 @@ export function withSmartPicks(state: SetupState, spent?: ReadonlySet<string>): 
 // ---------- Hero classes (the start screen's class buttons) ----------
 
 const MOVE_KIND: Record<string, string> = { enabler: 'Enabler', finisher: 'Finisher', signature: 'Signature', legendary: 'Legendary' };
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-
-/** The box-score tweaks on a class's rating, in words (from the rules file, so the words follow the numbers). */
-function modifierWords(c: Cls): string[] {
-  const rules = classRules as Record<string, { modifiers: Record<string, string | number>[] }>;
-  return rules[c].modifiers.map((m) =>
-    m.type === 'percentage'
-      ? `${m.label}: +${m.bonus} at ${pct(Number(m.bonusAtOrAbove))} or better, ${m.penalty} under ${pct(Number(m.penaltyBelow))} (needs ${m.minAttempts}+ attempts).`
-      : `${m.label}: ${m.amount} for each one.`,
-  );
-}
-
 /** Five hero buttons; tapping one shows what the class does and which box-score stats power it. */
 function ClassGuide() {
   const [open, setOpen] = useState<Cls | null>(null);
@@ -250,22 +238,10 @@ function ClassGuide() {
           <h3>
             {info.icon} {info.name}{' '}
             <span className="small muted">
-              · {info.role} · {info.hp} HP
+              · {info.role} · {info.hp} health points (HP)
             </span>
           </h3>
-          <span className="small">
-            <strong>Powered by {OFFENSE_STAT[c]}.</strong> A player’s {(classRules as Record<string, { ratingLabel: string }>)[c].ratingLabel} in their game
-            this week sets this hero’s Offense tier.
-          </span>
-          {modifierWords(c).map((t) => (
-            <span key={t} className="small muted">
-              {t}
-            </span>
-          ))}
-          <span className="small muted">
-            Every hero: <strong>touches</strong> come from how much the player had the ball (shots, free throws, assists, turnovers), and{' '}
-            <strong>defense</strong> from steals, blocks and defensive rebounds.
-          </span>
+          <ClassPower key={c} cls={c} />
           <span className="eyebrow">Moves</span>
           {MOVES.filter((m) => m.cls === c).map((m) => (
             <span key={m.id} className="small">
@@ -275,6 +251,10 @@ function ClassGuide() {
               </span>
             </span>
           ))}
+          <span className="small muted">
+            A Signature move needs a double-double: 10 or more in two of points, rebounds, assists, steals and blocks. A Legendary move needs a triple-double:
+            10 or more in three of them.
+          </span>
         </div>
       ) : (
         <span className="small muted">Tap a hero to see what powers them.</span>
