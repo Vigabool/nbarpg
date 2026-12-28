@@ -23,12 +23,15 @@ export const OFFENSE_STAT: Record<Cls, string> = {
 
 const ABBR: Record<string, string> = { pts: 'pts', fg3m: '3PM', ast: 'ast', stl: 'stl', ftm: 'FTM', dreb: 'dreb', oreb: 'oreb', blk: 'blk' };
 
+/** A class's Offense rating: each stat and what it's worth. */
+export const classRating = (cls: Cls) => (classes as Record<string, { rating: Record<string, number> }>)[cls].rating;
+
 /** The stats in a class's Offense rating (for highlighting them in the stat line). */
-export const offenseKeys = (cls: Cls): string[] => Object.keys((classes as Record<string, { rating: Record<string, number> }>)[cls].rating);
+export const offenseKeys = (cls: Cls): string[] => Object.keys(classRating(cls));
 
 /** "4 3PM", or "6 dreb + 2×3 oreb + 3×1 blk = 21" when the rating weighs several stats. */
 export function offenseSum(cls: Cls, l: WeekLine): string {
-  const f = (classes as Record<string, { rating: Record<string, number> }>)[cls].rating;
+  const f = classRating(cls);
   const parts = Object.entries(f).map(([k, w]) => {
     const v = (l as unknown as Record<string, number>)[k] ?? 0;
     return `${w === 1 ? '' : `${w}×`}${v} ${ABBR[k] ?? k}`;

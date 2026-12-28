@@ -3934,3 +3934,28 @@ details.more[open] summary {
 .heroicon {
   font-size: 1.1rem;
 }
+
+/* How a class is powered (the roster start screen): the stats as a box score, then the tiers they reach. */
+.powertable td:first-child,
+.powertable th:first-child {
+  white-space: normal;
+}
+.powertable th:first-child {
+  width: 48%;
+}
+.powertable thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.minibox table.tierscale th {
+  letter-spacing: 0;
+}
+.minibox table.tierscale tbody th {
+  border-top: 1px solid var(--line);
+}
+.minibox table.tierscale th:first-child {
+  text-align: left;
+}
+.minibox table.tierscale td {
+  font-size: 13px;
+}
