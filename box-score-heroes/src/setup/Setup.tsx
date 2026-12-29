@@ -543,7 +543,7 @@ export function RosterScreen(props: {
 
       {/* An empty roster has nothing to show on the Auto-draft view: just the styles. */}
       {!(mode === 'auto' && ros.length === 0) && (
-        <div className="panel" id="salary-cap">
+        <div className="panel" id="salary-cap" style={{ scrollMarginTop: 56 }}>
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="eyebrow">Salary cap</span>
             <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
