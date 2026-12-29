@@ -366,6 +366,13 @@ export function RosterScreen(props: {
       reserves: state.reserves.filter((r) => r !== id),
       gamePicks: {},
     });
+  /** Releases every hero and reserve. The draft mode and the list's filters stay as they are. */
+  const clearAll = () => {
+    setPicking(null);
+    setSigned(null);
+    setStart('self');
+    props.onChange({ ...state, slots: {}, reserves: [], gamePicks: {} });
+  };
   const startPicking = (t: Target) => {
     setPicking(t);
     setGoodOnly(true);
@@ -519,8 +526,15 @@ export function RosterScreen(props: {
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <span className="eyebrow">Salary cap</span>
-          <span className={`small num ${overCap ? 'err' : ''}`}>
-            {cost} / {cap} gold
+          <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            <span className={`small num ${overCap ? 'err' : ''}`}>
+              {cost} / {cap} gold
+            </span>
+            {ros.length > 0 && (
+              <button className="btn quiet small" onClick={clearAll}>
+                Clear all
+              </button>
+            )}
           </span>
         </div>
         <span className="capbar" aria-hidden="true">
