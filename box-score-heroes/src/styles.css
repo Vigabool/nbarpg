@@ -3973,3 +3973,18 @@ details.more[open] summary {
 .minibox table.tierscale td {
   font-size: 13px;
 }
+
+/* Build your roster: season dropdown and a Details button on one row */
+.seasonrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seasonpick {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.detailspanel p {
+  margin: 0;
+}
