@@ -123,16 +123,16 @@ export const weekRange = (w: { start: string; end: string }) =>
   `${new Date(`${w.start}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${new Date(`${w.end}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
 /** The Road Trip's season: each one starts at its first week and keeps its own trip. */
-export function SeasonPicker(props: { season: string; onSeason: (season: string) => void }) {
+export function SeasonPicker(props: { season: string; onSeason: (season: string) => void; inline?: boolean }) {
   if (SEASON_INFO.length < 2) return null;
   return (
-    <label className="row small">
+    <label className={`row small ${props.inline ? 'seasonpick' : ''}`}>
       <span className="eyebrow">Season</span>
       <select className="input" value={props.season} onChange={(e) => props.onSeason(e.target.value)} aria-label="Season">
         {SEASON_INFO.map((s) => (
           <option key={s.season} value={s.season}>
             {seasonLabel(s.season)}
-            {s.live ? ` · live, ${s.weeks} ${s.weeks === 1 ? 'week' : 'weeks'} so far` : ` · full season, ${s.weeks} weeks`}
+            {s.live ? ' · live' : ' · full season'}
           </option>
         ))}
       </select>
@@ -299,6 +299,7 @@ export function RosterScreen(props: {
   const [team, setTeam] = useState('');
   const [sort, setSort] = useState<Sort>('salary');
   const [filters, setFilters] = useState(false);
+  const [details, setDetails] = useState(false);
   const [picking, setPicking] = useState<Target | null>(null);
   const [goodOnly, setGoodOnly] = useState(true);
   const [fitsCap, setFitsCap] = useState(true);
@@ -529,22 +530,33 @@ export function RosterScreen(props: {
           </button>
         ))}
       </div>
+      <div className="seasonrow">
+        {!trip.saved ? <SeasonPicker season={state.season} onSeason={trip.onSeason} inline /> : <span />}
+        <button className="btn small" aria-expanded={details} onClick={() => setDetails(!details)}>
+          ⓘ Details {details ? '▴' : '▾'}
+        </button>
+      </div>
       <p className="small muted">
-        Sign one player for each hero and {RESERVES} reserves under the {CAP}-gold cap.
+        Week {trip.week} · {weekRange(week)} · <strong>Roster is kept all season</strong>
       </p>
-      <details className="more">
-        <summary>How signing works</summary>
-        <p className="small muted">
-          Every player has a season tier in each hero class. Tap <strong>Find</strong> on a hero to see the best fits first, then <strong>Sign</strong>. A
-          player’s game this week sets their hero’s tier, touches and defense, and brings the player they faced into the horde. Reserves cover a hero whose
-          player has no game.
-        </p>
-      </details>
-      {!trip.saved && <SeasonPicker season={state.season} onSeason={trip.onSeason} />}
-      {!trip.saved && liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
-      <p className="small muted">
-        Week {trip.week} · {weekRange(week)}. <strong>You keep this roster all season.</strong> You can change it until your first game ends.
-      </p>
+      {details && (
+        <div className="panel detailspanel">
+          <p className="small muted">
+            Sign one player for each hero and {RESERVES} reserves under the {CAP}-gold cap.
+          </p>
+          <p className="small muted">
+            Every player has a season tier in each hero class. Tap <strong>Find</strong> on a hero to see the best fits first, then <strong>Sign</strong>. A
+            player’s game this week sets their hero’s tier, touches and defense, and brings the player they faced into the horde. Reserves cover a hero whose
+            player has no game.
+          </p>
+          {liveNote(state.season) && (
+            <p className="small muted">
+              {liveNote(state.season)} {SEASON_INFO.find((x) => x.season === state.season)?.weeks} weeks so far.
+            </p>
+          )}
+          <p className="small muted">You can change your roster until your first game ends.</p>
+        </div>
+      )}
 
       {/* An empty roster has nothing to show on the Auto-draft view: just the styles. */}
       {!(mode === 'auto' && ros.length === 0) && (
