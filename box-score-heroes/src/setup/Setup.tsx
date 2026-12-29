@@ -297,7 +297,8 @@ export function RosterScreen(props: {
   const [fitsCap, setFitsCap] = useState(true);
   const [signed, setSigned] = useState<string | null>(null);
   const [shown, setShown] = useState(40);
-  const [draftMenu, setDraftMenu] = useState(false);
+  /** Which draft the roster screen is showing once a roster exists: the style picker or the player list. Switching never touches the roster. */
+  const [mode, setMode] = useState<'auto' | 'self'>('self');
   /** The first screen of an empty roster: choose how to draft. 'auto' shows the four styles; 'self' opens the builder. */
   const [start, setStart] = useState<'choose' | 'auto' | 'self'>('choose');
   const players = useMemo(
@@ -373,7 +374,7 @@ export function RosterScreen(props: {
     scrollToList();
   };
   const draft = (mode: (typeof DRAFT_MODES)[number]['id']) => {
-    setDraftMenu(false);
+    setMode('auto');
     setPicking(null);
     const d = gameDraft(data, week, mode, DRAFT_WEIGHTS, CAP);
     if (d) props.onChange({ ...state, slots: d.slots, reserves: d.reserves, gamePicks: {} });
@@ -421,7 +422,13 @@ export function RosterScreen(props: {
               <strong>⚡ Auto-draft</strong>
               <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
             </button>
-            <button className="draftpick" onClick={() => setStart('self')}>
+            <button
+              className="draftpick"
+              onClick={() => {
+                setMode('self');
+                setStart('self');
+              }}
+            >
               <strong>✍️ Self-draft</strong>
               <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
             </button>
@@ -467,25 +474,28 @@ export function RosterScreen(props: {
       {(trip.node || !trip.saved) && <Steps step="roster" onGo={props.onGo} />}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Build your roster</h1>
-        {ros.length > 0 && (
-          <div className="draftwrap">
-            <button className="btn small" aria-expanded={draftMenu} onClick={() => setDraftMenu((v) => !v)}>
-              Auto-draft ▾
-            </button>
-            {draftMenu && (
-              <div className="draftmenu" role="menu">
-                {DRAFT_MODES.map((m) => (
-                  <button key={m.id} role="menuitem" onClick={() => draft(m.id)}>
-                    <strong>
-                      {m.icon} {m.label}
-                    </strong>
-                    <span className="small muted">{m.blurb}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+      </div>
+      <div className="opt-group" role="radiogroup" aria-label="Draft style">
+        {(
+          [
+            ['auto', '⚡ Auto-draft'],
+            ['self', '✍️ Self-draft'],
+          ] as const
+        ).map(([m, label]) => (
+          <button
+            key={m}
+            className="opt"
+            role="radio"
+            aria-checked={mode === m}
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m);
+              setPicking(null);
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <p className="small muted">
         Sign one player for each hero and {RESERVES} reserves under the {CAP}-gold cap.
@@ -569,130 +579,150 @@ export function RosterScreen(props: {
         )}
       </div>
 
-      <div className="panel" id="player-list">
-        {picking ? (
-          <div className="pickingbar">
-            <span className="stack" style={{ gap: 0, minWidth: 0 }}>
-              {signed && <span className="small ok">✓ {signed}</span>}
-              <span className="small">
-                <strong>Signing: {pickClass ? `${CLASS_INFO[pickClass as Cls].icon} ${CLASS_INFO[pickClass as Cls].name}` : 'a reserve'}</strong>
-                <span className="muted">
-                  {pickClass
-                    ? state.slots[pickClass] !== undefined
-                      ? ` · replaces ${data.players[state.slots[pickClass]!]?.name}`
-                      : ' · best fits first'
-                    : ' · cheapest first'}
+      {mode === 'auto' ? (
+        <div className="panel" id="player-list">
+          <h3>Choose a style</h3>
+          <span className="small muted">
+            Your roster stays as it is until you pick a style, and then all {rules.salary.rosterSize} spots are filled again. Switch to Self-draft any time to
+            swap anyone. Every style also favors players with more <Rich>touches</Rich> and more games this week.
+          </span>
+          <div className="draftgrid">
+            {DRAFT_MODES.map((m) => (
+              <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
+                <strong>
+                  {m.icon} {m.label}
+                </strong>
+                <span className="small muted">{m.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="panel" id="player-list">
+          {picking ? (
+            <div className="pickingbar">
+              <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+                {signed && <span className="small ok">✓ {signed}</span>}
+                <span className="small">
+                  <strong>Signing: {pickClass ? `${CLASS_INFO[pickClass as Cls].icon} ${CLASS_INFO[pickClass as Cls].name}` : 'a reserve'}</strong>
+                  <span className="muted">
+                    {pickClass
+                      ? state.slots[pickClass] !== undefined
+                        ? ` · replaces ${data.players[state.slots[pickClass]!]?.name}`
+                        : ' · best fits first'
+                      : ' · cheapest first'}
+                  </span>
                 </span>
               </span>
-            </span>
-            <button className="btn quiet small" onClick={() => setPicking(null)}>
-              Done
-            </button>
-          </div>
-        ) : (
-          <span className="eyebrow">Players</span>
-        )}
-        <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <input className="input" placeholder="Search players or teams" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" />
-          <button className="btn small" style={{ whiteSpace: 'nowrap' }} aria-expanded={filters} onClick={() => setFilters((v) => !v)}>
-            Filters{team || (!picking && sort !== 'salary') ? ' •' : ''} ▾
-          </button>
-        </div>
-        {filters && (
-          <div className="row">
-            {!picking && (
-              <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
-                <option value="salary">Salary: high to low</option>
-                <option value="salary-asc">Salary: low to high</option>
-                <option value="name">Name</option>
-              </select>
-            )}
-            <select className="input" value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Team">
-              <option value="">All teams</option>
-              {teams.map((t) => (
-                <option key={t} value={t}>
-                  {teamName(t)}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="row" style={{ gap: 6 }}>
-          <button className="togglechip" aria-pressed={fitsCap} onClick={() => setFitsCap((v) => !v)}>
-            {fitsCap ? '✓ ' : ''}Fits my cap ({Math.max(0, room)} gold)
-          </button>
-          {pickClass && (
-            <button className="togglechip" aria-pressed={goodOnly} onClick={() => setGoodOnly((v) => !v)}>
-              {goodOnly ? '✓ ' : ''}Good or better
-            </button>
+              <button className="btn quiet small" onClick={() => setPicking(null)}>
+                Done
+              </button>
+            </div>
+          ) : (
+            <span className="eyebrow">Players</span>
           )}
-        </div>
-        {!picking && (
-          <p className="small muted">
-            Tap a hero chip to put the player on that hero. Chips show their season tier in each class, from one part of the box score:{' '}
-            {SETUP_CLASSES.map((c) => `${CLASS_INFO[c as Cls].icon} ${OFFENSE_STAT[c as Cls]}`).join(' · ')}.
-          </p>
-        )}
-        {list.slice(0, shown).map(({ p, salary, games }) => (
-          <div key={p.id} className="playerrow">
-            <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-              <span className="stack" style={{ gap: 1, minWidth: 0 }}>
-                <strong className="ellip">{p.name}</strong>
-                <span className="small muted num">
-                  {p.team} · {salary.salary} gold · {games} game{games === 1 ? '' : 's'} this week
-                </span>
-              </span>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <input className="input" placeholder="Search players or teams" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" />
+            <button className="btn small" style={{ whiteSpace: 'nowrap' }} aria-expanded={filters} onClick={() => setFilters((v) => !v)}>
+              Filters{team || (!picking && sort !== 'salary') ? ' •' : ''} ▾
+            </button>
+          </div>
+          {filters && (
+            <div className="row">
               {!picking && (
-                <button className="btn small" disabled={state.reserves.length >= RESERVES} onClick={() => toReserves(p.id)}>
-                  + Reserve
-                </button>
+                <select className="input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
+                  <option value="salary">Salary: high to low</option>
+                  <option value="salary-asc">Salary: low to high</option>
+                  <option value="name">Name</option>
+                </select>
+              )}
+              <select className="input" value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Team">
+                <option value="">All teams</option>
+                {teams.map((t) => (
+                  <option key={t} value={t}>
+                    {teamName(t)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="row" style={{ gap: 6 }}>
+            <button className="togglechip" aria-pressed={fitsCap} onClick={() => setFitsCap((v) => !v)}>
+              {fitsCap ? '✓ ' : ''}Fits my cap ({Math.max(0, room)} gold)
+            </button>
+            {pickClass && (
+              <button className="togglechip" aria-pressed={goodOnly} onClick={() => setGoodOnly((v) => !v)}>
+                {goodOnly ? '✓ ' : ''}Good or better
+              </button>
+            )}
+          </div>
+          {!picking && (
+            <p className="small muted">
+              Tap a hero chip to put the player on that hero. Chips show their season tier in each class, from one part of the box score:{' '}
+              {SETUP_CLASSES.map((c) => `${CLASS_INFO[c as Cls].icon} ${OFFENSE_STAT[c as Cls]}`).join(' · ')}.
+            </p>
+          )}
+          {list.slice(0, shown).map(({ p, salary, games }) => (
+            <div key={p.id} className="playerrow">
+              <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                <span className="stack" style={{ gap: 1, minWidth: 0 }}>
+                  <strong className="ellip">{p.name}</strong>
+                  <span className="small muted num">
+                    {p.team} · {salary.salary} gold · {games} game{games === 1 ? '' : 's'} this week
+                  </span>
+                </span>
+                {!picking && (
+                  <button className="btn small" disabled={state.reserves.length >= RESERVES} onClick={() => toReserves(p.id)}>
+                    + Reserve
+                  </button>
+                )}
+              </div>
+              {picking ? (
+                <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                  {pickClass ? (
+                    <TierChip t={salary.classTiers[pickClass]} prefix={CLASS_INFO[pickClass as Cls].icon} />
+                  ) : (
+                    <span className="row small muted" style={{ gap: 4 }}>
+                      Best fit
+                      {(() => {
+                        const best = [...SETUP_CLASSES].sort((a, b) => tierIndex(salary.classTiers[b]) - tierIndex(salary.classTiers[a]))[0];
+                        return <TierChip t={salary.classTiers[best]} prefix={CLASS_INFO[best as Cls].icon} />;
+                      })()}
+                    </span>
+                  )}
+                  <button className="btn primary small signbtn" onClick={() => (pickClass ? toSlot(pickClass, p.id) : toReserves(p.id))}>
+                    {pickClass ? (state.slots[pickClass] !== undefined ? 'Swap in' : `Sign as ${CLASS_INFO[pickClass as Cls].name}`) : 'Sign as reserve'}
+                  </button>
+                </div>
+              ) : (
+                <div className="classchips">
+                  {SETUP_CLASSES.map((c) => (
+                    <button
+                      key={c}
+                      className={`classchip ${salary.classTiers[c]}`}
+                      onClick={() => toSlot(c, p.id)}
+                      aria-label={`Make ${p.name} the ${CLASS_INFO[c as Cls].name} (${tierLabel(salary.classTiers[c])})`}
+                    >
+                      {CLASS_INFO[c as Cls].icon} {SHORT_TIER[salary.classTiers[c]]}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-            {picking ? (
-              <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-                {pickClass ? (
-                  <TierChip t={salary.classTiers[pickClass]} prefix={CLASS_INFO[pickClass as Cls].icon} />
-                ) : (
-                  <span className="row small muted" style={{ gap: 4 }}>
-                    Best fit
-                    {(() => {
-                      const best = [...SETUP_CLASSES].sort((a, b) => tierIndex(salary.classTiers[b]) - tierIndex(salary.classTiers[a]))[0];
-                      return <TierChip t={salary.classTiers[best]} prefix={CLASS_INFO[best as Cls].icon} />;
-                    })()}
-                  </span>
-                )}
-                <button className="btn primary small signbtn" onClick={() => (pickClass ? toSlot(pickClass, p.id) : toReserves(p.id))}>
-                  {pickClass ? (state.slots[pickClass] !== undefined ? 'Swap in' : `Sign as ${CLASS_INFO[pickClass as Cls].name}`) : 'Sign as reserve'}
-                </button>
-              </div>
-            ) : (
-              <div className="classchips">
-                {SETUP_CLASSES.map((c) => (
-                  <button
-                    key={c}
-                    className={`classchip ${salary.classTiers[c]}`}
-                    onClick={() => toSlot(c, p.id)}
-                    aria-label={`Make ${p.name} the ${CLASS_INFO[c as Cls].name} (${tierLabel(salary.classTiers[c])})`}
-                  >
-                    {CLASS_INFO[c as Cls].icon} {SHORT_TIER[salary.classTiers[c]]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
-        {list.length > shown && (
-          <button className="btn" onClick={() => setShown((n) => n + 40)}>
-            Show more ({list.length - shown} left)
-          </button>
-        )}
-        {list.length === 0 && (
-          <p className="small muted">
-            No players match.
-            {hiddenByCap > 0 && ` ${hiddenByCap} more cost over your ${Math.max(0, room)} gold of room: turn off Fits my cap to see them.`}
-          </p>
-        )}
-      </div>
+          ))}
+          {list.length > shown && (
+            <button className="btn" onClick={() => setShown((n) => n + 40)}>
+              Show more ({list.length - shown} left)
+            </button>
+          )}
+          {list.length === 0 && (
+            <p className="small muted">
+              No players match.
+              {hiddenByCap > 0 && ` ${hiddenByCap} more cost over your ${Math.max(0, room)} gold of room: turn off Fits my cap to see them.`}
+            </p>
+          )}
+        </div>
+      )}
       <Footer
         back={{ label: trip.saved ? 'Road Trip' : 'Title', onClick: props.onBack }}
         status={<span className={overCap ? 'err' : ready ? 'ok' : undefined}>{status}</span>}
