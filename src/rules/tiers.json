@@ -52,5 +52,38 @@
       "great": 7,
       "elite": 10
     }
-  }
+  },
+  "seasonThresholds": {
+    "wizard": {
+      "average": 1,
+      "good": 2,
+      "great": 3,
+      "elite": 3.5
+    },
+    "rogue": {
+      "average": 2,
+      "good": 5,
+      "great": 8,
+      "elite": 10.5
+    },
+    "ranger": {
+      "average": 8,
+      "good": 13,
+      "great": 19,
+      "elite": 27
+    },
+    "warrior": {
+      "average": 6,
+      "good": 11,
+      "great": 15,
+      "elite": 18
+    },
+    "cleric": {
+      "average": 3,
+      "good": 5,
+      "great": 7,
+      "elite": 8
+    }
+  },
+  "seasonThresholdSource": "Average to Great as above; Elite set so about 2% of players (5 to 10 a week) reach it on a 15-game average (2025-26 form views, Dec 29 2026)"
 }
