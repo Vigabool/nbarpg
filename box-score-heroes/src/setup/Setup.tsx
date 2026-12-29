@@ -349,6 +349,11 @@ export function RosterScreen(props: {
   const hiddenByCap = matches.length - list.length;
 
   const scrollToList = (smooth = true) => document.getElementById('player-list')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  /** The artifact frame may be sized to its content, with the viewer's page doing the scrolling. scrollIntoView moves every scroller above the page; window.scrollTo only the frame's own. */
+  const scrollToTop = () => {
+    document.getElementById('root')?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    window.scrollTo(0, 0);
+  };
   /** Saves a roster change; while signing slot by slot, moves on to the next empty spot. */
   const commit = (slots: SetupState['slots'], reserves: number[]) => {
     props.onChange({ ...state, slots, reserves, gamePicks: {} });
@@ -357,7 +362,7 @@ export function RosterScreen(props: {
     setPicking(next);
     setShown(40);
     // Back to the top of the page, where the salary cap table and the roster are.
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop();
   };
   const toSlot = (c: HeroClass, id: number) => {
     setSigned(`${data.players[id]?.name} signed as ${CLASS_INFO[c as Cls].name}`);
