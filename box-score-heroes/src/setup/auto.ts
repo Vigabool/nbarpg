@@ -28,17 +28,19 @@ export interface DraftWeights {
   emphasis?: Partial<Record<DraftMode, number>>;
   /** Offense and Defense: the touch value in their own classes is multiplied by this. */
   modeTouch?: number;
+  /** Per mode and class: the touch value in that class's slot is multiplied by this (the Wizard's Fireball and Spacing run on touches). */
+  classTouch?: Partial<Record<DraftMode, Partial<Record<HeroClass, number>>>>;
   /** Per game this week beyond the first: more games give Smart pick more to choose from. */
   games?: number;
 }
-export const DRAFT_WEIGHTS: DraftWeights = { touch: 2, emphasis: { offense: 2 }, games: 2 };
+export const DRAFT_WEIGHTS: DraftWeights = { touch: 2, emphasis: { offense: 2 }, classTouch: { offense: { wizard: 2 } }, games: 2 };
 const MODE_CLASSES: Partial<Record<DraftMode, HeroClass[]>> = { offense: ['wizard', 'ranger', 'rogue'], defense: ['warrior', 'cleric'] };
 
 /** The game's auto-draft: the shared one, with the game's own value (touches) added to each slot. `data` is the week's form view. */
 export function gameDraft(data: SeasonData, week: Week | undefined, mode: DraftMode, w: DraftWeights = DRAFT_WEIGHTS, cap = rules.salary.cap): Draft | null {
   return autoDraft(data, week, mode, undefined, undefined, cap, {
     value: (c, p) =>
-      w.touch * touchesOf(p.avg) * (MODE_CLASSES[mode]?.includes(c) ? (w.modeTouch ?? 1) : 1) +
+      w.touch * touchesOf(p.avg) * (MODE_CLASSES[mode]?.includes(c) ? (w.modeTouch ?? 1) : 1) * (w.classTouch?.[mode]?.[c] ?? 1) +
       (w.games && week ? w.games * Math.max(0, playerGamesInWeek(data, week, p.id).length - 1) : 0),
     emphasis: w.emphasis,
   });
