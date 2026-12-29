@@ -51,6 +51,20 @@ export function gameDraft(data: SeasonData, week: Week | undefined, mode: DraftM
   });
 }
 
+/** Of a finished season's games, how many a player must have been in for a season-long draft to take them. */
+export const SEASON_DRAFT_GAMES = 50;
+
+/**
+ * The Road Trip's auto-draft: one roster for the whole season. In a finished season it takes only players who were in most
+ * of it, and one week's games don't count (whole seasons with the smart bot, Dec 29: about 65 of 100 Headliners won at
+ * the first try, against 50 with the weekly draft). A live season can't know that yet, so it drafts on form and the week.
+ */
+export function seasonDraft(data: SeasonData, week: Week | undefined, mode: DraftMode, cap = rules.salary.cap): Draft | null {
+  if (data.prior) return gameDraft(data, week, mode, DRAFT_WEIGHTS, cap);
+  const players = Object.fromEntries(Object.entries(data.players).filter(([, p]) => p.gp >= SEASON_DRAFT_GAMES));
+  return gameDraft({ ...data, players }, week, mode, { ...DRAFT_WEIGHTS, games: 0 }, cap);
+}
+
 /**
  * A player's value in a hero slot on the draft's own scale: the class fit (FIT_POINTS: an Elite fit is 6), touches, and
  * games this week beyond the first. Suggest heroes uses it, so it places a roster the way the draft would.
@@ -103,6 +117,35 @@ export function suggestHeroes(
   };
   walk(0, new Set(), {}, 0);
   return best.a;
+}
+
+/**
+ * Who plays when a hero's player has no game left this week: everyone else stays put, and the best reserve with a game
+ * (`slotValue`) takes each open spot, for as long as there are reserves with games.
+ */
+export function coverHeroes(
+  full: SeasonData,
+  weekIndex: number,
+  slots: Slots,
+  reserves: number[],
+  spent?: ReadonlySet<string>,
+): { slots: Slots; reserves: number[] } {
+  const week = full.weeks.find((w) => w.index === weekIndex)!;
+  const view = formView(full, weekIndex);
+  const plays = (id: number | undefined) => id !== undefined && openGames(full, week, id, spent).length > 0;
+  const out = { slots: { ...slots }, reserves: [...reserves] };
+  let open = SETUP_CLASSES.filter((c) => !plays(slots[c]));
+  while (open.length) {
+    const best = open
+      .flatMap((c) => out.reserves.filter(plays).map((id) => ({ c, id, v: slotValue(full, week, c, id, view, DRAFT_WEIGHTS, spent) })))
+      .sort((a, b) => b.v - a.v)[0];
+    if (!best) break;
+    const sat = out.slots[best.c];
+    out.slots[best.c] = best.id;
+    out.reserves = [...out.reserves.filter((id) => id !== best.id), ...(sat !== undefined ? [sat] : [])];
+    open = open.filter((c) => c !== best.c);
+  }
+  return out;
 }
 
 /** Every hero has a player with a game this week. The setup then skips the Heroes step and keeps the slots as signed. */

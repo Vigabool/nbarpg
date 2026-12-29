@@ -23,7 +23,8 @@ import { logEntry, takeBack, type LogEntry } from './log';
 import { FIXED_WEEK, type WeekData } from './week';
 import { AssignScreen, GamesScreen, RosterScreen, SAMPLE_SEASON, TripContext, seasonData, skipsAssign, withSmartPicks, type SetupState } from './setup/Setup';
 import { RoadTripScreen, TripResultCard } from './roadTrip/RoadTrip';
-import { gameKey, nextWeek, nodeOf, recordResult, rostered, type NodeRef, type Result } from './roadTrip/trip';
+import { gameKey, nextWeek, nodeOf, recordResult, rosterLocked, type NodeRef, type Result } from './roadTrip/trip';
+import { coverHeroes } from './setup/auto';
 import { buildWeek, sampleWeek } from './setup/buildWeek';
 import { PRACTICE_SALT, PRACTICE_TUNING } from './practice';
 import { freshSalt } from './save';
@@ -80,11 +81,11 @@ export function App() {
   const road = useRoadTrip(oldSetup);
   const trip = road.trip;
   const spent = useMemo(() => new Set(trip.used), [trip.used]);
-  const saved = useMemo(() => (trip.rosterSet ? rostered(trip) : undefined), [trip]);
+  const locked = rosterLocked(trip);
   /** The game on the Slate being set up or played: its node, and the (player, game) pairs it spends. */
   const [tripNode, setTripNode] = useState<{ ref: NodeRef; games: string[]; encounter: string; pressure: Difficulty } | null>(null);
   const [tripResult, setTripResult] = useState<Result | null>(null);
-  /** Changes to a saved roster, until they're saved: leaving the roster screen drops them. */
+  /** Changes to a saved roster or to the usual heroes, until they're saved: leaving the screen drops them. */
   const [rosterEdit, setRosterEdit] = useState<SetupState | null>(null);
   /** The game on screen's difficulty: the Road Trip node's, else the player's own choice. */
   const gameDifficulty: Difficulty = tripNode?.pressure ?? difficulty;
@@ -112,7 +113,7 @@ export function App() {
     window.scrollTo(0, 0);
     // Back on the title, the next game isn't the Road Trip's.
     if (screen === 'intro') setTripNode(null);
-    if (screen !== 'roster') setRosterEdit(null);
+    if (screen !== 'roster' && screen !== 'assign') setRosterEdit(null);
   }, [screen]);
   useEffect(() => {
     startedAt.current = performance.now();
@@ -262,16 +263,26 @@ export function App() {
   function playNode(ref: NodeRef) {
     const { encounter, pressure } = nodeOf(trip, ref);
     setTripNode({ ref, games: [], encounter, pressure });
-    const state = { ...road.setup, encounter, gamePicks: {} };
+    const state: SetupState = { ...road.setup, encounter, gamePicks: {} };
+    // Someone has no game left this Week: the reserves cover, and the Heroes screen shows who.
+    const gap = !skipsAssign(state, spent);
+    if (gap) Object.assign(state, coverHeroes(road.full, state.weekIndex, state.slots, state.reserves, spent));
     road.setSetup(state);
-    setUpHeroes(state);
+    if (gap) setScreen('assign');
+    else setUpHeroes(state);
   }
   function saveRoster() {
     const state = rosterEdit ? { ...rosterEdit, encounter: setup.encounter } : setup;
-    road.setSetup(state);
+    road.setRoster(state);
     road.update((t) => ({ ...t, rosterSet: true }));
+    setRosterEdit(null);
     if (tripNode) setUpHeroes(state);
     else setScreen('trip');
+  }
+  /** Saves the usual heroes: the same roster, in other jobs. */
+  function saveHeroes() {
+    if (rosterEdit) road.setRoster(rosterEdit);
+    setScreen('trip');
   }
   function startTripGame() {
     if (!tripNode) return;
@@ -319,7 +330,7 @@ export function App() {
           week={road.week}
           gamesOf={road.gamesOf}
           onPlay={playNode}
-          onRoster={() => setScreen('roster')}
+          onRoster={() => setScreen(locked ? 'assign' : 'roster')}
           onNextWeek={() => {
             road.update((t) => nextWeek(t, road.weeks));
             window.scrollTo(0, 0);
@@ -332,12 +343,12 @@ export function App() {
           onTitle={() => setScreen('intro')}
         />
       )}
-      <TripContext.Provider value={{ spent, week: trip.week, node: !!tripNode, saved, onSeason: openSeason }}>
+      <TripContext.Provider value={{ spent, week: trip.week, node: !!tripNode, saved: trip.rosterSet, locked, usual: trip.usual?.slots, onSeason: openSeason }}>
         {screen === 'roster' && (
           <RosterScreen
             key={trip.season}
             state={rosterEdit ?? setup}
-            onChange={trip.rosterSet ? setRosterEdit : road.setSetup}
+            onChange={trip.rosterSet ? setRosterEdit : road.setRoster}
             onGo={setScreen}
             onBack={() => {
               setTripNode(null);
@@ -347,14 +358,23 @@ export function App() {
           />
         )}
         {screen === 'assign' && (
-          <AssignScreen state={setup} onChange={road.setSetup} onGo={setScreen} onBack={() => setScreen('roster')} onNext={() => setScreen('games')} />
+          <AssignScreen
+            state={tripNode ? setup : (rosterEdit ?? road.usualSetup)}
+            onChange={tripNode ? road.setSetup : setRosterEdit}
+            onGo={setScreen}
+            onBack={() => {
+              if (locked) openTrip();
+              else setScreen('roster');
+            }}
+            onNext={() => (tripNode ? setScreen('games') : saveHeroes())}
+          />
         )}
         {screen === 'games' && (
           <GamesScreen
             state={setup}
             onChange={road.setSetup}
             onGo={setScreen}
-            onBack={() => setScreen(skipsAssign(setup, spent) ? 'roster' : 'assign')}
+            onBack={() => setScreen(!locked && skipsAssign(setup, spent) ? 'roster' : 'assign')}
             onNext={startTripGame}
           />
         )}

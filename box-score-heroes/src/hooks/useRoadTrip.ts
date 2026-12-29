@@ -2,7 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { playerGamesInWeek } from '../../../src/engine/week';
 import { CURRENT_SEASON, SEASON_INFO, seasonData, seasonWeeks, type SetupState } from '../setup/Setup';
 import { ladderAt } from '../roadTrip/ladder';
-import { adoptSetup, fitToSeason, hasCurrentSave, loadTrips, startTrip, storeTrips, TRIP_VERSION, type Trip, type TripSave } from '../roadTrip/trip';
+import {
+  adoptSetup,
+  coverWeek,
+  fitToSeason,
+  hasCurrentSave,
+  loadTrips,
+  setLineup,
+  startTrip,
+  storeTrips,
+  TRIP_VERSION,
+  usualLineup,
+  type Lineup,
+  type Trip,
+  type TripSave,
+} from '../roadTrip/trip';
 
 // The Road Trip's saved trips, as state: one for each season, and the season on screen. Read once from storage, written
 // back on every change. A live season's trip can go as far as the bundled data does, so each new week opens by itself.
@@ -42,7 +56,11 @@ export function useRoadTrip(oldSetup: Partial<SetupState> | undefined) {
     encounter: ladderAt(trip.week).encounter,
     gamePicks: trip.picks,
   };
-  const setSetup = (s: SetupState) => update((t) => ({ ...t, slots: s.slots as Trip['slots'], reserves: s.reserves, picks: s.gamePicks as Trip['picks'] }));
+  const lineupOf = (s: SetupState): Lineup => ({ slots: s.slots as Trip['slots'], reserves: s.reserves });
+  /** Changes made while a game is set up: they last for the Week. */
+  const setSetup = (s: SetupState) => update((t) => ({ ...coverWeek(t, lineupOf(s)), picks: s.gamePicks as Trip['picks'] }));
+  /** Changes to the roster, or to the usual heroes: they last. */
+  const setRoster = (s: SetupState) => update((t) => setLineup(t, lineupOf(s)));
 
   return {
     trip,
@@ -54,6 +72,9 @@ export function useRoadTrip(oldSetup: Partial<SetupState> | undefined) {
     update,
     setup,
     setSetup,
+    /** The same, with the usual heroes in place of anyone covering this Week. */
+    usualSetup: { ...setup, ...usualLineup(trip), gamePicks: {} } as SetupState,
+    setRoster,
     /** Shows another season's trip, from Week 1 if it hasn't been started. The one on screen is kept. */
     openSeason: (s: string) => setSave((x) => ({ ...x, season: s })),
     rosterSetIn: (s: string) => !!save.trips[s]?.rosterSet,

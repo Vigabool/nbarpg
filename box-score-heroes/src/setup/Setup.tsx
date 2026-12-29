@@ -25,7 +25,7 @@ import { OFFENSE_STAT, offenseSum } from '../statLink';
 import type { SeasonWeeks } from '../roadTrip/trip';
 import { minionsFrom, mostTouches, openGames, smartPicks, smartWhy, type PickReason } from './picks';
 import { ClassPower } from './ClassPower';
-import { DRAFT_WEIGHTS, everyHeroPlays, gameDraft, suggestHeroes } from './auto';
+import { everyHeroPlays, seasonDraft, suggestHeroes } from './auto';
 import { SETUP_CLASSES, defRating, defTierOf, heroFromGame, teamOf, touchesOf } from './buildWeek';
 
 export { CURRENT_SEASON, SAMPLE_SEASON };
@@ -59,11 +59,15 @@ export interface TripView {
   week: number;
   /** A game on the Slate is being set up (otherwise the roster is only being edited). */
   node: boolean;
-  /** The saved roster, once there is one. It may stay over the cap when its players' prices have gone up. */
-  saved?: number[];
+  /** There is a saved roster: the hub is behind these screens. */
+  saved: boolean;
+  /** The roster is set for the season: only the heroes and their games can change. */
+  locked: boolean;
+  /** The usual heroes, when someone covers for one of them this Week. */
+  usual?: Partial<Record<string, number>>;
   onSeason: (season: string) => void;
 }
-export const TripContext = createContext<TripView>({ spent: new Set(), week: 1, node: false, onSeason: () => undefined });
+export const TripContext = createContext<TripView>({ spent: new Set(), week: 1, node: false, saved: false, locked: false, onSeason: () => undefined });
 /** A player's games still open: this week's, minus any the Road Trip has spent. */
 function useOpenGames(full: SeasonData, week: Parameters<typeof playerGamesInWeek>[1]) {
   const { spent } = useContext(TripContext);
@@ -164,10 +168,13 @@ const STEPS: [SetupStep, string][] = [
 
 /** Where the player is in setup. Sticks to the top; done steps can be tapped to go back. */
 function Steps(props: { step: SetupStep; onGo: (s: SetupStep) => void }) {
-  const at = STEPS.findIndex(([s]) => s === props.step);
+  const { locked } = useContext(TripContext);
+  // A roster kept for the season isn't a step of setting up a game.
+  const steps = STEPS.filter(([s]) => !locked || s !== 'roster');
+  const at = steps.findIndex(([s]) => s === props.step);
   return (
-    <nav className="setupsteps" aria-label={`Step ${at + 1} of ${STEPS.length}`}>
-      {STEPS.map(([s, label], i) => (
+    <nav className="setupsteps" aria-label={`Step ${at + 1} of ${steps.length}`}>
+      {steps.map(([s, label], i) => (
         <button
           key={s}
           className={i === at ? 'on' : i < at ? 'done' : ''}
@@ -311,14 +318,11 @@ export function RosterScreen(props: {
   const salaryOf = (id: number | undefined) =>
     id === undefined ? 0 : (byId.get(id)?.salary.salary ?? (data.players[id] ? computeSalary(data.players[id].avg).salary : 0));
   const cost = ros.reduce((s, id) => s + salaryOf(id), 0);
-  // Prices follow a player's form, so a saved roster can drift over the cap: what it costs now is then its cap.
-  const cap = Math.max(
-    CAP,
-    (trip.saved ?? []).reduce((s, id) => s + salaryOf(id), 0),
-  );
+  /** A finished season's games are all in, so a player's share of them shows how often they'd leave a gap. */
+  const seasonGames = (gp: number | undefined) => (full.prior || gp === undefined ? '' : ` · ${gp} this season`);
   const pickClass = picking && picking !== 'reserve' ? picking : undefined;
   // Room for the next signing. Replacing a hero frees their salary only when reserves are full (otherwise they move there).
-  const room = cap - cost + (pickClass && state.slots[pickClass] !== undefined && state.reserves.length >= RESERVES ? salaryOf(state.slots[pickClass]) : 0);
+  const room = CAP - cost + (pickClass && state.slots[pickClass] !== undefined && state.reserves.length >= RESERVES ? salaryOf(state.slots[pickClass]) : 0);
   const q = query.trim().toLowerCase();
   const matches = players
     .filter((x) => !ros.includes(x.p.id))
@@ -383,18 +387,18 @@ export function RosterScreen(props: {
   const draft = (mode: (typeof DRAFT_MODES)[number]['id']) => {
     setMode('auto');
     setPicking(null);
-    const d = gameDraft(data, week, mode, DRAFT_WEIGHTS, CAP);
+    const d = seasonDraft(data, week, mode, CAP);
     if (d) props.onChange({ ...state, slots: d.slots, reserves: d.reserves, gamePicks: {} });
   };
 
   const empty = SETUP_CLASSES.filter((c) => state.slots[c] === undefined);
-  const overCap = cost > cap;
+  const overCap = cost > CAP;
   const ready = empty.length === 0 && state.reserves.length >= RESERVES && !overCap;
   const status = overCap
-    ? `${cost - cap} gold over the cap`
+    ? `${cost - CAP} gold over the cap`
     : ready
-      ? `✓ Roster set · ${cap - cost} gold left`
-      : `Heroes ${SETUP_CLASSES.length - empty.length}/${SETUP_CLASSES.length} · Reserves ${state.reserves.length}/${RESERVES} · ${cap - cost} gold left`;
+      ? `✓ Roster set · ${CAP - cost} gold left`
+      : `Heroes ${SETUP_CLASSES.length - empty.length}/${SETUP_CLASSES.length} · Reserves ${state.reserves.length}/${RESERVES} · ${CAP - cost} gold left`;
 
   const next = trip.node ? (skipsAssign(state, trip.spent) ? 'Pick games' : 'Heroes') : trip.saved ? 'Save roster' : `Week ${trip.week}`;
 
@@ -408,7 +412,7 @@ export function RosterScreen(props: {
           {c && p && <TierChip t={seasonTier(c, p.avg)} />}
         </span>
         <span className="small muted">
-          {p?.team} · {x?.salary.salary ?? '?'} gold · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'}
+          {p?.team} · {x?.salary.salary ?? '?'} gold · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'} this week{seasonGames(p?.gp)}
         </span>
       </span>
     );
@@ -422,6 +426,7 @@ export function RosterScreen(props: {
         <p>Your team is made up of five heroes. Each plays a position based on a traditional RPG class.</p>
         <ClassGuide />
         <p>Each hero will be powered by the performance of a real player you choose using your salary cap.</p>
+        <p>You’ll keep this roster for the whole season, so think beyond Week 1.</p>
         <p>You can auto-draft your team or choose for yourself.</p>
         {start === 'choose' ? (
           <div className="draftgrid">
@@ -444,7 +449,8 @@ export function RosterScreen(props: {
           <div className="panel">
             <h3>Choose a style</h3>
             <span className="small muted">
-              Every style also favors players with more <Rich>touches</Rich> and more games this week. All four play about as well.
+              Every style also favors players with more <Rich>touches</Rich> and{' '}
+              {full.prior ? 'more games this week' : 'skips anyone who missed much of the season'}.
             </span>
             <div className="draftgrid">
               {DRAFT_MODES.map((m) => (
@@ -518,10 +524,8 @@ export function RosterScreen(props: {
       {!trip.saved && <SeasonPicker season={state.season} onSeason={trip.onSeason} />}
       {!trip.saved && liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
       <p className="small muted">
-        Week {trip.week} · {weekRange(week)}.{' '}
-        {trip.saved ? 'Swaps are free between games. A game a player has already used this Week can’t power a hero again.' : 'You can swap players any Week.'}
+        Week {trip.week} · {weekRange(week)}. <strong>You keep this roster all season.</strong> You can change it until your first game ends.
       </p>
-      {cap > CAP && <p className="small muted">Your players’ prices have gone up. You can keep them: this roster’s cap is {cap} gold until you spend less.</p>}
 
       {/* An empty roster has nothing to show on the Auto-draft view: just the styles. */}
       {!(mode === 'auto' && ros.length === 0) && (
@@ -530,7 +534,7 @@ export function RosterScreen(props: {
             <span className="eyebrow">Salary cap</span>
             <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
               <span className={`small num ${overCap ? 'err' : ''}`}>
-                {cost} / {cap} gold
+                {cost} / {CAP} gold
               </span>
               {ros.length > 0 && (
                 <button className="btn quiet small" onClick={clearAll}>
@@ -540,7 +544,7 @@ export function RosterScreen(props: {
             </span>
           </div>
           <span className="capbar" aria-hidden="true">
-            <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} />
+            <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / CAP) * 100)}%` }} />
           </span>
           <span className="eyebrow">Heroes</span>
           {SETUP_CLASSES.map((c) => {
@@ -601,7 +605,8 @@ export function RosterScreen(props: {
           <h3>Choose a style</h3>
           <span className="small muted">
             Your roster stays as it is until you pick a style, and then all {rules.salary.rosterSize} spots are filled again. Switch to Self-draft any time to
-            swap anyone. Every style also favors players with more <Rich>touches</Rich> and more games this week.
+            swap anyone. Every style also favors players with more <Rich>touches</Rich> and{' '}
+            {full.prior ? 'more games this week' : 'skips anyone who missed much of the season'}.
           </span>
           <div className="draftgrid">
             {DRAFT_MODES.map((m) => (
@@ -685,7 +690,7 @@ export function RosterScreen(props: {
                 <span className="stack" style={{ gap: 1, minWidth: 0 }}>
                   <strong className="ellip">{p.name}</strong>
                   <span className="small muted num">
-                    {p.team} · {salary.salary} gold · {games} game{games === 1 ? '' : 's'} this week
+                    {p.team} · {salary.salary} gold · {games} game{games === 1 ? '' : 's'} this week{seasonGames(p.gp)}
                   </span>
                 </span>
                 {!picking && (
@@ -762,9 +767,12 @@ export function AssignScreen(props: {
   const full = seasonData(state.season);
   const data = formView(full, state.weekIndex);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
-  const { spent } = useContext(TripContext);
+  const { spent, node, locked, usual } = useContext(TripContext);
   const gamesIn = useOpenGames(full, week);
   const games = (id: number) => gamesIn(id).length;
+  /** The usual heroes with nothing left to play this Week, whom a reserve covers. */
+  const covered = node ? SETUP_CLASSES.map((c) => usual?.[c]).filter((id): id is number => id !== undefined && games(id) === 0) : [];
+  const inPlay = new Set(Object.values(state.slots));
   const ros = roster(state);
 
   const assign = (c: HeroClass, id: number | undefined) => {
@@ -799,16 +807,33 @@ export function AssignScreen(props: {
 
   return (
     <div className="wrap setup">
-      <Steps step="assign" onGo={props.onGo} />
+      {node && <Steps step="assign" onGo={props.onGo} />}
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Assign your heroes</h1>
-        <button className="btn small" onClick={suggest}>
-          Suggest
-        </button>
+        <h1>{node ? 'Assign your heroes' : 'Your usual heroes'}</h1>
+        {node && (
+          <button className="btn small" onClick={suggest}>
+            Suggest
+          </button>
+        )}
       </div>
       <p className="small muted">
-        Put one rostered player on each hero. Their season in that class is a guide; the game you pick next sets the hero’s tier, touches and defense. A player
-        with no game this week sits out the whole game.
+        Put one rostered player on each hero. Their season in that class is a guide; the game you pick next sets the hero’s tier, touches and defense.
+        {node && ' A player with no game this week sits out the whole game.'}
+      </p>
+      {covered.some((id) => !inPlay.has(id)) && (
+        <p className="small">
+          <strong>Your reserves step in.</strong> No game left this Week:{' '}
+          {covered
+            .filter((id) => !inPlay.has(id))
+            .map((id) => data.players[id]?.name)
+            .join(', ')}
+          .
+        </p>
+      )}
+      <p className="small muted">
+        {node
+          ? 'Changes here last for this Week, then your usual heroes return.'
+          : 'These are the heroes you start every Week with. When one has no game, a reserve covers.'}
       </p>
       {SETUP_CLASSES.map((c) => {
         const id = state.slots[c];
@@ -847,7 +872,13 @@ export function AssignScreen(props: {
                 <TierChip t={seasonTier(c, p.avg)} prefix="Season" />
                 <span className="chip">🏀 ~{touchesOf(p.avg)} touches</span>
                 <TierChip t={defTierOf(defRating(p.avg))} prefix="Defense" />
-                {games(p.id) > 0 ? <span className="chip open">{games(p.id)} games this week</span> : <span className="chip ball">No game: sits out</span>}
+                {games(p.id) > 0 ? (
+                  <span className="chip open">
+                    {games(p.id)} game{games(p.id) === 1 ? '' : 's'} this week
+                  </span>
+                ) : (
+                  <span className="chip ball">{node ? 'No game: sits out' : 'No game left this week'}</span>
+                )}
               </span>
             )}
           </div>
@@ -868,13 +899,13 @@ export function AssignScreen(props: {
         )}
       </div>
       <Footer
-        back={{ label: 'Roster', onClick: props.onBack }}
+        back={{ label: locked || !node ? 'Road Trip' : 'Roster', onClick: props.onBack }}
         status={complete ? `${playing} of 5 heroes play this week` : 'Assign all five heroes'}
         next={{
-          label: 'Pick games',
-          disabled: !complete || playing === 0,
+          label: node ? 'Pick games' : 'Save heroes',
+          disabled: !complete || (node && playing === 0),
           onClick: () => {
-            props.onChange(withSmartPicks(state, spent));
+            if (node) props.onChange(withSmartPicks(state, spent));
             props.onNext();
           },
         }}
@@ -893,7 +924,7 @@ export function GamesScreen(props: {
   onGo: (s: SetupStep) => void;
 }) {
   const { state } = props;
-  const { spent } = useContext(TripContext);
+  const { spent, locked } = useContext(TripContext);
   const full = seasonData(state.season);
   const week = full.weeks.find((w) => w.index === state.weekIndex)!;
   const heroes = SETUP_CLASSES.filter((c) => state.slots[c] !== undefined);
@@ -1086,7 +1117,7 @@ export function GamesScreen(props: {
         </section>
       )}
       <Footer
-        back={{ label: 'Heroes', onClick: props.onBack }}
+        back={{ label: !locked && skipsAssign(state, spent) ? 'Roster' : 'Heroes', onClick: props.onBack }}
         status={
           allPicked && horde ? (
             <button className="linkish" onClick={() => document.getElementById('horde-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>

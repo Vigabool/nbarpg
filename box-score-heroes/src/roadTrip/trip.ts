@@ -4,7 +4,7 @@ import { payFor, type Outcome } from './rewards';
 
 // The Road Trip's save and its rules, as plain data and pure functions (no React, no season data: the screens pass in
 // what a player's games are, and how many Weeks the season has). A trip is a run through one season from its first Week,
-// one real Week at a time. Each season has its own trip.
+// one real Week at a time, with one roster: drafted at Week 1 and kept to the end. Each season has its own trip.
 
 export const TRIP_VERSION = 2;
 const KEY = 'box-score-heroes-roadtrip-v1';
@@ -36,9 +36,11 @@ export interface Trip {
   season: string;
   /** The Week the trip is on, from 1. */
   week: number;
-  /** The roster (the setup flow's shape) and the games picked for this play. */
+  /** The roster (the setup flow's shape: this Week's heroes, and the rest) and the games picked for this play. */
   slots: Record<string, number>;
   reserves: number[];
+  /** The usual heroes, while someone else covers for one of them this Week. They come back when the next Week opens. */
+  usual?: Lineup;
   picks: Record<string, string>;
   /** The roster was finished and saved: the hub opens instead of the roster builder. */
   rosterSet: boolean;
@@ -52,6 +54,12 @@ export interface Trip {
   stars: number;
   /** Every Week of a finished season has been played out. */
   done: boolean;
+}
+
+/** The rostered players by job. */
+export interface Lineup {
+  slots: Record<string, number>;
+  reserves: number[];
 }
 
 /** What is saved: a trip for each season started, and the season on screen. */
@@ -103,16 +111,45 @@ export function nodeOf(t: Trip, ref: NodeRef): { encounter: string; pressure: Di
 /** Every rostered player, heroes then reserves. */
 export const rostered = (t: Trip): number[] => [...Object.values(t.slots), ...t.reserves];
 
+/** The heroes the player set, whoever is covering this Week. */
+export const usualLineup = (t: Trip): Lineup => t.usual ?? { slots: t.slots, reserves: t.reserves };
+
+/**
+ * The roster is set for the season: the trip's first game has been played (or its first Week ended). Until then it can
+ * still be redrafted. Anything that adds players later (roster spots, short contracts) goes on top of this roster.
+ */
+export const rosterLocked = (t: Trip): boolean => t.rosterSet && (t.results.length > 0 || t.week > 1);
+
+/** Sets the usual lineup: a new roster, or the same players in other jobs. */
+export const setLineup = (t: Trip, l: Lineup): Trip => ({ ...t, slots: l.slots, reserves: l.reserves, usual: undefined, picks: {} });
+
+/** Changes who plays this Week only, remembering the usual heroes. */
+export function coverWeek(t: Trip, l: Lineup): Trip {
+  const usual = usualLineup(t);
+  const same = (a: Lineup['slots'], b: Lineup['slots']) => Object.keys({ ...a, ...b }).every((c) => a[c] === b[c]);
+  return { ...t, slots: l.slots, reserves: l.reserves, usual: same(l.slots, usual.slots) ? undefined : usual };
+}
+
 /** Games the roster still has this Week. `gamesOf` lists a player's games in the Week. */
 export function gamesLeft(t: Trip, gamesOf: (playerId: number) => string[]): number {
   return rostered(t).reduce((n, id) => n + gamesOf(id).filter((g) => !t.used.includes(gameKey(id, g))).length, 0);
 }
 
+/** How many rostered players still have a game this Week. */
+export const playersLeft = (t: Trip, gamesOf: (playerId: number) => string[]): number =>
+  rostered(t).filter((id) => gamesOf(id).some((g) => !t.used.includes(gameKey(id, g)))).length;
+
+/** The heroes a full team needs. */
+export const TEAM = 5;
+
 /** A Pickup Game opens once the Headliner is won and someone has a game left. */
 export const canPickup = (t: Trip, gamesOf: (playerId: number) => string[]) => !t.done && t.headlinerDone && gamesLeft(t, gamesOf) > 0;
 
-/** The Week is played out: its Headliner is won, or nobody has a game left (the Headliner then carries over). */
-export const weekOver = (t: Trip, gamesOf: (playerId: number) => string[]) => !t.done && (t.headlinerDone || gamesLeft(t, gamesOf) === 0);
+/**
+ * The Week can end: its Headliner is won, or the roster can't field five heroes any more (the Headliner then carries
+ * over). The roster is fixed, so waiting for every last game to be spent would mean playing short-handed to move on.
+ */
+export const weekOver = (t: Trip, gamesOf: (playerId: number) => string[]) => !t.done && (t.headlinerDone || playersLeft(t, gamesOf) < TEAM);
 
 /** The trip is on a live season's newest Week: the next one hasn't been played yet. */
 export const caughtUp = (t: Trip, s: SeasonWeeks) => !s.over && t.week >= s.count;
@@ -155,7 +192,7 @@ export function nextWeek(t: Trip, s: SeasonWeeks): Trip {
   const h = headliner(t);
   const owed = t.headlinerDone ? t.owed : [...t.owed, { week: t.week, encounter: h.encounter, pressure: h.pressure }];
   const done = t.week >= s.count;
-  return { ...t, week: done ? t.week : t.week + 1, used: [], picks: {}, headlinerDone: false, owed, done };
+  return { ...setLineup(t, usualLineup(t)), week: done ? t.week : t.week + 1, used: [], headlinerDone: false, owed, done };
 }
 
 /**

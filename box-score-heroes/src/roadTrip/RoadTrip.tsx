@@ -5,7 +5,23 @@ import { encounterUI } from '../encounters/ui';
 import { SETUP_CLASSES } from '../setup/buildWeek';
 import { SeasonPicker, seasonLabel, weekRange } from '../setup/Setup';
 import { legOf } from './ladder';
-import { canAdvance, canPickup, caughtUp, gameKey, gamesLeft, headliner, weekOver, type NodeRef, type Result, type SeasonWeeks, type Trip } from './trip';
+import {
+  canAdvance,
+  canPickup,
+  caughtUp,
+  gameKey,
+  gamesLeft,
+  headliner,
+  playersLeft,
+  rosterLocked,
+  TEAM,
+  usualLineup,
+  weekOver,
+  type NodeRef,
+  type Result,
+  type SeasonWeeks,
+  type Trip,
+} from './trip';
 
 const encName = (id: string) => (isEncounter(id) ? encounterWords(id).name : id);
 const pressureText = (p: string) => (p === 'hard' ? 'Hard' : 'Normal');
@@ -70,6 +86,9 @@ export function RoadTripScreen(props: {
   const advance = canAdvance(trip, props.gamesOf, weeks);
   const waiting = caughtUp(trip, weeks);
   const noGames = left === 0;
+  const short = playersLeft(trip, props.gamesOf) < TEAM;
+  const locked = rosterLocked(trip);
+  const lineup = usualLineup(trip);
   const last = weeks.over && trip.week >= weeks.count;
   const name = (id: number) => full.players[id]?.name ?? `Player ${id}`;
   const season = seasonLabel(full.season);
@@ -162,9 +181,12 @@ export function RoadTripScreen(props: {
             Play
           </button>
         </div>
-        {noGames && !trip.headlinerDone && (
+        {short && !trip.headlinerDone && (
           <p className="small err">
-            Your roster has no games left this Week. Sign someone who does{waiting || last ? '' : ', or end the Week and carry the Headliner over'}.
+            {noGames
+              ? 'Your roster has no games left this Week.'
+              : 'Fewer than five of your players have a game left this Week. You can still play, but some heroes would sit out.'}{' '}
+            {waiting || last ? '' : 'You can end the Week now: the Headliner carries over, so you can still win it later.'}
           </p>
         )}
       </section>
@@ -175,11 +197,16 @@ export function RoadTripScreen(props: {
             Your roster · {left} game{left === 1 ? '' : 's'} left
           </span>
           <button className="btn small" onClick={props.onRoster}>
-            Change roster
+            {locked ? 'Change heroes' : 'Change roster'}
           </button>
         </span>
+        <span className="small muted">
+          {locked
+            ? 'This is your roster for the whole season. When a hero’s player has no game, a reserve covers for them.'
+            : 'You keep this roster all season. You can still change it until your first game ends.'}
+        </span>
         {SETUP_CLASSES.map((c) => {
-          const id = trip.slots[c];
+          const id = lineup.slots[c];
           if (id === undefined) return null;
           return (
             <PlayerRow
@@ -192,7 +219,7 @@ export function RoadTripScreen(props: {
             />
           );
         })}
-        {trip.reserves.map((id) => (
+        {lineup.reserves.map((id) => (
           <PlayerRow key={id} label="Reserve" id={id} name={name(id)} trip={trip} gamesOf={props.gamesOf} />
         ))}
       </section>
@@ -212,7 +239,7 @@ export function RoadTripScreen(props: {
           <button className="btn big primary" disabled={!advance} onClick={props.onNextWeek}>
             {last ? 'Finish the Road Trip' : over && !trip.headlinerDone ? 'End the Week (Headliner carries over) →' : `On to Week ${trip.week + 1} →`}
           </button>
-          {!advance && <p className="small muted">Win the Headliner, or spend every game, to end the Week.</p>}
+          {!advance && <p className="small muted">Win the Headliner to end the Week, or run out of players with games left.</p>}
         </>
       )}
       <span className="row">
@@ -221,7 +248,7 @@ export function RoadTripScreen(props: {
         </button>
         {confirm ? (
           <button className="btn quiet err" onClick={props.onRestart}>
-            Tap again: lose this trip and start at Week 1
+            Tap again: lose this trip and draft a new roster
           </button>
         ) : (
           <button className="btn quiet" onClick={() => setConfirm(true)}>
