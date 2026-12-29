@@ -318,6 +318,20 @@ p {
   background: var(--ball-soft);
   color: var(--ball);
 }
+.mode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.mode-head h2 {
+  margin: 0;
+}
+.mode-head .begin {
+  flex-shrink: 0;
+  min-width: 88px;
+}
 .mode-full {
   border-left: 4px solid var(--ball);
 }

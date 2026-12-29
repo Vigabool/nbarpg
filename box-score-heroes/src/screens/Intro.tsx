@@ -62,33 +62,39 @@ export function Intro(props: {
 
       <section className={`panel mode firstgame${props.firstTime ? ' recommended' : ''}`}>
         <span className="mode-tag">{props.firstTime ? 'New to the game? Start here' : 'First Game'}</span>
-        <h2>First Game</h2>
+        <div className="mode-head">
+          <h2>First Game</h2>
+          <button className={`btn begin ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
+            Begin
+          </button>
+        </div>
         <p className="small muted">A guided goblin skirmish with the coach’s tips, on Normal. Five heroes are ready to go: no setup.</p>
-        <button className={`btn big ${props.firstTime ? 'primary' : ''}`} onClick={props.onPractice}>
-          Begin
-        </button>
       </section>
 
       <section className="panel mode mode-quick">
         <span className="mode-tag">Quick Game</span>
-        <h2>Pick a fight</h2>
+        <div className="mode-head">
+          <h2>Pick a fight</h2>
+          <button className="btn begin" onClick={props.onQuick}>
+            Begin
+          </button>
+        </div>
         <p className="small muted">
           Choose an encounter and a difficulty, then play it with the sample week’s heroes. {seasonLabel(SAMPLE_SEASON)} games, no roster to build.
         </p>
-        <button className="btn big" onClick={props.onQuick}>
-          Begin
-        </button>
       </section>
 
       <section className="panel mode mode-full">
         <span className="mode-tag">Road Trip</span>
-        <h2>The full game</h2>
+        <div className="mode-head">
+          <h2>The full game</h2>
+          <button className="btn begin" onClick={props.onRoadTrip}>
+            {props.tripWeek ? `Continue · Week ${props.tripWeek}` : 'Begin'}
+          </button>
+        </div>
         <p className="small muted">
           Build your team from real NBA players, then play encounters based on real league results. Each week’s games bring a new horde to face.
         </p>
-        <button className="btn big" onClick={props.onRoadTrip}>
-          {props.tripWeek ? `Continue · Week ${props.tripWeek}` : 'Begin'}
-        </button>
       </section>
 
       <button className="btn quiet" onClick={props.onGuide}>
