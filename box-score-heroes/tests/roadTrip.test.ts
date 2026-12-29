@@ -8,6 +8,7 @@ import {
   adoptSetup,
   canAdvance,
   canPickup,
+  coverWeek,
   caughtUp,
   fitToSeason,
   gameKey,
@@ -17,10 +18,13 @@ import {
   nextWeek,
   nodeOf,
   recordResult,
+  rosterLocked,
+  setLineup,
   type Trip,
   type TripSave,
   startTrip,
   storeTrips,
+  usualLineup,
 } from '../src/roadTrip/trip';
 
 const full = { count: 25, over: true };
@@ -103,10 +107,18 @@ describe('a Week', () => {
     expect(t.stars).toBe(0);
     expect(t.results[0]).toMatchObject({ won: false, week: 1, node: 'headliner' });
   });
-  it('lets the Week end after a win, or when no games are left, and carries an unwon Headliner over', () => {
-    let t = fresh();
+  it('lets the Week end once five heroes can’t be fielded, since nobody new can be signed', () => {
+    const t = { ...fresh(), slots: { warrior: 1, cleric: 2, rogue: 4, wizard: 5, ranger: 6 }, reserves: [] };
     expect(canAdvance(t, gamesOf, full)).toBe(false);
-    t = recordResult(t, { kind: 'headliner' }, loss, ['1:a', '1:b', '2:a', '2:b', '3:b']);
+    const one = recordResult(t, { kind: 'headliner' }, loss, ['1:a']);
+    expect(canAdvance(one, gamesOf, full)).toBe(false);
+    const short = recordResult(one, { kind: 'headliner' }, loss, ['1:b']);
+    expect(gamesLeft(short, gamesOf)).toBe(8);
+    expect(canAdvance(short, gamesOf, full)).toBe(true);
+    expect(nextWeek(short, full).owed).toHaveLength(1);
+  });
+  it('lets the Week end after a win, or when no games are left, and carries an unwon Headliner over', () => {
+    const t = recordResult(fresh(), { kind: 'headliner' }, loss, ['1:a', '1:b', '2:a', '2:b', '3:b']);
     expect(canAdvance(t, gamesOf, full)).toBe(true);
     const n = nextWeek(t, full);
     expect(n.week).toBe(2);
@@ -154,6 +166,38 @@ describe('a Week', () => {
     expect(fitToSeason({ ...fresh(), week: 12, used: ['1:a'] }, live)).toMatchObject({ week: 9, used: [] });
     const t = { ...fresh(), week: 5 };
     expect(fitToSeason(t, live)).toBe(t);
+  });
+});
+
+describe('one roster all season', () => {
+  it('stays open until the first game is played, then is set for the season', () => {
+    expect(rosterLocked(startTrip('2025-26'))).toBe(false);
+    expect(rosterLocked(fresh())).toBe(false);
+    expect(rosterLocked(recordResult(fresh(), { kind: 'headliner' }, loss, ['1:a']))).toBe(true);
+    // A first Week nobody could play still starts the season.
+    expect(rosterLocked({ ...fresh(), week: 2 })).toBe(true);
+    // A save under way without a finished roster can finish it first.
+    expect(rosterLocked({ ...fresh(), week: 4, rosterSet: false })).toBe(false);
+  });
+  it('brings the usual heroes back after a Week someone covered', () => {
+    const usual = usualLineup(fresh());
+    let t = coverWeek(fresh(), { slots: { warrior: 3, cleric: 2 }, reserves: [1] });
+    expect(t.slots.warrior).toBe(3);
+    expect(usualLineup(t)).toEqual(usual);
+    // A second change in the same Week still remembers the first lineup.
+    t = coverWeek(t, { slots: { warrior: 3, cleric: 1 }, reserves: [2] });
+    expect(usualLineup(t)).toEqual(usual);
+    const n = nextWeek(recordResult(t, { kind: 'headliner' }, win, ['3:b']), full);
+    expect(n).toMatchObject({ ...usual, week: 2 });
+    expect(n.usual).toBeUndefined();
+    // Changing the usual heroes lasts.
+    const s = nextWeek({ ...setLineup(t, { slots: { warrior: 2, cleric: 1 }, reserves: [3] }), headlinerDone: true }, full);
+    expect(s.slots).toEqual({ warrior: 2, cleric: 1 });
+  });
+  it('keeps a trip from before this rule on the roster it has', () => {
+    const old = { ...recordResult(fresh(), { kind: 'headliner' }, win, ['1:a']), week: 6 };
+    expect(rosterLocked(old)).toBe(true);
+    expect(nextWeek({ ...old, headlinerDone: true }, full)).toMatchObject({ week: 7, slots: old.slots, reserves: old.reserves });
   });
 });
 
