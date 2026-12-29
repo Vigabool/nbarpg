@@ -523,75 +523,78 @@ export function RosterScreen(props: {
       </p>
       {cap > CAP && <p className="small muted">Your players’ prices have gone up. You can keep them: this roster’s cap is {cap} gold until you spend less.</p>}
 
-      <div className="panel">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="eyebrow">Salary cap</span>
-          <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-            <span className={`small num ${overCap ? 'err' : ''}`}>
-              {cost} / {cap} gold
-            </span>
-            {ros.length > 0 && (
-              <button className="btn quiet small" onClick={clearAll}>
-                Clear all
-              </button>
-            )}
-          </span>
-        </div>
-        <span className="capbar" aria-hidden="true">
-          <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} />
-        </span>
-        <span className="eyebrow">Heroes</span>
-        {SETUP_CLASSES.map((c) => {
-          const id = state.slots[c];
-          const info = CLASS_INFO[c as Cls];
-          return (
-            <div key={c} className={`rosterslot ${picking === c ? 'picking' : ''}`}>
-              <span className="rclass">
-                {info.icon} {info.name}
+      {/* An empty roster has nothing to show on the Auto-draft view: just the styles. */}
+      {!(mode === 'auto' && ros.length === 0) && (
+        <div className="panel">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="eyebrow">Salary cap</span>
+            <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+              <span className={`small num ${overCap ? 'err' : ''}`}>
+                {cost} / {cap} gold
               </span>
-              {id !== undefined ? (
-                <>
-                  <button className="slotwho" onClick={() => startPicking(c)} aria-label={`Replace ${data.players[id]?.name} as ${info.name}`}>
-                    {who(id, c)}
-                  </button>
-                  <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
-                    ✕
-                  </button>
-                </>
-              ) : (
-                <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking(c)}>
-                  Find a {info.name} →
+              {ros.length > 0 && (
+                <button className="btn quiet small" onClick={clearAll}>
+                  Clear all
                 </button>
               )}
-            </div>
-          );
-        })}
-        <span className="eyebrow">Reserves</span>
-        {Array.from({ length: RESERVES }, (_, i) => state.reserves[i]).map((id, i) =>
-          id !== undefined ? (
-            <div key={id} className="rosterslot">
-              <span className="rclass">Reserve</span>
-              {who(id)}
-              <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
-                ✕
-              </button>
-            </div>
-          ) : (
-            <div key={`empty-${i}`} className={`rosterslot ${picking === 'reserve' && i === state.reserves.length ? 'picking' : ''}`}>
-              <span className="rclass">Reserve</span>
-              {i === state.reserves.length ? (
-                <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking('reserve')}>
-                  Find a reserve →
-                </button>
-              ) : (
-                <span className="small muted" style={{ gridColumn: 'span 2' }}>
-                  Empty
+            </span>
+          </div>
+          <span className="capbar" aria-hidden="true">
+            <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} />
+          </span>
+          <span className="eyebrow">Heroes</span>
+          {SETUP_CLASSES.map((c) => {
+            const id = state.slots[c];
+            const info = CLASS_INFO[c as Cls];
+            return (
+              <div key={c} className={`rosterslot ${picking === c ? 'picking' : ''}`}>
+                <span className="rclass">
+                  {info.icon} {info.name}
                 </span>
-              )}
-            </div>
-          ),
-        )}
-      </div>
+                {id !== undefined ? (
+                  <>
+                    <button className="slotwho" onClick={() => startPicking(c)} aria-label={`Replace ${data.players[id]?.name} as ${info.name}`}>
+                      {who(id, c)}
+                    </button>
+                    <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
+                      ✕
+                    </button>
+                  </>
+                ) : (
+                  <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking(c)}>
+                    Find a {info.name} →
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <span className="eyebrow">Reserves</span>
+          {Array.from({ length: RESERVES }, (_, i) => state.reserves[i]).map((id, i) =>
+            id !== undefined ? (
+              <div key={id} className="rosterslot">
+                <span className="rclass">Reserve</span>
+                {who(id)}
+                <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <div key={`empty-${i}`} className={`rosterslot ${picking === 'reserve' && i === state.reserves.length ? 'picking' : ''}`}>
+                <span className="rclass">Reserve</span>
+                {i === state.reserves.length ? (
+                  <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking('reserve')}>
+                    Find a reserve →
+                  </button>
+                ) : (
+                  <span className="small muted" style={{ gridColumn: 'span 2' }}>
+                    Empty
+                  </span>
+                )}
+              </div>
+            ),
+          )}
+        </div>
+      )}
 
       {mode === 'auto' ? (
         <div className="panel" id="player-list">
