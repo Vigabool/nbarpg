@@ -363,13 +363,16 @@ export function RosterScreen(props: {
     setSigned(`${data.players[id]?.name} signed as a reserve`);
     commit(state.slots, [...state.reserves, id]);
   };
-  const remove = (id: number) =>
+  const remove = (id: number) => {
+    // Emptying the roster one hero at a time must not bounce back to the first-screen style picker.
+    setStart('self');
     props.onChange({
       ...state,
       slots: Object.fromEntries(Object.entries(state.slots).filter(([, v]) => v !== id)),
       reserves: state.reserves.filter((r) => r !== id),
       gamePicks: {},
     });
+  };
   /** Releases every hero and reserve. The draft mode and the list's filters stay as they are. */
   const clearAll = () => {
     setPicking(null);
@@ -378,6 +381,8 @@ export function RosterScreen(props: {
     props.onChange({ ...state, slots: {}, reserves: [], gamePicks: {} });
   };
   const startPicking = (t: Target) => {
+    // Signing happens on the player list, so a Find or Replace tap from the Auto-draft view switches to Self-draft.
+    setMode('self');
     setPicking(t);
     setGoodOnly(true);
     setSigned(null);
