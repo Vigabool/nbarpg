@@ -12,7 +12,7 @@ import { formView } from '../../../src/data/form';
 import type { SeasonData, StatLine } from '../../../src/data/types';
 import { DRAFT_MODES } from '../../../src/app/autoDraft';
 import { eligiblePlayers } from '../../../src/engine/calibration';
-import { computeSalary, seasonTier } from '../../../src/engine/rating';
+import { computeRating, computeSalary, seasonTier } from '../../../src/engine/rating';
 import { playerGamesInWeek } from '../../../src/engine/week';
 import { playerLine } from '../../../src/engine/horde';
 import { teamName } from '../../../src/data/teams';
@@ -332,7 +332,16 @@ export function RosterScreen(props: {
   const list = matches
     .filter((x) => !fitsCap || x.salary.salary <= room)
     .sort((a, b) => {
-      if (pickClass) return tierIndex(b.salary.classTiers[pickClass]) - tierIndex(a.salary.classTiers[pickClass]) || a.salary.salary - b.salary.salary;
+      // Best fit: tier, then the class rating itself, then games this week, then the cheaper player.
+      if (pickClass) {
+        const fit = rules.classes[pickClass as HeroClass].rating;
+        return (
+          tierIndex(b.salary.classTiers[pickClass]) - tierIndex(a.salary.classTiers[pickClass]) ||
+          computeRating(fit, b.p.avg) - computeRating(fit, a.p.avg) ||
+          b.games - a.games ||
+          a.salary.salary - b.salary.salary
+        );
+      }
       if (picking === 'reserve' || sort === 'salary-asc') return a.salary.salary - b.salary.salary || a.p.name.localeCompare(b.p.name);
       if (sort === 'name') return a.p.name.localeCompare(b.p.name);
       return b.salary.salary - a.salary.salary || a.p.name.localeCompare(b.p.name);

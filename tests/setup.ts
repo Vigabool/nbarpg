@@ -6,6 +6,7 @@ import { rules } from '../src/rules';
  * last wrote to src/rules/tiers.json. Tuning the live thresholds should never
  * break the engine tests.
  */
+rules.tiers.seasonThresholds = undefined;
 rules.tiers.thresholds = {
   wizard: { average: 2, good: 3, great: 4, elite: 6 },
   rogue: { average: 3, good: 6, great: 9, elite: 12 },

@@ -69,7 +69,7 @@ export function computePool(heroClass: HeroClass, line: StatLine, rules: Rules =
 
 /** Season-average tier in a class; sets gear damage and salary. */
 export function seasonTier(heroClass: HeroClass, avg: StatLine, rules: Rules = defaultRules): Tier {
-  return tierFor(computeRating(rules.classes[heroClass].rating, avg), rules.tiers.thresholds[heroClass]);
+  return tierFor(computeRating(rules.classes[heroClass].rating, avg), (rules.tiers.seasonThresholds ?? rules.tiers.thresholds)[heroClass]);
 }
 
 export function gearDamage(heroClass: HeroClass, avg: StatLine, rules: Rules = defaultRules): number {

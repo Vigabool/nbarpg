@@ -34,6 +34,9 @@ export interface TiersConfig {
   gearDamage: Record<Tier, number>;
   thresholdSource: string;
   thresholds: Record<HeroClass, Thresholds>;
+  /** Cutoffs for a player's 15-game form average (salary, season tier, draft lists). A single night keeps `thresholds`. */
+  seasonThresholds?: Record<HeroClass, Thresholds>;
+  seasonThresholdSource?: string;
 }
 
 export type PoolModifier =
