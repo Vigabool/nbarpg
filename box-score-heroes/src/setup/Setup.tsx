@@ -356,8 +356,8 @@ export function RosterScreen(props: {
     const next = nextTarget(slots, reserves);
     setPicking(next);
     setShown(40);
-    // Back up to the salary cap table, so the new signing and the gold left are in view.
-    document.getElementById('salary-cap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Back to the top of the page, where the salary cap table and the roster are.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const toSlot = (c: HeroClass, id: number) => {
     setSigned(`${data.players[id]?.name} signed as ${CLASS_INFO[c as Cls].name}`);
@@ -543,7 +543,7 @@ export function RosterScreen(props: {
 
       {/* An empty roster has nothing to show on the Auto-draft view: just the styles. */}
       {!(mode === 'auto' && ros.length === 0) && (
-        <div className="panel" id="salary-cap" style={{ scrollMarginTop: 56 }}>
+        <div className="panel">
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="eyebrow">Salary cap</span>
             <span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
