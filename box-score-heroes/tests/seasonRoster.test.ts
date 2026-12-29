@@ -1,10 +1,12 @@
 // The Road Trip's one roster: its auto-draft, and who covers when a hero's player has no game left.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadSeasonFile } from '../../scripts/load-season';
+import { buildSeason } from '../../src/data/build';
 import { SEASON_DRAFT_GAMES, coverHeroes, seasonDraft } from '../src/setup/auto';
 import { openGames } from '../src/setup/picks';
 
-const full = loadSeasonFile('2025-26');
+// From the committed game logs: the built season files aren't there when CI runs the tests.
+const full = buildSeason(JSON.parse(readFileSync('data/raw/2025-26.json', 'utf8')));
 const week = full.weeks[0];
 const draft = seasonDraft(full, week, 'balance')!;
 
