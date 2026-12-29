@@ -33,7 +33,12 @@ export interface DraftWeights {
   /** Per game this week beyond the first: more games give Smart pick more to choose from. */
   games?: number;
 }
-export const DRAFT_WEIGHTS: DraftWeights = { touch: 2, emphasis: { offense: 2 }, classTouch: { offense: { wizard: 2 } }, games: 2 };
+export const DRAFT_WEIGHTS: DraftWeights = {
+  touch: 2,
+  emphasis: { offense: 2 },
+  classTouch: { offense: { wizard: 2 }, defense: { wizard: 2 }, balance: { wizard: 2 }, flexibility: { wizard: 2 } },
+  games: 2,
+};
 const MODE_CLASSES: Partial<Record<DraftMode, HeroClass[]>> = { offense: ['wizard', 'ranger', 'rogue'], defense: ['warrior', 'cleric'] };
 
 /** The game's auto-draft: the shared one, with the game's own value (touches) added to each slot. `data` is the week's form view. */
