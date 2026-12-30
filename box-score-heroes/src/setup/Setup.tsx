@@ -21,7 +21,7 @@ import { CLASS_INFO, DEFAULT_ENCOUNTER, MOVES, short, enemyInfo, isEncounter, ty
 import { encounterUI } from '../encounters/ui';
 import { weekHorde, type HordeChampion } from './horde';
 import { Rich } from '../terms';
-import { OFFENSE_STAT, offenseSum } from '../statLink';
+import { OFFENSE_STAT, offenseRows } from '../statLink';
 import type { SeasonWeeks } from '../roadTrip/trip';
 import { minionsFrom, mostTouches, openGames, smartPicks, smartWhy, type PickReason } from './picks';
 import { ClassPower } from './ClassPower';
@@ -100,6 +100,8 @@ function TierChip(props: { t: string; prefix?: string }) {
 const statText = (l: StatLine) =>
   `${l.pts} PTS · ${l.reb} REB · ${l.ast} AST${l.stl ? ` · ${l.stl} STL` : ''}${l.blk ? ` · ${l.blk} BLK` : ''}${l.fg3m ? ` · ${l.fg3m} 3PM` : ''} · ${l.min} MIN`;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+/** “Oct 21”: the date alone, for the tight game header. */
+const dayText = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 /** A game's result for a player's team, no team names: “W 118–104”. */
 function resultText(data: SeasonData, gid: string, pid: number): string {
   const g = data.games[gid];
@@ -1095,7 +1097,7 @@ export function GamesScreen(props: {
                   aria-expanded={!!open[c]}
                   onClick={() => setOpen({ ...open, [c]: !open[c] })}
                 >
-                  {open[c] ? 'Less ▴' : 'Box scores ▾'}
+                  {open[c] ? 'Less ▴' : 'More ▾'}
                 </button>
               )}
             </span>
@@ -1116,44 +1118,81 @@ export function GamesScreen(props: {
               const selected = state.gamePicks[c] === gid;
               return (
                 <button key={gid} className={`gamecard ${selected ? 'on' : ''}`} aria-pressed={selected} onClick={() => pick(c, gid)}>
-                  <span className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-                    <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                      <span className="pickmark" aria-hidden="true">
-                        {selected ? '✓' : ''}
+                  <span className="row gamehead" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                    <span className="pickmark" aria-hidden="true">
+                      {selected ? '✓' : ''}
+                    </span>
+                    <strong style={{ whiteSpace: 'nowrap' }}>{dayText(h.date)}</strong>
+                    <span className="num muted small" style={{ whiteSpace: 'nowrap' }}>
+                      {resultText(full, gid, pid)}
+                    </span>
+                    {(h.tripleDouble || h.doubleDouble) && <span className="gametag">★ {h.tripleDouble ? 'Triple-double' : 'Double-double'}</span>}
+                  </span>
+                  <span className="gamegrid">
+                    <span className="gbox num">
+                      <i>Touches</i>
+                      <b>{h.touches}</b>
+                    </span>
+                    <span className={`gbox rt-${h.tier}`}>
+                      <i>Rating</i>
+                      <b>{tierLabel(h.tier)}</b>
+                    </span>
+                    <span className="gbox">
+                      <i>Defense</i>
+                      <b>{tierLabel(h.defTier)}</b>
+                    </span>
+                    <span className="gbox enemy">
+                      <i>Enemy</i>
+                      <b>{m ? tierLabel(m.tier ?? 'average') : '–'}</b>
+                    </span>
+                  </span>
+                  {open[c] && (
+                    <span className="gamemore">
+                      <span className="small muted num">{statText(playerLine(full, gid, pid)!)}</span>
+                      <span className="mrow">
+                        {(() => {
+                          const r = offenseRows(c as Cls, h.line);
+                          return (
+                            <>
+                              {r.rows.map(([k, v]) => (
+                                <span key={k}>
+                                  <span>{k}</span>
+                                  <b className="num">{v}</b>
+                                </span>
+                              ))}
+                              <span>
+                                <strong>Rating total</strong>
+                                <b className="num">
+                                  {r.total} → {tierLabel(h.tier)}
+                                </b>
+                              </span>
+                            </>
+                          );
+                        })()}
                       </span>
-                      <strong className="small">
-                        {shortDate(h.date)} ·{' '}
-                        <span className="num" style={{ whiteSpace: 'nowrap' }}>
-                          {resultText(full, gid, pid)}
-                        </span>
-                      </strong>
-                    </span>
-                    <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
-                      <span className="small muted num">{offenseSum(c as Cls, h.line)}</span>
-                      <TierChip t={h.tier} />
-                    </span>
-                  </span>
-                  {open[c] && <span className="small muted num">{statText(playerLine(full, gid, pid)!)}</span>}
-                  <span className="row" style={{ gap: 6 }}>
-                    <span className="chip">🏀 {h.touches} touches</span>
-                    <TierChip t={h.defTier} prefix="Defense" />
-                    {h.tripleDouble ? (
-                      <span className="chip special td">★★ TD special</span>
-                    ) : h.doubleDouble ? (
-                      <span className="chip special">★ DD special</span>
-                    ) : null}
-                  </span>
-                  {m && kind && (
-                    <span className="small brings">
-                      Brings {enemyInfo(kind, enc).icon} <strong>{short(enemyInfo(kind, enc).name)}</strong> · {tierLabel(m.tier ?? 'average')} · {m.hp} HP ·{' '}
-                      {minion(t.pts, t.goblins)} {minions}
-                      {open[c] && (
-                        <>
-                          <br />
-                          <span className="muted">
-                            {full.players[m.source!.playerId]?.name} · their team scored {t.pts}
+                      {m && kind && (
+                        <span className="mrow enemy">
+                          <span>
+                            <span>Enemy</span>
+                            <b>
+                              {enemyInfo(kind, enc).icon} {short(enemyInfo(kind, enc).name)} · {tierLabel(m.tier ?? 'average')} · {m.hp} HP
+                            </b>
                           </span>
-                        </>
+                          <span>
+                            <span>Brings</span>
+                            <b>
+                              {minion(t.pts, t.goblins)} {minions}
+                            </b>
+                          </span>
+                          <span>
+                            <span>Player faced</span>
+                            <b>{full.players[m.source!.playerId]?.name}</b>
+                          </span>
+                          <span>
+                            <span>Their team scored</span>
+                            <b className="num">{t.pts}</b>
+                          </span>
+                        </span>
                       )}
                     </span>
                   )}

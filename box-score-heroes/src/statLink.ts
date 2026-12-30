@@ -41,6 +41,28 @@ export function offenseSum(cls: Cls, l: WeekLine): string {
   return `${parts.join(' + ')} = ${total}`;
 }
 
+const STAT_WORDS: Record<string, string> = {
+  pts: 'Points',
+  fg3m: 'Threes made',
+  ast: 'Assists',
+  stl: 'Steals',
+  ftm: 'Free throws made',
+  dreb: 'Defensive rebounds',
+  oreb: 'Offensive rebounds',
+  blk: 'Blocks',
+};
+
+/** The Offense math in words, one row per stat: [“Offensive rebounds, 2 each”, “5 × 2 = 10”], then the total. */
+export function offenseRows(cls: Cls, l: WeekLine): { rows: [string, string][]; total: number } {
+  const f = classRating(cls);
+  const val = (k: string) => (l as unknown as Record<string, number>)[k] ?? 0;
+  const rows = Object.entries(f).map(([k, w]): [string, string] => [
+    `${STAT_WORDS[k] ?? k}${w === 1 ? '' : `, ${w} each`}`,
+    w === 1 ? `${val(k)}` : `${val(k)} × ${w} = ${val(k) * w}`,
+  ]);
+  return { rows, total: Object.entries(f).reduce((n, [k, w]) => n + val(k) * w, 0) };
+}
+
 /** "3×2 stl + 3×1 blk + 6 dreb = 15". */
 export const defenseSum = (l: WeekLine): string => `3×${l.stl} stl + 3×${l.blk} blk + ${l.dreb} dreb = ${defRating(full(l))}`;
 
