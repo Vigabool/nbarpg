@@ -89,6 +89,13 @@ const CAP = rules.salary.cap;
 const tierLabel = (t: string) => t[0].toUpperCase() + t.slice(1);
 const roster = (s: SetupState) => [...SETUP_CLASSES.map((c) => s.slots[c]).filter((x): x is number => x !== undefined), ...s.reserves];
 
+const CAP_COLS: { cap: string; key: 'pts' | 'reb' | 'ast' | 'stl' | 'blk' }[] = [
+  { cap: 'PTS', key: 'pts' },
+  { cap: 'REB', key: 'reb' },
+  { cap: 'AST', key: 'ast' },
+  { cap: 'STL', key: 'stl' },
+  { cap: 'BLK', key: 'blk' },
+];
 function TierChip(props: { t: string; prefix?: string }) {
   return (
     <span className={`tier ${props.t}`}>
@@ -424,19 +431,60 @@ export function RosterScreen(props: {
 
   const next = trip.node ? (skipsAssign(state, trip.spent) ? 'Pick games' : 'Heroes') : trip.saved ? 'Save roster' : `Week ${trip.week}`;
 
-  const who = (id: number, c?: HeroClass) => {
+  /** One line of the roster box score: the player's name, price and last-15 averages, or a Find button for an open spot. */
+  const slotRow = (
+    key: string,
+    label: string,
+    id: number | undefined,
+    c: HeroClass | undefined,
+    on: boolean,
+    find: (() => void) | undefined,
+    findText: string,
+  ) => {
+    if (id === undefined) {
+      return (
+        <tr key={key} className={on ? 'picking' : ''}>
+          <td className="hero">
+            <span className="cls">{label}</span>
+          </td>
+          <td colSpan={CAP_COLS.length + 2} className="open">
+            {find ? (
+              <button className="btn small findbtn" onClick={find}>
+                {findText}
+              </button>
+            ) : (
+              <span className="small muted">Empty</span>
+            )}
+          </td>
+        </tr>
+      );
+    }
     const x = byId.get(id);
     const p = data.players[id];
     return (
-      <span className="stack" style={{ gap: 2, minWidth: 0 }}>
-        <span className="row" style={{ gap: 6, flexWrap: 'nowrap', minWidth: 0 }}>
-          <strong className="ellip">{p?.name ?? id}</strong>
-          {c && p && <TierChip t={seasonTier(c, p.avg)} />}
-        </span>
-        <span className="small muted">
-          {p?.team} · {x?.salary.salary ?? '?'} gold · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'} this week{seasonGames(p?.gp)}
-        </span>
-      </span>
+      <tr key={key} className={on ? 'picking' : ''}>
+        <td className="hero">
+          <span className="cls">
+            {label}
+            {c && p && <TierChip t={seasonTier(c, p.avg)} />}
+          </span>
+          <button className="slotwho" onClick={() => startPicking(c ?? 'reserve')} aria-label={`Replace ${p?.name}`}>
+            <b>{p?.name ?? id}</b>
+          </button>
+          <span className="small muted">
+            {p?.team} · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'}
+          </span>
+        </td>
+        <td>{x?.salary.salary ?? '?'}</td>
+        {CAP_COLS.map((k) => (
+          <td key={k.cap}>{p ? Math.round(p.avg[k.key]) : '–'}</td>
+        ))}
+        <td>
+          <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${p?.name}`}>
+            ✕
+          </button>
+        </td>
+      </tr>
     );
   };
 
@@ -599,57 +647,53 @@ export function RosterScreen(props: {
           <span className="capbar" aria-hidden="true">
             <i className={overCap ? 'over' : ''} style={{ width: `${Math.min(100, (cost / CAP) * 100)}%` }} />
           </span>
-          <span className="eyebrow">Heroes</span>
-          {SETUP_CLASSES.map((c) => {
-            const id = state.slots[c];
-            const info = CLASS_INFO[c as Cls];
-            return (
-              <div key={c} className={`rosterslot ${picking === c ? 'picking' : ''}`}>
-                <span className="rclass">
-                  {info.icon} {info.name}
-                </span>
-                {id !== undefined ? (
-                  <>
-                    <button className="slotwho" onClick={() => startPicking(c)} aria-label={`Replace ${data.players[id]?.name} as ${info.name}`}>
-                      {who(id, c)}
-                    </button>
-                    <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
-                      ✕
-                    </button>
-                  </>
-                ) : (
-                  <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking(c)}>
-                    Find a {info.name} →
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <span className="eyebrow">Reserves</span>
-          {Array.from({ length: RESERVES }, (_, i) => state.reserves[i]).map((id, i) =>
-            id !== undefined ? (
-              <div key={id} className="rosterslot">
-                <span className="rclass">Reserve</span>
-                {who(id)}
-                <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${data.players[id]?.name}`}>
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <div key={`empty-${i}`} className={`rosterslot ${picking === 'reserve' && i === state.reserves.length ? 'picking' : ''}`}>
-                <span className="rclass">Reserve</span>
-                {i === state.reserves.length ? (
-                  <button className="btn small findbtn" style={{ gridColumn: 'span 2' }} onClick={() => startPicking('reserve')}>
-                    Find a reserve →
-                  </button>
-                ) : (
-                  <span className="small muted" style={{ gridColumn: 'span 2' }}>
-                    Empty
-                  </span>
-                )}
-              </div>
-            ),
-          )}
+          <table className="bs rt cap" aria-label="Your roster and salary cap">
+            <thead>
+              <tr>
+                <th scope="col" className="hero">
+                  Player
+                </th>
+                <th scope="col">Gold</th>
+                {CAP_COLS.map((c) => (
+                  <th key={c.cap} scope="col">
+                    {c.cap}
+                  </th>
+                ))}
+                <th scope="col" aria-label="Release" />
+              </tr>
+            </thead>
+            <tbody>
+              {SETUP_CLASSES.map((c) => {
+                const info = CLASS_INFO[c as Cls];
+                return slotRow(`hero-${c}`, `${info.icon} ${info.name}`, state.slots[c], c, picking === c, () => startPicking(c), `Find a ${info.name} →`);
+              })}
+              {Array.from({ length: RESERVES }, (_, i) => state.reserves[i]).map((id, i) =>
+                slotRow(
+                  `reserve-${i}`,
+                  'Reserve',
+                  id,
+                  undefined,
+                  picking === 'reserve' && i === state.reserves.length,
+                  i === state.reserves.length ? () => startPicking('reserve') : undefined,
+                  'Find a reserve →',
+                ),
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" className="hero">
+                  Total
+                </th>
+                <td className={overCap ? 'err' : ''}>{cost}</td>
+                <td colSpan={CAP_COLS.length + 1} className="capnote">
+                  of {CAP} gold
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+          <span className="small muted">
+            Games are this week’s. PTS, REB, AST, STL and BLK are each player’s per-game averages over their last 15 games, rounded to whole numbers.
+          </span>
         </div>
       )}
 

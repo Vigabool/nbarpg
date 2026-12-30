@@ -4027,3 +4027,61 @@ details.more[open] summary {
   color: var(--good, #1b7f5c);
   font-weight: 700;
 }
+
+/* Salary cap as a box score: the roster table with a price column and a Total line. */
+.rt.cap {
+  margin-top: 6px;
+}
+.rt.cap td.hero,
+.rt.cap th.hero {
+  width: 40%;
+}
+.rt.cap th:nth-child(2),
+.rt.cap td:nth-child(2) {
+  width: 11%;
+}
+.rt.cap th:last-child,
+.rt.cap td:last-child {
+  width: 34px;
+}
+.rt.cap td.hero .cls .tier {
+  margin-left: 5px;
+}
+.rt.cap td.hero .small {
+  display: block;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 11px;
+}
+.rt.cap td.hero .slotwho {
+  min-height: 0;
+  display: block;
+  padding: 0;
+  text-align: left;
+}
+.rt.cap td.open {
+  text-align: left;
+}
+.rt.cap tr.picking td {
+  background: var(--ball-soft);
+}
+.rt.cap tfoot th,
+.rt.cap tfoot td {
+  border-top: 2px solid var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 7px 0;
+}
+.rt.cap tfoot th.hero {
+  color: var(--ink);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.rt.cap tfoot td.capnote {
+  text-align: left;
+  padding-left: 8px;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--muted);
+}
