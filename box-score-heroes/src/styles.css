@@ -3984,3 +3984,46 @@ details.more[open] summary {
 .detailspanel p {
   margin: 0;
 }
+
+/* The Road Trip's roster as a box score: a hero's name on the left, then games left and last-15 averages. */
+.rt {
+  table-layout: fixed;
+}
+.rt th {
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: normal;
+  vertical-align: bottom;
+}
+.rt th.hero,
+.rt td.hero {
+  width: 29%;
+  text-align: left;
+  padding-left: 2px;
+}
+.rt th:nth-child(2),
+.rt td:nth-child(2) {
+  width: 13%;
+}
+.rt td {
+  font-size: 14px;
+  padding: 7px 0;
+}
+.rt td.hero {
+  font-family: inherit;
+  line-height: 1.2;
+}
+.rt td.hero b {
+  display: block;
+  font-weight: 700;
+}
+.rt .cls {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.rt .ok {
+  color: var(--good, #1b7f5c);
+  font-weight: 700;
+}
