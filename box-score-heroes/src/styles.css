@@ -3981,10 +3981,6 @@ details.more[open] summary {
   justify-content: space-between;
   gap: 8px;
 }
-.seasonpick {
-  flex-wrap: nowrap;
-  min-width: 0;
-}
 .detailspanel p {
   margin: 0;
 }

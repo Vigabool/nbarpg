@@ -123,10 +123,10 @@ export const weekRange = (w: { start: string; end: string }) =>
   `${new Date(`${w.start}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}–${new Date(`${w.end}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
 /** The Road Trip's season: each one starts at its first week and keeps its own trip. */
-export function SeasonPicker(props: { season: string; onSeason: (season: string) => void; inline?: boolean }) {
+export function SeasonPicker(props: { season: string; onSeason: (season: string) => void }) {
   if (SEASON_INFO.length < 2) return null;
   return (
-    <label className={`row small ${props.inline ? 'seasonpick' : ''}`}>
+    <label className="row small">
       <span className="eyebrow">Season</span>
       <select className="input" value={props.season} onChange={(e) => props.onSeason(e.target.value)} aria-label="Season">
         {SEASON_INFO.map((s) => (
@@ -300,6 +300,8 @@ export function RosterScreen(props: {
   const [sort, setSort] = useState<Sort>('salary');
   const [filters, setFilters] = useState(false);
   const [details, setDetails] = useState(false);
+  /** The first screen's season picker, opened again from Details on a roster that already has players. */
+  const [seasonScreen, setSeasonScreen] = useState(false);
   const [picking, setPicking] = useState<Target | null>(null);
   const [goodOnly, setGoodOnly] = useState(true);
   const [fitsCap, setFitsCap] = useState(true);
@@ -438,7 +440,7 @@ export function RosterScreen(props: {
     );
   };
 
-  if (ros.length === 0 && start !== 'self') {
+  if ((ros.length === 0 && start !== 'self') || seasonScreen) {
     return (
       <div className="wrap setup">
         <Steps step="roster" onGo={props.onGo} />
@@ -448,56 +450,69 @@ export function RosterScreen(props: {
         <p>Each hero will be powered by the performance of a real player you choose using your salary cap.</p>
         <p>You’ll keep this roster for the whole season, so think beyond Week 1.</p>
         <p>You can auto-draft your team or choose for yourself.</p>
-        {start === 'choose' ? (
-          <div className="draftgrid">
-            <button className="draftpick" onClick={() => setStart('auto')}>
-              <strong>⚡ Auto-draft</strong>
-              <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
-            </button>
-            <button
-              className="draftpick"
-              onClick={() => {
-                setMode('self');
-                setStart('self');
-              }}
-            >
-              <strong>✍️ Self-draft</strong>
-              <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
+        {seasonScreen ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+            <span className="small muted">Each season keeps its own roster, so the players you signed stay put.</span>
+            <button className="btn quiet small" onClick={() => setSeasonScreen(false)}>
+              ‹ Back to my roster
             </button>
           </div>
         ) : (
-          <div className="panel">
-            <h3>Choose a style</h3>
-            <span className="small muted">
-              Every style also favors players with more <Rich>touches</Rich> and{' '}
-              {full.prior ? 'more games this week' : 'skips anyone who missed much of the season'}.
-            </span>
-            <div className="draftgrid">
-              {DRAFT_MODES.map((m) => (
-                <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
-                  <strong>
-                    {m.icon} {m.label}
-                  </strong>
-                  <span className="small muted">{m.blurb}</span>
+          <>
+            {start === 'choose' ? (
+              <div className="draftgrid">
+                <button className="draftpick" onClick={() => setStart('auto')}>
+                  <strong>⚡ Auto-draft</strong>
+                  <span className="small muted">Pick a style and all {rules.salary.rosterSize} spots fill for you. You can swap anyone afterwards.</span>
                 </button>
-              ))}
-            </div>
-            <button className="btn quiet small" onClick={() => setStart('choose')}>
-              ‹ Back
-            </button>
-          </div>
+                <button
+                  className="draftpick"
+                  onClick={() => {
+                    setMode('self');
+                    setStart('self');
+                  }}
+                >
+                  <strong>✍️ Self-draft</strong>
+                  <span className="small muted">Sign each hero and reserve yourself, with the best fits shown first.</span>
+                </button>
+              </div>
+            ) : (
+              <div className="panel">
+                <h3>Choose a style</h3>
+                <span className="small muted">
+                  Every style also favors players with more <Rich>touches</Rich> and{' '}
+                  {full.prior ? 'more games this week' : 'skips anyone who missed much of the season'}.
+                </span>
+                <div className="draftgrid">
+                  {DRAFT_MODES.map((m) => (
+                    <button key={m.id} className="draftpick" onClick={() => draft(m.id)}>
+                      <strong>
+                        {m.icon} {m.label}
+                      </strong>
+                      <span className="small muted">{m.blurb}</span>
+                    </button>
+                  ))}
+                </div>
+                <button className="btn quiet small" onClick={() => setStart('choose')}>
+                  ‹ Back
+                </button>
+              </div>
+            )}
+          </>
         )}
         <SeasonPicker season={state.season} onSeason={trip.onSeason} />
         {liveNote(state.season) && <p className="small muted">{liveNote(state.season)}</p>}
-        <Footer
-          back={{ label: 'Title', onClick: props.onBack }}
-          status={
-            <span>
-              Heroes 0/{SETUP_CLASSES.length} · Reserves 0/{RESERVES}
-            </span>
-          }
-          next={{ label: `Week ${trip.week}`, onClick: props.onNext, disabled: true }}
-        />
+        {!seasonScreen && (
+          <Footer
+            back={{ label: 'Title', onClick: props.onBack }}
+            status={
+              <span>
+                Heroes 0/{SETUP_CLASSES.length} · Reserves 0/{RESERVES}
+              </span>
+            }
+            next={{ label: `Week ${trip.week}`, onClick: props.onNext, disabled: true }}
+          />
+        )}
       </div>
     );
   }
@@ -531,13 +546,15 @@ export function RosterScreen(props: {
         ))}
       </div>
       <div className="seasonrow">
-        {!trip.saved ? <SeasonPicker season={state.season} onSeason={trip.onSeason} inline /> : <span />}
+        <span className="small muted">
+          {seasonLabel(state.season)} · Week {trip.week} · {weekRange(week)}
+        </span>
         <button className="btn small" aria-expanded={details} onClick={() => setDetails(!details)}>
           ⓘ Details {details ? '▴' : '▾'}
         </button>
       </div>
       <p className="small muted">
-        Week {trip.week} · {weekRange(week)} · <strong>Roster is kept all season</strong>
+        <strong>Roster is kept all season</strong>
       </p>
       {details && (
         <div className="panel detailspanel">
@@ -555,6 +572,11 @@ export function RosterScreen(props: {
             </p>
           )}
           <p className="small muted">You can change your roster until your first game ends.</p>
+          {!trip.saved && (
+            <button className="btn quiet small" onClick={() => setSeasonScreen(true)}>
+              Change season
+            </button>
+          )}
         </div>
       )}
 
