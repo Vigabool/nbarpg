@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { SeasonData, Week } from '../../../src/data/types';
+import { formView } from '../../../src/data/form';
+import type { SeasonData, StatLine, Week } from '../../../src/data/types';
 import { CLASS_INFO, encounterWords, enemyInfo, isEncounter, short, type Cls, type EnemyKind } from '../content';
 import { encounterUI } from '../encounters/ui';
 import { SETUP_CLASSES } from '../setup/buildWeek';
@@ -89,6 +90,7 @@ export function RoadTripScreen(props: {
   const short = playersLeft(trip, props.gamesOf) < TEAM;
   const locked = rosterLocked(trip);
   const lineup = usualLineup(trip);
+  const form = formView(full, props.week.index);
   const last = weeks.over && trip.week >= weeks.count;
   const name = (id: number) => full.players[id]?.name ?? `Player ${id}`;
   const season = seasonLabel(full.season);
@@ -129,7 +131,6 @@ export function RoadTripScreen(props: {
       </span>
       <h1>
         Week {trip.week} of {weeks.count}
-        {weeks.over ? '' : ' so far'}
       </h1>
       <p className="small muted">{weekRange(props.week)}. Each real game can power a hero once this Week.</p>
       {totals}
@@ -205,23 +206,44 @@ export function RoadTripScreen(props: {
             ? 'This is your roster for the whole season. When a hero’s player has no game, a reserve covers for them.'
             : 'You keep this roster all season. You can still change it until your first game ends.'}
         </span>
-        {SETUP_CLASSES.map((c) => {
-          const id = lineup.slots[c];
-          if (id === undefined) return null;
-          return (
-            <PlayerRow
-              key={c}
-              label={`${CLASS_INFO[c as Cls].icon} ${CLASS_INFO[c as Cls].name}`}
-              id={id}
-              name={name(id)}
-              trip={trip}
-              gamesOf={props.gamesOf}
-            />
-          );
-        })}
-        {lineup.reserves.map((id) => (
-          <PlayerRow key={id} label="Reserve" id={id} name={name(id)} trip={trip} gamesOf={props.gamesOf} />
-        ))}
+        <table className="bs rt" aria-label="Your roster">
+          <thead>
+            <tr>
+              <th scope="col" className="hero">
+                Hero
+              </th>
+              <th scope="col">Games left</th>
+              {AVG_COLS.map((c) => (
+                <th key={c.cap} scope="col">
+                  {c.cap}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {SETUP_CLASSES.map((c) => {
+              const id = lineup.slots[c];
+              if (id === undefined) return null;
+              return (
+                <PlayerRow
+                  key={c}
+                  label={`${CLASS_INFO[c as Cls].icon} ${CLASS_INFO[c as Cls].name}`}
+                  id={id}
+                  name={name(id)}
+                  trip={trip}
+                  gamesOf={props.gamesOf}
+                  avg={form.players[id]?.avg}
+                />
+              );
+            })}
+            {lineup.reserves.map((id) => (
+              <PlayerRow key={id} label="Reserve" id={id} name={name(id)} trip={trip} gamesOf={props.gamesOf} avg={form.players[id]?.avg} />
+            ))}
+          </tbody>
+        </table>
+        <span className="small muted">
+          Stats are each player’s per-game averages over their last 15 games (the same numbers that rated them in the draft), rounded to whole numbers.
+        </span>
       </section>
 
       {trip.results.length > 0 && <ResultList results={trip.results.slice(-5).reverse()} title="Recent games" />}
@@ -260,18 +282,33 @@ export function RoadTripScreen(props: {
   );
 }
 
-function PlayerRow(props: { label: string; id: number; name: string; trip: Trip; gamesOf: (id: number) => string[] }) {
+const AVG_COLS: { cap: string; key: 'pts' | 'reb' | 'ast' | 'stl' | 'blk' | 'fg3m' }[] = [
+  { cap: 'PTS', key: 'pts' },
+  { cap: 'REB', key: 'reb' },
+  { cap: 'AST', key: 'ast' },
+  { cap: 'STL', key: 'stl' },
+  { cap: 'BLK', key: 'blk' },
+  { cap: '3PM', key: 'fg3m' },
+];
+
+function PlayerRow(props: { label: string; id: number; name: string; trip: Trip; gamesOf: (id: number) => string[]; avg?: StatLine }) {
   const games = props.gamesOf(props.id);
   const open = games.filter((g) => !props.trip.used.includes(gameKey(props.id, g))).length;
   return (
-    <div className="li" style={{ gridTemplateColumns: '1fr auto' }}>
-      <span>
-        <span className="small muted">{props.label}</span> · {props.name}
-      </span>
-      <span className={`chip ${open > 0 ? 'open' : ''}`}>
-        {open} of {games.length} game{games.length === 1 ? '' : 's'}
-      </span>
-    </div>
+    <tr>
+      <td className="hero">
+        <span className="cls">{props.label}</span>
+        <b>{props.name}</b>
+      </td>
+      <td>
+        <span className={`num ${open > 0 ? 'ok' : 'muted'}`}>
+          {open}/{games.length}
+        </span>
+      </td>
+      {AVG_COLS.map((c) => (
+        <td key={c.cap}>{props.avg ? Math.round(props.avg[c.key]) : '–'}</td>
+      ))}
+    </tr>
   );
 }
 
