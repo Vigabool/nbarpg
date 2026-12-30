@@ -129,7 +129,6 @@ export function RoadTripScreen(props: {
       </span>
       <h1>
         Week {trip.week} of {weeks.count}
-        {weeks.over ? '' : ' so far'}
       </h1>
       <p className="small muted">{weekRange(props.week)}. Each real game can power a hero once this Week.</p>
       {totals}
