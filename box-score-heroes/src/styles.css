@@ -4027,3 +4027,46 @@ details.more[open] summary {
   color: var(--good, #1b7f5c);
   font-weight: 700;
 }
+
+/* Salary cap as a box score: the roster table with team, games, rating and price. */
+.rt.cap {
+  margin-top: 6px;
+}
+.rt.cap th.hero,
+.rt.cap td.hero {
+  width: 33%;
+}
+.rt.cap th:nth-child(2),
+.rt.cap td:nth-child(2),
+.rt.cap th:nth-child(5),
+.rt.cap td:nth-child(5) {
+  width: 11%;
+}
+.rt.cap th:nth-child(3),
+.rt.cap td:nth-child(3) {
+  width: 14%;
+}
+.rt.cap th:nth-child(4),
+.rt.cap td:nth-child(4) {
+  width: 17%;
+}
+.rt.cap th:last-child,
+.rt.cap td:last-child {
+  width: 34px;
+}
+.rt.cap td .tier {
+  font-size: 9px;
+  padding: 2px 4px;
+}
+.rt.cap td.hero .slotwho {
+  display: block;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+}
+.rt.cap td.open {
+  text-align: left;
+}
+.rt.cap tr.picking td {
+  background: color-mix(in srgb, var(--ball) 10%, transparent);
+}
