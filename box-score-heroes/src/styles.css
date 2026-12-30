@@ -2363,6 +2363,101 @@ input.input {
   color: var(--horde);
 }
 
+/* Pick games: date, then six same-size boxes (3 x 2), and the details behind More */
+.gamehead {
+  font-size: 16px;
+}
+.gamegrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.gbox {
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  white-space: nowrap;
+  padding: 0 2px;
+}
+.gbox i {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--muted);
+}
+.gbox b {
+  font-size: 14px;
+}
+.gbox.rt-great {
+  background: var(--ball-soft);
+  border-color: var(--ball);
+}
+.gbox.rt-great b {
+  color: var(--ball);
+}
+.gbox.rt-elite {
+  background: var(--ball);
+  border-color: var(--ball);
+}
+.gbox.rt-elite i,
+.gbox.rt-elite b {
+  color: var(--bg);
+}
+.gbox.enemy {
+  background: var(--horde-soft);
+  border-color: var(--horde);
+}
+.gbox.enemy b {
+  color: var(--horde);
+}
+.gbox.special {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+}
+.gbox.special b {
+  color: var(--gold);
+  font-size: 13px;
+}
+.gbox.none {
+  background: none;
+  border-style: dashed;
+}
+.gbox.none b {
+  color: var(--muted);
+  font-weight: 600;
+}
+.gamemore {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mrow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 3px solid var(--ball);
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  border-radius: 0 8px 8px 0;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.mrow.enemy {
+  border-left-color: var(--horde);
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+}
+.mrow > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 /* Setup: disclosure, quick-start draft, signing mode, compact game cards */
 details.more summary {
   cursor: pointer;
