@@ -89,13 +89,6 @@ const CAP = rules.salary.cap;
 const tierLabel = (t: string) => t[0].toUpperCase() + t.slice(1);
 const roster = (s: SetupState) => [...SETUP_CLASSES.map((c) => s.slots[c]).filter((x): x is number => x !== undefined), ...s.reserves];
 
-const CAP_COLS: { cap: string; key: 'pts' | 'reb' | 'ast' | 'stl' | 'blk' }[] = [
-  { cap: 'PTS', key: 'pts' },
-  { cap: 'REB', key: 'reb' },
-  { cap: 'AST', key: 'ast' },
-  { cap: 'STL', key: 'stl' },
-  { cap: 'BLK', key: 'blk' },
-];
 function TierChip(props: { t: string; prefix?: string }) {
   return (
     <span className={`tier ${props.t}`}>
@@ -447,7 +440,7 @@ export function RosterScreen(props: {
           <td className="hero">
             <span className="cls">{label}</span>
           </td>
-          <td colSpan={CAP_COLS.length + 2} className="open">
+          <td colSpan={5} className="open">
             {find ? (
               <button className="btn small findbtn" onClick={find}>
                 {findText}
@@ -464,21 +457,15 @@ export function RosterScreen(props: {
     return (
       <tr key={key} className={on ? 'picking' : ''}>
         <td className="hero">
-          <span className="cls">
-            {label}
-            {c && p && <TierChip t={seasonTier(c, p.avg)} />}
-          </span>
+          <span className="cls">{label}</span>
           <button className="slotwho" onClick={() => startPicking(c ?? 'reserve')} aria-label={`Replace ${p?.name}`}>
             <b>{p?.name ?? id}</b>
           </button>
-          <span className="small muted">
-            {p?.team} · {x?.games ?? 0} game{x?.games === 1 ? '' : 's'}
-          </span>
         </td>
+        <td>{p?.team}</td>
+        <td>{x?.games ?? 0}</td>
+        <td>{c && p ? <TierChip t={seasonTier(c, p.avg)} /> : '–'}</td>
         <td>{x?.salary.salary ?? '?'}</td>
-        {CAP_COLS.map((k) => (
-          <td key={k.cap}>{p ? Math.round(p.avg[k.key]) : '–'}</td>
-        ))}
         <td>
           <button className="btn quiet small" onClick={() => remove(id)} aria-label={`Release ${p?.name}`}>
             ✕
@@ -653,12 +640,10 @@ export function RosterScreen(props: {
                 <th scope="col" className="hero">
                   Player
                 </th>
+                <th scope="col">Team</th>
+                <th scope="col">Games</th>
+                <th scope="col">Rating</th>
                 <th scope="col">Gold</th>
-                {CAP_COLS.map((c) => (
-                  <th key={c.cap} scope="col">
-                    {c.cap}
-                  </th>
-                ))}
                 <th scope="col" aria-label="Release" />
               </tr>
             </thead>
@@ -679,21 +664,8 @@ export function RosterScreen(props: {
                 ),
               )}
             </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row" className="hero">
-                  Total
-                </th>
-                <td className={overCap ? 'err' : ''}>{cost}</td>
-                <td colSpan={CAP_COLS.length + 1} className="capnote">
-                  of {CAP} gold
-                </td>
-              </tr>
-            </tfoot>
           </table>
-          <span className="small muted">
-            Games are this week’s. PTS, REB, AST, STL and BLK are each player’s per-game averages over their last 15 games, rounded to whole numbers.
-          </span>
+          <span className="small muted">Games are this week’s. Rating is the player’s tier as that hero class.</span>
         </div>
       )}
 
