@@ -2369,8 +2369,19 @@ input.input {
 }
 .gamegrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+}
+.gametag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
 }
 .gbox {
   height: 46px;
@@ -2416,22 +2427,6 @@ input.input {
 }
 .gbox.enemy b {
   color: var(--horde);
-}
-.gbox.special {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
-}
-.gbox.special b {
-  color: var(--gold);
-  font-size: 13px;
-}
-.gbox.none {
-  background: none;
-  border-style: dashed;
-}
-.gbox.none b {
-  color: var(--muted);
-  font-weight: 600;
 }
 .gamemore {
   display: flex;

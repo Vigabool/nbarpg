@@ -100,6 +100,8 @@ function TierChip(props: { t: string; prefix?: string }) {
 const statText = (l: StatLine) =>
   `${l.pts} PTS · ${l.reb} REB · ${l.ast} AST${l.stl ? ` · ${l.stl} STL` : ''}${l.blk ? ` · ${l.blk} BLK` : ''}${l.fg3m ? ` · ${l.fg3m} 3PM` : ''} · ${l.min} MIN`;
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+/** “Oct 21”: the date alone, for the tight game header. */
+const dayText = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 /** A game's result for a player's team, no team names: “W 118–104”. */
 function resultText(data: SeasonData, gid: string, pid: number): string {
   const g = data.games[gid];
@@ -1120,13 +1122,13 @@ export function GamesScreen(props: {
                     <span className="pickmark" aria-hidden="true">
                       {selected ? '✓' : ''}
                     </span>
-                    <strong>{shortDate(h.date)}</strong>
+                    <strong style={{ whiteSpace: 'nowrap' }}>{dayText(h.date)}</strong>
+                    <span className="num muted small" style={{ whiteSpace: 'nowrap' }}>
+                      {resultText(full, gid, pid)}
+                    </span>
+                    {(h.tripleDouble || h.doubleDouble) && <span className="gametag">★ {h.tripleDouble ? 'Triple-double' : 'Double-double'}</span>}
                   </span>
                   <span className="gamegrid">
-                    <span className="gbox num">
-                      <i>Score</i>
-                      <b>{resultText(full, gid, pid)}</b>
-                    </span>
                     <span className="gbox num">
                       <i>Touches</i>
                       <b>{h.touches}</b>
@@ -1143,17 +1145,6 @@ export function GamesScreen(props: {
                       <i>Enemy</i>
                       <b>{m ? tierLabel(m.tier ?? 'average') : '–'}</b>
                     </span>
-                    {h.tripleDouble || h.doubleDouble ? (
-                      <span className="gbox special">
-                        <i>★ Special</i>
-                        <b>{h.tripleDouble ? 'Triple-double' : 'Double-double'}</b>
-                      </span>
-                    ) : (
-                      <span className="gbox none">
-                        <i>Special</i>
-                        <b>None</b>
-                      </span>
-                    )}
                   </span>
                   {open[c] && (
                     <span className="gamemore">
